@@ -1,7 +1,7 @@
 // Who may do what in Matcher, Fys and Scouting. Mirrors the database's
 // can_write_matches(), can_write_fitness(), can_write_availability(),
 // can_scout(), set_player_details() and the squad_needs policy in
-// supabase/migrations/20261222000000_staff_tabs.sql. Admins may always write.
+// supabase/migrations/20261222200000_staff_tabs.sql. Admins may always write.
 
 import type { StaffArea } from "@/lib/playing-idea/staff";
 
