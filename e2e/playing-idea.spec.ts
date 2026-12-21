@@ -86,16 +86,18 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await expect(centreBacks.getByRole("group", { name: "Dribbling" })).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 
-  // The player card asks what the playing idea needs at the player's position.
+  // The player card asks what the playing idea needs at the player's position,
+  // instead of the shared categories: a defender is rated as a centre-back.
   await page.goto(`/klubb/${clubId}/spelare`);
   await page.getByRole("link", { name: /Test Backsson/ }).first().click();
-  await expect(page.getByRole("heading", { name: "Spelidén" })).toBeVisible();
-  const heading = page.getByRole("group", { name: /^Huvudspel/ });
-  await heading.getByText("8", { exact: true }).click();
+  await expect(page.getByRole("heading", { name: /^Huvudspel/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Teknik", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Dribbling" })).toHaveCount(0);
+  await page.getByRole("group", { name: "Huvudspel" }).getByText("8", { exact: true }).click();
   await expect(page.getByText(/^Passar spelidén: 8/)).toBeVisible();
-  await expect(page.getByRole("group", { name: /^Dribbling/ })).toHaveCount(0);
+  await expect(page.getByText("Sparat")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("group", { name: /^Huvudspel/ }).getByRole("radio", { name: "8" })).toBeChecked();
+  await expect(page.getByRole("group", { name: "Huvudspel" }).getByRole("radio", { name: "8" })).toBeChecked();
   await expectNoHorizontalScroll(page);
 
   // The admin becomes the board for a moment and writes a board-only line.

@@ -13,15 +13,31 @@ import {
   loadSubmittedPlayerIds,
   toPayloadFromRow,
 } from "@/lib/assessment/data";
-import { fromPayload, missingItems, parsePayload, scoreKey } from "@/lib/assessment/form";
+import {
+  ATTRIBUTE_PREFIX,
+  fromPayload,
+  isAttributeRatingKey,
+  missingItems,
+  parsePayload,
+  type Payload,
+  scoreKey,
+} from "@/lib/assessment/form";
 import { nextUnassessed } from "@/lib/calc";
-import { isAttributeKey, isPositionGroup } from "@/lib/playing-idea/attributes";
+import { type AttributeKey, isAttributeKey, isPositionGroup, POSITION_GROUPS } from "@/lib/playing-idea/attributes";
 import { loadStaff } from "@/lib/playing-idea/data";
 import { mayRate } from "@/lib/playing-idea/fit";
+import { attributeRatings, topScoreAttributes } from "@/lib/playing-idea/rating";
 
 export type SaveResult = { ok: true } | { ok: false; message: string };
 
-async function persist(clubId: string, playerId: string, input: unknown, submit: boolean): Promise<SaveResult> {
+async function persist(
+  clubId: string,
+  playerId: string,
+  input: unknown,
+  submit: boolean,
+  /** With a requirement profile: the position group the card was answered for. */
+  ideaGroup: string | null = null,
+): Promise<SaveResult> {
   const context = await loadClubContext(clubId);
   if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
   const { supabase, team, season } = context;
@@ -40,9 +56,21 @@ async function persist(clubId: string, playerId: string, input: unknown, submit:
   const payload = parsePayload(input);
   if (!payload) return { ok: false, message: "Bedömningen kunde inte läsas. Ladda om sidan och försök igen." };
 
+  const { form, profile } = await loadCategories(supabase, team.id);
+  const area = profile ? ((await loadStaff(context)).me?.area ?? null) : null;
+  // A specialist's scores stay within their area (the fitness coach: physical).
+  const attributeScores = payload.attributeScores?.filter(
+    (a) => isAttributeKey(a.key) && POSITION_GROUPS.some((g) => mayRate(area, g, a.key as AttributeKey)),
+  );
   if (submit) {
-    const { form } = await loadCategories(supabase, team.id);
-    if (missingItems(fromPayload(payload), form).length > 0) {
+    // With a requirement profile the card asks the position's attributes;
+    // without one (or for an older answer without a group), the categories.
+    const required = !profile
+      ? form
+      : isPositionGroup(ideaGroup)
+        ? attributeRatings(profile, ideaGroup, area)
+        : [];
+    if (missingItems(fromPayload({ ...payload, attributeScores }), required).length > 0) {
       return { ok: false, message: "Svara på alla frågor som behövs innan du skickar in." };
     }
   }
@@ -55,6 +83,7 @@ async function persist(clubId: string, playerId: string, input: unknown, submit:
     p_scores: payload.scores.map((s) => ({ category_id: s.categoryId, subcategory_id: s.subcategoryId, score: s.score })),
     p_positions: payload.positions.map((p) => ({ position_code: p.code, level: p.level })),
     p_attendance: payload.attendance.map((a) => ({ phase_id: a.phaseId, value: a.value })),
+    p_attribute_scores: attributeScores ? attributeScores.map((a) => ({ attribute_key: a.key, score: a.score })) : null,
   });
   if (error) {
     if (error.message.includes("submitted again")) {
@@ -71,8 +100,13 @@ export async function saveDraft(clubId: string, playerId: string, input: unknown
 }
 
 /** Submits (or resubmits) and continues to the thank-you screen. */
-export async function submitAssessment(clubId: string, playerId: string, input: unknown): Promise<SaveResult> {
-  const result = await persist(clubId, playerId, input, true);
+export async function submitAssessment(
+  clubId: string,
+  playerId: string,
+  input: unknown,
+  ideaGroup: string | null = null,
+): Promise<SaveResult> {
+  const result = await persist(clubId, playerId, input, true, ideaGroup);
   if (!result.ok) return result;
   redirect(`/klubb/${clubId}/spelare/${playerId}/tack`);
 }
@@ -95,8 +129,11 @@ export async function saveTopScore(
   if (!team || !season) return { ok: false, message: "Laget har ingen aktiv säsong." };
   if (!isUuid(playerId)) return { ok: false, message: "Spelaren hittades inte." };
 
-  const { form } = await loadCategories(supabase, team.id);
-  const category = form.find((c) => c.id === categoryId);
+  const { form, profile } = await loadCategories(supabase, team.id);
+  // With a requirement profile, "Sätt ribban" asks the important attributes.
+  const attributeKey = isAttributeRatingKey(categoryId) ? categoryId.slice(ATTRIBUTE_PREFIX.length) : null;
+  const ratings = profile ? topScoreAttributes(profile, (await loadStaff(context)).me?.area ?? null) : form;
+  const category = ratings.find((c) => c.id === categoryId);
   const validRating =
     category &&
     (subcategoryId === null
@@ -115,12 +152,19 @@ export async function saveTopScore(
     return { ok: false, message: "Du har hoppat över den spelaren. Öppna spelarkortet för att bedöma ändå." };
   }
 
-  const payload = mine ? toPayloadFromRow(mine) : { comment: "", scores: [], positions: [], attendance: [] };
-  const key = scoreKey(categoryId, subcategoryId);
-  payload.scores = [
-    ...payload.scores.filter((s) => scoreKey(s.categoryId, s.subcategoryId) !== key),
-    { categoryId, subcategoryId, score },
-  ];
+  const payload: Payload = mine ? toPayloadFromRow(mine) : { comment: "", scores: [], positions: [], attendance: [], attributeScores: [] };
+  if (attributeKey) {
+    payload.attributeScores = [
+      ...(payload.attributeScores ?? []).filter((a) => a.key !== attributeKey),
+      { key: attributeKey, score },
+    ];
+  } else {
+    const key = scoreKey(categoryId, subcategoryId);
+    payload.scores = [
+      ...payload.scores.filter((s) => scoreKey(s.categoryId, s.subcategoryId) !== key),
+      { categoryId, subcategoryId, score },
+    ];
+  }
   const result = await persist(clubId, playerId, payload, mine?.status === "submitted");
   if (result.ok) revalidatePath(`/klubb/${clubId}/spelare`);
   return result;
@@ -174,51 +218,3 @@ export async function undoSkip(clubId: string, playerId: string): Promise<SaveRe
   return { ok: true };
 }
 
-/**
- * Player card per position: sets (or with null, clears) the leader's score of
- * one requirement-profile attribute. Specialists may rate their area only.
- */
-export async function saveAttributeScore(
-  clubId: string,
-  playerId: string,
-  group: string,
-  attributeKey: string,
-  score: number | null,
-): Promise<SaveResult> {
-  const context = await loadClubContext(clubId);
-  if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
-  const { supabase, team, season } = context;
-  if (!team || !season) return { ok: false, message: "Laget har ingen aktiv säsong." };
-  if (!isUuid(playerId) || !isPositionGroup(group) || !isAttributeKey(attributeKey)) {
-    return { ok: false, message: "Det gick inte att spara. Ladda om sidan." };
-  }
-  if (score !== null && !(Number.isInteger(score) && score >= 1 && score <= 10)) {
-    return { ok: false, message: "Betyget ska vara 1–10." };
-  }
-  const staff = await loadStaff(context);
-  if (!mayRate(staff.me?.area ?? null, group, attributeKey)) {
-    return { ok: false, message: "Din roll bedömer inte den här egenskapen." };
-  }
-  const { data: player } = await supabase
-    .from("players")
-    .select("id")
-    .eq("id", playerId)
-    .eq("team_id", team.id)
-    .eq("is_active", true)
-    .maybeSingle();
-  if (!player) return { ok: false, message: "Spelaren hittades inte." };
-
-  const { error } = await supabase.rpc("save_attribute_score", {
-    p_season_id: season.id,
-    p_player_id: playerId,
-    p_attribute_key: attributeKey,
-    p_score: score,
-  });
-  if (error) {
-    if (error.message.includes("skipped")) {
-      return { ok: false, message: "Du har hoppat över spelaren. Tryck Bedöm ändå först." };
-    }
-    return { ok: false, message: "Det gick inte att spara. Försök igen." };
-  }
-  return { ok: true };
-}

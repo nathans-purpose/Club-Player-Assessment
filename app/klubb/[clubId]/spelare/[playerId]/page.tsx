@@ -20,11 +20,11 @@ import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { SQUAD_GROUP_LABELS, type SquadGroup } from "@/lib/players/squad-groups";
 import { POSITION_CODES, POSITION_LABELS, POSITION_LEVEL_LABELS, type PositionCode } from "@/lib/positions";
-import { ATTRIBUTES, type AttributeKey, POSITION_GROUP_LABELS, POSITION_GROUPS } from "@/lib/playing-idea/attributes";
-import { loadStaff, loadStoredProfile } from "@/lib/playing-idea/data";
-import { isGroupWithProfile, mayRate, playerGroups, profileAttributes } from "@/lib/playing-idea/fit";
-import { AssessmentForm } from "./assessment-form";
-import { type GroupOption, PositionAttributes } from "./position-attributes";
+import { POSITION_GROUP_LABELS, POSITION_GROUPS } from "@/lib/playing-idea/attributes";
+import { loadStaff } from "@/lib/playing-idea/data";
+import { isGroupWithProfile, playerGroups } from "@/lib/playing-idea/fit";
+import { attributeRatings } from "@/lib/playing-idea/rating";
+import { AssessmentForm, type IdeaRatings } from "./assessment-form";
 import { SkippedNotice } from "./skipped-notice";
 
 export const metadata: Metadata = { title: `Spelarkort – ${APP_NAME}` };
@@ -77,33 +77,19 @@ async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[p
   const positions = POSITION_CODES.filter((code) => shown.has(code));
   const squadGroup = player.squad_group as SquadGroup | null;
 
-  // The playing idea's attributes for the player's position, once the club has a requirement profile.
-  const [profile, staff, { data: attributeRows }] = await Promise.all([
-    loadStoredProfile(supabase, team.id),
-    loadStaff(context),
-    mine
-      ? supabase.from("assessment_attribute_scores").select("attribute_key, score").eq("assessment_id", mine.id)
-      : Promise.resolve({ data: [] as { attribute_key: string; score: number }[] }),
-  ]);
-  const area = staff.me?.area ?? null;
-  const ordered = [...new Set([...playerGroups(initial.positions, squadGroup), ...POSITION_GROUPS])];
-  const groupOptions: GroupOption[] = ordered
-    .filter((group) => isGroupWithProfile(profile, group))
-    .map((group) => ({
-      group,
-      label: t(`positionGroup.${group}`, POSITION_GROUP_LABELS[group]),
-      attributes: profileAttributes(profile![group]).map(({ key, importance }) => ({
-        key,
-        importance,
-        name: ATTRIBUTES[key].name,
-        question: ATTRIBUTES[key].question,
-        mayRate: mayRate(area, group, key),
-      })),
-    }))
-    .filter((o) => o.attributes.some((a) => a.mayRate));
-  const myAttributeScores = Object.fromEntries(
-    (attributeRows ?? []).filter((r) => Object.hasOwn(ATTRIBUTES, r.attribute_key)).map((r) => [r.attribute_key, r.score]),
-  ) as Partial<Record<AttributeKey, number>>;
+  // With a requirement profile the card asks the attributes of the player's
+  // position (from the positions marked, else the squad group) instead of the categories.
+  const profile = categories.profile;
+  const area = profile ? ((await loadStaff(context)).me?.area ?? null) : null;
+  const ideaOptions: IdeaRatings["options"] = profile
+    ? [...new Set([...playerGroups(initial.positions, squadGroup), ...POSITION_GROUPS])]
+        .filter((group) => isGroupWithProfile(profile, group))
+        .map((group) => ({
+          group,
+          label: t(`positionGroup.${group}`, POSITION_GROUP_LABELS[group]),
+          ratings: attributeRatings(profile, group, area),
+        }))
+    : [];
   const listHref = `/klubb/${clubId}/spelare`;
 
   return (
@@ -156,27 +142,19 @@ async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[p
           positions={positions}
           squadGroup={squadGroup}
           scale={scale}
-          afterRatings={
-            groupOptions.length > 0 ? (
-              <PositionAttributes
-                clubId={clubId}
-                playerId={playerId}
-                options={groupOptions}
-                initialScores={myAttributeScores}
-                copy={{
-                  title: t("card.idea.title", "Spelidén"),
-                  hint: t(
-                    "card.idea.hint",
-                    "Det klubbens spelidé kräver på positionen. Sparas direkt och behövs inte för att skicka in.",
-                  ),
-                  rateAs: t("card.idea.rateAs", "Bedöm som"),
-                  important: t("card.idea.important", "Viktigt"),
-                  fit: t("card.idea.fit", "Passar spelidén"),
-                  fitOf: t("card.idea.fitOf", "av 10, utifrån {rated} av {total} egenskaper"),
-                  notYours: t("card.idea.notYours", "Bedöms av en annan roll i staben."),
-                }}
-              />
-            ) : undefined
+          idea={
+            profile
+              ? {
+                  options: ideaOptions,
+                  copy: {
+                    rateAs: t("card.idea.rateAs", "Bedöm som"),
+                    important: t("card.idea.important", "Viktigt"),
+                    fit: t("card.idea.fit", "Passar spelidén"),
+                    fitOf: t("card.idea.fitOf", "av 10, utifrån {rated} av {total} egenskaper"),
+                    noRatings: t("card.idea.noRatings", "Din roll i staben bedömer inte den här positionen."),
+                  },
+                }
+              : undefined
           }
           copy={{
             positionsTitle: t("card.positions.title", "Positioner"),
@@ -189,7 +167,12 @@ async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[p
             remove: t("card.positions.remove", "Ta bort"),
             close: t("common.close", "Stäng"),
             ratingsTitle: t("card.ratings.title", "Betyg"),
-            ratingsHint: t("card.ratings.hint", "1 är svagast och 10 är bäst i laget."),
+            ratingsHint: profile
+              ? t(
+                  "card.ratings.ideaHint",
+                  "Det klubbens spelidé kräver på spelarens position. 1 är svagast och 10 är bäst i laget.",
+                )
+              : t("card.ratings.hint", "1 är svagast och 10 är bäst i laget."),
             attendanceTitle: t("card.attendance.title", "Träningsnärvaro"),
             attendanceHint: t("card.attendance.hint", "Valfritt. Svara ”Vet ej” om du inte vet."),
             unknown: t("card.attendance.unknown", "Vet ej"),

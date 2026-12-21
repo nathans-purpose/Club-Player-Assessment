@@ -11,9 +11,20 @@ let seasonId: string;
 let playerId: string;
 const u = {} as Record<"coach" | "other" | "outsider", string>;
 
-const save = (userId: string, key: string, score: number | null) =>
-  asUser(db, userId, (q) =>
-    q("select save_attribute_score($1, $2, $3, $4::smallint)", [seasonId, playerId, key, score]),
+/** Saves a draft (or with submit, submits) with these attribute scores; null leaves them. */
+const save = (userId: string, attributes: Record<string, number> | null, submit = false) =>
+  asUser(
+    db,
+    userId,
+    (q) =>
+      q("select * from save_assessment($1, $2, $3, '', '[]', '[]', '[]', $4)", [
+        seasonId,
+        playerId,
+        submit,
+        attributes === null
+          ? null
+          : JSON.stringify(Object.entries(attributes).map(([attribute_key, score]) => ({ attribute_key, score }))),
+      ]),
     { commit: true },
   );
 
@@ -59,35 +70,24 @@ afterAll(async () => {
 });
 
 describe("attribute scores", () => {
-  it("a first score creates a draft, later ones update it and null clears", async () => {
-    await save(u.coach, "heading", 8);
-    await save(u.coach, "heading", 6);
-    await save(u.coach, "speed", 4);
-    await save(u.coach, "speed", null);
+  it("are saved with the assessment and replaced as a whole", async () => {
+    await save(u.coach, { heading: 8, speed: 4 });
+    await save(u.coach, { heading: 6 });
     expect(await scoresOf(u.coach)).toEqual([{ attribute_key: "heading", score: 6 }]);
-    const { rows } = await db.query("select status from assessments where player_id = $1 and leader_id = $2", [playerId, u.coach]);
-    expect(rows).toEqual([{ status: "draft" }]);
   });
 
-  it("clearing without an assessment creates nothing", async () => {
-    await save(u.other, "heading", null);
-    const { rowCount } = await db.query("select 1 from assessments where leader_id = $1", [u.other]);
-    expect(rowCount).toBe(0);
+  it("are left as they are by callers that do not send them", async () => {
+    await save(u.coach, null);
+    expect(await scoresOf(u.coach)).toEqual([{ attribute_key: "heading", score: 6 }]);
   });
 
   it("a draft's scores are private, a submitted one's are read by the club", async () => {
     const read = (userId: string) =>
       asUser(db, userId, async (q) => (await q("select * from assessment_attribute_scores")).rowCount);
     expect(await read(u.other)).toBe(0);
-    await db.query("update assessments set status = 'submitted', submitted_at = now() where leader_id = $1", [u.coach]);
+    await save(u.coach, { heading: 7 }, true);
     expect(await read(u.other)).toBe(1);
     expect(await read(u.outsider)).toBe(0);
-  });
-
-  it("a submitted assessment stays submitted when a score changes", async () => {
-    await save(u.coach, "heading", 9);
-    const { rows } = await db.query("select status from assessments where leader_id = $1", [u.coach]);
-    expect(rows).toEqual([{ status: "submitted" }]);
   });
 
   it("nobody writes another leader's scores", async () => {
@@ -96,13 +96,11 @@ describe("attribute scores", () => {
   });
 
   it("outsiders cannot score the club's players", async () => {
-    await expect(save(u.outsider, "heading", 5)).rejects.toThrow();
+    await expect(save(u.outsider, { heading: 5 })).rejects.toThrow();
   });
 
-  it("a skipped player takes no scores and scores must be 1–10", async () => {
-    await db.query("update assessments set status = 'skipped', submitted_at = null where leader_id = $1", [u.coach]);
-    await expect(save(u.coach, "heading", 5)).rejects.toThrow(/skipped/);
-    await expect(save(u.other, "heading", 11)).rejects.toThrow();
-    await expect(save(u.other, "Not a key", 5)).rejects.toThrow();
+  it("scores must be 1–10 with a valid key", async () => {
+    await expect(save(u.other, { heading: 11 })).rejects.toThrow();
+    await expect(save(u.other, { "Not a key": 5 })).rejects.toThrow();
   });
 });

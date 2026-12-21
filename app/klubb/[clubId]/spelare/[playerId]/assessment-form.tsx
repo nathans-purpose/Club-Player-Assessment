@@ -15,6 +15,8 @@ import { type GivenScore, type LeaderScale, scaleTops } from "@/lib/assessment/s
 import type { SquadGroup } from "@/lib/players/squad-groups";
 import { type AttendanceValue, scaleColor } from "@/lib/calc";
 import { POSITION_COORDS, POSITION_LEVELS, type PositionCode, type PositionLevel } from "@/lib/positions";
+import { formatScore } from "@/lib/format";
+import { fitScore } from "@/lib/playing-idea/fit";
 import { saveDraft, skipPlayer, submitAssessment } from "./actions";
 
 type Copy = Record<
@@ -57,6 +59,11 @@ type Copy = Record<
   attendance: { value: AttendanceValue; label: string }[];
 };
 
+export type IdeaRatings = {
+  options: { group: string; label: string; ratings: FormCategory[] }[];
+  copy: { rateAs: string; important: string; fit: string; fitOf: string; noRatings: string };
+};
+
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 const AUTOSAVE_MS = 800;
@@ -79,11 +86,14 @@ export function AssessmentForm({
   positions,
   squadGroup,
   scale,
-  afterRatings,
+  idea,
   copy,
 }: {
-  /** The per-position attributes from the playing idea, saved on their own. */
-  afterRatings?: ReactNode;
+  /**
+   * With a requirement profile the card asks the attributes of the player's
+   * position (one option per position group) instead of the categories.
+   */
+  idea?: IdeaRatings;
   clubId: string;
   playerId: string;
   /** The player's squad group, for "Högst bland mittfältarna". */
@@ -108,9 +118,20 @@ export function AssessmentForm({
   const saveSeq = useRef(0);
   const latest = useRef(state);
 
-  const missing = missingItems(state, categories);
+  const [ideaGroup, setIdeaGroup] = useState(idea?.options[0]?.group ?? null);
+  const ideaOption = idea?.options.find((o) => o.group === ideaGroup) ?? idea?.options[0];
+  // What the card asks: the position's attributes, or the categories.
+  const ratings = idea ? (ideaOption?.ratings ?? []) : categories;
+  const fit = ideaOption
+    ? fitScore(
+        Object.fromEntries(ideaOption.ratings.map((r) => [r.id, r.important ? 3 : 2])),
+        state.scores,
+      )
+    : null;
+
+  const missing = missingItems(state, ratings);
   const missingIds = new Set(missing.map((m) => m.id));
-  const requiredCount = requiredItems(categories).length;
+  const requiredCount = requiredItems(ratings).length;
   const isMissing = (id: string) => showMissing && missingIds.has(id);
 
   async function saveNow() {
@@ -182,7 +203,7 @@ export function AssessmentForm({
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     startSubmit(async () => {
-      const result = await submitAssessment(clubId, playerId, toPayload(latest.current, categories));
+      const result = await submitAssessment(clubId, playerId, toPayload(latest.current, categories), ideaOption?.group ?? null);
       if (result && !result.ok) setSubmitError(result.message);
     });
   }
@@ -242,11 +263,33 @@ export function AssessmentForm({
       </Section>
 
       <Section title={copy.ratingsTitle} hint={copy.ratingsHint}>
+        {idea && idea.options.length > 1 && (
+          <label className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-medium">{idea.copy.rateAs}</span>
+            <select
+              value={ideaOption?.group}
+              onChange={(e) => setIdeaGroup(e.target.value)}
+              className="min-h-11 rounded-lg border border-border bg-surface px-2"
+            >
+              {idea.options.map((o) => (
+                <option key={o.group} value={o.group}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {idea && ratings.length === 0 && <p className="text-muted">{idea.copy.noRatings}</p>}
         <div className="flex flex-col gap-6">
-          {categories.map((c) => (
+          {ratings.map((c) => (
             <div key={c.id} className="flex flex-col gap-3">
               <div>
-                <h3 className="font-semibold">{c.name}</h3>
+                <h3 className="flex flex-wrap items-center gap-2 font-semibold">
+                  {c.name}
+                  {c.important && idea && (
+                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold">{idea.copy.important}</span>
+                  )}
+                </h3>
                 {c.question && <p className="text-sm text-muted">{c.question}</p>}
               </div>
               {(c.subcategories.length > 0 ? c.subcategories : [null]).map((sub) => {
@@ -273,9 +316,17 @@ export function AssessmentForm({
             </div>
           ))}
         </div>
+        {idea && fit && (
+          <p role="status" className="text-sm">
+            <span className="font-semibold">
+              {idea.copy.fit}: {formatScore(fit.score)}
+            </span>{" "}
+            <span className="text-muted">
+              {idea.copy.fitOf.replace("{rated}", String(fit.rated)).replace("{total}", String(fit.total))}
+            </span>
+          </p>
+        )}
       </Section>
-
-      {afterRatings}
 
       {phases.length > 0 && (
         <Section title={copy.attendanceTitle} hint={copy.attendanceHint}>

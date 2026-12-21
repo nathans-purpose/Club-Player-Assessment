@@ -81,14 +81,14 @@ const WEIGHT: Record<Importance, number> = { 3: 2, 2: 1 };
  * many of the group's attributes the average is based on.
  */
 export function fitScore(
-  profile: GroupProfile,
-  scores: Partial<Record<AttributeKey, number>>,
+  profile: Partial<Record<string, Importance>>,
+  scores: Partial<Record<string, number>>,
 ): { score: number; rated: number; total: number } | null {
-  const entries = profileAttributes(profile);
+  const entries = Object.entries(profile) as [string, Importance][];
   let sum = 0;
   let weights = 0;
   let rated = 0;
-  for (const { key, importance } of entries) {
+  for (const [key, importance] of entries) {
     const score = scores[key];
     if (score === undefined) continue;
     sum += score * WEIGHT[importance];

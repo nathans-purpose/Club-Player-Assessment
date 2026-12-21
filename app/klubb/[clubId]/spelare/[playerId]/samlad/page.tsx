@@ -29,7 +29,6 @@ import { EditableText } from "@/components/text-edit";
 import { t, te } from "@/lib/i18n";
 import { SQUAD_GROUP_LABELS, type SquadGroup } from "@/lib/players/squad-groups";
 import { ATTRIBUTES, POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
-import { loadStoredProfile } from "@/lib/playing-idea/data";
 import { averageScores, fitScore, playerGroups, profileAttributes } from "@/lib/playing-idea/fit";
 import { POSITION_CODES, POSITION_LABELS, POSITION_LEVEL_LABELS, type PositionCode } from "@/lib/positions";
 
@@ -109,21 +108,13 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
 
   // "Passar spelidén": the leaders' attribute scores against the requirement
   // profile of the player's main position.
-  const [profile, { data: attributeRows }] = await Promise.all([
-    loadStoredProfile(supabase, team.id),
-    supabase
-      .from("assessment_attribute_scores")
-      .select("attribute_key, score")
-      .in(
-        "assessment_id",
-        assessments.map((a) => a.id),
-      ),
-  ]);
+  const profile = categories.profile;
+  const attributeRows = assessments.flatMap((a) => a.assessment_attribute_scores ?? []);
   const ideaGroup = playerGroups(
     Object.fromEntries(positions.map((p) => [p.code, p.level])) as Partial<Record<PositionCode, 1 | 2 | 3>>,
     squadGroup,
   ).find((g) => profile && Object.keys(profile[g]).length > 0);
-  const ideaAverages = averageScores(attributeRows ?? []);
+  const ideaAverages = averageScores(attributeRows);
   const ideaFit = profile && ideaGroup ? fitScore(profile[ideaGroup], ideaAverages) : null;
 
   return (
@@ -314,8 +305,10 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
           {...te("combined.categories", "Betyg")}
         />
         <ul className="flex flex-col gap-3">
-          {summary.categories.map((c) => {
+          {/* With a requirement profile, leave out what nobody rated this player on. */}
+          {summary.categories.filter((c) => !profile || c.average !== null).map((c) => {
             const category = categories.all.find((x) => x.id === c.categoryId)!;
+            const subcategories = profile ? c.subcategories.filter((s) => s.average !== null) : c.subcategories;
             return (
               <li key={c.categoryId} className="rounded-lg border border-border bg-surface p-4">
                 <ScoreRow
@@ -327,9 +320,9 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
                   spreadLabel={anonymous ? spreadLabel : null}
                   heading
                 />
-                {c.subcategories.length > 0 && (
+                {subcategories.length > 0 && (
                   <ul className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
-                    {c.subcategories.map((s) => (
+                    {subcategories.map((s) => (
                       <li key={s.subcategoryId}>
                         <ScoreRow
                           title={category.subcategories.find((x) => x.id === s.subcategoryId)!.name}
