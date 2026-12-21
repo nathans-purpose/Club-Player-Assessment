@@ -10,6 +10,7 @@ import {
   hasFewAssessments,
   isLowAttendance,
   leaderProgress,
+  levelsAtLeast,
   levelsFromSummary,
   mainPosition,
   mean,
@@ -272,6 +273,21 @@ describe("rule 7: pitch metric Antal", () => {
   });
 });
 
+describe("filtering the pitch by level", () => {
+  const levels = { CM: 3 as const, OM: 2 as const, A: 1 as const };
+
+  it("keeps positions at the level or better", () => {
+    expect(levelsAtLeast(levels, 1)).toEqual(levels);
+    expect(levelsAtLeast(levels, 2)).toEqual({ CM: 3, OM: 2 });
+    expect(levelsAtLeast(levels, 3)).toEqual({ CM: 3 });
+  });
+
+  it("counts only natural players when filtered to Naturlig", () => {
+    const players = [{ CM: 3 as const }, { CM: 2 as const }, { CM: 1 as const }].map((l) => levelsAtLeast(l, 3));
+    expect(positionCoverage("CM", 2, players)).toMatchObject({ weighted: 1, strongCount: 1, t: 0.5 });
+  });
+});
+
 describe("rule 8: pitch attribute metrics", () => {
   it("weights each player's value by their level", () => {
     const result = positionAttribute("CM", [
@@ -403,7 +419,12 @@ describe("leader progress", () => {
   const ids = ["p1", "p2", "p3", "p4"];
 
   it("counts each submitted player once", () => {
-    expect(leaderProgress(ids, ["p1", "p3", "p3", "gone"])).toEqual({ done: 2, total: 4 });
+    expect(leaderProgress(ids, ["p1", "p3", "p3", "gone"])).toEqual({ done: 2, total: 4, skipped: 0 });
+  });
+
+  it("leaves skipped players out of the total", () => {
+    expect(leaderProgress(ids, ["p1"], ["p2", "gone"])).toEqual({ done: 1, total: 3, skipped: 1 });
+    expect(leaderProgress(ids, ["p1", "p2", "p3"], ["p4"])).toEqual({ done: 3, total: 3, skipped: 1 });
   });
 
   it("finds the next unassessed player, wrapping around", () => {
