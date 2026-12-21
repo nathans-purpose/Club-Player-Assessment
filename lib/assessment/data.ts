@@ -6,7 +6,10 @@ import type { Assessment, AssessmentStatus, AttendanceValue, Category } from "@/
 import type { SquadGroup } from "@/lib/players/squad-groups";
 import type { PositionCode, PositionLevel } from "@/lib/positions";
 import { createClient } from "@/lib/supabase/server";
-import { type FormCategory, type Payload, scoreKey } from "./form";
+import { isAttributeKey, isPositionGroup } from "@/lib/playing-idea/attributes";
+import type { Profile } from "@/lib/playing-idea/fit";
+import { hasProfile, ideaCategories, ideaScoreRows } from "@/lib/playing-idea/rating";
+import { attributeRatingKey, type FormCategory, type Payload, scoreKey } from "./form";
 import type { LeaderScale } from "./scale";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -151,28 +154,52 @@ type CategoryRow = {
   subcategories: { id: string; name: string; is_active: boolean; sort_order: number }[];
 };
 
-/** All of the team's categories (for calculations) and the active ones (for the form). */
+/** The team's requirement profile (Spelidé › Kravprofil), or null when none is saved. */
+export async function loadProfile(supabase: Supabase, teamId: string): Promise<Profile | null> {
+  const { data } = await supabase.from("position_profiles").select("position_group, attribute_key, importance").eq("team_id", teamId);
+  const profile: Profile = { GK: {}, CB: {}, FB: {}, CM: {}, W: {}, ST: {} };
+  for (const row of data ?? []) {
+    if (isPositionGroup(row.position_group) && isAttributeKey(row.attribute_key) && (row.importance === 2 || row.importance === 3)) {
+      profile[row.position_group][row.attribute_key] = row.importance;
+    }
+  }
+  return hasProfile(profile) ? profile : null;
+}
+
+/**
+ * All of the team's categories (for calculations) and the active ones (for the
+ * form). With a requirement profile the card asks the position's attributes
+ * instead (`profile`), and `all` also holds one summary category per attribute
+ * group, so summaries cover both older category scores and attribute scores.
+ */
 export async function loadCategories(
   supabase: Supabase,
   teamId: string,
-): Promise<{ all: Category[]; form: FormCategory[] }> {
-  const { data } = await supabase
-    .from("categories")
-    .select("id, name, question, is_active, sort_order, subcategories(id, name, is_active, sort_order)")
-    .eq("team_id", teamId)
-    .order("sort_order")
-    .returns<CategoryRow[]>();
+): Promise<{ all: Category[]; form: FormCategory[]; profile: Profile | null }> {
+  const [{ data }, profile] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("id, name, question, is_active, sort_order, subcategories(id, name, is_active, sort_order)")
+      .eq("team_id", teamId)
+      .order("sort_order")
+      .returns<CategoryRow[]>(),
+    loadProfile(supabase, teamId),
+  ]);
   const rows = (data ?? []).map((c) => ({
     ...c,
     subcategories: [...c.subcategories].sort((a, b) => a.sort_order - b.sort_order),
   }));
   return {
-    all: rows.map((c) => ({
-      id: c.id,
-      name: c.name,
-      isActive: c.is_active,
-      subcategories: c.subcategories.map((s) => ({ id: s.id, name: s.name, isActive: s.is_active })),
-    })),
+    profile,
+    all: [
+      ...rows.map((c) => ({
+        id: c.id,
+        name: c.name,
+        isActive: c.is_active,
+        subcategories: c.subcategories.map((s) => ({ id: s.id, name: s.name, isActive: s.is_active })),
+      })),
+      ...ideaCategories(profile),
+    ],
     form: rows
       .filter((c) => c.is_active)
       .map((c) => ({
@@ -206,7 +233,8 @@ export const ASSESSMENT_SELECT =
   "id, player_id, leader_id, status, comment, submitted_at, " +
   "assessment_scores(category_id, subcategory_id, score), " +
   "assessment_positions(position_code, level), " +
-  "assessment_attendance(phase_id, value)";
+  "assessment_attendance(phase_id, value), " +
+  "assessment_attribute_scores(attribute_key, score)";
 
 export type AssessmentRow = {
   id: string;
@@ -218,17 +246,21 @@ export type AssessmentRow = {
   assessment_scores: { category_id: string; subcategory_id: string | null; score: number }[];
   assessment_positions: { position_code: string; level: number }[];
   assessment_attendance: { phase_id: string; value: number }[];
+  assessment_attribute_scores: { attribute_key: string; score: number }[];
 };
 
 export function toCalcAssessment(row: AssessmentRow): Assessment {
   return {
     leaderId: row.leader_id,
     status: row.status,
-    scores: row.assessment_scores.map((s) => ({
-      categoryId: s.category_id,
-      subcategoryId: s.subcategory_id,
-      score: s.score,
-    })),
+    scores: [
+      ...row.assessment_scores.map((s) => ({
+        categoryId: s.category_id,
+        subcategoryId: s.subcategory_id,
+        score: s.score,
+      })),
+      ...ideaScoreRows(row.assessment_attribute_scores ?? []),
+    ],
     positions: row.assessment_positions.map((p) => ({
       code: p.position_code as PositionCode,
       level: p.level as PositionLevel,
@@ -239,7 +271,13 @@ export function toCalcAssessment(row: AssessmentRow): Assessment {
 
 export function toPayloadFromRow(row: AssessmentRow): Payload {
   const calc = toCalcAssessment(row);
-  return { comment: row.comment ?? "", scores: calc.scores, positions: calc.positions, attendance: calc.attendance };
+  return {
+    comment: row.comment ?? "",
+    scores: row.assessment_scores.map((s) => ({ categoryId: s.category_id, subcategoryId: s.subcategory_id, score: s.score })),
+    positions: calc.positions,
+    attendance: calc.attendance,
+    attributeScores: (row.assessment_attribute_scores ?? []).map((a) => ({ key: a.attribute_key, score: a.score })),
+  };
 }
 
 async function loadOwnPlayerIds(supabase: Supabase, seasonId: string, userId: string, status: AssessmentStatus) {
@@ -274,18 +312,24 @@ export async function loadLeaderScale(
 ): Promise<LeaderScale> {
   const { data } = await supabase
     .from("assessments")
-    .select("player_id, assessment_scores(category_id, subcategory_id, score)")
+    .select("player_id, assessment_scores(category_id, subcategory_id, score), assessment_attribute_scores(attribute_key, score)")
     .eq("season_id", seasonId)
     .eq("leader_id", userId)
     .in("status", ["draft", "submitted"])
-    .returns<{ player_id: string; assessment_scores: AssessmentRow["assessment_scores"] }[]>();
+    .returns<
+      Pick<AssessmentRow, "player_id" | "assessment_scores" | "assessment_attribute_scores">[]
+    >();
   const byId = new Map(players.map((p) => [p.id, p]));
   const scale: LeaderScale = {};
   for (const row of data ?? []) {
     const player = byId.get(row.player_id);
     if (!player) continue;
-    for (const s of row.assessment_scores) {
-      const key = scoreKey(s.category_id, s.subcategory_id);
+    const rated = [
+      ...row.assessment_scores.map((s) => ({ key: scoreKey(s.category_id, s.subcategory_id), score: s.score })),
+      ...(row.assessment_attribute_scores ?? []).map((a) => ({ key: attributeRatingKey(a.attribute_key), score: a.score })),
+    ];
+    for (const s of rated) {
+      const key = s.key;
       (scale[key] ??= []).push({
         playerId: row.player_id,
         name: player.fullName,

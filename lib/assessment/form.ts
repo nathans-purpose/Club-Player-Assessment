@@ -10,11 +10,27 @@ export type FormCategory = {
   name: string;
   question: string | null;
   subcategories: { id: string; name: string }[];
+  /** Set on a playing-idea attribute that the requirement profile marks Viktigt. */
+  important?: boolean;
 };
+
+/**
+ * Playing-idea attributes are rated like categories on the card. Their rating
+ * key is "attr:<attribute key>"; they are saved as attribute scores.
+ */
+export const ATTRIBUTE_PREFIX = "attr:";
+
+export function attributeRatingKey(attributeKey: string): string {
+  return `${ATTRIBUTE_PREFIX}${attributeKey}`;
+}
+
+export function isAttributeRatingKey(key: string): boolean {
+  return key.startsWith(ATTRIBUTE_PREFIX);
+}
 
 export type FormState = {
   positions: Partial<Record<PositionCode, PositionLevel>>;
-  /** Keyed by scoreKey(categoryId, subcategoryId). */
+  /** Keyed by scoreKey(categoryId, subcategoryId), or attributeRatingKey(key). */
   scores: Record<string, number>;
   /** Keyed by phase id; a missing phase is "Vet ej". */
   attendance: Record<string, AttendanceValue>;
@@ -26,6 +42,8 @@ export type Payload = {
   scores: { categoryId: string; subcategoryId: string | null; score: number }[];
   positions: { code: PositionCode; level: PositionLevel }[];
   attendance: { phaseId: string; value: AttendanceValue }[];
+  /** Scores of playing-idea attributes; absent from older callers. */
+  attributeScores?: { key: string; score: number }[];
 };
 
 export const MAX_COMMENT_LENGTH = 2000;
@@ -55,7 +73,10 @@ export function missingItems(state: FormState, categories: readonly FormCategory
   );
 }
 
-/** Only answers to the current form go to the server. */
+/**
+ * Only answers to the current form go to the server: the categories' scores,
+ * and every attribute score (a player rated at two positions keeps both).
+ */
 export function toPayload(state: FormState, categories: readonly FormCategory[]): Payload {
   const scores: Payload["scores"] = [];
   for (const c of categories) {
@@ -73,6 +94,9 @@ export function toPayload(state: FormState, categories: readonly FormCategory[])
       level: level as PositionLevel,
     })),
     attendance: Object.entries(state.attendance).map(([phaseId, value]) => ({ phaseId, value })),
+    attributeScores: Object.entries(state.scores)
+      .filter(([key]) => isAttributeRatingKey(key))
+      .map(([key, score]) => ({ key: key.slice(ATTRIBUTE_PREFIX.length), score })),
   };
 }
 
@@ -80,7 +104,10 @@ export function toPayload(state: FormState, categories: readonly FormCategory[])
 export function fromPayload(payload: Payload): FormState {
   return {
     comment: payload.comment,
-    scores: Object.fromEntries(payload.scores.map((s) => [scoreKey(s.categoryId, s.subcategoryId), s.score])),
+    scores: Object.fromEntries([
+      ...payload.scores.map((s) => [scoreKey(s.categoryId, s.subcategoryId), s.score]),
+      ...(payload.attributeScores ?? []).map((a) => [attributeRatingKey(a.key), a.score]),
+    ]),
     positions: Object.fromEntries(payload.positions.map((p) => [p.code, p.level])),
     attendance: Object.fromEntries(payload.attendance.map((a) => [a.phaseId, a.value])),
   };
@@ -88,6 +115,7 @@ export function fromPayload(payload: Payload): FormState {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+const ATTRIBUTE_KEY = /^[a-z0-9_]{1,40}$/;
 const isScore = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 10;
 
 /**
@@ -96,7 +124,7 @@ const isScore = (v: unknown): v is number => Number.isInteger(v) && (v as number
  */
 export function parsePayload(input: unknown): Payload | null {
   if (typeof input !== "object" || input === null) return null;
-  const { comment, scores, positions, attendance } = input as Record<string, unknown>;
+  const { comment, scores, positions, attendance, attributeScores } = input as Record<string, unknown>;
   if (typeof comment !== "string" || comment.length > MAX_COMMENT_LENGTH) return null;
   if (!Array.isArray(scores) || !Array.isArray(positions) || !Array.isArray(attendance)) return null;
   if (scores.length > 500 || positions.length > 13 || attendance.length > 50) return null;
@@ -107,6 +135,11 @@ export function parsePayload(input: unknown): Payload | null {
   const validPositions = positions.every((p) => isPositionCode(p?.code) && isPositionLevel(p.level));
   const validAttendance = attendance.every((a) => isUuid(a?.phaseId) && isAttendanceValue(a.value));
   if (!validScores || !validPositions || !validAttendance) return null;
+  if (attributeScores !== undefined) {
+    if (!Array.isArray(attributeScores) || attributeScores.length > 100) return null;
+    const valid = attributeScores.every((a) => typeof a?.key === "string" && ATTRIBUTE_KEY.test(a.key) && isScore(a.score));
+    if (!valid || new Set(attributeScores.map((a) => a.key)).size !== attributeScores.length) return null;
+  }
 
   const unique = (keys: string[]) => new Set(keys).size === keys.length;
   if (
@@ -122,5 +155,8 @@ export function parsePayload(input: unknown): Payload | null {
     scores: scores.map((s) => ({ categoryId: s.categoryId, subcategoryId: s.subcategoryId, score: s.score })),
     positions: positions.map((p) => ({ code: p.code, level: p.level })),
     attendance: attendance.map((a) => ({ phaseId: a.phaseId, value: a.value })),
+    ...(attributeScores === undefined
+      ? {}
+      : { attributeScores: (attributeScores as { key: string; score: number }[]).map((a) => ({ key: a.key, score: a.score })) }),
   };
 }

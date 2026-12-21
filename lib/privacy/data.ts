@@ -78,12 +78,13 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
     : await rows(supabase.from("season_evaluation_ratings").select("*").in("evaluation_id", ids(evaluations)));
 
   const assessmentIds = ids(assessments);
-  const [scores, positions, attendance] = none(assessmentIds)
-    ? [[], [], []]
+  const [scores, positions, attendance, attributeScores] = none(assessmentIds)
+    ? [[], [], [], []]
     : await Promise.all([
         rows(supabase.from("assessment_scores").select("*").in("assessment_id", assessmentIds)),
         rows(supabase.from("assessment_positions").select("*").in("assessment_id", assessmentIds)),
         rows(supabase.from("assessment_attendance").select("*").in("assessment_id", assessmentIds)),
+        rows(supabase.from("assessment_attribute_scores").select("*").in("assessment_id", assessmentIds)),
       ]);
 
   // The playing idea, as far as the exporting admin may read it: answers kept
@@ -139,6 +140,7 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
       assessment_scores: scores,
       assessment_positions: positions,
       assessment_attendance: attendance,
+      assessment_attribute_scores: attributeScores,
       evaluation_areas: areas,
       season_evaluations: evaluations,
       season_evaluation_ratings: evaluationRatings,
