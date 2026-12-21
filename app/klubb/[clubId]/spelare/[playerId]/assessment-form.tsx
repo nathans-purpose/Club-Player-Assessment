@@ -11,7 +11,9 @@ import {
   scoreKey,
   toPayload,
 } from "@/lib/assessment/form";
-import type { AttendanceValue } from "@/lib/calc";
+import { type GivenScore, type LeaderScale, scaleTops } from "@/lib/assessment/scale";
+import type { SquadGroup } from "@/lib/players/squad-groups";
+import { type AttendanceValue, scaleColor } from "@/lib/calc";
 import { POSITION_COORDS, POSITION_LEVELS, type PositionCode, type PositionLevel } from "@/lib/positions";
 import { saveDraft, skipPlayer, submitAssessment } from "./actions";
 
@@ -42,9 +44,14 @@ type Copy = Record<
   | "submitting"
   | "skip"
   | "skipping"
-  | "skipHint",
+  | "skipHint"
+  | "scaleLabel"
+  | "scaleTeam"
+  | "scaleMore",
   string
 > & {
+  /** "Högst bland mittfältarna", per squad group. */
+  scaleGroup: Record<SquadGroup, string>;
   levels: Record<PositionLevel, string>;
   positionLabels: Record<PositionCode, string>;
   attendance: { value: AttendanceValue; label: string }[];
@@ -70,10 +77,16 @@ export function AssessmentForm({
   categories,
   phases,
   positions,
+  squadGroup,
+  scale,
   copy,
 }: {
   clubId: string;
   playerId: string;
+  /** The player's squad group, for "Högst bland mittfältarna". */
+  squadGroup: SquadGroup | null;
+  /** The leader's scores for other players so far, per rating key. */
+  scale: LeaderScale;
   submitted: boolean;
   initial: FormState;
   categories: FormCategory[];
@@ -244,6 +257,13 @@ export function AssessmentForm({
                       value={state.scores[key]}
                       onChange={(score) => update((s) => ({ ...s, scores: { ...s.scores, [key]: score } }))}
                     />
+                    <ScaleHint
+                      label={copy.scaleLabel.replace("{rating}", sub ? `${c.name} – ${sub.name}` : c.name)}
+                      scores={scale[key] ?? []}
+                      playerId={playerId}
+                      squadGroup={squadGroup}
+                      copy={copy}
+                    />
                   </MissingFrame>
                 );
               })}
@@ -391,6 +411,59 @@ function MissingFrame({
     >
       {missing && <p className="mb-2 text-sm font-semibold text-danger">{label}</p>}
       {children}
+    </div>
+  );
+}
+
+const firstName = (name: string) => name.split(" ")[0];
+
+function ScorePill({ score }: { score: number }) {
+  return (
+    <span
+      className="inline-grid size-6 shrink-0 place-items-center rounded-md text-xs font-bold text-foreground"
+      style={{ background: scaleColor((score - 1) / 9) }}
+    >
+      {score}
+    </span>
+  );
+}
+
+/**
+ * The leader's own scale on this rating: the highest score given so far in
+ * the team and in the player's squad group. Keeps the scale steady over a squad.
+ */
+function ScaleHint({
+  label,
+  scores,
+  playerId,
+  squadGroup,
+  copy,
+}: {
+  label: string;
+  scores: GivenScore[];
+  playerId: string;
+  squadGroup: SquadGroup | null;
+  copy: Copy;
+}) {
+  const tops = scaleTops(scores, playerId, squadGroup);
+  if (tops.team.length === 0) return null;
+  const row = (title: string, items: GivenScore[]) => {
+    const shown = items.slice(0, 2);
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-muted">{title}</span>
+        <ScorePill score={items[0].score} />
+        <span title={items.map((s) => s.name).join(", ")}>
+          {shown.map((s) => firstName(s.name)).join(", ")}
+          {items.length > shown.length && ` ${copy.scaleMore.replace("{count}", String(items.length - shown.length))}`}
+        </span>
+      </p>
+    );
+  };
+  return (
+    <div role="note" aria-label={label} className="mt-2 flex flex-col gap-1.5 rounded-lg bg-surface-muted px-3 py-2 text-sm">
+      {row(copy.scaleTeam, tops.team)}
+      {squadGroup && tops.group.length > 0 && row(copy.scaleGroup[squadGroup], tops.group)}
     </div>
   );
 }

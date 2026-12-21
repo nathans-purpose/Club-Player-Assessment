@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { signInHere, uniqueEmail } from "./helpers";
+import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Every step must fit a 375 px screen without sideways scrolling.
 async function expectNoHorizontalScroll(page: Page) {
@@ -41,6 +41,7 @@ test("an admin creates a club, adds players and invites a leader who joins", asy
   await page.getByRole("button", { name: "Skapa klubben" }).click();
 
   // Kom igång 3: players, pasted and reviewed
+  await skipPlayingIdea(page);
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
   await expect(page.getByRole("heading", { name: "Lägg till spelarna" })).toBeVisible();
   await expect(page.getByText("klubbmärket kunde inte laddas upp")).toHaveCount(0);

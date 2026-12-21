@@ -18,7 +18,7 @@ export const maxDuration = 120;
 export default function PlayersStepPage({ params, searchParams }: PageProps<"/kom-igang/[clubId]/spelare">) {
   return (
     <>
-      <Stepper current={3} />
+      <Stepper current={4} />
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <PlayersStep params={params} searchParams={searchParams} />
       </Suspense>

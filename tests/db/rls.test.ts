@@ -157,6 +157,20 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     [seasonId],
   );
 
+  // Spelidé: an answer, a note and the requirement profile.
+  await db.query(
+    "insert into playing_idea_answers (team_id, question_key, part, value, author_id) values ($1, 'game.build_up', 'game', 'direct', $2)",
+    [teamId, adminId],
+  );
+  await db.query(
+    "insert into playing_idea_notes (team_id, part, body, author_id) values ($1, 'club_line', 'Ungt lag', $2)",
+    [teamId, adminId],
+  );
+  await db.query(
+    "insert into position_profiles (team_id, position_group, attribute_key, importance) values ($1, 'CB', 'heading', 3)",
+    [teamId],
+  );
+
   return {
     clubId,
     teamId,
@@ -231,6 +245,12 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   squad_plan_positions: (c) => ["select count(*) from squad_plan_positions where season_id = $1", [c.seasonId]],
   squad_plan_players: (c) => ["select count(*) from squad_plan_players where season_id = $1", [c.seasonId]],
   recruitment_targets: (c) => ["select count(*) from recruitment_targets where season_id = $1", [c.seasonId]],
+  staff_roles: (c) => ["select count(*) from staff_roles where club_id = $1", [c.clubId]],
+  visibility_rules: (c) => ["select count(*) from visibility_rules where club_id = $1", [c.clubId]],
+  visibility_parts: (c) => ["select count(*) from visibility_parts where club_id = $1", [c.clubId]],
+  playing_idea_answers: (c) => ["select count(*) from playing_idea_answers where team_id = $1", [c.teamId]],
+  playing_idea_notes: (c) => ["select count(*) from playing_idea_notes where team_id = $1", [c.teamId]],
+  position_profiles: (c) => ["select count(*) from position_profiles where team_id = $1", [c.teamId]],
 };
 
 async function countAs(userId: string | null, table: string, club: Club) {

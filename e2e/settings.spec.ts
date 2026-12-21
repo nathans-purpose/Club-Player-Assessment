@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn, signInHere, uniqueEmail } from "./helpers";
+import { signIn, signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Settings (step 6) on a club of its own, so the demo club the other tests
 // read stays as seeded: categories, positions, display options, and what a
@@ -19,6 +19,7 @@ async function createClub(page: Page, project: string): Promise<string> {
   await page.getByLabel("Lagets namn").fill("Herr A");
   await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
   await page.getByRole("button", { name: "Skapa klubben" }).click();
+  await skipPlayingIdea(page);
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
   return page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1];
 }
