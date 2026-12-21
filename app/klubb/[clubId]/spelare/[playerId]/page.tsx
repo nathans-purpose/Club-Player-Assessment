@@ -121,7 +121,7 @@ async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[p
           categories={categories.form}
           phases={phases}
           positions={positions}
-          playerName={(player.full_name as string).split(" ")[0]}
+          squadGroup={squadGroup}
           scale={scale}
           copy={{
             positionsTitle: t("card.positions.title", "Positioner"),
@@ -157,9 +157,14 @@ async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[p
             skip: t("card.skip", "Hoppa över"),
             skipping: t("card.skipping", "Hoppar över …"),
             scaleLabel: t("card.scale.label", "Din skala i {rating}"),
-            scaleTop: t("card.scale.top", "Högst"),
-            scaleBottom: t("card.scale.bottom", "Lägst"),
-            scalePlace: t("card.scale.place", "Med {score} hamnar {name} på plats {place} av {total}."),
+            scaleTeam: t("card.scale.team", "Högst i laget"),
+            scaleMore: t("card.scale.more", "+{count}"),
+            scaleGroup: {
+              MV: t("card.scale.group.MV", "Högst bland målvakterna"),
+              FÖ: t("card.scale.group.FÖ", "Högst bland försvararna"),
+              MF: t("card.scale.group.MF", "Högst bland mittfältarna"),
+              AN: t("card.scale.group.AN", "Högst bland anfallarna"),
+            },
             skipHint: t("card.skipHint", "Om du inte har sett tillräckligt av spelaren för att bedöma"),
             levels: Object.fromEntries(
               Object.entries(POSITION_LEVEL_LABELS).map(([k, v]) => [k, t(`positionLevel.${k}`, v)]),

@@ -270,7 +270,7 @@ export async function loadLeaderScale(
   supabase: Supabase,
   seasonId: string,
   userId: string,
-  players: readonly Pick<Player, "id" | "fullName">[],
+  players: readonly Pick<Player, "id" | "fullName" | "squadGroup">[],
 ): Promise<LeaderScale> {
   const { data } = await supabase
     .from("assessments")
@@ -279,14 +279,19 @@ export async function loadLeaderScale(
     .eq("leader_id", userId)
     .in("status", ["draft", "submitted"])
     .returns<{ player_id: string; assessment_scores: AssessmentRow["assessment_scores"] }[]>();
-  const names = new Map(players.map((p) => [p.id, p.fullName]));
+  const byId = new Map(players.map((p) => [p.id, p]));
   const scale: LeaderScale = {};
   for (const row of data ?? []) {
-    const name = names.get(row.player_id);
-    if (!name) continue;
+    const player = byId.get(row.player_id);
+    if (!player) continue;
     for (const s of row.assessment_scores) {
       const key = scoreKey(s.category_id, s.subcategory_id);
-      (scale[key] ??= []).push({ playerId: row.player_id, name, score: s.score });
+      (scale[key] ??= []).push({
+        playerId: row.player_id,
+        name: player.fullName,
+        squadGroup: player.squadGroup,
+        score: s.score,
+      });
     }
   }
   return scale;

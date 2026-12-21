@@ -120,10 +120,11 @@ export function TopScores({
         scale={scale}
         position={{ n: index + 1, total: ratings.length }}
         onSaved={(playerId, score) => {
-          const name = players.find((p) => p.id === playerId)?.fullName ?? "";
+          const player = players.find((p) => p.id === playerId);
+          const entry = { playerId, name: player?.fullName ?? "", squadGroup: player?.squadGroup ?? null, score };
           setScale((s) => ({
             ...s,
-            [rating.key]: [...(s[rating.key] ?? []).filter((g) => g.playerId !== playerId), { playerId, name, score }],
+            [rating.key]: [...(s[rating.key] ?? []).filter((g) => g.playerId !== playerId), entry],
           }));
           setIndex(index + 1);
           window.scrollTo({ top: 0 });

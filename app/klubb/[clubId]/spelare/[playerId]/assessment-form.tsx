@@ -11,7 +11,8 @@ import {
   scoreKey,
   toPayload,
 } from "@/lib/assessment/form";
-import { type GivenScore, type LeaderScale, scaleView } from "@/lib/assessment/scale";
+import { type GivenScore, type LeaderScale, scaleTops } from "@/lib/assessment/scale";
+import type { SquadGroup } from "@/lib/players/squad-groups";
 import { type AttendanceValue, scaleColor } from "@/lib/calc";
 import { POSITION_COORDS, POSITION_LEVELS, type PositionCode, type PositionLevel } from "@/lib/positions";
 import { saveDraft, skipPlayer, submitAssessment } from "./actions";
@@ -45,11 +46,12 @@ type Copy = Record<
   | "skipping"
   | "skipHint"
   | "scaleLabel"
-  | "scaleTop"
-  | "scaleBottom"
-  | "scalePlace",
+  | "scaleTeam"
+  | "scaleMore",
   string
 > & {
+  /** "Högst bland mittfältarna", per squad group. */
+  scaleGroup: Record<SquadGroup, string>;
   levels: Record<PositionLevel, string>;
   positionLabels: Record<PositionCode, string>;
   attendance: { value: AttendanceValue; label: string }[];
@@ -75,14 +77,14 @@ export function AssessmentForm({
   categories,
   phases,
   positions,
-  playerName,
+  squadGroup,
   scale,
   copy,
 }: {
   clubId: string;
   playerId: string;
-  /** First name, for "Med 7 hamnar Sixten på plats …". */
-  playerName: string;
+  /** The player's squad group, for "Högst bland mittfältarna". */
+  squadGroup: SquadGroup | null;
   /** The leader's scores for other players so far, per rating key. */
   scale: LeaderScale;
   submitted: boolean;
@@ -259,8 +261,7 @@ export function AssessmentForm({
                       label={copy.scaleLabel.replace("{rating}", sub ? `${c.name} – ${sub.name}` : c.name)}
                       scores={scale[key] ?? []}
                       playerId={playerId}
-                      playerName={playerName}
-                      score={state.scores[key]}
+                      squadGroup={squadGroup}
                       copy={copy}
                     />
                   </MissingFrame>
@@ -428,50 +429,41 @@ function ScorePill({ score }: { score: number }) {
 }
 
 /**
- * The leader's own scale on this rating: the highest and lowest scores given
- * so far, and where this player lands. Keeps the scale steady over a squad.
+ * The leader's own scale on this rating: the highest score given so far in
+ * the team and in the player's squad group. Keeps the scale steady over a squad.
  */
 function ScaleHint({
   label,
   scores,
   playerId,
-  playerName,
-  score,
+  squadGroup,
   copy,
 }: {
   label: string;
   scores: GivenScore[];
   playerId: string;
-  playerName: string;
-  score: number | undefined;
+  squadGroup: SquadGroup | null;
   copy: Copy;
 }) {
-  const view = scaleView(scores, playerId, score);
-  if (view.top.length === 0) return null;
-  const row = (title: string, items: GivenScore[]) => (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className="w-12 shrink-0 text-xs font-medium uppercase tracking-wide text-muted">{title}</span>
-      {items.map((s) => (
-        <span key={s.playerId} title={`${s.name}: ${s.score}`} className="inline-flex items-center gap-1.5">
-          <ScorePill score={s.score} />
-          {firstName(s.name)}
+  const tops = scaleTops(scores, playerId, squadGroup);
+  if (tops.team.length === 0) return null;
+  const row = (title: string, items: GivenScore[]) => {
+    const shown = items.slice(0, 2);
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-muted">{title}</span>
+        <ScorePill score={items[0].score} />
+        <span title={items.map((s) => s.name).join(", ")}>
+          {shown.map((s) => firstName(s.name)).join(", ")}
+          {items.length > shown.length && ` ${copy.scaleMore.replace("{count}", String(items.length - shown.length))}`}
         </span>
-      ))}
-    </p>
-  );
+      </p>
+    );
+  };
   return (
     <div role="note" aria-label={label} className="mt-2 flex flex-col gap-1.5 rounded-lg bg-surface-muted px-3 py-2 text-sm">
-      {row(copy.scaleTop, view.top)}
-      {view.bottom.length > 0 && row(copy.scaleBottom, view.bottom)}
-      {view.place !== null && score !== undefined && (
-        <p>
-          {copy.scalePlace
-            .replace("{score}", String(score))
-            .replace("{name}", playerName)
-            .replace("{place}", String(view.place))
-            .replace("{total}", String(view.total))}
-        </p>
-      )}
+      {row(copy.scaleTeam, tops.team)}
+      {squadGroup && tops.group.length > 0 && row(copy.scaleGroup[squadGroup], tops.group)}
     </div>
   );
 }

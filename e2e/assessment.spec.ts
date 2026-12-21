@@ -178,16 +178,16 @@ test("a leader skips a player they can't assess, then assesses them anyway", asy
 });
 
 // "Sätt ribban": the leader first rates the best player on each rating, then
-// sees their own scale (highest, lowest, place) on the player card. Lives in
+// sees the highest score in the team and in the player's group on the card. Lives in
 // this file so it never signs in as the same leader at the same time as the
 // tests above.
-const BAR_SETUP: Record<string, { email: string; player: string }> = {
-  mobile: { email: "demo-ledare1@example.com", player: "Isak Lund" },
-  desktop: { email: "demo-ledare2@example.com", player: "Adam Sjöberg" },
+const BAR_SETUP: Record<string, { email: string; player: string; group: string }> = {
+  mobile: { email: "demo-ledare1@example.com", player: "Isak Lund", group: "Högst bland försvararna" },
+  desktop: { email: "demo-ledare2@example.com", player: "Adam Sjöberg", group: "Högst bland mittfältarna" },
 };
 
 test("a leader sets the bar and then sees their scale on the player card", async ({ page }, testInfo) => {
-  const { email, player } = BAR_SETUP[testInfo.project.name];
+  const { email, player, group } = BAR_SETUP[testInfo.project.name];
   await clearAssessment(email, player);
 
   await signIn(page, email);
@@ -233,13 +233,9 @@ test("a leader sets the bar and then sees their scale on the player card", async
   await page.getByRole("searchbox", { name: "Sök spelare" }).fill(player.split(" ")[0]);
   await page.getByRole("link", { name: new RegExp(player) }).first().click();
   await expect(page.getByRole("heading", { name: player })).toBeVisible();
+  // The highest score in the team and in the player's squad group, nothing more.
   const passes = page.getByRole("note", { name: "Din skala i Teknik – Passningar" });
-  await expect(passes).toContainText("Högst");
-  await expect(passes).toContainText("Lägst");
-  await expect(passes).toContainText(new RegExp(`Med 10 hamnar ${player.split(" ")[0]} på plats 1 av \\d+\\.`));
-
-  const physical = page.getByRole("note", { name: "Din skala i Fysik" });
-  await expect(physical).not.toContainText("hamnar");
-  await page.getByRole("group", { name: "Fysik" }).getByText("1", { exact: true }).click();
-  await expect(physical).toContainText(new RegExp(`Med 1 hamnar ${player.split(" ")[0]} på plats \\d+ av \\d+\\.`));
+  await expect(passes).toContainText(/Högst i laget\s*\d+/);
+  await expect(passes).toContainText(group);
+  await expect(passes).not.toContainText("Lägst");
 });

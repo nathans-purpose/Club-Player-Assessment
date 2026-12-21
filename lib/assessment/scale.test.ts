@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type FormCategory, scoreKey } from "./form";
-import { bestSoFar, type GivenScore, ratingColumns, scaleView } from "./scale";
+import type { SquadGroup } from "../players/squad-groups";
+import { bestSoFar, type GivenScore, ratingColumns, scaleTops } from "./scale";
 
 const cat1 = "11111111-1111-4111-8111-111111111111";
 const cat2 = "22222222-2222-4222-8222-222222222222";
@@ -20,8 +21,8 @@ const categories: FormCategory[] = [
   { id: cat2, name: "Fysik", question: null, subcategories: [] },
 ];
 
-const given = (entries: [string, number][]): GivenScore[] =>
-  entries.map(([name, score]) => ({ playerId: name.toLowerCase(), name, score }));
+const given = (entries: [string, number, SquadGroup | null][]): GivenScore[] =>
+  entries.map(([name, score, squadGroup]) => ({ playerId: name.toLowerCase(), name, squadGroup, score }));
 
 describe("ratingColumns", () => {
   it("has one rating per category, or per subcategory when deepened, in form order", () => {
@@ -33,50 +34,33 @@ describe("ratingColumns", () => {
   });
 });
 
-describe("scaleView", () => {
+describe("scaleTops", () => {
   const scores = given([
-    ["Lucas", 9],
-    ["Noah", 8],
-    ["Melvin", 8],
-    ["Albin", 7],
-    ["Theo", 5],
-    ["Hugo", 5],
-    ["Isak", 4],
+    ["Lucas", 9, "MF"],
+    ["Noah", 8, "MF"],
+    ["Melvin", 9, "AN"],
+    ["Albin", 7, "MV"],
+    ["Hugo", 6, "MV"],
+    ["Isak", 4, "FÖ"],
+    ["Okänd", 5, null],
   ]);
 
-  it("shows the three highest and three lowest, best first", () => {
-    const view = scaleView(scores, "sixten", undefined);
-    expect(view.top.map((s) => s.name)).toEqual(["Lucas", "Melvin", "Noah"]);
-    expect(view.bottom.map((s) => s.name)).toEqual(["Hugo", "Theo", "Isak"]);
-    expect(view).toMatchObject({ place: null, total: 7 });
+  it("shows the highest in the team and in the player's group, with ties", () => {
+    const tops = scaleTops(scores, "sixten", "MV");
+    expect(tops.team.map((s) => s.name)).toEqual(["Lucas", "Melvin"]);
+    expect(tops.group.map((s) => [s.name, s.score])).toEqual([["Albin", 7]]);
   });
 
-  it("places the current player; ties share the better place", () => {
-    expect(scaleView(scores, "sixten", 7)).toMatchObject({ place: 4, total: 8 });
-    expect(scaleView(scores, "sixten", 10)).toMatchObject({ place: 1, total: 8 });
-    expect(scaleView(scores, "sixten", 1)).toMatchObject({ place: 8, total: 8 });
+  it("leaves out the player being rated", () => {
+    const tops = scaleTops(scores, "lucas", "MF");
+    expect(tops.team.map((s) => s.name)).toEqual(["Melvin"]);
+    expect(tops.group.map((s) => s.name)).toEqual(["Noah"]);
   });
 
-  it("leaves the current player's saved score out of the others", () => {
-    const view = scaleView(scores, "lucas", 6);
-    expect(view.top.map((s) => s.name)).toEqual(["Melvin", "Noah", "Albin"]);
-    expect(view).toMatchObject({ place: 4, total: 7 });
-  });
-
-  it("never repeats a player in top and bottom on a short scale", () => {
-    const view = scaleView(
-      given([
-        ["A", 9],
-        ["B", 7],
-        ["C", 5],
-        ["D", 3],
-      ]),
-      "x",
-      undefined,
-    );
-    expect(view.top.map((s) => s.name)).toEqual(["A", "B", "C"]);
-    expect(view.bottom.map((s) => s.name)).toEqual(["D"]);
-    expect(scaleView([], "x", 5)).toMatchObject({ top: [], bottom: [], place: 1, total: 1 });
+  it("has no group line for a player without a group, or a group nobody is rated in yet", () => {
+    expect(scaleTops(scores, "x", null).group).toEqual([]);
+    expect(scaleTops(given([["Lucas", 9, "MF"]]), "x", "MV")).toMatchObject({ group: [] });
+    expect(scaleTops([], "x", "MV")).toEqual({ team: [], group: [] });
   });
 });
 
@@ -85,8 +69,8 @@ describe("bestSoFar", () => {
     expect(
       bestSoFar(
         given([
-          ["Noah", 8],
-          ["Lucas", 9],
+          ["Noah", 8, "MF"],
+          ["Lucas", 9, "MF"],
         ]),
       )?.name,
     ).toBe("Lucas");

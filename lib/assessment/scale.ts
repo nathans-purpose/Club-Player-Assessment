@@ -1,8 +1,10 @@
 // The leader's own scale: for each rating (a category, or a subcategory of a
-// deepened one) the scores this leader has given so far. Shown while rating a
-// player, so the scale holds from the first player to the last, and used by
-// "Sätt ribban", where the leader starts by rating the best player in each.
+// deepened one) the scores this leader has given so far. The player card shows
+// the highest score in the team and in the player's squad group, so the scale
+// holds from the first player to the last. "Sätt ribban" starts it: the leader
+// first rates the best player on each rating.
 
+import type { SquadGroup } from "../players/squad-groups";
 import { type FormCategory, scoreKey } from "./form";
 
 /** One rating: a category, or one subcategory of a deepened category. */
@@ -30,38 +32,36 @@ export function ratingColumns(categories: readonly FormCategory[]): RatingColumn
 }
 
 /** A score this leader gave another player, on one rating. */
-export type GivenScore = { playerId: string; name: string; score: number };
+export type GivenScore = { playerId: string; name: string; squadGroup: SquadGroup | null; score: number };
 
-/** Scores the leader has given, per rating key, best first (ties by name). */
+/** Scores the leader has given, per rating key. */
 export type LeaderScale = Record<string, GivenScore[]>;
 
 export function sortScale(scores: readonly GivenScore[]): GivenScore[] {
   return [...scores].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "sv"));
 }
 
-export const SCALE_SHOWN = 3;
+/** Everyone sharing the highest score, by name. */
+function highest(scores: readonly GivenScore[]): GivenScore[] {
+  const sorted = sortScale(scores);
+  return sorted.filter((s) => s.score === sorted[0]?.score);
+}
 
-export type ScaleView = {
-  /** Highest scores so far (at most three). */
-  top: GivenScore[];
-  /** Lowest scores so far (at most three), lowest last; never repeats `top`. */
-  bottom: GivenScore[];
-  /** Where the current player lands with `score`: 1 = highest. Ties share the better place. */
-  place: number | null;
-  /** Players on the scale, the current player included once it has a score. */
-  total: number;
+export type ScaleTops = {
+  /** The highest score in the team so far, with every player who has it. */
+  team: GivenScore[];
+  /** The same within the player's own squad group (empty without a group). */
+  group: GivenScore[];
 };
 
 /**
- * The scale for one rating while the leader rates `playerId`. Other players'
- * scores only; the current player's own score is `score` (undefined = none yet).
+ * What the player card shows at a rating while the leader rates `playerId`:
+ * the leader's highest score in the team and in the player's squad group,
+ * among the other players.
  */
-export function scaleView(scores: readonly GivenScore[], playerId: string, score: number | undefined): ScaleView {
-  const others = sortScale(scores.filter((s) => s.playerId !== playerId));
-  const top = others.slice(0, SCALE_SHOWN);
-  const bottom = others.slice(Math.max(SCALE_SHOWN, others.length - SCALE_SHOWN));
-  if (score === undefined) return { top, bottom, place: null, total: others.length };
-  return { top, bottom, place: others.filter((s) => s.score > score).length + 1, total: others.length + 1 };
+export function scaleTops(scores: readonly GivenScore[], playerId: string, group: SquadGroup | null): ScaleTops {
+  const others = scores.filter((s) => s.playerId !== playerId);
+  return { team: highest(others), group: group ? highest(others.filter((s) => s.squadGroup === group)) : [] };
 }
 
 /** "Sätt ribban": the leader's best player on a rating so far, if any. */
