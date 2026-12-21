@@ -27,7 +27,7 @@ const pressed = (page: Page, group: string, option: string) =>
     "true",
   );
 
-test("a club describes its playing idea and keeps a board line to the board", async ({ page }, testInfo) => {
+test("a club describes its playing idea and writes a board-only line", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await page.goto("/kom-igang");
   await signInHere(page, uniqueEmail("spelide", testInfo.project.name));
@@ -92,12 +92,13 @@ test("a club describes its playing idea and keeps a board line to the board", as
   await page.getByRole("button", { name: "Lägg till" }).click();
   await expect(page.getByText("Ungt lag", { exact: true })).toBeVisible();
 
-  // Back as head coach: the open line shows, the board-only line does not.
+  // Back as head coach. The author always keeps seeing their own lines; that other
+  // head coaches do not see a board-only line is covered in tests/db/playing-idea.test.ts.
   await setMyRole(page, clubId, "Huvudtränare");
   await page.goto(`/klubb/${clubId}/spelide/klubbens-linje`);
   await expect(page.getByText("Du svarar som")).toContainText("Huvudtränare");
   await expect(page.getByText("Ungt lag", { exact: true })).toBeVisible();
-  await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli", { exact: true })).toBeVisible();
 
   // Finance is the board's alone by default.
   // The page streams, so the 404 shows as the not-found page.
