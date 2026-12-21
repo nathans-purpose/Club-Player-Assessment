@@ -13,8 +13,8 @@ async function expectNoHorizontalScroll(page: Page) {
 /** The only member is the admin, so there is one role picker. */
 async function setMyRole(page: Page, clubId: string, roleName: string) {
   await page.goto(`/klubb/${clubId}/installningar/roller`);
-  const picker = page.getByLabel(/^Roll för /);
-  const value = await picker.locator("option", { hasText: roleName }).getAttribute("value");
+  const picker = page.getByLabel(/^Roll för /).first();
+  const value = await picker.locator("option", { hasText: new RegExp(`^${roleName}$`) }).getAttribute("value");
   await picker.selectOption(value!);
   // The picker follows the saved value once the server has answered.
   await expect(picker).toHaveValue(value!);
@@ -87,17 +87,17 @@ test("a club describes its playing idea and keeps a board line to the board", as
   await page.getByLabel("Något mer klubben står för?").fill("Byta tränare om vi inte är topp 5 i juli");
   await page.getByLabel("Vem ser raden").selectOption("1");
   await page.getByRole("button", { name: "Lägg till" }).click();
-  await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli")).toBeVisible();
+  await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli", { exact: true })).toBeVisible();
   await page.getByLabel("Något mer klubben står för?").fill("Ungt lag");
   await page.getByRole("button", { name: "Lägg till" }).click();
-  await expect(page.getByText("Ungt lag")).toBeVisible();
+  await expect(page.getByText("Ungt lag", { exact: true })).toBeVisible();
 
   // Back as head coach: the open line shows, the board-only line does not.
   await setMyRole(page, clubId, "Huvudtränare");
   await page.goto(`/klubb/${clubId}/spelide/klubbens-linje`);
   await expect(page.getByText("Du svarar som")).toContainText("Huvudtränare");
-  await expect(page.getByText("Ungt lag")).toBeVisible();
-  await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli")).toHaveCount(0);
+  await expect(page.getByText("Ungt lag", { exact: true })).toBeVisible();
+  await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli", { exact: true })).toHaveCount(0);
 
   // Finance is the board's alone by default.
   // The page streams, so the 404 shows as the not-found page.
