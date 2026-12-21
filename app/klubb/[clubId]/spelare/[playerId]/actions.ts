@@ -15,6 +15,9 @@ import {
 } from "@/lib/assessment/data";
 import { fromPayload, missingItems, parsePayload, scoreKey } from "@/lib/assessment/form";
 import { nextUnassessed } from "@/lib/calc";
+import { isAttributeKey, isPositionGroup } from "@/lib/playing-idea/attributes";
+import { loadStaff } from "@/lib/playing-idea/data";
+import { mayRate } from "@/lib/playing-idea/fit";
 
 export type SaveResult = { ok: true } | { ok: false; message: string };
 
@@ -168,5 +171,54 @@ export async function undoSkip(clubId: string, playerId: string): Promise<SaveRe
   const result = await setSkipped(clubId, playerId, false);
   if (!result.ok) return result;
   revalidatePath(`/klubb/${clubId}/spelare/${playerId}`);
+  return { ok: true };
+}
+
+/**
+ * Player card per position: sets (or with null, clears) the leader's score of
+ * one requirement-profile attribute. Specialists may rate their area only.
+ */
+export async function saveAttributeScore(
+  clubId: string,
+  playerId: string,
+  group: string,
+  attributeKey: string,
+  score: number | null,
+): Promise<SaveResult> {
+  const context = await loadClubContext(clubId);
+  if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
+  const { supabase, team, season } = context;
+  if (!team || !season) return { ok: false, message: "Laget har ingen aktiv säsong." };
+  if (!isUuid(playerId) || !isPositionGroup(group) || !isAttributeKey(attributeKey)) {
+    return { ok: false, message: "Det gick inte att spara. Ladda om sidan." };
+  }
+  if (score !== null && !(Number.isInteger(score) && score >= 1 && score <= 10)) {
+    return { ok: false, message: "Betyget ska vara 1–10." };
+  }
+  const staff = await loadStaff(context);
+  if (!mayRate(staff.me?.area ?? null, group, attributeKey)) {
+    return { ok: false, message: "Din roll bedömer inte den här egenskapen." };
+  }
+  const { data: player } = await supabase
+    .from("players")
+    .select("id")
+    .eq("id", playerId)
+    .eq("team_id", team.id)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (!player) return { ok: false, message: "Spelaren hittades inte." };
+
+  const { error } = await supabase.rpc("save_attribute_score", {
+    p_season_id: season.id,
+    p_player_id: playerId,
+    p_attribute_key: attributeKey,
+    p_score: score,
+  });
+  if (error) {
+    if (error.message.includes("skipped")) {
+      return { ok: false, message: "Du har hoppat över spelaren. Tryck Bedöm ändå först." };
+    }
+    return { ok: false, message: "Det gick inte att spara. Försök igen." };
+  }
   return { ok: true };
 }

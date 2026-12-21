@@ -28,6 +28,9 @@ import { formatPercent, formatScore } from "@/lib/format";
 import { EditableText } from "@/components/text-edit";
 import { t, te } from "@/lib/i18n";
 import { SQUAD_GROUP_LABELS, type SquadGroup } from "@/lib/players/squad-groups";
+import { ATTRIBUTES, POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
+import { loadStoredProfile } from "@/lib/playing-idea/data";
+import { averageScores, fitScore, playerGroups, profileAttributes } from "@/lib/playing-idea/fit";
 import { POSITION_CODES, POSITION_LABELS, POSITION_LEVEL_LABELS, type PositionCode } from "@/lib/positions";
 
 export const metadata: Metadata = { title: `Samlad bedömning – ${APP_NAME}` };
@@ -103,6 +106,25 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
   const pitchCodes = POSITION_CODES.filter((code) => positionByCode.has(code) || targets.some((p) => p.code === code));
   const comments = assessments.filter((a) => a.comment);
   const spreadLabel = t("combined.spread", "Spridning {min}–{max}");
+
+  // "Passar spelidén": the leaders' attribute scores against the requirement
+  // profile of the player's main position.
+  const [profile, { data: attributeRows }] = await Promise.all([
+    loadStoredProfile(supabase, team.id),
+    supabase
+      .from("assessment_attribute_scores")
+      .select("attribute_key, score")
+      .in(
+        "assessment_id",
+        assessments.map((a) => a.id),
+      ),
+  ]);
+  const ideaGroup = playerGroups(
+    Object.fromEntries(positions.map((p) => [p.code, p.level])) as Partial<Record<PositionCode, 1 | 2 | 3>>,
+    squadGroup,
+  ).find((g) => profile && Object.keys(profile[g]).length > 0);
+  const ideaAverages = averageScores(attributeRows ?? []);
+  const ideaFit = profile && ideaGroup ? fitScore(profile[ideaGroup], ideaAverages) : null;
 
   return (
     <>
@@ -243,6 +265,43 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
                 </li>
               );
             })}
+          </ul>
+        </section>
+      )}
+
+      {profile && ideaGroup && ideaFit && (
+        <section aria-labelledby="idea-heading" className="flex flex-col gap-3">
+          <h2 id="idea-heading" className="text-lg font-semibold">
+            {t("combined.idea", "Passar spelidén")}
+          </h2>
+          <p className="text-sm text-muted">
+            {t(
+              "combined.ideaHint",
+              "Snittet av ledarnas betyg på det spelidén kräver av en {group}. Viktiga egenskaper väger dubbelt.",
+            ).replace("{group}", t(`positionGroup.${ideaGroup}`, POSITION_GROUP_LABELS[ideaGroup]).toLowerCase())}
+          </p>
+          <Tile label={t("combined.ideaFit", "Passar spelidén")}>
+            <ScoreValue value={ideaFit.score} large />
+            <span className="mt-1 block text-sm text-muted">
+              {t("combined.ideaOf", "utifrån {rated} av {total} egenskaper")
+                .replace("{rated}", String(ideaFit.rated))
+                .replace("{total}", String(ideaFit.total))}
+            </span>
+          </Tile>
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+            {profileAttributes(profile[ideaGroup]).map(({ key, importance }) => (
+              <li key={key} className="flex items-center justify-between gap-2 px-3 py-2">
+                <span>
+                  {ATTRIBUTES[key].name}
+                  {importance === 3 && (
+                    <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold">
+                      {t("card.idea.important", "Viktigt")}
+                    </span>
+                  )}
+                </span>
+                <ScoreValue value={ideaAverages[key] ?? null} />
+              </li>
+            ))}
           </ul>
         </section>
       )}

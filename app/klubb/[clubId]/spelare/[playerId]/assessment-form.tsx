@@ -79,8 +79,11 @@ export function AssessmentForm({
   positions,
   squadGroup,
   scale,
+  afterRatings,
   copy,
 }: {
+  /** The per-position attributes from the playing idea, saved on their own. */
+  afterRatings?: ReactNode;
   clubId: string;
   playerId: string;
   /** The player's squad group, for "Högst bland mittfältarna". */
@@ -271,6 +274,8 @@ export function AssessmentForm({
           ))}
         </div>
       </Section>
+
+      {afterRatings}
 
       {phases.length > 0 && (
         <Section title={copy.attendanceTitle} hint={copy.attendanceHint}>
