@@ -3,12 +3,13 @@ import { t } from "@/lib/i18n";
 const STEPS = [
   { key: "onboarding.step.account", label: "Konto" },
   { key: "onboarding.step.club", label: "Klubb" },
+  { key: "onboarding.step.playingIdea", label: "Spelidé" },
   { key: "onboarding.step.players", label: "Spelare" },
   { key: "onboarding.step.leaders", label: "Ledare" },
 ];
 
-/** "Kom igång 1–4" progress. `current` is 1-based. */
-export function Stepper({ current }: { current: 1 | 2 | 3 | 4 }) {
+/** "Kom igång 1–5" progress. `current` is 1-based. */
+export function Stepper({ current }: { current: 1 | 2 | 3 | 4 | 5 }) {
   return (
     <nav aria-label={t("onboarding.stepper.label", "Kom igång")}>
       <p className="text-sm font-medium text-muted">
@@ -16,7 +17,7 @@ export function Stepper({ current }: { current: 1 | 2 | 3 | 4 }) {
           .replace("{current}", String(current))
           .replace("{total}", String(STEPS.length))}
       </p>
-      <ol className="mt-2 grid grid-cols-4 gap-2">
+      <ol className="mt-2 grid grid-cols-5 gap-2">
         {STEPS.map((step, i) => {
           const n = i + 1;
           const state = n < current ? "done" : n === current ? "current" : "todo";

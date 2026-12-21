@@ -1,0 +1,107 @@
+import { expect, test, type Page } from "@playwright/test";
+import { signInHere, uniqueEmail } from "./helpers";
+
+// Spelidé on a club of its own: a playing style as the first step of Kom
+// igång, details that follow the basic answer, roles on the pitch, the
+// requirement profile, and a board line that the head coach never sees.
+
+async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+/** The only member is the admin, so there is one role picker. */
+async function setMyRole(page: Page, clubId: string, roleName: string) {
+  await page.goto(`/klubb/${clubId}/installningar/roller`);
+  const picker = page.getByLabel(/^Roll för /).first();
+  const value = await picker.locator("option", { hasText: new RegExp(`^${roleName}$`) }).getAttribute("value");
+  await picker.selectOption(value!);
+  // The picker follows the saved value once the server has answered.
+  await expect(picker).toHaveValue(value!);
+  await expect(picker).toBeEnabled();
+}
+
+const pressed = (page: Page, group: string, option: string) =>
+  expect(page.getByRole("group", { name: group }).getByRole("button", { name: option, exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+test("a club describes its playing idea and writes a board-only line", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.goto("/kom-igang");
+  await signInHere(page, uniqueEmail("spelide", testInfo.project.name));
+  await page.getByLabel("Klubbens namn").fill(`Spelidéklubben ${testInfo.project.name} ${Date.now()}`);
+  await page.getByLabel("Lagets namn").fill("Herr A");
+  await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
+  await page.getByRole("button", { name: "Skapa klubben" }).click();
+
+  // Kom igång 3: the playing idea comes first; a ready-made style fills it in.
+  await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelide$/);
+  const clubId = page.url().match(/kom-igang\/([0-9a-f-]+)\//)![1];
+  await expect(page.getByRole("heading", { name: "Börja med er spelidé" })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await page.getByRole("button", { name: "Välj spelstil" }).click();
+  await page.getByRole("button", { name: /^Direkt spel/ }).click();
+  await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
+
+  // Spelet: the basic answer from the style, details that follow it.
+  await page.goto(`/klubb/${clubId}/spelide`);
+  await expect(page.getByText("Du svarar som")).toContainText("Huvudtränare");
+  await page.getByRole("link", { name: /^Spelet/ }).click();
+  await pressed(page, "Hur tar ni er framåt?", "Långt mot en target");
+  await page.getByRole("button", { name: /^Fördjupa \(12 detaljer/ }).first().click();
+  await pressed(page, "Målvaktens utspark", "Långt");
+  await page.getByRole("group", { name: "Dribblingar" }).getByRole("button", { name: "Fler" }).click();
+  await pressed(page, "Dribblingar", "Fler");
+  await expect(page.getByRole("button", { name: "Återställ" })).toBeVisible();
+  await page.getByRole("button", { name: "Återställ" }).click();
+  await pressed(page, "Dribblingar", "Färre");
+  await expectNoHorizontalScroll(page);
+  await page.screenshot({ path: testInfo.outputPath("spelet.png"), fullPage: true });
+
+  // Roles on the pitch.
+  await page.getByRole("link", { name: "Formation och roller på planen →" }).click();
+  await pressed(page, "Med boll", "4-4-2");
+  await page.getByRole("button", { name: /^Vänster mittback:/ }).click();
+  await expect(page.getByRole("radio", { name: /Rensande mittback/ })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: /Bollskicklig mittback/ }).click();
+  await expect(page.getByRole("button", { name: "Vänster mittback: Bollskicklig mittback" })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+
+  // The requirement profile: a long-ball team needs heading in its centre-backs.
+  await page.goto(`/klubb/${clubId}/spelide/kravprofil`);
+  await expect(page.getByText("Förslag från spelidén, inte sparat ännu.")).toBeVisible();
+  await page.getByRole("button", { name: "Spara förslaget" }).click();
+  await expect(page.getByText(/Sparad kravprofil/)).toBeVisible();
+  const centreBacks = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: /^Mittback/ }) });
+  // The chosen attributes each have a Viktigt/Bra group named after the attribute.
+  await expect(centreBacks.getByRole("group", { name: "Huvudspel" })).toBeVisible();
+  await expect(centreBacks.getByRole("group", { name: "Dribbling" })).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+
+  // The admin becomes the board for a moment and writes a board-only line.
+  await setMyRole(page, clubId, "Styrelse / ägare");
+  await page.goto(`/klubb/${clubId}/spelide/klubbens-linje`);
+  await expect(page.getByText("Du svarar som")).toContainText("Styrelse / ägare");
+  await page.getByLabel("Något mer klubben står för?").fill("Byta tränare om vi inte är topp 5 i juli");
+  await page.getByLabel("Vem ser raden").selectOption("1");
+  await page.getByRole("button", { name: "Lägg till" }).click();
+  await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli", { exact: true })).toBeVisible();
+  await page.getByLabel("Något mer klubben står för?").fill("Ungt lag");
+  await page.getByRole("button", { name: "Lägg till" }).click();
+  await expect(page.getByText("Ungt lag", { exact: true })).toBeVisible();
+
+  // Back as head coach. The author always keeps seeing their own lines; that other
+  // head coaches do not see a board-only line is covered in tests/db/playing-idea.test.ts.
+  await setMyRole(page, clubId, "Huvudtränare");
+  await page.goto(`/klubb/${clubId}/spelide/klubbens-linje`);
+  await expect(page.getByText("Du svarar som")).toContainText("Huvudtränare");
+  await expect(page.getByText("Ungt lag", { exact: true })).toBeVisible();
+  await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli", { exact: true })).toBeVisible();
+
+  // Finance is the board's alone by default.
+  // The page streams, so the 404 shows as the not-found page.
+  await page.goto(`/klubb/${clubId}/spelide/ekonomi`);
+  await expect(page.getByRole("heading", { name: "Sidan hittades inte" })).toBeVisible();
+});

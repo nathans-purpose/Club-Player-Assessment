@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { signInHere, uniqueEmail } from "./helpers";
+import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // The whole way through, as a new club would use the app (spec §11, step 8):
 // sign up → create the club → import the squad from a file → invite a leader
@@ -52,6 +52,7 @@ test("a new club signs up, imports its squad, invites a leader, assesses and see
   await page.getByRole("button", { name: "Skapa klubben" }).click();
 
   // 3. Import the squad from a file and fix what the review table points out
+  await skipPlayingIdea(page);
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
   const clubId = page.url().match(/kom-igang\/([0-9a-f-]+)\//)![1];
   await page.getByLabel("Välj fil").setInputFiles(path.join(__dirname, "fixtures/trupp.csv"));

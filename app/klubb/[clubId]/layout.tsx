@@ -73,6 +73,7 @@ async function Nav({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
     <>
       <ClubNav
         links={[
+          ...(context ? [{ path: "spelide", label: t("nav.playingIdea", "Spelidé") }] : []),
           { path: "spelare", label: t("nav.assess", "Bedöm spelare") },
           { path: "oversikt", label: t("nav.overview", "Översikt") },
           ...(context ? [{ path: "sasong", label: t("nav.season", "Säsong") }] : []),

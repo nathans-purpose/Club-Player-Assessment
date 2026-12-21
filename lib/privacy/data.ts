@@ -26,7 +26,7 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
       .eq("id", clubId),
   );
   const members = await rows(
-    supabase.from("club_members").select("user_id, role, invited_by, joined_at, created_at").eq("club_id", clubId),
+    supabase.from("club_members").select("user_id, role, staff_role_id, invited_by, joined_at, created_at").eq("club_id", clubId),
   );
   const [profiles, invites, teams, identity, texts] = await Promise.all([
     none(ids(members, "user_id"))
@@ -86,6 +86,16 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
         rows(supabase.from("assessment_attendance").select("*").in("assessment_id", assessmentIds)),
       ]);
 
+  // The playing idea, as far as the exporting admin may read it: answers kept
+  // to higher levels than the admin's own role stay out, like drafts.
+  const [staffRoles, visibilityRules, ideaAnswers, ideaNotes, profilesByPosition] = await Promise.all([
+    rows(supabase.from("staff_roles").select("*").eq("club_id", clubId)),
+    rows(supabase.from("visibility_rules").select("*").eq("club_id", clubId)),
+    none(teamIds) ? [] : rows(supabase.from("playing_idea_answers").select("*").in("team_id", teamIds)),
+    none(teamIds) ? [] : rows(supabase.from("playing_idea_notes").select("*").in("team_id", teamIds)),
+    none(teamIds) ? [] : rows(supabase.from("position_profiles").select("*").in("team_id", teamIds)),
+  ]);
+
   const profileById = new Map(profiles.map((p) => [p.id as string, p]));
   return {
     exportedAt: new Date().toISOString(),
@@ -121,6 +131,11 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
       recruitment_targets: recruits,
       club_identity: identity,
       ui_text_overrides: texts,
+      staff_roles: staffRoles,
+      visibility_rules: visibilityRules,
+      playing_idea_answers: ideaAnswers,
+      playing_idea_notes: ideaNotes,
+      position_profiles: profilesByPosition,
     },
   };
 }

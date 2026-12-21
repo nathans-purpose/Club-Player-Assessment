@@ -32,6 +32,11 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
       body: t("settings.identityBody", "Klubbens färger, loggor och typsnitt, inlästa från den grafiska profilen."),
     },
     {
+      href: `${base}/roller`,
+      title: t("settings.roles", "Roller och behörigheter"),
+      body: t("settings.rolesBody", "Vem som är tränare, sportchef eller styrelse, och vem som ser vad i spelidén."),
+    },
+    {
       href: `${base}/kategorier`,
       title: t("settings.categories", "Bedömningskategorier"),
       body: t("settings.categoriesBody", "Vad ledarna betygsätter, med frågor och underkategorier."),

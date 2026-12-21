@@ -1,0 +1,116 @@
+import "server-only";
+import type { ClubContext } from "@/lib/assessment/data";
+import { isAttributeKey, isPositionGroup, type AttributeKey, type Importance, type PositionGroup } from "./attributes";
+import type { Answers } from "./questions";
+import { isPart, isStaffArea, isStaffLevel, type MaxLevel, type Part, type StaffRole } from "./staff";
+
+type Supabase = ClubContext["supabase"];
+
+export type AnswerMeta = { authorId: string; maxLevel: MaxLevel };
+export type Note = { id: string; part: Part; body: string; authorId: string; maxLevel: MaxLevel };
+
+export type Staff = {
+  roles: StaffRole[];
+  /** The signed-in member's role; null when they have none. */
+  me: StaffRole | null;
+  members: { userId: string; name: string; isAdmin: boolean; roleId: string | null }[];
+  /** part → role ids that may read it. */
+  rules: Record<Part, string[]>;
+  /** part → may the author hide single answers further. */
+  mayRestrict: Record<Part, boolean>;
+};
+
+const emptyByPart = <T,>(make: () => T) =>
+  Object.fromEntries((["club_line", "goals", "finance", "squad", "game", "physical"] as Part[]).map((p) => [p, make()])) as Record<
+    Part,
+    T
+  >;
+
+export async function loadStaff(context: Pick<ClubContext, "supabase" | "userId" | "club">): Promise<Staff> {
+  const { supabase, userId, club } = context;
+  const [{ data: roleRows }, { data: memberRows }, { data: ruleRows }, { data: partRows }] = await Promise.all([
+    supabase.from("staff_roles").select("id, key, name, level, area").eq("club_id", club.id).order("sort_order").order("name"),
+    supabase.from("club_members").select("user_id, role, staff_role_id").eq("club_id", club.id),
+    supabase.from("visibility_rules").select("part, staff_role_id").eq("club_id", club.id),
+    supabase.from("visibility_parts").select("part, author_may_restrict").eq("club_id", club.id),
+  ]);
+
+  const roles: StaffRole[] = (roleRows ?? []).flatMap((r) =>
+    isStaffLevel(r.level) && isStaffArea(r.area)
+      ? [{ id: r.id as string, key: (r.key as string | null) ?? null, name: r.name as string, level: r.level, area: r.area }]
+      : [],
+  );
+  const ids = (memberRows ?? []).map((m) => m.user_id as string);
+  const { data: profiles } = ids.length
+    ? await supabase.from("profiles").select("id, full_name, email").in("id", ids)
+    : { data: [] };
+  const names = new Map((profiles ?? []).map((p) => [p.id as string, (p.full_name as string | null) || (p.email as string | null) || "Okänd"]));
+
+  const rules = emptyByPart<string[]>(() => []);
+  for (const r of ruleRows ?? []) if (isPart(r.part)) rules[r.part].push(r.staff_role_id as string);
+  const mayRestrict = emptyByPart(() => false);
+  for (const p of partRows ?? []) if (isPart(p.part)) mayRestrict[p.part] = Boolean(p.author_may_restrict);
+
+  const myRoleId = (memberRows ?? []).find((m) => m.user_id === userId)?.staff_role_id as string | null | undefined;
+  return {
+    roles,
+    me: roles.find((r) => r.id === myRoleId) ?? null,
+    members: (memberRows ?? [])
+      .map((m) => ({
+        userId: m.user_id as string,
+        name: names.get(m.user_id as string) ?? "Okänd",
+        isAdmin: m.role === "admin",
+        roleId: (m.staff_role_id as string | null) ?? null,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, "sv")),
+    rules,
+    mayRestrict,
+  };
+}
+
+/** The answers and notes the signed-in member may read (the database filters the rest). */
+export async function loadPlayingIdea(supabase: Supabase, teamId: string) {
+  const [{ data: answerRows }, { data: noteRows }] = await Promise.all([
+    supabase.from("playing_idea_answers").select("question_key, value, author_id, max_level").eq("team_id", teamId),
+    supabase
+      .from("playing_idea_notes")
+      .select("id, part, body, author_id, max_level, sort_order, created_at")
+      .eq("team_id", teamId)
+      .order("sort_order")
+      .order("created_at"),
+  ]);
+  const answers: Answers = {};
+  const meta: Record<string, AnswerMeta> = {};
+  for (const row of answerRows ?? []) {
+    answers[row.question_key as string] = row.value as string;
+    meta[row.question_key as string] = { authorId: row.author_id as string, maxLevel: (row.max_level as MaxLevel) ?? null };
+  }
+  const notes: Note[] = (noteRows ?? []).flatMap((n) =>
+    isPart(n.part)
+      ? [{ id: n.id as string, part: n.part, body: n.body as string, authorId: n.author_id as string, maxLevel: (n.max_level as MaxLevel) ?? null }]
+      : [],
+  );
+  return { answers, meta, notes };
+}
+
+export type StoredProfile = Record<PositionGroup, Partial<Record<AttributeKey, Importance>>>;
+
+export async function loadStoredProfile(supabase: Supabase, teamId: string): Promise<StoredProfile | null> {
+  const { data } = await supabase.from("position_profiles").select("position_group, attribute_key, importance").eq("team_id", teamId);
+  if (!data || data.length === 0) return null;
+  const profile = { GK: {}, CB: {}, FB: {}, CM: {}, W: {}, ST: {} } as StoredProfile;
+  for (const row of data) {
+    if (isPositionGroup(row.position_group) && isAttributeKey(row.attribute_key) && (row.importance === 2 || row.importance === 3)) {
+      profile[row.position_group][row.attribute_key] = row.importance;
+    }
+  }
+  return profile;
+}
+
+/** Display names of the people who wrote answers, for "Ifyllt av". */
+export function authorName(staff: Staff, userId: string): string {
+  const member = staff.members.find((m) => m.userId === userId);
+  if (!member) return "Okänd";
+  const role = staff.roles.find((r) => r.id === member.roleId);
+  return role ? `${member.name}, ${role.name}` : member.name;
+}
