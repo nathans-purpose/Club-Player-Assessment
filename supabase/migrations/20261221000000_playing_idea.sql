@@ -90,7 +90,7 @@ create table public.visibility_parts (
 
 -- One answer per question and team. Questions live in code
 -- (lib/playing-idea/questions.ts); the key starts with its part, e.g.
--- 'game.build_up'. Roles per position are 'game.role.<position code>'.
+-- 'game.build_up'. Roles per position are 'game.role.<slot>' (lib/playing-idea/formations.ts).
 create table public.playing_idea_answers (
   team_id uuid not null references public.teams (id) on delete cascade,
   question_key text not null check (question_key ~ '^[a-z_]+\.[a-z0-9_.]+$' and length(question_key) <= 80),
@@ -211,7 +211,7 @@ as $$
       and (
         r.area <> 'goalkeeping'
         or p_question_key like 'game.gk\_%'
-        or p_question_key = 'game.role.MV'
+        or p_question_key = 'game.role.gk'
       )
   );
 $$;
