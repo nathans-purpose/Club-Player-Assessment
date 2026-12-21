@@ -1,0 +1,141 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { EditableText } from "@/components/text-edit";
+import { APP_NAME } from "@/lib/config";
+import { t, te } from "@/lib/i18n";
+import { POSITION_GROUP_LABELS, POSITION_GROUPS, isPositionGroup } from "@/lib/playing-idea/attributes";
+import { loadProfileOrDefault, loadScouted, requireStaffTab } from "@/lib/staff-tabs/data";
+import { averageRatings, fitPercent, FOOT_LABELS, SCOUT_STATUS_LABELS, SCOUT_STATUSES } from "@/lib/staff-tabs/scouting";
+import { NewScoutedForm } from "./new-scouted-form";
+
+export const metadata: Metadata = { title: `Scouting – ${APP_NAME}` };
+
+export default function ScoutingPage({ params, searchParams }: PageProps<"/klubb/[clubId]/scouting">) {
+  return (
+    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Scouting params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+const U18_AGE = 18;
+
+async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/scouting">, "params" | "searchParams">) {
+  const { clubId } = await params;
+  const { position } = await searchParams;
+  const context = await requireStaffTab(clubId);
+  if (!context?.access.scouting) notFound();
+  await context.supabase.rpc("purge_closed_scouted_players", { p_team_id: context.team.id });
+  const [all, profile] = await Promise.all([
+    loadScouted(context.supabase, context.team.id),
+    loadProfileOrDefault(context.supabase, context.team.id),
+  ]);
+  const filter = isPositionGroup(position) ? position : null;
+  const players = filter ? all.filter((p) => p.group === filter) : all;
+  const year = new Date().getFullYear();
+
+  return (
+    <>
+      <div>
+        <EditableText as="h1" className="text-2xl font-semibold" {...te("scouting.title", "Scouting")} />
+        <EditableText
+          as="p"
+          className="mt-1 max-w-prose text-muted"
+          {...te(
+            "scouting.intro",
+            "Spelare utanför truppen som ni har sett under säsongen. Varje spelare jämförs med kravprofilen för sin position, så det syns vem som passar spelidén.",
+          )}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <nav aria-label={t("scouting.filter", "Filtrera på position")} className="flex flex-wrap gap-1">
+          {[null, ...POSITION_GROUPS].map((g) => (
+            <Link
+              key={g ?? "all"}
+              href={g ? `?position=${g}` : "?"}
+              aria-current={filter === g ? "page" : undefined}
+              className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-3 text-sm aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-on-primary"
+            >
+              {g ? POSITION_GROUP_LABELS[g] : t("scouting.filter.all", "Alla positioner")}
+            </Link>
+          ))}
+        </nav>
+        <NewScoutedForm clubId={clubId} />
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        {SCOUT_STATUSES.map((status) => {
+          const column = players.filter((p) => p.status === status);
+          return (
+            <section key={status} aria-labelledby={`col-${status}`} className="rounded-xl bg-surface-muted p-2">
+              <h2 id={`col-${status}`} className="flex justify-between px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
+                <span>{SCOUT_STATUS_LABELS[status]}</span>
+                <span>{column.length}</span>
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {column.map((p) => {
+                  const fit = fitPercent(averageRatings(p.reports.map((r) => r.ratings)), profile[p.group]);
+                  const age = p.birthYear ? year - p.birthYear : null;
+                  return (
+                    <li key={p.id}>
+                      <Link
+                        href={`/klubb/${clubId}/scouting/${p.id}`}
+                        className="block rounded-lg border border-border bg-surface p-3 text-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-primary-ink"
+                      >
+                        <span className="flex items-center gap-2 font-semibold">
+                          {p.fullName}
+                          {age !== null && age < U18_AGE && (
+                            <span className="rounded bg-scale-mid/30 px-1.5 text-xs font-bold">U18</span>
+                          )}
+                        </span>
+                        <span className="block text-muted">
+                          {[
+                            POSITION_GROUP_LABELS[p.group],
+                            p.birthYear && `${t("scouting.born", "född")} ${p.birthYear}`,
+                            p.currentClub,
+                            p.foot && FOOT_LABELS[p.foot].toLowerCase(),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                        <span className="mt-2 flex items-center gap-2 text-xs text-muted">
+                          {t("scouting.fit", "Passar spelidén")}
+                          <span className="h-1.5 flex-1 overflow-hidden rounded bg-surface-muted" aria-hidden>
+                            <span className="block h-full bg-primary" style={{ width: `${fit ?? 0}%` }} />
+                          </span>
+                          <b className="text-primary-ink">{fit === null ? "–" : `${fit} %`}</b>
+                        </span>
+                        <span className="mt-1 block text-xs text-muted">
+                          {p.reports.length === 1
+                            ? t("scouting.oneReport", "1 rapport")
+                            : t("scouting.reports", "{n} rapporter").replace("{n}", String(p.reports.length))}
+                          {p.targetYear && ` · ${t("scouting.targetFor", "mål")} ${p.targetYear}`}
+                          {p.status === "closed" && p.closedReason && ` · ${p.closedReason}`}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              {status === "closed" && (
+                <p className="px-2 py-2 text-xs text-muted">
+                  {t("scouting.purge", "Avslutade spelare tas bort automatiskt efter 12 månader.")}
+                </p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+
+      <p className="rounded-xl border border-border bg-surface p-3 text-sm text-muted">
+        {t(
+          "scouting.privacy",
+          "Bara det som behövs sparas: namn, födelseår, klubb, position och fot. Inga kontaktuppgifter, personnummer eller bilder. Spelare under 18 märks U18: kontakt tas alltid via klubben och vårdnadshavare, aldrig direkt med spelaren.",
+        )}
+      </p>
+    </>
+  );
+}

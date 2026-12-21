@@ -4,6 +4,8 @@ import { TextEditProvider, TextEditToggle } from "@/components/text-edit";
 import { loadClubContext } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { loadAppliedTheme } from "@/lib/identity/data";
+import { staffAccess } from "@/lib/staff-tabs/access";
+import { loadMyStaffRole } from "@/lib/staff-tabs/data";
 import { t } from "@/lib/i18n";
 import { signOut } from "../../logga-in/actions";
 import { ClubNav } from "./club-nav";
@@ -69,6 +71,8 @@ async function ClubLogo({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
 async function Nav({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
   const { clubId } = await params;
   const context = await loadClubContext(clubId);
+  const staffRole = context ? await loadMyStaffRole(context) : null;
+  const access = context ? staffAccess(staffRole?.area ?? null, context.role === "admin") : null;
   return (
     <>
       <ClubNav
@@ -76,6 +80,13 @@ async function Nav({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
           ...(context ? [{ path: "spelide", label: t("nav.playingIdea", "Spelidé") }] : []),
           { path: "spelare", label: t("nav.assess", "Bedöm spelare") },
           { path: "oversikt", label: t("nav.overview", "Översikt") },
+          ...(context?.team
+            ? [
+                { path: "matcher", label: t("nav.matches", "Matcher") },
+                { path: "fys", label: t("nav.fitness", "Fys") },
+                ...(access?.scouting ? [{ path: "scouting", label: t("nav.scouting", "Scouting") }] : []),
+              ]
+            : []),
           ...(context ? [{ path: "sasong", label: t("nav.season", "Säsong") }] : []),
           ...(context?.role === "admin"
             ? [{ path: "installningar", label: t("nav.settings", "Inställningar") }]

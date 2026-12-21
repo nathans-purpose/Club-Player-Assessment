@@ -96,6 +96,26 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
     none(teamIds) ? [] : rows(supabase.from("position_profiles").select("*").in("team_id", teamIds)),
   ]);
 
+  // Matcher, Fys and Scouting. Scouted players come along only where the
+  // exporting admin's role may read them (admins always may).
+  const matchIds = ids(matches);
+  const playerIds = ids(players);
+  const [matchReports, sessions, ratings, availability, scouted, needs] = await Promise.all([
+    none(matchIds) ? [] : rows(supabase.from("match_reports").select("*").in("match_id", matchIds)),
+    none(teamIds) ? [] : rows(supabase.from("training_sessions").select("*").in("team_id", teamIds)),
+    none(playerIds) ? [] : rows(supabase.from("fitness_ratings").select("*").in("player_id", playerIds)),
+    none(playerIds) ? [] : rows(supabase.from("player_availability").select("*").in("player_id", playerIds)),
+    none(teamIds) ? [] : rows(supabase.from("scouted_players").select("*").in("team_id", teamIds)),
+    none(teamIds) ? [] : rows(supabase.from("squad_needs").select("*").in("team_id", teamIds)),
+  ]);
+  const reportIds = ids(matchReports);
+  const [reportAspects, reportPlayers, absences, scoutReports] = await Promise.all([
+    none(reportIds) ? [] : rows(supabase.from("match_report_aspects").select("*").in("report_id", reportIds)),
+    none(reportIds) ? [] : rows(supabase.from("match_report_players").select("*").in("report_id", reportIds)),
+    none(ids(sessions)) ? [] : rows(supabase.from("training_absences").select("*").in("session_id", ids(sessions))),
+    none(ids(scouted)) ? [] : rows(supabase.from("scout_reports").select("*").in("scouted_player_id", ids(scouted))),
+  ]);
+
   const profileById = new Map(profiles.map((p) => [p.id as string, p]));
   return {
     exportedAt: new Date().toISOString(),
@@ -136,6 +156,16 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
       playing_idea_answers: ideaAnswers,
       playing_idea_notes: ideaNotes,
       position_profiles: profilesByPosition,
+      match_reports: matchReports,
+      match_report_aspects: reportAspects,
+      match_report_players: reportPlayers,
+      training_sessions: sessions,
+      training_absences: absences,
+      fitness_ratings: ratings,
+      player_availability: availability,
+      scouted_players: scouted,
+      scout_reports: scoutReports,
+      squad_needs: needs,
     },
   };
 }
