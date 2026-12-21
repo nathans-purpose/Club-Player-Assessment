@@ -31,12 +31,14 @@ export function NotesEditor({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function run(action: () => Promise<{ ok: true } | { ok: false; message: string }>, after?: () => void) {
+  function run(action: () => Promise<{ ok: true } | { ok: false; message: string }>, onError?: () => void) {
     setError(null);
     startTransition(async () => {
       const result = await action();
-      if (result.ok) after?.();
-      else setError(result.message);
+      if (!result.ok) {
+        setError(result.message);
+        onError?.();
+      }
     });
   }
 
@@ -93,11 +95,15 @@ export function NotesEditor({
           className="mt-3 flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault();
+            // Clear at once so a next line typed during the save is kept; restore on failure.
+            const [body, bodyLevel] = [text, level];
+            setText("");
+            setLevel(null);
             run(
-              () => addNote(clubId, part, text, level),
+              () => addNote(clubId, part, body, bodyLevel),
               () => {
-                setText("");
-                setLevel(null);
+                setText((t) => t || body);
+                setLevel(bodyLevel);
               },
             );
           }}
