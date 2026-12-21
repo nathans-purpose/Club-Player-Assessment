@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInHere, uniqueEmail } from "./helpers";
+import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Säsong on a club of its own: log a match, evaluate the season, read the
 // summary, and plan the next season with a priority from the evaluation and
@@ -28,6 +28,7 @@ async function createClub(page: Page, project: string): Promise<string> {
   await page.getByLabel("Lagets namn").fill("Herr A");
   await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
   await page.getByRole("button", { name: "Skapa klubben" }).click();
+  await skipPlayingIdea(page);
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
   return page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1];
 }

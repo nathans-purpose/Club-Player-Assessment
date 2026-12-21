@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInHere, uniqueEmail } from "./helpers";
+import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Visual identity (step 7) on a club of its own: read a brand document (the
 // Claude API is mocked by e2e/mock-anthropic.mjs), check the suggestion,
@@ -19,6 +19,7 @@ async function createClub(page: Page, project: string): Promise<{ clubId: string
   await page.getByLabel("Lagets namn").fill("Herr A");
   await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
   await page.getByRole("button", { name: "Skapa klubben" }).click();
+  await skipPlayingIdea(page);
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
   return { clubId: page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1], name };
 }

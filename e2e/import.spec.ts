@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { signInHere, uniqueEmail } from "./helpers";
+import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // The app talks to e2e/mock-anthropic.mjs instead of the Claude API here.
 const MOCK_URL = process.env.MOCK_ANTHROPIC_URL ?? "http://127.0.0.1:4010";
@@ -19,6 +19,7 @@ test("an admin imports the squad from a file, reviews it and saves", async ({ pa
   await page.getByLabel("Lagets namn").fill("Herr A");
   await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
   await page.getByRole("button", { name: "Skapa klubben" }).click();
+  await skipPlayingIdea(page);
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
 
   // Files the import cannot read are refused before uploading.

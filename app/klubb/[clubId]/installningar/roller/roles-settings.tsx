@@ -1,0 +1,272 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import type { Staff } from "@/lib/playing-idea/data";
+import {
+  canWritePart,
+  PART_LABELS,
+  PARTS,
+  STAFF_AREA_LABELS,
+  STAFF_AREAS,
+  STAFF_LEVEL_LABELS,
+  STAFF_LEVELS,
+  STAFF_ROLE_DESCRIPTIONS,
+  type StaffRole,
+} from "@/lib/playing-idea/staff";
+import { deleteRole, saveRole, setMayRestrict, setMemberRole, setRule } from "./actions";
+
+const card = "rounded-xl border border-border bg-surface p-4";
+const input =
+  "min-h-11 rounded-lg border border-border bg-surface px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
+
+type Result = { ok: true } | { ok: false; message: string };
+
+export function RolesSettings({ clubId, staff }: { clubId: string; staff: Staff }) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const run = (action: () => Promise<Result>) => {
+    setError(null);
+    startTransition(async () => {
+      const result = await action();
+      if (!result.ok) setError(result.message);
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      {error && (
+        <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm">
+          {error}
+        </p>
+      )}
+
+      <section className={card} aria-labelledby="people">
+        <h2 id="people" className="text-lg font-semibold">
+          Klubbens personer
+        </h2>
+        <ul className="mt-2 flex flex-col divide-y divide-border">
+          {staff.members.map((m) => (
+            <li key={m.userId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span>
+                <span className="font-medium">{m.name}</span>
+                {m.isAdmin && <span className="ml-2 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold">Admin</span>}
+              </span>
+              <label className="flex items-center gap-2 text-sm">
+                <span className="sr-only">Roll för {m.name}</span>
+                <select
+                  value={m.roleId ?? ""}
+                  disabled={pending}
+                  onChange={(e) => run(() => setMemberRole(clubId, m.userId, e.target.value || null))}
+                  className={input}
+                >
+                  <option value="">Ingen roll</option>
+                  {staff.roles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={card} aria-labelledby="matrix">
+        <h2 id="matrix" className="text-lg font-semibold">
+          Vem ser vad i spelidén
+        </h2>
+        <p className="mt-1 max-w-prose text-sm text-muted">
+          Bocka i vilka roller som får läsa varje del. Den som fyller i en del ser den alltid. Längst till höger väljer du om den
+          som fyller i får dölja enskilda svar för lägre nivåer. Spärren gäller i databasen, inte bara på skärmen.
+        </p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr>
+                <th scope="col" className="p-2 text-left">
+                  Del
+                </th>
+                {staff.roles.map((r) => (
+                  <th key={r.id} scope="col" className="p-2 text-center font-semibold">
+                    {r.name}
+                  </th>
+                ))}
+                <th scope="col" className="p-2 text-center">
+                  Får döljas mer
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {PARTS.map((part) => (
+                <tr key={part} className="border-t border-border">
+                  <th scope="row" className="p-2 text-left font-medium">
+                    {PART_LABELS[part]}
+                  </th>
+                  {staff.roles.map((r) => {
+                    const writer = canWritePart(r.area, part);
+                    const checked = writer || staff.rules[part].includes(r.id);
+                    return (
+                      <td key={r.id} className="p-1 text-center">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={writer || pending}
+                          title={writer ? "Fyller i delen och ser den alltid" : undefined}
+                          aria-label={`${r.name} ser ${PART_LABELS[part]}`}
+                          onChange={(e) => run(() => setRule(clubId, part, r.id, e.target.checked))}
+                          className="h-5 w-5 accent-[var(--primary)]"
+                        />
+                      </td>
+                    );
+                  })}
+                  <td className="p-1 text-center">
+                    <input
+                      type="checkbox"
+                      checked={staff.mayRestrict[part]}
+                      disabled={pending}
+                      aria-label={`${PART_LABELS[part]} får döljas mer`}
+                      onChange={(e) => run(() => setMayRestrict(clubId, part, e.target.checked))}
+                      className="h-5 w-5 accent-[var(--primary)]"
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className={card} aria-labelledby="roles">
+        <h2 id="roles" className="text-lg font-semibold">
+          Roller
+        </h2>
+        <p className="mt-1 max-w-prose text-sm text-muted">
+          Nivå 1 är högst. Området bestämmer vilken del av spelidén rollen fyller i. De inbyggda rollerna kan byta namn, och ni kan
+          lägga till egna.
+        </p>
+        <ul className="mt-2 flex flex-col divide-y divide-border">
+          {staff.roles.map((role) => (
+            <RoleRow key={role.id} role={role} pending={pending} onSave={(r) => run(() => saveRole(clubId, r))} onDelete={() => run(() => deleteRole(clubId, role.id))} />
+          ))}
+        </ul>
+        <NewRole pending={pending} onAdd={(r) => run(() => saveRole(clubId, r))} />
+      </section>
+    </div>
+  );
+}
+
+function RoleRow({
+  role,
+  pending,
+  onSave,
+  onDelete,
+}: {
+  role: StaffRole;
+  pending: boolean;
+  onSave: (r: { id: string; name: string; level: number; area: string }) => void;
+  onDelete: () => void;
+}) {
+  const [name, setName] = useState(role.name);
+  return (
+    <li className="flex flex-col gap-2 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex flex-col text-sm">
+          <span className="sr-only">Namn</span>
+          <input
+            value={name}
+            maxLength={40}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={() => name.trim() !== role.name && onSave({ id: role.id, name, level: role.level, area: role.area })}
+            className={`${input} font-medium`}
+          />
+        </label>
+        <label className="text-sm">
+          <span className="sr-only">Nivå för {role.name}</span>
+          <select
+            value={role.level}
+            disabled={pending}
+            onChange={(e) => onSave({ id: role.id, name: role.name, level: Number(e.target.value), area: role.area })}
+            className={input}
+          >
+            {STAFF_LEVELS.map((l) => (
+              <option key={l} value={l}>
+                {STAFF_LEVEL_LABELS[l]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="sr-only">Område för {role.name}</span>
+          <select
+            value={role.area}
+            disabled={pending}
+            onChange={(e) => onSave({ id: role.id, name: role.name, level: role.level, area: e.target.value })}
+            className={input}
+          >
+            {STAFF_AREAS.map((a) => (
+              <option key={a} value={a}>
+                {STAFF_AREA_LABELS[a]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!role.key && (
+          <button type="button" disabled={pending} onClick={onDelete} className="min-h-11 px-2 text-sm font-semibold text-danger underline">
+            Ta bort
+          </button>
+        )}
+      </div>
+      {role.key && STAFF_ROLE_DESCRIPTIONS[role.key] && <p className="text-sm text-muted">{STAFF_ROLE_DESCRIPTIONS[role.key]}</p>}
+    </li>
+  );
+}
+
+function NewRole({ pending, onAdd }: { pending: boolean; onAdd: (r: { name: string; level: number; area: string }) => void }) {
+  const [name, setName] = useState("");
+  const [level, setLevel] = useState(3);
+  const [area, setArea] = useState("other");
+  return (
+    <form
+      className="mt-3 flex flex-wrap items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        onAdd({ name, level, area });
+        setName("");
+      }}
+    >
+      <label className="flex flex-col text-sm">
+        <span className="font-medium">Ny roll</span>
+        <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="Till exempel Videoanalytiker" className={input} />
+      </label>
+      <label className="flex flex-col text-sm">
+        <span className="font-medium">Nivå</span>
+        <select value={level} onChange={(e) => setLevel(Number(e.target.value))} className={input}>
+          {STAFF_LEVELS.map((l) => (
+            <option key={l} value={l}>
+              {STAFF_LEVEL_LABELS[l]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col text-sm">
+        <span className="font-medium">Område</span>
+        <select value={area} onChange={(e) => setArea(e.target.value)} className={input}>
+          {STAFF_AREAS.map((a) => (
+            <option key={a} value={a}>
+              {STAFF_AREA_LABELS[a]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="submit"
+        disabled={pending || !name.trim()}
+        className="min-h-11 rounded-lg border border-dashed border-border px-4 font-medium hover:bg-surface-muted disabled:opacity-50"
+      >
+        Lägg till roll
+      </button>
+    </form>
+  );
+}
