@@ -57,7 +57,7 @@ const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const itemDomId = (id: string) => `item-${id}`;
 
-const choiceClass =
+export const choiceClass =
   "flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface px-2 text-center font-medium " +
   "hover:bg-surface-muted has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-on-primary " +
   "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary-ink";
@@ -395,7 +395,7 @@ function MissingFrame({
   );
 }
 
-function RatingScale({
+export function RatingScale({
   name,
   legend,
   legendHidden,

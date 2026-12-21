@@ -10,12 +10,18 @@ import {
   loadSkippedPlayerIds,
   loadSubmittedPlayerIds,
 } from "@/lib/assessment/data";
-import { fromPayload, missingItems, parsePayload } from "@/lib/assessment/form";
+import { type FormCategory, fromPayload, missingItems, parsePayload } from "@/lib/assessment/form";
 import { nextUnassessed } from "@/lib/calc";
 
 export type SaveResult = { ok: true } | { ok: false; message: string };
 
-async function persist(clubId: string, playerId: string, input: unknown, submit: boolean): Promise<SaveResult> {
+async function persist(
+  clubId: string,
+  playerId: string,
+  input: unknown,
+  submit: boolean,
+  formCategories?: FormCategory[],
+): Promise<SaveResult> {
   const context = await loadClubContext(clubId);
   if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
   const { supabase, team, season } = context;
@@ -35,7 +41,7 @@ async function persist(clubId: string, playerId: string, input: unknown, submit:
   if (!payload) return { ok: false, message: "Bedömningen kunde inte läsas. Ladda om sidan och försök igen." };
 
   if (submit) {
-    const { form } = await loadCategories(supabase, team.id);
+    const form = formCategories ?? (await loadCategories(supabase, team.id)).form;
     if (missingItems(fromPayload(payload), form).length > 0) {
       return { ok: false, message: "Svara på alla frågor som behövs innan du skickar in." };
     }
@@ -69,6 +75,34 @@ export async function submitAssessment(clubId: string, playerId: string, input: 
   const result = await persist(clubId, playerId, input, true);
   if (!result.ok) return result;
   redirect(`/klubb/${clubId}/spelare/${playerId}/tack`);
+}
+
+/** Snabbtabell: the most players one "Skicka in" takes at a time. */
+const MAX_BATCH = 200;
+
+/**
+ * Snabbtabell: submits several players' assessments at once. Each player is
+ * saved on its own, so one failure does not stop the others.
+ */
+export async function submitAssessments(
+  clubId: string,
+  entries: unknown,
+): Promise<{ ok: true; results: Record<string, SaveResult> } | { ok: false; message: string }> {
+  if (!Array.isArray(entries) || entries.length === 0 || entries.length > MAX_BATCH) {
+    return { ok: false, message: "Det fanns inget att skicka in." };
+  }
+  const context = await loadClubContext(clubId);
+  if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
+  if (!context.team || !context.season) return { ok: false, message: "Laget har ingen aktiv säsong." };
+  const { form } = await loadCategories(context.supabase, context.team.id);
+
+  const results: Record<string, SaveResult> = {};
+  for (const entry of entries as { playerId?: unknown; input?: unknown }[]) {
+    if (typeof entry?.playerId !== "string" || entry.playerId in results) continue;
+    results[entry.playerId] = await persist(clubId, entry.playerId, entry.input, true, form);
+  }
+  revalidatePath(`/klubb/${clubId}/spelare`);
+  return { ok: true, results };
 }
 
 async function setSkipped(clubId: string, playerId: string, skipped: boolean) {
