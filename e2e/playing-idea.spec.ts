@@ -44,6 +44,12 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await page.getByRole("button", { name: "Välj spelstil" }).click();
   await page.getByRole("button", { name: /^Direkt spel/ }).click();
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
+  await page.getByRole("button", { name: "+ Lägg till spelare" }).click();
+  await page.getByLabel("Nr, Spelare 1").fill("4");
+  await page.getByLabel("Namn, Spelare 1").fill("Test Backsson");
+  await page.getByLabel("Lagdel, Spelare 1").selectOption("FÖ");
+  await page.getByRole("button", { name: /^Spara \d+ spelare$/ }).click();
+  await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/ledare$/);
 
   // Spelet: the basic answer from the style, details that follow it.
   await page.goto(`/klubb/${clubId}/spelide`);
@@ -78,6 +84,20 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   // The chosen attributes each have a Viktigt/Bra group named after the attribute.
   await expect(centreBacks.getByRole("group", { name: "Huvudspel" })).toBeVisible();
   await expect(centreBacks.getByRole("group", { name: "Dribbling" })).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+
+  // The player card asks what the playing idea needs at the player's position,
+  // instead of the shared categories: a defender is rated as a centre-back.
+  await page.goto(`/klubb/${clubId}/spelare`);
+  await page.getByRole("link", { name: /Test Backsson/ }).first().click();
+  await expect(page.getByRole("heading", { name: /^Huvudspel/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Teknik", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Dribbling" })).toHaveCount(0);
+  await page.getByRole("group", { name: "Huvudspel" }).getByText("8", { exact: true }).click();
+  await expect(page.getByText(/^Passar spelidén: 8/)).toBeVisible();
+  await expect(page.getByText("Sparat")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Huvudspel" }).getByRole("radio", { name: "8" })).toBeChecked();
   await expectNoHorizontalScroll(page);
 
   // The admin becomes the board for a moment and writes a board-only line.

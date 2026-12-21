@@ -117,6 +117,10 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
       [assessmentId],
     );
     await db.query(
+      "insert into assessment_attribute_scores (assessment_id, attribute_key, score) values ($1, 'heading', 7)",
+      [assessmentId],
+    );
+    await db.query(
       "insert into assessment_attendance (assessment_id, phase_id, value) values ($1, $2, 80)",
       [assessmentId, phaseId],
     );
@@ -222,6 +226,10 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   assessments: (c) => ["select count(*) from assessments where season_id = $1", [c.seasonId]],
   assessment_scores: (c) => [
     "select count(*) from assessment_scores where assessment_id = any($1)",
+    [[c.draftAssessmentId, c.submittedAssessmentId]],
+  ],
+  assessment_attribute_scores: (c) => [
+    "select count(*) from assessment_attribute_scores where assessment_id = any($1)",
     [[c.draftAssessmentId, c.submittedAssessmentId]],
   ],
   assessment_positions: (c) => [

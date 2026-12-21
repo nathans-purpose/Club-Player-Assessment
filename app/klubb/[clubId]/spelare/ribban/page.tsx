@@ -8,6 +8,8 @@ import type { AssessmentStatus } from "@/lib/calc";
 import { APP_NAME } from "@/lib/config";
 import { EditableText } from "@/components/text-edit";
 import { t, te } from "@/lib/i18n";
+import { loadStaff } from "@/lib/playing-idea/data";
+import { topScoreAttributes } from "@/lib/playing-idea/rating";
 import { TopScores } from "./top-scores";
 
 export const metadata: Metadata = { title: `Sätt ribban – ${APP_NAME}` };
@@ -25,7 +27,8 @@ export default function TopScoresPage({ params }: PageProps<"/klubb/[clubId]/spe
 
 async function SetTheBar({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/ribban">, "params">) {
   const { clubId } = await params;
-  const { supabase, userId, team, season } = await requireClubMember(clubId);
+  const context = await requireClubMember(clubId);
+  const { supabase, userId, team, season } = context;
   if (!team || !season) notFound();
 
   const [players, categories, { data: mine }] = await Promise.all([
@@ -34,6 +37,10 @@ async function SetTheBar({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/rib
     supabase.from("assessments").select("player_id, status").eq("season_id", season.id).eq("leader_id", userId),
   ]);
   const scale = await loadLeaderScale(supabase, season.id, userId, players);
+  // With a requirement profile the bar is set on the important attributes.
+  const ratings = categories.profile
+    ? topScoreAttributes(categories.profile, (await loadStaff(context)).me?.area ?? null)
+    : categories.form;
   const skipped = (mine ?? []).filter((a) => (a.status as AssessmentStatus) === "skipped").map((a) => a.player_id);
 
   return (
@@ -60,7 +67,7 @@ async function SetTheBar({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/rib
       ) : (
         <TopScores
           clubId={clubId}
-          ratings={ratingColumns(categories.form)}
+          ratings={ratingColumns(ratings)}
           players={players.filter((p) => !skipped.includes(p.id))}
           scale={scale}
           copy={{

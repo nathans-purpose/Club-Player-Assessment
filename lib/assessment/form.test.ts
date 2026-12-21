@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type FormCategory, type FormState, fromPayload, missingItems, parsePayload, scoreKey, toPayload } from "./form";
+import { attributeRatingKey, type FormCategory, type FormState, fromPayload, missingItems, parsePayload, scoreKey, toPayload } from "./form";
 
 const cat1 = "11111111-1111-4111-8111-111111111111";
 const cat2 = "22222222-2222-4222-8222-222222222222";
@@ -59,7 +59,18 @@ describe("toPayload and fromPayload", () => {
         { code: "OM", level: 1 },
       ],
       attendance: [{ phaseId: phase, value: 80 }],
+      attributeScores: [],
     });
+  });
+
+  it("sends every playing-idea attribute score and reads them back", () => {
+    const withAttributes: FormState = { ...state, scores: { [cat2]: 4, [attributeRatingKey("heading")]: 8 } };
+    const payload = toPayload(withAttributes, categories);
+    expect(payload.attributeScores).toEqual([{ key: "heading", score: 8 }]);
+    expect(fromPayload(payload).scores).toEqual(withAttributes.scores);
+    expect(parsePayload(payload)?.attributeScores).toEqual([{ key: "heading", score: 8 }]);
+    expect(parsePayload({ ...payload, attributeScores: [{ key: "Bad key", score: 8 }] })).toBeNull();
+    expect(parsePayload({ ...payload, attributeScores: [{ key: "heading", score: 11 }] })).toBeNull();
   });
 
   it("round-trips", () => {
