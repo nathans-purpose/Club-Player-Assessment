@@ -75,8 +75,9 @@ test("a club describes its playing idea and keeps a board line to the board", as
   await page.getByRole("button", { name: "Spara förslaget" }).click();
   await expect(page.getByText(/Sparad kravprofil/)).toBeVisible();
   const centreBacks = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: /^Mittback/ }) });
-  await expect(centreBacks).toContainText("Huvudspel");
-  await expect(centreBacks).not.toContainText("Dribbling");
+  // The chosen attributes each have a Viktigt/Bra group named after the attribute.
+  await expect(centreBacks.getByRole("group", { name: "Huvudspel" })).toBeVisible();
+  await expect(centreBacks.getByRole("group", { name: "Dribbling" })).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 
   // The admin becomes the board for a moment and writes a board-only line.
