@@ -7,7 +7,9 @@ import {
   type AssessmentRow,
   isUuid,
   loadCategories,
+  loadLeaderScale,
   loadPhases,
+  loadPlayers,
   loadPositionTargets,
   requireClubMember,
   toPayloadFromRow,
@@ -57,6 +59,7 @@ async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[p
       .maybeSingle<AssessmentRow>(),
   ]);
   if (!player) notFound();
+  const scale = await loadLeaderScale(supabase, season.id, userId, await loadPlayers(supabase, team.id));
 
   const initial = mine
     ? fromPayload(toPayloadFromRow(mine))
@@ -118,6 +121,8 @@ async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[p
           categories={categories.form}
           phases={phases}
           positions={positions}
+          playerName={(player.full_name as string).split(" ")[0]}
+          scale={scale}
           copy={{
             positionsTitle: t("card.positions.title", "Positioner"),
             positionsHint: t(
@@ -151,6 +156,10 @@ async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[p
             submitting: t("card.submitting", "Skickar …"),
             skip: t("card.skip", "Hoppa över"),
             skipping: t("card.skipping", "Hoppar över …"),
+            scaleLabel: t("card.scale.label", "Din skala i {rating}"),
+            scaleTop: t("card.scale.top", "Högst"),
+            scaleBottom: t("card.scale.bottom", "Lägst"),
+            scalePlace: t("card.scale.place", "Med {score} hamnar {name} på plats {place} av {total}."),
             skipHint: t("card.skipHint", "Om du inte har sett tillräckligt av spelaren för att bedöma"),
             levels: Object.fromEntries(
               Object.entries(POSITION_LEVEL_LABELS).map(([k, v]) => [k, t(`positionLevel.${k}`, v)]),

@@ -11,7 +11,8 @@ import {
   scoreKey,
   toPayload,
 } from "@/lib/assessment/form";
-import type { AttendanceValue } from "@/lib/calc";
+import { type GivenScore, type LeaderScale, scaleView } from "@/lib/assessment/scale";
+import { type AttendanceValue, scaleColor } from "@/lib/calc";
 import { POSITION_COORDS, POSITION_LEVELS, type PositionCode, type PositionLevel } from "@/lib/positions";
 import { saveDraft, skipPlayer, submitAssessment } from "./actions";
 
@@ -42,7 +43,11 @@ type Copy = Record<
   | "submitting"
   | "skip"
   | "skipping"
-  | "skipHint",
+  | "skipHint"
+  | "scaleLabel"
+  | "scaleTop"
+  | "scaleBottom"
+  | "scalePlace",
   string
 > & {
   levels: Record<PositionLevel, string>;
@@ -57,7 +62,7 @@ const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const itemDomId = (id: string) => `item-${id}`;
 
-export const choiceClass =
+const choiceClass =
   "flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface px-2 text-center font-medium " +
   "hover:bg-surface-muted has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-on-primary " +
   "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary-ink";
@@ -70,10 +75,16 @@ export function AssessmentForm({
   categories,
   phases,
   positions,
+  playerName,
+  scale,
   copy,
 }: {
   clubId: string;
   playerId: string;
+  /** First name, for "Med 7 hamnar Sixten på plats …". */
+  playerName: string;
+  /** The leader's scores for other players so far, per rating key. */
+  scale: LeaderScale;
   submitted: boolean;
   initial: FormState;
   categories: FormCategory[];
@@ -244,6 +255,14 @@ export function AssessmentForm({
                       value={state.scores[key]}
                       onChange={(score) => update((s) => ({ ...s, scores: { ...s.scores, [key]: score } }))}
                     />
+                    <ScaleHint
+                      label={copy.scaleLabel.replace("{rating}", sub ? `${c.name} – ${sub.name}` : c.name)}
+                      scores={scale[key] ?? []}
+                      playerId={playerId}
+                      playerName={playerName}
+                      score={state.scores[key]}
+                      copy={copy}
+                    />
                   </MissingFrame>
                 );
               })}
@@ -395,7 +414,69 @@ function MissingFrame({
   );
 }
 
-export function RatingScale({
+const firstName = (name: string) => name.split(" ")[0];
+
+function ScorePill({ score }: { score: number }) {
+  return (
+    <span
+      className="inline-grid size-6 shrink-0 place-items-center rounded-md text-xs font-bold text-foreground"
+      style={{ background: scaleColor((score - 1) / 9) }}
+    >
+      {score}
+    </span>
+  );
+}
+
+/**
+ * The leader's own scale on this rating: the highest and lowest scores given
+ * so far, and where this player lands. Keeps the scale steady over a squad.
+ */
+function ScaleHint({
+  label,
+  scores,
+  playerId,
+  playerName,
+  score,
+  copy,
+}: {
+  label: string;
+  scores: GivenScore[];
+  playerId: string;
+  playerName: string;
+  score: number | undefined;
+  copy: Copy;
+}) {
+  const view = scaleView(scores, playerId, score);
+  if (view.top.length === 0) return null;
+  const row = (title: string, items: GivenScore[]) => (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="w-12 shrink-0 text-xs font-medium uppercase tracking-wide text-muted">{title}</span>
+      {items.map((s) => (
+        <span key={s.playerId} title={`${s.name}: ${s.score}`} className="inline-flex items-center gap-1.5">
+          <ScorePill score={s.score} />
+          {firstName(s.name)}
+        </span>
+      ))}
+    </p>
+  );
+  return (
+    <div role="note" aria-label={label} className="mt-2 flex flex-col gap-1.5 rounded-lg bg-surface-muted px-3 py-2 text-sm">
+      {row(copy.scaleTop, view.top)}
+      {view.bottom.length > 0 && row(copy.scaleBottom, view.bottom)}
+      {view.place !== null && score !== undefined && (
+        <p>
+          {copy.scalePlace
+            .replace("{score}", String(score))
+            .replace("{name}", playerName)
+            .replace("{place}", String(view.place))
+            .replace("{total}", String(view.total))}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function RatingScale({
   name,
   legend,
   legendHidden,

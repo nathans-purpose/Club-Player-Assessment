@@ -177,148 +177,69 @@ test("a leader skips a player they can't assess, then assesses them anyway", asy
   await clearAssessment(email, playerName);
 });
 
-// Snabbtabell: a leader assesses the squad on one page. Phones go one question
-// at a time; wide screens fill in a table. Each project uses its own leader and
-// a player that leader has not assessed (the test clears it first). It lives in
+// "Sätt ribban": the leader first rates the best player on each rating, then
+// sees their own scale (highest, lowest, place) on the player card. Lives in
 // this file so it never signs in as the same leader at the same time as the
 // tests above.
-
-const QUICK_SETUP: Record<string, { email: string; player: string }> = {
+const BAR_SETUP: Record<string, { email: string; player: string }> = {
   mobile: { email: "demo-ledare1@example.com", player: "Isak Lund" },
   desktop: { email: "demo-ledare2@example.com", player: "Adam Sjöberg" },
 };
-const RATINGS = [
-  "Teknik – Passningar",
-  "Teknik – Första touch",
-  "Teknik – Avslut",
-  "Spelförståelse",
-  "Fysik",
-  "Inställning",
-  "Lagspel",
-  "Utveckling",
-];
 
-async function withDb<T>(run: (db: Client) => Promise<T>): Promise<T> {
+test("a leader sets the bar and then sees their scale on the player card", async ({ page }, testInfo) => {
+  const { email, player } = BAR_SETUP[testInfo.project.name];
+  await clearAssessment(email, player);
+
+  await signIn(page, email);
+  await page.getByRole("link", { name: "Bedöm spelare" }).click();
+  await page.getByRole("link", { name: /Sätt ribban först/ }).click();
+  await expect(page.getByRole("heading", { name: "Sätt ribban" })).toBeVisible();
+
+  // First rating: pick the best player and give a score.
+  await expect(page.getByRole("heading", { name: "Teknik – Passningar" })).toBeVisible();
+  // The seed already has scores, so the leader's best so far is suggested.
+  await expect(page.getByText(/Din högsta hittills: .+ med \d+\./)).toBeVisible();
+  await page.getByRole("searchbox", { name: "Sök spelare" }).fill(player.split(" ")[0]);
+  await page.getByRole("region", { name: "Teknik – Passningar" }).getByText(player, { exact: true }).click();
+  await page
+    .getByRole("group", { name: `Vilket betyg får ${player}?` })
+    .getByText("10", { exact: true })
+    .click();
+  await page.getByRole("button", { name: "Spara och nästa →" }).click();
+  await expect(page.getByRole("heading", { name: "Teknik – Första touch" })).toBeVisible();
+
+  // Saved as a draft with just that score; the rest stays for the player card.
   const db = new Client({ connectionString: DATABASE_URL });
   await db.connect();
   try {
-    return await run(db);
+    const { rows } = await db.query<{ status: string; scores: number }>(
+      `select a.status, (select count(*)::int from assessment_scores s where s.assessment_id = a.id) as scores
+       from assessments a join players p on p.id = a.player_id join auth.users u on u.id = a.leader_id
+       where p.full_name = $1 and u.email = $2`,
+      [player, email],
+    );
+    expect(rows[0]).toEqual({ status: "draft", scores: 1 });
   } finally {
     await db.end();
   }
-}
 
-/** Clears the test player's assessment and returns the leader's seeded drafts. */
-async function prepare(email: string, playerName: string): Promise<string[]> {
-  return withDb(async (db) => {
-    await db.query(
-      `delete from assessments a using players p, auth.users u
-       where p.id = a.player_id and u.id = a.leader_id and p.full_name = $1 and u.email = $2`,
-      [playerName, email],
-    );
-    const { rows } = await db.query<{ id: string }>(
-      `select a.id from assessments a join auth.users u on u.id = a.leader_id
-       where u.email = $1 and a.status = 'draft'`,
-      [email],
-    );
-    return rows.map((r) => r.id);
-  });
-}
+  // Jump to the last rating and skip it to finish.
+  await page.getByRole("button", { name: "Utveckling" }).click();
+  await page.getByRole("button", { name: "Hoppa över punkten" }).click();
+  await expect(page.getByRole("heading", { name: "Ribban är satt" })).toBeVisible();
 
-/** "Skicka in" also submits the leader's complete seeded drafts; put them back. */
-async function restoreDrafts(ids: string[]) {
-  if (ids.length === 0) return;
-  await withDb((db) =>
-    db.query(`update assessments set status = 'draft', submitted_at = null where id = any($1)`, [ids]),
-  );
-}
+  // The player card shows the leader's scale next to each rating.
+  await page.getByRole("link", { name: "Börja bedöma spelare" }).click();
+  await page.getByRole("searchbox", { name: "Sök spelare" }).fill(player.split(" ")[0]);
+  await page.getByRole("link", { name: new RegExp(player) }).first().click();
+  await expect(page.getByRole("heading", { name: player })).toBeVisible();
+  const passes = page.getByRole("note", { name: "Din skala i Teknik – Passningar" });
+  await expect(passes).toContainText("Högst");
+  await expect(passes).toContainText("Lägst");
+  await expect(passes).toContainText(new RegExp(`Med 10 hamnar ${player.split(" ")[0]} på plats 1 av \\d+\\.`));
 
-async function savedStatus(email: string, playerName: string) {
-  return withDb(async (db) => {
-    const { rows } = await db.query<{ status: string; scores: number; positions: number; comment: string | null }>(
-      `select a.status, a.comment,
-         (select count(*)::int from assessment_scores s where s.assessment_id = a.id) as scores,
-         (select count(*)::int from assessment_positions ap where ap.assessment_id = a.id) as positions
-       from assessments a join players p on p.id = a.player_id join auth.users u on u.id = a.leader_id
-       where p.full_name = $1 and u.email = $2`,
-      [playerName, email],
-    );
-    return rows[0] ?? null;
-  });
-}
-
-async function openQuickTable(page: Page, email: string) {
-  await signIn(page, email);
-  await page.getByRole("link", { name: "Bedöm spelare" }).click();
-  await page.getByRole("link", { name: /Snabbtabell/ }).click();
-  await expect(page.getByRole("heading", { name: "Snabbtabell" })).toBeVisible();
-}
-
-test("a leader fills in the quick table and submits", async ({ page }, testInfo) => {
-  const { email, player } = QUICK_SETUP[testInfo.project.name];
-  const drafts = await prepare(email, player);
-  try {
-    await openQuickTable(page, email);
-
-    if (testInfo.project.name === "mobile") {
-      // Phones: one question at a time for every player.
-      await expect(page.getByRole("button", { name: "En fråga i taget" })).toHaveAttribute("aria-pressed", "true");
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow).toBeLessThanOrEqual(0);
-
-      for (const rating of RATINGS) {
-        await expect(page.getByRole("heading", { name: rating, exact: true })).toBeVisible();
-        await page
-          .getByRole("group", { name: `${rating} för ${player}, 1–10` })
-          .getByText("7", { exact: true })
-          .click();
-        await page.getByRole("button", { name: "Nästa →" }).first().click();
-      }
-      await expect(page.getByRole("heading", { name: "Positioner", exact: true })).toBeVisible();
-      await page
-        .getByRole("group", { name: `Positioner, ${player}` })
-        .getByRole("button", { name: "Defensiv mittfältare: inte vald" })
-        .click();
-    } else {
-      // Wide screens: a row per player, a column per rating.
-      await expect(page.getByRole("button", { name: "Tabell" })).toHaveAttribute("aria-pressed", "true");
-      const first = page.getByLabel(`${RATINGS[0]} för ${player}, 1–10`);
-      await first.click();
-      await first.pressSequentially("8");
-      // Typing a bad value keeps the old one; Tab moves on.
-      for (let i = 1; i < RATINGS.length; i++) {
-        await page.keyboard.press("Tab");
-        await page.keyboard.type("7");
-      }
-      await expect(page.getByLabel(`${RATINGS[7]} för ${player}, 1–10`)).toHaveValue("7");
-      await page.getByLabel(`${RATINGS[0]} för ${player}, 1–10`).fill("11");
-      await expect(page.getByLabel(`${RATINGS[0]} för ${player}, 1–10`)).toHaveValue("8");
-
-      await page.getByRole("button", { name: `Positioner, närvaro och kommentar för ${player}` }).click();
-      const dialog = page.getByRole("dialog", { name: player });
-      await dialog.getByRole("button", { name: "Vänstermittfältare: inte vald" }).click();
-      await expect(dialog.getByRole("button", { name: "Vänstermittfältare: Naturlig" })).toBeVisible();
-      await dialog.getByLabel("Kommentar").fill("Snabb och spelvass.");
-      await dialog.getByRole("button", { name: "Klar" }).click();
-      await expect(dialog).toBeHidden();
-    }
-
-    // Autosave keeps a draft until the leader submits.
-    await expect(page.getByText("Sparat")).toBeVisible();
-    await expect.poll(async () => (await savedStatus(email, player))?.status).toBe("draft");
-
-    await expect(page.getByText(/\d+ klara att skicka in/)).toBeVisible();
-    await page.getByRole("button", { name: /^Skicka in \d+$/ }).click();
-    await expect(page.getByText(/\d+ skickades in\./)).toBeVisible();
-
-    const saved = await savedStatus(email, player);
-    expect(saved).toMatchObject({ status: "submitted", scores: 8, positions: 1 });
-    if (testInfo.project.name === "desktop") expect(saved?.comment).toBe("Snabb och spelvass.");
-
-    // The player list shows the player as submitted.
-    await page.getByRole("link", { name: "← Alla spelare" }).click();
-    await expect(page.getByRole("link", { name: new RegExp(player) }).first()).toContainText("Inskickad");
-  } finally {
-    await restoreDrafts(drafts);
-  }
+  const physical = page.getByRole("note", { name: "Din skala i Fysik" });
+  await expect(physical).not.toContainText("hamnar");
+  await page.getByRole("group", { name: "Fysik" }).getByText("1", { exact: true }).click();
+  await expect(physical).toContainText(new RegExp(`Med 1 hamnar ${player.split(" ")[0]} på plats \\d+ av \\d+\\.`));
 });

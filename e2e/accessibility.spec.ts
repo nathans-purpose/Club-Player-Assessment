@@ -88,7 +88,7 @@ test("club pages for an admin", async ({ page }, testInfo) => {
   const base = `/klubb/${CLUB}`;
   for (const [path, name] of [
     ["/spelare", "Bedöm spelare"],
-    ["/spelare/snabb", "Snabbtabell"],
+    ["/spelare/ribban", "Sätt ribban"],
     ["/oversikt", "Översikt"],
     ["/oversikt?flik=data", "Data"],
     ["/installningar", "Inställningar"],

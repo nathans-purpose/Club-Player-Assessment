@@ -6,7 +6,8 @@ import type { Assessment, AssessmentStatus, AttendanceValue, Category } from "@/
 import type { SquadGroup } from "@/lib/players/squad-groups";
 import type { PositionCode, PositionLevel } from "@/lib/positions";
 import { createClient } from "@/lib/supabase/server";
-import type { FormCategory, Payload } from "./form";
+import { type FormCategory, type Payload, scoreKey } from "./form";
+import type { LeaderScale } from "./scale";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -259,4 +260,34 @@ export async function loadSubmittedPlayerIds(supabase: Supabase, seasonId: strin
 /** Player ids this leader has skipped ("Hoppa över") in the season. */
 export async function loadSkippedPlayerIds(supabase: Supabase, seasonId: string, userId: string): Promise<string[]> {
   return loadOwnPlayerIds(supabase, seasonId, userId, "skipped");
+}
+
+/**
+ * The leader's own scale: every score this leader has given in the season
+ * (drafts and submitted, not skipped), per rating key, with the player's name.
+ */
+export async function loadLeaderScale(
+  supabase: Supabase,
+  seasonId: string,
+  userId: string,
+  players: readonly Pick<Player, "id" | "fullName">[],
+): Promise<LeaderScale> {
+  const { data } = await supabase
+    .from("assessments")
+    .select("player_id, assessment_scores(category_id, subcategory_id, score)")
+    .eq("season_id", seasonId)
+    .eq("leader_id", userId)
+    .in("status", ["draft", "submitted"])
+    .returns<{ player_id: string; assessment_scores: AssessmentRow["assessment_scores"] }[]>();
+  const names = new Map(players.map((p) => [p.id, p.fullName]));
+  const scale: LeaderScale = {};
+  for (const row of data ?? []) {
+    const name = names.get(row.player_id);
+    if (!name) continue;
+    for (const s of row.assessment_scores) {
+      const key = scoreKey(s.category_id, s.subcategory_id);
+      (scale[key] ??= []).push({ playerId: row.player_id, name, score: s.score });
+    }
+  }
+  return scale;
 }
