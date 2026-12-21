@@ -98,6 +98,18 @@ async function Players({ params }: Pick<PageProps<"/klubb/[clubId]/spelare">, "p
         </section>
       ) : (
         <>
+          <Link
+            href={`/klubb/${clubId}/spelare/ribban`}
+            className="flex min-h-14 flex-col justify-center rounded-lg border border-primary bg-primary/10 px-4 py-2 hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
+          >
+            <span className="font-semibold">{t("players.bar.title", "Sätt ribban först")}</span>
+            <span className="text-sm text-muted">
+              {t(
+                "players.bar.body",
+                "Välj vem som är bäst i laget på varje punkt. Då ser du din skala när du bedömer resten, ungefär 2 minuter.",
+              )}
+            </span>
+          </Link>
           <ProgressBar
             done={progress.done}
             total={progress.total}

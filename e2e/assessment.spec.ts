@@ -176,3 +176,66 @@ test("a leader skips a player they can't assess, then assesses them anyway", asy
   await expect(page.getByRole("button", { name: "Hoppa över" })).toBeVisible();
   await clearAssessment(email, playerName);
 });
+
+// "Sätt ribban": the leader first rates the best player on each rating, then
+// sees the highest score in the team and in the player's group on the card. Lives in
+// this file so it never signs in as the same leader at the same time as the
+// tests above.
+const BAR_SETUP: Record<string, { email: string; player: string; group: string }> = {
+  mobile: { email: "demo-ledare1@example.com", player: "Isak Lund", group: "Högst bland försvararna" },
+  desktop: { email: "demo-ledare2@example.com", player: "Adam Sjöberg", group: "Högst bland mittfältarna" },
+};
+
+test("a leader sets the bar and then sees their scale on the player card", async ({ page }, testInfo) => {
+  const { email, player, group } = BAR_SETUP[testInfo.project.name];
+  await clearAssessment(email, player);
+
+  await signIn(page, email);
+  await page.getByRole("link", { name: "Bedöm spelare" }).click();
+  await page.getByRole("link", { name: /Sätt ribban först/ }).click();
+  await expect(page.getByRole("heading", { name: "Sätt ribban" })).toBeVisible();
+
+  // First rating: pick the best player and give a score.
+  await expect(page.getByRole("heading", { name: "Teknik – Passningar" })).toBeVisible();
+  // The seed already has scores, so the leader's best so far is suggested.
+  await expect(page.getByText(/Din högsta hittills: .+ med \d+\./)).toBeVisible();
+  await page.getByRole("searchbox", { name: "Sök spelare" }).fill(player.split(" ")[0]);
+  await page.getByRole("region", { name: "Teknik – Passningar" }).getByText(player, { exact: true }).click();
+  await page
+    .getByRole("group", { name: `Vilket betyg får ${player}?` })
+    .getByText("10", { exact: true })
+    .click();
+  await page.getByRole("button", { name: "Spara och nästa →" }).click();
+  await expect(page.getByRole("heading", { name: "Teknik – Första touch" })).toBeVisible();
+
+  // Saved as a draft with just that score; the rest stays for the player card.
+  const db = new Client({ connectionString: DATABASE_URL });
+  await db.connect();
+  try {
+    const { rows } = await db.query<{ status: string; scores: number }>(
+      `select a.status, (select count(*)::int from assessment_scores s where s.assessment_id = a.id) as scores
+       from assessments a join players p on p.id = a.player_id join auth.users u on u.id = a.leader_id
+       where p.full_name = $1 and u.email = $2`,
+      [player, email],
+    );
+    expect(rows[0]).toEqual({ status: "draft", scores: 1 });
+  } finally {
+    await db.end();
+  }
+
+  // Jump to the last rating and skip it to finish.
+  await page.getByRole("button", { name: "Utveckling" }).click();
+  await page.getByRole("button", { name: "Hoppa över punkten" }).click();
+  await expect(page.getByRole("heading", { name: "Ribban är satt" })).toBeVisible();
+
+  // The player card shows the leader's scale next to each rating.
+  await page.getByRole("link", { name: "Börja bedöma spelare" }).click();
+  await page.getByRole("searchbox", { name: "Sök spelare" }).fill(player.split(" ")[0]);
+  await page.getByRole("link", { name: new RegExp(player) }).first().click();
+  await expect(page.getByRole("heading", { name: player })).toBeVisible();
+  // The highest score in the team and in the player's squad group, nothing more.
+  const passes = page.getByRole("note", { name: "Din skala i Teknik – Passningar" });
+  await expect(passes).toContainText(/Högst i laget\s*\d+/);
+  await expect(passes).toContainText(group);
+  await expect(passes).not.toContainText("Lägst");
+});
