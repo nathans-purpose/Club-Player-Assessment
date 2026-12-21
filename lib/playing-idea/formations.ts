@@ -54,6 +54,30 @@ export function isFormation(value: unknown): value is Formation {
 
 export const DEFAULT_FORMATION: Formation = "4-4-2";
 
+/** Short Swedish labels for the pitch. */
+export const SLOT_SHORT: Record<string, string> = {
+  gk: "MV",
+  lb: "VB",
+  rb: "HB",
+  lwb: "VVB",
+  rwb: "HVB",
+  lcb: "VMB",
+  rcb: "HMB",
+  ccb: "MB",
+  dm: "DM",
+  lcm: "VCM",
+  rcm: "HCM",
+  cm: "CM",
+  am: "OM",
+  lm: "VM",
+  rm: "HM",
+  lw: "VY",
+  rw: "HY",
+  st: "A",
+  lst: "VA",
+  rst: "HA",
+};
+
 /** Every slot key any formation uses, for checking stored answers. */
 export const SLOT_KEYS = [...new Set(Object.values(FORMATIONS).flatMap((f) => f.map((s) => s.key)))];
 
@@ -228,6 +252,15 @@ export const TACTICAL_ROLES: Record<PositionGroup, TacticalRole[]> = {
     },
   ],
 };
+
+/** The position group of a slot key, from any formation. */
+export function slotGroup(slotKey: string): PositionGroup | undefined {
+  for (const slots of Object.values(FORMATIONS)) {
+    const slot = slots.find((s) => s.key === slotKey);
+    if (slot) return slot.group;
+  }
+  return undefined;
+}
 
 export function findTacticalRole(group: PositionGroup, key: string | undefined): TacticalRole | undefined {
   return TACTICAL_ROLES[group].find((r) => r.key === key);

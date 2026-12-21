@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { Client } from "pg";
-import { signInHere, uniqueEmail } from "./helpers";
+import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Step 8: an admin rewrites texts in place, sends the guardian information,
 // exports the club's data and deletes a player and then the whole club. Each
@@ -35,6 +35,7 @@ async function createClub(page: Page, clubName: string, email: string) {
   await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Ja", { exact: true }).click();
   await page.getByLabel("Klubbmärke (valfritt)").setInputFiles(path.join(__dirname, "fixtures/crest.png"));
   await page.getByRole("button", { name: "Skapa klubben" }).click();
+  await skipPlayingIdea(page);
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
   const clubId = page.url().match(/kom-igang\/([0-9a-f-]+)\//)![1];
   await page.getByLabel("Spelarlista").fill("1 Test Ettan MV\n2 Test Tvåan FÖ");

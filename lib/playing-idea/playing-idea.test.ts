@@ -140,3 +140,10 @@ describe("staff", () => {
     expect(maxLevelChoices(3)).toEqual([null]);
   });
 });
+
+describe("slot labels", () => {
+  it("every slot has a short Swedish label", async () => {
+    const { SLOT_SHORT } = await import("./formations");
+    for (const key of SLOT_KEYS) expect(SLOT_SHORT[key], key).toBeTruthy();
+  });
+});

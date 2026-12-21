@@ -2,6 +2,7 @@
 // its details are filled in from that answer until someone changes them, so a
 // club can start with a few clicks and go as deep as it wants.
 
+import { findTacticalRole, isFormation, slotGroup } from "./formations";
 import type { Part } from "./staff";
 
 export type Option = { value: string; label: string };
@@ -462,4 +463,18 @@ export function partProgress(part: Part, answers: Answers): { answered: number; 
     }
   }
   return { answered, total, changed };
+}
+
+/**
+ * Checks an answer before it is stored: a known question with one of its
+ * options, a formation, or a role that fits the slot's position group.
+ */
+export function validateAnswer(questionKey: string, value: string): boolean {
+  if (questionKey === FORMATION_IN || questionKey === FORMATION_OUT) return isFormation(value);
+  if (questionKey.startsWith("game.role.")) {
+    const slot = questionKey.slice("game.role.".length);
+    const group = slotGroup(slot);
+    return Boolean(group && findTacticalRole(group, value));
+  }
+  return isValidAnswer(questionKey, value);
 }

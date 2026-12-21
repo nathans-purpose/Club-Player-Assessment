@@ -530,6 +530,34 @@ create policy position_profiles_write on public.position_profiles for all to aut
   );
 
 -- ---------------------------------------------------------------------------
+-- save_position_profile: replaces the team's requirement profile in one go.
+-- p_rows: [{"position_group": "CB", "attribute_key": "heading", "importance": 3}, …]
+-- ---------------------------------------------------------------------------
+
+create or replace function public.save_position_profile(p_team_id uuid, p_rows jsonb)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Not signed in';
+  end if;
+  if not (
+    public.is_club_admin(public.team_club_id(p_team_id))
+    or public.can_write_part(public.team_club_id(p_team_id), 'game')
+  ) then
+    raise exception 'Only coaches and admins can change the requirement profile';
+  end if;
+  delete from public.position_profiles pp where pp.team_id = p_team_id;
+  insert into public.position_profiles (team_id, position_group, attribute_key, importance)
+  select p_team_id, r ->> 'position_group', r ->> 'attribute_key', (r ->> 'importance')::smallint
+  from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) as r;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
 -- Grants
 -- ---------------------------------------------------------------------------
 
@@ -547,11 +575,13 @@ revoke execute on function
   public.can_write_part(uuid, text),
   public.can_write_answer(uuid, text),
   public.can_read_part(uuid, text, smallint),
+  public.save_position_profile(uuid, jsonb),
   public.seed_staff_roles(uuid)
 from public, anon;
 grant execute on function
   public.my_staff_role(uuid),
   public.can_write_part(uuid, text),
   public.can_write_answer(uuid, text),
-  public.can_read_part(uuid, text, smallint)
+  public.can_read_part(uuid, text, smallint),
+  public.save_position_profile(uuid, jsonb)
 to authenticated;

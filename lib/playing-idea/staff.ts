@@ -121,3 +121,23 @@ export const MAX_LEVEL_LABELS: Record<"null" | "1" | "2", string> = {
   2: "Bara nivå 1 och 2",
   1: "Bara nivå 1",
 };
+
+/** URL segments for the parts, in the order they are shown. */
+export const PART_SLUGS: Record<Part, string> = {
+  club_line: "klubbens-linje",
+  goals: "mal",
+  finance: "ekonomi",
+  squad: "truppen",
+  game: "spelet",
+  physical: "fysik",
+};
+
+export function partFromSlug(slug: string): Part | undefined {
+  return (Object.entries(PART_SLUGS) as [Part, string][]).find(([, s]) => s === slug)?.[0];
+}
+
+/** Whether a role may read a part: its writers always may, others need a rule in the matrix. */
+export function canReadPart(role: StaffRole | null, part: Part, rules: Record<Part, string[]>): boolean {
+  if (!role) return false;
+  return canWritePart(role.area, part) || rules[part].includes(role.id);
+}

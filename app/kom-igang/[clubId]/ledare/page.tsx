@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: `Bjud in ledarna – ${APP_NAME}` };
 export default function LeadersStepPage({ params }: PageProps<"/kom-igang/[clubId]/ledare">) {
   return (
     <>
-      <Stepper current={4} />
+      <Stepper current={5} />
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <LeadersStep params={params} />
       </Suspense>
@@ -34,17 +34,22 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
 
   const supabase = await createClient();
   const now = new Date().toISOString();
-  const [{ data: members }, { data: invites }, origin] = await Promise.all([
-    supabase.from("club_members").select("user_id, role").eq("club_id", clubId).order("joined_at"),
+  const [{ data: members }, { data: invites }, origin, { data: staffRoles }] = await Promise.all([
+    supabase.from("club_members").select("user_id, role, staff_role_id").eq("club_id", clubId).order("joined_at"),
     supabase
       .from("invites")
-      .select("id, email, role, token, expires_at")
+      .select("id, email, role, staff_role_id, token, expires_at")
       .eq("club_id", clubId)
       .is("accepted_at", null)
       .gt("expires_at", now)
       .order("created_at", { ascending: false }),
     siteOrigin(),
+    supabase.from("staff_roles").select("id, key, name").eq("club_id", clubId).order("sort_order").order("name"),
   ]);
+  const roleOptions = (staffRoles ?? []).map((r) => ({ id: r.id as string, name: r.name as string }));
+  const staffRoleName = (id: string | null) => roleOptions.find((r) => r.id === id)?.name;
+  const defaultStaffRoleId =
+    ((staffRoles ?? []).find((r) => r.key === "assistant_coach")?.id as string | undefined) ?? roleOptions[0]?.id ?? "";
   const { data: profiles } = await supabase
     .from("profiles")
     .select("id, full_name, email")
@@ -71,7 +76,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
           <p className="mt-2 text-muted">
             {t(
               "onboarding.leaders.intro",
-              "Ledarna bedömer spelarna var för sig. Admins kan dessutom ändra inställningar och bjuda in fler.",
+              "Välj vilken roll var och en har i klubben, till exempel assisterande tränare, sportchef eller styrelse. Rollen bestämmer vad man fyller i och ser i spelidén. Admins kan dessutom ändra inställningar och bjuda in fler.",
             )}
           </p>
         </div>
@@ -82,6 +87,8 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
           </h2>
           <LeadersForm
             clubId={clubId}
+            staffRoles={roleOptions}
+            defaultStaffRoleId={defaultStaffRoleId}
             copy={{
               email: t("onboarding.leaders.email", "E-postadress"),
               emailPlaceholder: t("onboarding.leaders.emailPlaceholder", "namn@exempel.se"),
@@ -97,6 +104,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
               created: t("onboarding.leaders.created", "{count} inbjudningar är skapade. Skicka länkarna nedan."),
               createdOne: t("onboarding.leaders.createdOne", "Inbjudan är skapad. Skicka länken nedan."),
               skipped: t("onboarding.leaders.skipped", "Redan inbjudna eller med i klubben: {emails}."),
+              staffRole: t("onboarding.leaders.staffRole", "Roll i klubben"),
             }}
           />
         </section>
@@ -124,7 +132,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
                     <div className="min-w-0">
                       <p className="truncate font-medium">{invite.email}</p>
                       <p className="text-sm text-muted">
-                        {roleLabel(invite.role)} ·{" "}
+                        {[staffRoleName(invite.staff_role_id), roleLabel(invite.role)].filter(Boolean).join(", ")} ·{" "}
                         {t("onboarding.leaders.expires", "gäller till {date}").replace("{date}", expires)}
                       </p>
                     </div>
@@ -213,7 +221,9 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
                     {p?.full_name || p?.email}
                     {m.user_id === userId && <span className="text-muted"> ({t("common.you", "du")})</span>}
                   </span>
-                  <span className="text-sm text-muted">{roleLabel(m.role)}</span>
+                  <span className="text-sm text-muted">
+                    {[staffRoleName(m.staff_role_id), m.role === "admin" ? roleLabel(m.role) : null].filter(Boolean).join(", ")}
+                  </span>
                 </li>
               );
             })}

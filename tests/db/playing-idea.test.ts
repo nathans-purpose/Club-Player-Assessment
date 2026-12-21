@@ -323,3 +323,25 @@ describe("who sees what", () => {
     expect(await bodies(u.outsider)).toEqual([]);
   });
 });
+
+describe("save_position_profile", () => {
+  const rows = JSON.stringify([
+    { position_group: "CB", attribute_key: "heading", importance: 3 },
+    { position_group: "ST", attribute_key: "finishing", importance: 2 },
+  ]);
+
+  it("replaces the profile for coaches", async () => {
+    const n = await asUser(db, u.coach, async (q) => {
+      await q("select save_position_profile($1, $2::jsonb)", [teamId, rows]);
+      await q("select save_position_profile($1, $2::jsonb)", [teamId, rows]);
+      return (await q("select count(*)::int as n from position_profiles where team_id = $1", [teamId])).rows[0].n;
+    });
+    expect(n).toBe(2);
+  });
+
+  it("refuses others", async () => {
+    await expect(
+      asUser(db, u.sportingDirector, (q) => q("select save_position_profile($1, $2::jsonb)", [teamId, rows])),
+    ).rejects.toThrow(/Only coaches and admins/);
+  });
+});
