@@ -2,10 +2,9 @@
 
 import { refresh } from "next/cache";
 import { loadClubContext } from "@/lib/assessment/data";
-import { isAttributeKey, isPositionGroup } from "@/lib/playing-idea/attributes";
-import { loadPlayingIdea, loadStaff, loadStoredProfile } from "@/lib/playing-idea/data";
+import { isAttributeKey, isPositionGroup, MAX_ATTRIBUTES_PER_GROUP } from "@/lib/playing-idea/attributes";
+import { loadStaff } from "@/lib/playing-idea/data";
 import { findPreset } from "@/lib/playing-idea/presets";
-import { buildProfile, profileRows } from "@/lib/playing-idea/profile";
 import { validateAnswer } from "@/lib/playing-idea/questions";
 import { canWriteAnswer, canWritePart, isPart, maxLevelChoices, type MaxLevel } from "@/lib/playing-idea/staff";
 
@@ -56,7 +55,8 @@ export async function saveAnswer(
       .upsert({ team_id: w.team.id, question_key: questionKey, part, value, max_level: level }, { onConflict: "team_id,question_key" });
     if (error) return { ok: false, message: FAILED };
   }
-  refresh();
+  // No refresh(): the editors keep their own state, so a click does not
+  // re-render the whole page. Leaving through the flow's buttons refreshes.
   return { ok: true };
 }
 
@@ -123,50 +123,26 @@ function mayEditProfile(w: NonNullable<Awaited<ReturnType<typeof writer>>>) {
   return w.context.role === "admin" || canWritePart(w.staff.me?.area, "game");
 }
 
-/** Builds the requirement profile from the playing idea, replacing manual changes. */
-export async function rebuildProfile(clubId: string): Promise<ActionResult> {
+/**
+ * Saves the whole requirement profile at once, as edited on the page: the
+ * coach fills in every position first and saves once.
+ */
+export async function saveProfile(clubId: string, profile: unknown): Promise<ActionResult> {
   const w = await writer(clubId);
   if (!w) return { ok: false, message: FAILED };
   if (!mayEditProfile(w)) return { ok: false, message: "Bara tränare och admins ändrar kravprofilen." };
-  const { answers } = await loadPlayingIdea(w.context.supabase, w.team.id);
-  const rows = profileRows(buildProfile(answers).profile);
+  if (typeof profile !== "object" || profile === null) return { ok: false, message: FAILED };
+  const rows: { position_group: string; attribute_key: string; importance: 2 | 3 }[] = [];
+  for (const [group, entries] of Object.entries(profile as Record<string, unknown>)) {
+    if (!isPositionGroup(group) || typeof entries !== "object" || entries === null) return { ok: false, message: FAILED };
+    const list = Object.entries(entries as Record<string, unknown>);
+    if (list.length > MAX_ATTRIBUTES_PER_GROUP + 2) return { ok: false, message: FAILED };
+    for (const [attribute, importance] of list) {
+      if (!isAttributeKey(attribute) || (importance !== 2 && importance !== 3)) return { ok: false, message: FAILED };
+      rows.push({ position_group: group, attribute_key: attribute, importance });
+    }
+  }
   const { error } = await w.context.supabase.rpc("save_position_profile", { p_team_id: w.team.id, p_rows: rows });
   if (error) return { ok: false, message: FAILED };
-  refresh();
-  return { ok: true };
-}
-
-/** Sets one attribute on one position: 3 Viktigt, 2 Bra, null not assessed there. */
-export async function setProfileEntry(
-  clubId: string,
-  group: string,
-  attribute: string,
-  importance: 2 | 3 | null,
-): Promise<ActionResult> {
-  const w = await writer(clubId);
-  if (!w || !isPositionGroup(group) || !isAttributeKey(attribute)) return { ok: false, message: FAILED };
-  if (!mayEditProfile(w)) return { ok: false, message: "Bara tränare och admins ändrar kravprofilen." };
-  const supabase = w.context.supabase;
-  // The first change starts from the suggested profile, so nothing else moves.
-  if (!(await loadStoredProfile(supabase, w.team.id))) {
-    const { answers } = await loadPlayingIdea(supabase, w.team.id);
-    const { error } = await supabase.rpc("save_position_profile", {
-      p_team_id: w.team.id,
-      p_rows: profileRows(buildProfile(answers).profile),
-    });
-    if (error) return { ok: false, message: FAILED };
-  }
-  const query =
-    importance === null
-      ? supabase.from("position_profiles").delete().eq("team_id", w.team.id).eq("position_group", group).eq("attribute_key", attribute)
-      : supabase
-          .from("position_profiles")
-          .upsert(
-            { team_id: w.team.id, position_group: group, attribute_key: attribute, importance },
-            { onConflict: "team_id,position_group,attribute_key" },
-          );
-  const { error } = await query;
-  if (error) return { ok: false, message: FAILED };
-  refresh();
   return { ok: true };
 }
