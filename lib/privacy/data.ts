@@ -108,7 +108,7 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
   // exporting admin's role may read them (admins always may).
   const matchIds = ids(matches);
   const playerIds = ids(players);
-  const [matchReports, sessions, ratings, availability, scouted, needs, opponentReports, opponentButtons] = await Promise.all([
+  const [matchReports, sessions, ratings, availability, scouted, needs, opponentReports, opponentButtons, tactics] = await Promise.all([
     none(matchIds) ? [] : rows(supabase.from("match_reports").select("*").in("match_id", matchIds)),
     none(teamIds) ? [] : rows(supabase.from("training_sessions").select("*").in("team_id", teamIds)),
     none(playerIds) ? [] : rows(supabase.from("fitness_ratings").select("*").in("player_id", playerIds)),
@@ -117,6 +117,7 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
     none(teamIds) ? [] : rows(supabase.from("squad_needs").select("*").in("team_id", teamIds)),
     none(teamIds) ? [] : rows(supabase.from("opponent_reports").select("*").in("team_id", teamIds)),
     none(teamIds) ? [] : rows(supabase.from("opponent_buttons").select("*").in("team_id", teamIds)),
+    none(teamIds) ? [] : rows(supabase.from("team_tactics").select("*").in("team_id", teamIds)),
   ]);
   const reportIds = ids(matchReports);
   const [reportAspects, reportPlayers, absences, scoutReports, opponentEvents] = await Promise.all([
@@ -187,6 +188,7 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
       training_periods: trainingPeriods,
       squad_decisions: squadDecisions,
       club_permissions: permissions,
+      team_tactics: tactics,
     },
   };
 }

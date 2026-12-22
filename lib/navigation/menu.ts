@@ -10,6 +10,7 @@ export const MENU_ITEMS = [
   "home",
   "notices",
   "squad",
+  "tactics",
   "scouting",
   "training",
   "match",
@@ -24,6 +25,7 @@ export const MENU_PATHS: Record<MenuItem, string> = {
   notices: "notiser",
   // Lagbild is Trupp's first page.
   squad: "oversikt",
+  tactics: "taktik",
   scouting: "scouting",
   training: "fys",
   match: "matcher",
@@ -40,6 +42,7 @@ export const MENU_LABELS: Record<MenuItem, string> = {
   home: "Hem",
   notices: "Notiser",
   squad: "Trupp",
+  tactics: "Taktik",
   scouting: "Scouting",
   training: "Träning",
   match: "Match",
@@ -53,11 +56,11 @@ export const CLUB_ITEMS: readonly MenuItem[] = ["playingIdea", "season"];
 // What each role works with. Coaches (and roles without an area) see everything.
 const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
   board: ["home", "notices", "squad", "scouting", "playingIdea", "season"],
-  sporting: ["home", "notices", "squad", "scouting", "match", "playingIdea", "season"],
+  sporting: ["home", "notices", "squad", "tactics", "scouting", "match", "playingIdea", "season"],
   coaching: MENU_ITEMS,
-  goalkeeping: ["home", "notices", "squad", "training", "match", "playingIdea"],
+  goalkeeping: ["home", "notices", "squad", "tactics", "training", "match", "playingIdea"],
   fitness: ["home", "notices", "squad", "training", "match", "playingIdea"],
-  analysis: ["home", "notices", "squad", "match", "playingIdea"],
+  analysis: ["home", "notices", "squad", "tactics", "match", "playingIdea"],
   // Scouts also watch coming opponents, which lives under Match.
   scouting: ["home", "notices", "squad", "scouting", "match", "playingIdea"],
   medical: ["home", "notices", "training"],
@@ -81,10 +84,10 @@ export function clubMenu({
   /** The parts the club has chosen to use (Inställningar › Funktioner). A part that is off is gone for everyone. */
   features?: readonly ClubFeature[];
 }): Menu {
-  // Scouting, Träning and Match need a team; Scouting also needs the right to scout.
+  // Taktik, Scouting, Träning and Match need a team; Scouting also needs the right to scout.
   const exists = (item: MenuItem) =>
     !isMenuItemOff(item, features) &&
-    (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" ? hasTeam : true);
+    (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" || item === "tactics" ? hasTeam : true);
   const mine = new Set(area ? BY_AREA[area] : MENU_ITEMS);
   const main = MENU_ITEMS.filter((item) => exists(item) && mine.has(item));
   const more = isAdmin ? MENU_ITEMS.filter((item) => exists(item) && !mine.has(item)) : [];
