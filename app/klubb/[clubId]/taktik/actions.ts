@@ -38,6 +38,7 @@ export async function saveTactic(clubId: string, input: Tactic): Promise<ActionR
     bench,
     situations: t.situations,
     notes: t.notes || null,
+    layout: t.layout,
   });
   if (error) {
     if (error.message.includes("row-level security") || error.code === "42501") return failure(NO_RIGHTS);

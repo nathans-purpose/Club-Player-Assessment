@@ -7,7 +7,7 @@ import { findTacticalRole, DEFAULT_ROLE, TACTICAL_ROLES, type Slot, type Tactica
 import { fitScore } from "@/lib/playing-idea/fit";
 import type { AttributeKey } from "@/lib/playing-idea/attributes";
 import type { PositionCode, PositionLevel } from "@/lib/positions";
-import { formatOf, isTacticFormation, matchSlots, slotsOf, type Format } from "./formations";
+import { formatOf, isTacticFormation, matchSlots, nearestKind, positionKind, slotsOf, type Format } from "./formations";
 
 export const MENTALITIES = ["cautious", "balanced", "attacking"] as const;
 export type Mentality = (typeof MENTALITIES)[number];
@@ -60,6 +60,22 @@ export const MAX_STEPS = 12;
 export const MAX_SHAPES = 40;
 export const MAX_NOTES = 10;
 
+/**
+ * Changes the coach made by dragging on the pitch, per slot of the formation
+ * with the ball: where it stands with and without the ball, and what kind of
+ * position it is ("lw", "lm" …) when that differs from the formation's own.
+ */
+export type Layout = {
+  in: Record<string, Point>;
+  out: Record<string, Point>;
+  kinds: Record<string, string>;
+};
+
+export const emptyLayout = (): Layout => ({ in: {}, out: {}, kinds: {} });
+
+/** A slot as it stands in this tactic. `key` names the place in the lineup; `kind` is what position it is. */
+export type TacticSlot = Slot & { kind: string };
+
 export type Tactic = {
   id: string;
   name: string;
@@ -73,6 +89,7 @@ export type Tactic = {
   bench: string[];
   situations: Situation[];
   notes: string;
+  layout: Layout;
 };
 
 export function uid(): string {
@@ -95,19 +112,61 @@ export function opponentPoint(slot: Pick<Slot, "x" | "y">): Point {
   return { x: 100 - (100 - slot.y) * 0.8, y: 100 - slot.x };
 }
 
-/** Starting positions for a situation: our eleven from the chosen phase, the opponents and the ball. */
-export function startTokens(tactic: Pick<Tactic, "formationIn" | "formationOut">, phase: "in" | "out", opponentFormation: string): Record<string, Point> {
-  const tokens: Record<string, Point> = {};
-  const inSlots = slotsOf(tactic.formationIn);
+/** The formation with the ball, with the coach's own moves and position names. */
+export function placedSlots(tactic: Pick<Tactic, "formationIn"> & { layout?: Layout }): TacticSlot[] {
+  const layout = tactic.layout ?? emptyLayout();
+  return slotsOf(tactic.formationIn).map((slot) => {
+    const kind = positionKind(layout.kinds[slot.key]);
+    const spot = layout.in[slot.key];
+    return {
+      key: slot.key,
+      kind: kind?.key ?? slot.key,
+      group: kind?.group ?? slot.group,
+      label: kind?.label ?? slot.label,
+      x: spot?.x ?? slot.x,
+      y: spot?.y ?? slot.y,
+    };
+  });
+}
+
+/** Moves a position on the pitch. With the ball, its name follows where it lands (the coach can rename it after). */
+export function moveSpot(tactic: Tactic, key: string, phase: "in" | "out", point: Point): Tactic {
+  const slot = slotsOf(tactic.formationIn).find((s) => s.key === key);
+  if (!slot) return tactic;
+  const at = { x: Math.round(Math.min(96, Math.max(4, point.x))), y: Math.round(Math.min(96, Math.max(4, point.y))) };
+  const layout = { in: { ...tactic.layout.in }, out: { ...tactic.layout.out }, kinds: { ...tactic.layout.kinds } };
+  layout[phase][key] = at;
   if (phase === "in") {
-    for (const slot of inSlots) tokens[`h:${slot.key}`] = boardPoint(slot);
+    const kind = nearestKind(at, slot.group === "GK");
+    if (kind === slot.key) delete layout.kinds[key];
+    else layout.kinds[key] = kind;
+  }
+  return { ...tactic, layout };
+}
+
+/** Names a position by hand ("lw", "lm" …), or back to what the formation says when `kind` is empty. */
+export function nameSpot(tactic: Tactic, key: string, kind: string): Tactic {
+  const slot = slotsOf(tactic.formationIn).find((s) => s.key === key);
+  if (!slot) return tactic;
+  const kinds = { ...tactic.layout.kinds };
+  const k = positionKind(kind);
+  // A keeper stays a keeper, and nobody else goes in goal.
+  if (!k || k.key === slot.key || (k.group === "GK") !== (slot.group === "GK")) delete kinds[key];
+  else kinds[key] = k.key;
+  return { ...tactic, layout: { ...tactic.layout, kinds } };
+}
+
+/** Starting positions for a situation: our eleven from the chosen phase, the opponents and the ball. */
+export function startTokens(
+  tactic: Pick<Tactic, "formationIn" | "formationOut"> & { layout?: Layout },
+  phase: "in" | "out",
+  opponentFormation: string,
+): Record<string, Point> {
+  const tokens: Record<string, Point> = {};
+  if (phase === "in") {
+    for (const slot of placedSlots(tactic)) tokens[`h:${slot.key}`] = boardPoint(slot);
   } else {
-    const outSlots = slotsOf(tactic.formationOut);
-    const pairs = matchSlots(inSlots, outSlots);
-    for (const slot of inSlots) {
-      const target = outSlots.find((o) => o.key === pairs.get(slot.key)) ?? slot;
-      tokens[`h:${slot.key}`] = boardPoint(target);
-    }
+    for (const [key, slot] of outOfPossession(tactic)) tokens[`h:${key}`] = boardPoint(slot);
   }
   slotsOf(opponentFormation).forEach((slot, i) => {
     tokens[`a:${i}`] = opponentPoint(slot);
@@ -157,16 +216,28 @@ export function changeFormation(tactic: Tactic, formationIn: string): Tactic {
   const bench = [...benched, ...tactic.bench].slice(0, MAX_BENCH);
   // Switching format also moves the shape without the ball to that format.
   const formationOut = formatOf(tactic.formationOut) === formatOf(formationIn) ? tactic.formationOut : formationIn;
-  return { ...tactic, formationIn, formationOut, lineup, roles, bench };
+  // Hand-made moves belonged to the old shape.
+  return { ...tactic, formationIn, formationOut, lineup, roles, bench, layout: emptyLayout() };
+}
+
+/** A new shape without the ball starts from that formation's own spots. */
+export function changeFormationOut(tactic: Tactic, formationOut: string): Tactic {
+  if (!isTacticFormation(formationOut) || formationOut === tactic.formationOut) return tactic;
+  return { ...tactic, formationOut, layout: { ...tactic.layout, out: {} } };
 }
 
 /** Where each starting player stands without the ball: slot key with the ball → slot without. */
-export function outOfPossession(tactic: Pick<Tactic, "formationIn" | "formationOut">): Map<string, Slot> {
+export function outOfPossession(tactic: Pick<Tactic, "formationIn" | "formationOut"> & { layout?: Layout }): Map<string, Slot> {
   const inSlots = slotsOf(tactic.formationIn);
   const outSlots = slotsOf(tactic.formationOut);
   const pairs = matchSlots(inSlots, outSlots);
+  const moved = tactic.layout?.out ?? {};
   const result = new Map<string, Slot>();
-  for (const slot of inSlots) result.set(slot.key, outSlots.find((o) => o.key === pairs.get(slot.key)) ?? slot);
+  for (const slot of inSlots) {
+    const target = outSlots.find((o) => o.key === pairs.get(slot.key)) ?? slot;
+    const spot = moved[slot.key];
+    result.set(slot.key, spot ? { ...target, x: spot.x, y: spot.y } : target);
+  }
   return result;
 }
 
@@ -175,10 +246,10 @@ export function outOfPossession(tactic: Pick<Tactic, "formationIn" | "formationO
 // ---------------------------------------------------------------------------
 
 /** The role of a slot: the tactic's own choice, else the playing idea's, else the default for the group. */
-export function slotRole(slot: Slot, tactic: Pick<Tactic, "roles">, ideaRoles: Record<string, string>): TacticalRole {
+export function slotRole(slot: Slot & { kind?: string }, tactic: Pick<Tactic, "roles">, ideaRoles: Record<string, string>): TacticalRole {
   return (
     findTacticalRole(slot.group, tactic.roles[slot.key]) ??
-    findTacticalRole(slot.group, ideaRoles[slot.key]) ??
+    findTacticalRole(slot.group, ideaRoles[slot.kind ?? slot.key]) ??
     findTacticalRole(slot.group, DEFAULT_ROLE[slot.group]) ??
     TACTICAL_ROLES[slot.group][0]!
   );
@@ -222,9 +293,10 @@ export type TacticPlayer = {
 };
 
 /** How well a player fits a position: the level marked for the slot's position (or the other centre back for "ccb"). */
-export function positionLevel(player: Pick<TacticPlayer, "positions">, slot: Pick<Slot, "key">): PositionLevel | null {
-  const code = SLOT_POSITION[slot.key];
-  const codes: PositionCode[] = slot.key === "ccb" ? ["VMB", "HMB"] : code ? [code] : [];
+export function positionLevel(player: Pick<TacticPlayer, "positions">, slot: Pick<Slot, "key"> & { kind?: string }): PositionLevel | null {
+  const kind = slot.kind ?? slot.key;
+  const code = SLOT_POSITION[kind];
+  const codes: PositionCode[] = kind === "ccb" ? ["VMB", "HMB"] : code ? [code] : [];
   let best: PositionLevel | null = null;
   for (const p of player.positions) if (codes.includes(p.code) && (best === null || p.level > best)) best = p.level;
   return best;
@@ -245,7 +317,7 @@ const LEVEL_BONUS: Record<PositionLevel, number> = { 3: 2, 2: 1, 1: 0 };
  * a lot for a position the player isn't marked for. Unknown players land in
  * the middle.
  */
-export function placeValue(player: TacticPlayer, slot: Slot, role: TacticalRole): number {
+export function placeValue(player: TacticPlayer, slot: Slot & { kind?: string }, role: TacticalRole): number {
   const base = roleAbility(player, role) ?? player.total ?? 5;
   const level = positionLevel(player, slot);
   // A keeper is not put on the field, nor a field player in goal.
@@ -264,9 +336,9 @@ export function autoPick(
   players: readonly TacticPlayer[],
   ideaRoles: Record<string, string>,
 ): Pick<Tactic, "lineup" | "bench"> {
-  const slots = slotsOf(tactic.formationIn);
+  const slots = placedSlots(tactic);
   const pool = players.filter((p) => p.availability !== "unavailable");
-  const pairs: { slot: Slot; player: TacticPlayer; value: number }[] = [];
+  const pairs: { slot: TacticSlot; player: TacticPlayer; value: number }[] = [];
   for (const slot of slots) {
     const role = slotRole(slot, tactic, ideaRoles);
     for (const player of pool) pairs.push({ slot, player, value: placeValue(player, slot, role) });
@@ -356,7 +428,7 @@ export function lineupAbility(
   players: ReadonlyMap<string, TacticPlayer>,
   ideaRoles: Record<string, string>,
 ): { average: number | null; filled: number; total: number } {
-  const slots = slotsOf(tactic.formationIn);
+  const slots = placedSlots(tactic);
   let sum = 0;
   let n = 0;
   let filled = 0;

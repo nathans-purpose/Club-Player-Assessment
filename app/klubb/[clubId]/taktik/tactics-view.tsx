@@ -10,6 +10,8 @@ import { FORMATS, formationLabel, formationsOf, formatOf } from "@/lib/tactics/f
 import {
   autoPick,
   changeFormation,
+  changeFormationOut,
+  emptyLayout,
   lineupAbility,
   MENTALITIES,
   newSituation,
@@ -63,6 +65,7 @@ export function TacticsView({
         bench: [],
         situations: [],
         notes: "",
+        layout: emptyLayout(),
       };
       return {
         ...base,
@@ -293,7 +296,7 @@ export function TacticsView({
             <select
               value={tactic.formationOut}
               disabled={!canWrite}
-              onChange={(e) => update((t) => ({ ...t, formationOut: e.target.value }))}
+              onChange={(e) => update((t) => changeFormationOut(t, e.target.value))}
               className={selectClass}
             >
               {formationsOf(tacticFormat).map((id) => (

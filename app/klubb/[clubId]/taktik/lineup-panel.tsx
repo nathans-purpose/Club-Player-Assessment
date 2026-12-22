@@ -1,18 +1,23 @@
 "use client";
 
-import { useState, type DragEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { InfoTip } from "@/components/info-tip";
 import { Pitch } from "@/components/pitch";
 import { scaleColor } from "@/lib/calc";
 import { formatScore } from "@/lib/format";
 import { SLOT_SHORT, TACTICAL_ROLES, type Slot } from "@/lib/playing-idea/formations";
-import { formatOf, slotsOf } from "@/lib/tactics/formations";
+import { nearestKind, POSITION_KINDS } from "@/lib/tactics/formations";
+import { formatOf } from "@/lib/tactics/formations";
 import {
   autoPick,
   BENCH_SIZE,
+  emptyLayout,
   MAX_BENCH,
   movePlayer,
+  moveSpot,
+  nameSpot,
   outOfPossession,
+  placedSlots,
   placeOf,
   positionLevel,
   roleAbility,
@@ -20,11 +25,26 @@ import {
   type Place,
   type Tactic,
   type TacticPlayer,
+  type TacticSlot,
 } from "@/lib/tactics/model";
 import type { PositionLevel } from "@/lib/positions";
 import type { TacticsCopy } from "./copy";
 
-const DRAG_TYPE = "text/x-player";
+/** What is being dragged: a player (from the bench, the list or the table) or a place on the pitch. */
+type DragItem = { playerId?: string; slotKey?: string; label: string };
+type Drag = { item: DragItem; x: number; y: number; target: string | null };
+
+/** "slot:lw", "bench:2", "out" → a place; anything else → null. */
+function placeFrom(target: string | null): Place | null {
+  if (!target) return null;
+  const [kind, value] = target.split(":");
+  if (kind === "slot" && value) return { kind: "slot", key: value };
+  if (kind === "bench") return { kind: "bench", index: Number(value) };
+  if (kind === "out") return { kind: "out" };
+  return null;
+}
+
+const dropKey = (place: Place) => (place.kind === "slot" ? `slot:${place.key}` : place.kind === "bench" ? `bench:${place.index}` : "out");
 
 /** Last name, or the whole name when it is one word: fits under a shirt. */
 export function shortName(fullName: string): string {
@@ -58,7 +78,12 @@ export function LineupPanel({
 }) {
   const [phase, setPhase] = useState<"in" | "out">("in");
   const [selected, setSelected] = useState<string | null>(null);
-  const slots = slotsOf(tactic.formationIn);
+  const [editSlot, setEditSlot] = useState<string | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const pitchRef = useRef<HTMLDivElement>(null);
+  // A drag ends with a click on the same element; that click must not also select.
+  const dragged = useRef(false);
+  const slots = placedSlots(tactic);
   const outSlots = outOfPossession(tactic);
   const benchMax = Math.max(BENCH_SIZE[formatOf(tactic.formationIn)], tactic.bench.length);
   const picked = new Set([...Object.values(tactic.lineup), ...tactic.bench]);
@@ -77,33 +102,79 @@ export function LineupPanel({
     else setSelected(occupant && occupant !== selected ? occupant : null);
   }
 
-  const dragProps = (playerId: string) =>
-    canWrite
-      ? {
-          draggable: true,
-          onDragStart: (e: DragEvent) => {
-            e.dataTransfer.setData(DRAG_TYPE, playerId);
-            e.dataTransfer.effectAllowed = "move";
-          },
-        }
-      : {};
-  const dropProps = (to: Place) =>
-    canWrite
-      ? {
-          onDragOver: (e: DragEvent) => {
-            if (e.dataTransfer.types.includes(DRAG_TYPE)) e.preventDefault();
-          },
-          onDrop: (e: DragEvent) => {
-            const id = e.dataTransfer.getData(DRAG_TYPE);
-            if (id) {
-              e.preventDefault();
-              move(id, to);
-            }
-          },
-        }
-      : {};
+  /** Where on the pitch a screen point is, in percent, or null outside it. */
+  function pitchPoint(x: number, y: number): { x: number; y: number } | null {
+    const box = pitchRef.current?.getBoundingClientRect();
+    if (!box || x < box.left || x > box.right || y < box.top || y > box.bottom) return null;
+    return { x: ((x - box.left) / box.width) * 100, y: ((y - box.top) / box.height) * 100 };
+  }
 
-  const abilityOf = (player: TacticPlayer, slot: Slot) => roleAbility(player, slotRole(slot, tactic, ideaRoles));
+  function drop(item: DragItem, target: string | null, x: number, y: number) {
+    const to = placeFrom(target);
+    const own = item.slotKey ? `slot:${item.slotKey}` : null;
+    if (to && target !== own) {
+      if (item.playerId) move(item.playerId, to);
+      else if (item.slotKey && to.kind === "slot") {
+        // An empty place dragged onto a player: that player comes over.
+        const occupant = tactic.lineup[to.key];
+        if (occupant) move(occupant, { kind: "slot", key: item.slotKey });
+      }
+      return;
+    }
+    // A place dropped on open grass (or on itself): it moves there.
+    const point = item.slotKey ? pitchPoint(x, y) : null;
+    if (item.slotKey && point) {
+      const key = item.slotKey;
+      update((t) => moveSpot(t, key, phase, point));
+      setEditSlot(key);
+    }
+  }
+
+  /** Pointer drag: works with a mouse, a finger and a pen. A short press without moving stays a tap. */
+  const handle = (item: DragItem) =>
+    canWrite
+      ? {
+          onPointerDown: (e: ReactPointerEvent) => {
+            if (e.button !== 0) return;
+            const start = { x: e.clientX, y: e.clientY };
+            let active = false;
+            let target: string | null = null;
+            const onMove = (ev: PointerEvent) => {
+              if (!active && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 6) return;
+              active = true;
+              ev.preventDefault();
+              const under = document.elementFromPoint(ev.clientX, ev.clientY);
+              target = under?.closest<HTMLElement>("[data-drop]")?.dataset.drop ?? null;
+              setDrag({ item, x: ev.clientX, y: ev.clientY, target });
+            };
+            const onEnd = (ev: PointerEvent) => {
+              window.removeEventListener("pointermove", onMove);
+              window.removeEventListener("pointerup", onEnd);
+              window.removeEventListener("pointercancel", onEnd);
+              setDrag(null);
+              if (!active || ev.type === "pointercancel") return;
+              dragged.current = true;
+              window.setTimeout(() => (dragged.current = false), 0);
+              drop(item, target, ev.clientX, ev.clientY);
+            };
+            window.addEventListener("pointermove", onMove, { passive: false });
+            window.addEventListener("pointerup", onEnd);
+            window.addEventListener("pointercancel", onEnd);
+          },
+          style: { touchAction: "none", cursor: "grab" } satisfies CSSProperties,
+        }
+      : {};
+  const dropAt = (place: Place) => ({ "data-drop": dropKey(place) });
+  const isTarget = (place: Place) => drag !== null && drag.target === dropKey(place);
+
+  /** Runs a tap unless it was the end of a drag. */
+  const tap = (run: () => void) => () => {
+    if (!dragged.current) run();
+  };
+
+  const abilityOf = (player: TacticPlayer, slot: TacticSlot) => roleAbility(player, slotRole(slot, tactic, ideaRoles));
+  const { layout } = tactic;
+  const hasLayout = Object.keys(layout.in).length + Object.keys(layout.out).length + Object.keys(layout.kinds).length > 0;
 
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[296px_minmax(0,1fr)]">
@@ -147,54 +218,72 @@ export function LineupPanel({
           )}
         </div>
 
-        <Pitch label={copy.pitchLabel} className="mx-auto w-full max-w-[280px]">
-          {slots.map((slot) => {
-            const at = phase === "in" ? slot : (outSlots.get(slot.key) ?? slot);
-            const player = playerById.get(tactic.lineup[slot.key] ?? "");
-            const ability = player ? abilityOf(player, slot) : null;
-            const isSelected = Boolean(player && player.id === selected);
-            return (
-              <button
-                key={slot.key}
-                type="button"
-                disabled={!canWrite}
-                onClick={() => tapPlace({ kind: "slot", key: slot.key }, player?.id)}
-                {...(player ? dragProps(player.id) : {})}
-                {...dropProps({ kind: "slot", key: slot.key })}
-                aria-label={`${slot.label}: ${player?.fullName ?? copy.noPlayer}`}
-                aria-pressed={isSelected}
-                className="absolute flex w-16 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 transition-[left,top] duration-500 disabled:cursor-default"
-                style={{ left: `${at.x}%`, top: `${at.y}%` }}
-              >
-                <span className="rounded bg-foreground/75 px-1 text-[9px] font-bold leading-tight text-white">
-                  {SLOT_SHORT[at.key] ?? at.key.toUpperCase()}
-                </span>
-                <span
-                  className={`flex size-8 items-center justify-center rounded-full border-[3px] text-xs font-bold shadow ${
-                    player ? "bg-surface text-foreground" : "border-dashed border-white/80 bg-white/15 text-white"
-                  } ${isSelected ? "ring-4 ring-primary-ink ring-offset-1" : ""}`}
-                  style={player ? { borderColor: ability !== null ? scaleColor((ability - 1) / 9) : "var(--border)" } : undefined}
+        <div ref={pitchRef} className="mx-auto w-full max-w-[280px]">
+          <Pitch label={copy.pitchLabel} className="w-full">
+            {slots.map((slot) => {
+              const at = phase === "in" ? slot : (outSlots.get(slot.key) ?? slot);
+              const player = playerById.get(tactic.lineup[slot.key] ?? "");
+              const ability = player ? abilityOf(player, slot) : null;
+              const isSelected = Boolean(player && player.id === selected) || (!player && editSlot === slot.key && !selected);
+              const place: Place = { kind: "slot", key: slot.key };
+              const lifted = drag?.item.slotKey === slot.key;
+              return (
+                <button
+                  key={slot.key}
+                  type="button"
+                  disabled={!canWrite}
+                  onClick={tap(() => {
+                    tapPlace(place, player?.id);
+                    setEditSlot(selected && selected !== player?.id ? null : slot.key);
+                  })}
+                  {...handle({ slotKey: slot.key, playerId: player?.id, label: player ? shortName(player.fullName) : (SLOT_SHORT[slot.kind] ?? slot.kind) })}
+                  {...dropAt(place)}
+                  aria-label={`${slot.label}: ${player?.fullName ?? copy.noPlayer}`}
+                  aria-pressed={isSelected}
+                  className={`absolute flex w-16 -translate-x-1/2 -translate-y-1/2 select-none flex-col items-center gap-0.5 disabled:cursor-default ${
+                    drag ? "" : "transition-[left,top] duration-500"
+                  } ${lifted ? "opacity-40" : ""}`}
+                  style={{ left: `${at.x}%`, top: `${at.y}%`, ...(canWrite ? { touchAction: "none", cursor: "grab" } : {}) }}
                 >
-                  {player ? (player.shirtNumber ?? "–") : "+"}
-                </span>
-                <span className="max-w-full truncate rounded bg-surface/95 px-1 text-[10px] font-semibold leading-tight text-foreground">
-                  {player ? shortName(player.fullName) : copy.emptySlot}
-                </span>
-              </button>
-            );
-          })}
-        </Pitch>
+                  <span className="rounded bg-foreground/75 px-1 text-[9px] font-bold leading-tight text-white">
+                    {SLOT_SHORT[phase === "in" ? slot.kind : at.key] ?? slot.kind.toUpperCase()}
+                  </span>
+                  <span
+                    className={`flex size-8 items-center justify-center rounded-full border-[3px] text-xs font-bold shadow ${
+                      player ? "bg-surface text-foreground" : "border-dashed border-white/80 bg-white/15 text-white"
+                    } ${isSelected ? "ring-4 ring-primary-ink ring-offset-1" : ""} ${isTarget(place) && !lifted ? "scale-125 ring-4 ring-white" : ""}`}
+                    style={player ? { borderColor: ability !== null ? scaleColor((ability - 1) / 9) : "var(--border)" } : undefined}
+                  >
+                    {player ? (player.shirtNumber ?? "–") : "+"}
+                  </span>
+                  <span className="max-w-full truncate rounded bg-surface/95 px-1 text-[10px] font-semibold leading-tight text-foreground">
+                    {player ? shortName(player.fullName) : copy.emptySlot}
+                  </span>
+                </button>
+              );
+            })}
+          </Pitch>
+        </div>
 
         {canWrite && (
-          <p className="text-xs text-muted" aria-live="polite">
-            {selectedPlayer ? copy.moving.replace("{name}", selectedPlayer.fullName) : copy.pickHint}
-          </p>
+          <SpotEditor
+            slot={slots.find((s) => s.key === editSlot) ?? null}
+            moved={hasLayout}
+            copy={copy}
+            onName={(key, kind) => update((t) => nameSpot(t, key, kind))}
+            onReset={() => {
+              update((t) => ({ ...t, layout: emptyLayout() }));
+              setEditSlot(null);
+            }}
+            hint={selectedPlayer ? copy.moving.replace("{name}", selectedPlayer.fullName) : copy.pickHint}
+          />
         )}
 
         <ChipGroup
           title={copy.bench}
           count={copy.benchCount.replace("{n}", String(tactic.bench.length)).replace("{max}", String(benchMax))}
-          dropProps={dropProps({ kind: "bench", index: Math.min(tactic.bench.length, MAX_BENCH - 1) })}
+          drop={dropAt({ kind: "bench", index: Math.min(tactic.bench.length, MAX_BENCH - 1) })}
+          active={isTarget({ kind: "bench", index: Math.min(tactic.bench.length, MAX_BENCH - 1) })}
           onTap={() => selected && placeOf(tactic, selected).kind !== "bench" && tapPlace({ kind: "bench", index: Math.min(tactic.bench.length, MAX_BENCH - 1) }, undefined)}
         >
           {tactic.bench.map((id, index) => {
@@ -204,9 +293,10 @@ export function LineupPanel({
                 key={id}
                 player={p}
                 selected={selected === id}
+                target={isTarget({ kind: "bench", index })}
                 disabled={!canWrite}
-                onClick={() => tapPlace({ kind: "bench", index }, id)}
-                drag={{ ...dragProps(id), ...dropProps({ kind: "bench", index }) }}
+                onClick={tap(() => tapPlace({ kind: "bench", index }, id))}
+                drag={{ ...handle({ playerId: id, label: shortName(p.fullName) }), ...dropAt({ kind: "bench", index }) }}
               />
             ) : null;
           })}
@@ -214,7 +304,8 @@ export function LineupPanel({
         <ChipGroup
           title={copy.out}
           count={String(out.length)}
-          dropProps={dropProps({ kind: "out" })}
+          drop={dropAt({ kind: "out" })}
+          active={isTarget({ kind: "out" })}
           onTap={() => selected && tapPlace({ kind: "out" }, undefined)}
           empty={out.length === 0 ? copy.outEmpty : undefined}
         >
@@ -223,9 +314,10 @@ export function LineupPanel({
               key={p.id}
               player={p}
               selected={selected === p.id}
+              target={false}
               disabled={!canWrite}
-              onClick={() => tapPlace({ kind: "out" }, p.id)}
-              drag={dragProps(p.id)}
+              onClick={tap(() => tapPlace({ kind: "out" }, p.id))}
+              drag={handle({ playerId: p.id, label: shortName(p.fullName) })}
             />
           ))}
         </ChipGroup>
@@ -258,11 +350,22 @@ export function LineupPanel({
                 const role = slotRole(slot, tactic, ideaRoles);
                 const ability = player ? roleAbility(player, role) : null;
                 const level = player ? positionLevel(player, slot) : null;
-                const short = SLOT_SHORT[slot.key] ?? slot.key;
+                const short = SLOT_SHORT[slot.kind] ?? slot.kind;
+                const place: Place = { kind: "slot", key: slot.key };
                 return (
-                  <tr key={slot.key} className={`border-b border-border/70 ${player && player.id === selected ? "bg-primary/10" : ""}`}>
+                  <tr
+                    key={slot.key}
+                    {...dropAt(place)}
+                    className={`border-b border-border/70 ${player && player.id === selected ? "bg-primary/10" : ""} ${isTarget(place) ? "outline outline-2 -outline-offset-2 outline-primary-ink" : ""}`}
+                  >
                     <td className="px-1.5 py-0.5">
-                      <span className={`inline-flex min-w-10 justify-center rounded px-1 py-0.5 text-xs font-bold ${GROUP_STYLE[slot.group]}`} title={slot.label}>
+                      <span
+                        {...(player ? handle({ playerId: player.id, label: shortName(player.fullName) }) : {})}
+                        aria-label={player ? copy.dragHandle.replace("{pos}", slot.label) : undefined}
+                        className={`inline-flex min-w-10 select-none items-center justify-center gap-0.5 rounded px-1 py-0.5 text-xs font-bold ${GROUP_STYLE[slot.group]}`}
+                        title={slot.label}
+                      >
+                        {player && canWrite && <Grip />}
                         {short}
                       </span>
                     </td>
@@ -304,9 +407,17 @@ export function LineupPanel({
               {Array.from({ length: benchMax }, (_, index) => {
                 const player = playerById.get(tactic.bench[index] ?? "");
                 return (
-                  <tr key={`bench-${index}`} className="border-b border-border/70 bg-surface-muted/40">
+                  <tr
+                    key={`bench-${index}`}
+                    {...dropAt({ kind: "bench", index })}
+                    className={`border-b border-border/70 bg-surface-muted/40 ${isTarget({ kind: "bench", index }) ? "outline outline-2 -outline-offset-2 outline-primary-ink" : ""}`}
+                  >
                     <td className="px-1.5 py-0.5">
-                      <span className="inline-flex min-w-10 justify-center rounded bg-surface-muted px-1 py-0.5 text-xs font-bold text-muted">
+                      <span
+                        {...(player ? handle({ playerId: player.id, label: shortName(player.fullName) }) : {})}
+                        className="inline-flex min-w-10 select-none items-center justify-center gap-0.5 rounded bg-surface-muted px-1 py-0.5 text-xs font-bold text-muted"
+                      >
+                        {player && canWrite && <Grip />}
                         {copy.benchShort.replace("{n}", String(index + 1))}
                       </span>
                     </td>
@@ -348,8 +459,81 @@ export function LineupPanel({
           />
         </label>
       </section>
+
+      {drag && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed z-50 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full bg-foreground px-2.5 py-1 text-xs font-semibold text-white shadow-lg"
+          style={{ left: drag.x, top: drag.y }}
+        >
+          {drag.item.label}
+        </div>
+      )}
     </div>
   );
+}
+
+function Grip() {
+  return (
+    <svg viewBox="0 0 6 10" className="h-2.5 w-1.5 opacity-60" aria-hidden="true">
+      {[1, 5].map((x) => [1, 5, 9].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1" fill="currentColor" />))}
+    </svg>
+  );
+}
+
+/** Below the pitch: what the chosen position is called, and a way back to the formation's own spots. */
+function SpotEditor({
+  slot,
+  moved,
+  copy,
+  hint,
+  onName,
+  onReset,
+}: {
+  slot: TacticSlot | null;
+  moved: boolean;
+  copy: TacticsCopy;
+  hint: string;
+  onName: (key: string, kind: string) => void;
+  onReset: () => void;
+}) {
+  const keeper = slot?.group === "GK";
+  const kinds = POSITION_KINDS.filter((k) => (k.group === "GK") === keeper);
+  const auto = slot ? nearestKind(slot, keeper) : null;
+  return (
+    <div className="flex flex-col gap-1">
+      {slot && !keeper && (
+        <label className="flex items-center gap-1.5 text-xs font-semibold">
+          {copy.positionName}
+          <select
+            aria-label={copy.positionFor.replace("{pos}", slot.label)}
+            value={slot.kind === auto ? "" : slot.kind}
+            onChange={(e) => onName(slot.key, e.target.value || auto!)}
+            className="min-h-11 w-0 min-w-0 flex-1 rounded-md border border-border bg-surface px-1.5 text-xs font-normal lg:min-h-8"
+          >
+            <option value="">{copy.positionAuto.replace("{name}", positionKindLabel(auto))}</option>
+            {kinds.map((k) => (
+              <option key={k.key} value={k.key}>
+                {SLOT_SHORT[k.key] ?? k.key} · {k.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <p className="flex items-start gap-2 text-xs text-muted" aria-live="polite">
+        <span className="flex-1">{hint}</span>
+        {moved && (
+          <button type="button" onClick={onReset} className="shrink-0 font-semibold text-primary-ink underline-offset-2 hover:underline">
+            {copy.resetSpots}
+          </button>
+        )}
+      </p>
+    </div>
+  );
+}
+
+function positionKindLabel(key: string | null): string {
+  return POSITION_KINDS.find((k) => k.key === key)?.label ?? "";
 }
 
 const GROUP_STYLE: Record<Slot["group"], string> = {
@@ -486,24 +670,26 @@ function ChipGroup({
   title,
   count,
   children,
-  dropProps,
+  drop,
+  active,
   onTap,
   empty,
 }: {
   title: string;
   count: string;
   children: ReactNode;
-  dropProps: object;
+  drop: object;
+  active: boolean;
   onTap: () => void;
   empty?: string;
 }) {
   return (
     <div
-      {...dropProps}
+      {...drop}
       onClick={(e) => {
         if (e.target === e.currentTarget) onTap();
       }}
-      className="flex flex-col gap-1 rounded-lg border border-dashed border-border p-1.5"
+      className={`flex flex-col gap-1 rounded-lg border border-dashed p-1.5 ${active ? "border-primary-ink bg-primary/10" : "border-border"}`}
     >
       <p className="flex items-baseline justify-between text-xs font-semibold" onClick={onTap}>
         <span>{title}</span>
@@ -520,12 +706,14 @@ function ChipGroup({
 function PlayerChip({
   player,
   selected,
+  target,
   disabled,
   onClick,
   drag,
 }: {
   player: TacticPlayer;
   selected: boolean;
+  target: boolean;
   disabled: boolean;
   onClick: () => void;
   drag: object;
@@ -541,9 +729,9 @@ function PlayerChip({
         onClick();
       }}
       {...drag}
-      className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-2 text-xs ${
+      className={`inline-flex min-h-8 select-none items-center gap-1 rounded-full border px-2 text-xs ${
         selected ? "border-primary-ink bg-primary text-on-primary" : "border-border bg-surface hover:bg-surface-muted"
-      } ${muted ? "opacity-60 line-through" : ""} disabled:cursor-default`}
+      } ${target ? "ring-2 ring-primary-ink" : ""} ${muted ? "opacity-60 line-through" : ""} disabled:cursor-default`}
     >
       <span className="font-bold tabular-nums">{player.shirtNumber ?? "–"}</span>
       <span>{shortName(player.fullName)}</span>

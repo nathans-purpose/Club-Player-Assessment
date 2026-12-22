@@ -10,7 +10,7 @@ import { formationsOf, type Format } from "./formations";
 import type { Tactic, TacticPlayer } from "./model";
 import { tacticFromRow } from "./parse";
 
-export const TACTIC_SELECT = "id, name, formation_in, formation_out, mentality, lineup, roles, bench, situations, notes";
+export const TACTIC_SELECT = "id, name, formation_in, formation_out, mentality, lineup, roles, bench, situations, notes, layout";
 
 /** What the playing idea says about the shape: formations with and without the ball, the role per slot, the style. */
 export type IdeaShape = {

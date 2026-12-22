@@ -150,3 +150,38 @@ export function matchSlots(from: readonly Slot[], to: readonly Slot[]): Map<stri
   }
   return pairs;
 }
+
+// ---------------------------------------------------------------------------
+// Positions moved by hand
+// ---------------------------------------------------------------------------
+
+/**
+ * Every kind of position, once, where it usually stands. A position the coach
+ * drags somewhere else takes the name of the nearest kind here, so a left
+ * midfielder pushed up becomes a left winger.
+ */
+export const POSITION_KINDS: readonly Slot[] = (() => {
+  const seen = new Map<string, Slot>();
+  for (const slots of Object.values(ELEVEN)) for (const slot of slots) if (!seen.has(slot.key)) seen.set(slot.key, slot);
+  return [...seen.values()];
+})();
+
+export function positionKind(key: string | undefined): Slot | undefined {
+  return key ? POSITION_KINDS.find((k) => k.key === key) : undefined;
+}
+
+/** The kind of position nearest a point. The keeper stays a keeper, and nobody else becomes one. */
+export function nearestKind(point: { x: number; y: number }, keeper: boolean): string {
+  if (keeper) return "gk";
+  let best = "cm";
+  let bestD = Infinity;
+  for (const k of POSITION_KINDS) {
+    if (k.group === "GK") continue;
+    const d = (k.x - point.x) ** 2 + (k.y - point.y) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = k.key;
+    }
+  }
+  return best;
+}

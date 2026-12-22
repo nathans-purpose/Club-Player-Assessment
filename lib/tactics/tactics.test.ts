@@ -4,7 +4,12 @@ import {
   autoPick,
   changeFormation,
   cleanTactic,
+  emptyLayout,
+  moveSpot,
   movePlayer,
+  nameSpot,
+  placedSlots,
+  startTokens,
   newSituation,
   outOfPossession,
   positionLevel,
@@ -30,6 +35,7 @@ function tactic(over: Partial<Tactic> = {}): Tactic {
     bench: [],
     situations: [],
     notes: "",
+    layout: emptyLayout(),
     ...over,
   };
   return { ...base, situations: base.situations.length ? base.situations : [newSituation(base, "Uppspel")] };
@@ -168,5 +174,53 @@ describe("parse", () => {
     expect(t.roles).toEqual({});
     expect(t.bench).toEqual([]);
     expect(t.situations).toHaveLength(1);
+  });
+});
+
+describe("positions moved by hand", () => {
+  it("renames a position after where it lands, and keeps the keeper in goal", () => {
+    // 4-3-3: the left winger dropped back to midfield becomes a left midfielder.
+    const t = moveSpot(tactic(), "lw", "in", { x: 14, y: 47 });
+    const lw = placedSlots(t).find((s) => s.key === "lw")!;
+    expect(lw).toMatchObject({ kind: "lm", group: "W", label: "Vänstermittfältare", x: 14, y: 47 });
+    // Back where it started, the formation's own name returns.
+    const back = moveSpot(t, "lw", "in", { x: 17, y: 22 });
+    expect(back.layout.kinds.lw).toBeUndefined();
+    // The keeper pushed out is still the keeper.
+    const gk = moveSpot(tactic(), "gk", "in", { x: 50, y: 60 });
+    expect(placedSlots(gk).find((s) => s.key === "gk")!.kind).toBe("gk");
+  });
+
+  it("follows the new name for the marked position and the playing idea's role", () => {
+    const t = moveSpot(tactic(), "lw", "in", { x: 14, y: 47 });
+    const lw = placedSlots(t).find((s) => s.key === "lw")!;
+    expect(positionLevel({ positions: [{ code: "VM", level: 3 }] }, lw)).toBe(3);
+    expect(positionLevel({ positions: [{ code: "VY", level: 3 }] }, lw)).toBeNull();
+    expect(slotRole(lw, t, { lm: "working_winger", lw: "wide_winger" }).key).toBe("working_winger");
+  });
+
+  it("lets the coach name a position, but never a keeper outfield", () => {
+    const named = nameSpot(tactic(), "st", "am");
+    expect(placedSlots(named).find((s) => s.key === "st")!.label).toBe("Offensiv mittfältare");
+    expect(nameSpot(tactic(), "st", "gk").layout.kinds.st).toBeUndefined();
+    expect(nameSpot(named, "st", "").layout.kinds.st).toBeUndefined();
+  });
+
+  it("moves the shape without the ball apart, and the board starts from it", () => {
+    const t = moveSpot(tactic(), "st", "out", { x: 50, y: 40 });
+    expect(outOfPossession(t).get("st")).toMatchObject({ x: 50, y: 40 });
+    expect(placedSlots(t).find((s) => s.key === "st")!.kind).toBe("st");
+    expect(startTokens(t, "out", "4-4-2")["h:st"]).toEqual({ x: 60, y: 50 });
+  });
+
+  it("starts over when the formation changes, and survives a bad stored value", () => {
+    const t = moveSpot(tactic(), "lw", "in", { x: 14, y: 47 });
+    expect(changeFormation(t, "4-4-2").layout).toEqual(emptyLayout());
+    const row = tacticFromRow({
+      id: id(1), name: "T", formation_in: "4-3-3", formation_out: "4-3-3", mentality: "balanced",
+      lineup: {}, roles: {}, bench: [], situations: [], notes: null,
+      layout: { in: { lw: { x: 14, y: 47 }, zz: { x: 1, y: 1 } }, out: "bad", kinds: { lw: "lm", st: "gk" } },
+    });
+    expect(row.layout).toEqual({ in: { lw: { x: 14, y: 47 } }, out: {}, kinds: { lw: "lm" } });
   });
 });
