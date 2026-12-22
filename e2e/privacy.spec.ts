@@ -63,7 +63,11 @@ test("an admin edits texts, informs guardians, exports and deletes data", async 
   // Redigera texter: drafts can be dropped with Ångra or saved with Spara.
   await openAccountMenu(page);
   await page.getByRole("button", { name: "Redigera texter" }).click();
-  await expect(page.getByRole("button", { name: "Redigera texter", includeHidden: true })).toHaveAttribute("aria-pressed", "true");
+  // On a phone the switch is in both the (hidden) gear menu and the menu drawer; both show the same state.
+  await expect(page.getByRole("button", { name: "Redigera texter", includeHidden: true }).first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.getByRole("button", { name: "Redigera rubrik: Bedöm spelare" }).click();
   await page.getByRole("textbox", { name: "Redigera rubrik" }).fill("Ångrad rubrik");
   await page.getByRole("button", { name: "Klar" }).click();
