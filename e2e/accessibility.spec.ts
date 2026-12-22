@@ -137,6 +137,12 @@ test("club pages for an admin", async ({ page }, testInfo) => {
   await page.getByRole("link", { name: "Se samlad bedömning först" }).click();
   await expect(page.getByText("Samlad bedömning", { exact: true }).first()).toBeVisible();
   await check(page, "Samlad bedömning");
+  await page.getByRole("link", { name: "Din bedömning" }).click();
+  await expect(page.getByText("Dina positioner")).toBeVisible();
+  await check(page, "Spelarprofil");
+  await page.getByRole("button", { name: /: 7$/ }).first().click();
+  await check(page, "Spelarprofil, ändra betyg");
+  await page.keyboard.press("Escape");
 
   // Redigera texter in edit mode.
   await page.goto(`${base}/spelare`);

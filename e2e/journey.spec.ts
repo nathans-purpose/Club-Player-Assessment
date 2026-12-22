@@ -112,7 +112,8 @@ test("a new club signs up, imports its squad, invites a leader, assesses and see
     .getByRole("link", { name: /Test Anfallsson/ })
     .first()
     .click();
-  await leader.getByRole("link", { name: "Se samlad bedömning" }).click();
+  // A submitted player opens as the profile, which links to the combined view.
+  await leader.getByRole("link", { name: "Samlad bedömning" }).click();
   await expect(leader.getByText("Du: 9").first()).toBeVisible();
   await expect(leader.getByText("Oeniga – diskutera").first()).toBeVisible();
   await leaderContext.close();

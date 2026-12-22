@@ -25,21 +25,32 @@ import { loadStaff } from "@/lib/playing-idea/data";
 import { isGroupWithProfile, playerGroups } from "@/lib/playing-idea/fit";
 import { attributeRatings } from "@/lib/playing-idea/rating";
 import { AssessmentForm, type IdeaRatings } from "./assessment-form";
+import { PlayerProfile } from "./profile";
 import { SkippedNotice } from "./skipped-notice";
 
 export const metadata: Metadata = { title: `Spelarkort – ${APP_NAME}` };
 
 // Spelarkort, step 1: the leader's own assessment of one player.
-export default function PlayerCardPage({ params }: PageProps<"/klubb/[clubId]/spelare/[playerId]">) {
+// Once the leader has submitted, the player profile opens instead; "?vy=kort"
+// still shows the step-by-step card.
+export default function PlayerCardPage({ params, searchParams }: PageProps<"/klubb/[clubId]/spelare/[playerId]">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
-      <PlayerCard params={params} />
+    <Suspense
+      fallback={
+        <p className="mx-auto w-full max-w-3xl px-4 py-6 text-muted">{t("common.loading", "Laddar …")}</p>
+      }
+    >
+      <PlayerCard params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[playerId]">, "params">) {
+async function PlayerCard({
+  params,
+  searchParams,
+}: Pick<PageProps<"/klubb/[clubId]/spelare/[playerId]">, "params" | "searchParams">) {
   const { clubId, playerId } = await params;
+  const { vy } = await searchParams;
   const context = await requireClubMember(clubId);
   const { supabase, userId, team, season } = context;
   if (!team || !season || !isUuid(playerId)) notFound();
@@ -92,8 +103,23 @@ async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[p
     : [];
   const listHref = `/klubb/${clubId}/spelare`;
 
+  if (mine?.status === "submitted" && vy !== "kort") {
+    return (
+      <PlayerProfile
+        context={{ ...context, team, season }}
+        player={player}
+        initial={initial}
+        categories={categories}
+        phases={phases}
+        positions={positions}
+        area={profile ? area : ((await loadStaff(context)).me?.area ?? null)}
+        scale={scale}
+      />
+    );
+  }
+
   return (
-    <>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
       <div>
         <Link href={listHref} className="inline-flex min-h-11 items-center text-sm underline">
           {t("card.back", "← Alla spelare")}
@@ -108,12 +134,20 @@ async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[p
             .join(" · ")}
         </p>
         {mine?.status === "submitted" && (
-          <Link
-            href={`/klubb/${clubId}/spelare/${playerId}/samlad`}
-            className="mt-2 inline-flex min-h-11 items-center font-medium underline"
-          >
-            {t("card.seeCombined", "Se samlad bedömning")}
-          </Link>
+          <div className="mt-2 flex flex-wrap gap-x-4">
+            <Link
+              href={`/klubb/${clubId}/spelare/${playerId}`}
+              className="inline-flex min-h-11 items-center font-medium underline"
+            >
+              {t("card.seeProfile", "Visa profilen")}
+            </Link>
+            <Link
+              href={`/klubb/${clubId}/spelare/${playerId}/samlad`}
+              className="inline-flex min-h-11 items-center font-medium underline"
+            >
+              {t("card.seeCombined", "Se samlad bedömning")}
+            </Link>
+          </div>
         )}
       </div>
 
@@ -217,6 +251,6 @@ async function PlayerCard({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[p
           }}
         />
       )}
-    </>
+    </div>
   );
 }

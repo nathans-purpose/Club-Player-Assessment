@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { levelBackground, Pitch, pitchSpotStyle } from "@/components/pitch";
+import { levelBackground, Pitch, type PitchOrientation, pitchPoint, pitchSpotStyle } from "@/components/pitch";
 import {
   type FormCategory,
   type FormState,
@@ -14,7 +14,7 @@ import {
 import { type GivenScore, type LeaderScale, scaleTops } from "@/lib/assessment/scale";
 import type { SquadGroup } from "@/lib/players/squad-groups";
 import { type AttendanceValue, scaleColor } from "@/lib/calc";
-import { POSITION_COORDS, POSITION_LEVELS, type PositionCode, type PositionLevel } from "@/lib/positions";
+import { POSITION_LEVELS, type PositionCode, type PositionLevel } from "@/lib/positions";
 import { formatScore } from "@/lib/format";
 import { fitScore } from "@/lib/playing-idea/fit";
 import { saveDraft, skipPlayer, submitAssessment } from "./actions";
@@ -560,16 +560,29 @@ function RatingScale({
   );
 }
 
-function PositionPicker({
+export type PositionPickerCopy = Pick<
+  Copy,
+  "pitchLabel" | "positionNone" | "remove" | "close" | "positionsTitle" | "levels" | "positionLabels"
+>;
+
+/** The pitch where a leader marks a player's positions and how well each works. */
+export function PositionPicker({
   positions,
   value,
   onChange,
   copy,
+  orientation = "vertical",
+  pitchClassName,
+  hideList = false,
 }: {
   positions: PositionCode[];
   value: Partial<Record<PositionCode, PositionLevel>>;
   onChange: (code: PositionCode, level: PositionLevel | null) => void;
-  copy: Copy;
+  copy: PositionPickerCopy;
+  orientation?: PitchOrientation;
+  pitchClassName?: string;
+  /** Leaves out the list of chosen positions under the pitch. */
+  hideList?: boolean;
 }) {
   const [open, setOpen] = useState<PositionCode | null>(null);
   const triggers = useRef(new Map<PositionCode, HTMLButtonElement | null>());
@@ -597,7 +610,7 @@ function PositionPicker({
 
   return (
     <div className="flex flex-col gap-3">
-      <Pitch label={copy.pitchLabel}>
+      <Pitch label={copy.pitchLabel} orientation={orientation} className={pitchClassName}>
         {positions.map((code) => {
           const level = value[code];
           return (
@@ -611,7 +624,7 @@ function PositionPicker({
               aria-haspopup="dialog"
               aria-expanded={open === code}
               onClick={() => setOpen(open === code ? null : code)}
-              style={{ ...pitchSpotStyle(code), background: levelBackground(level) }}
+              style={{ ...pitchSpotStyle(code, orientation), background: levelBackground(level) }}
               className={`absolute flex size-11 items-center justify-center rounded-full border-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                 level ? "border-white text-foreground shadow-md" : "border-white/70 bg-white/15 text-white"
               }`}
@@ -633,9 +646,10 @@ function PositionPicker({
               }
             }}
             style={{
-              left: `clamp(6.5rem, ${POSITION_COORDS[open].x}%, calc(100% - 6.5rem))`,
-              top: `${POSITION_COORDS[open].y}%`,
-              transform: POSITION_COORDS[open].y > 55 ? "translate(-50%, calc(-100% - 1.75rem))" : "translate(-50%, 1.75rem)",
+              left: `clamp(6.5rem, ${pitchPoint(open, orientation).x}%, calc(100% - 6.5rem))`,
+              top: `${pitchPoint(open, orientation).y}%`,
+              transform:
+                pitchPoint(open, orientation).y > 55 ? "translate(-50%, calc(-100% - 1.75rem))" : "translate(-50%, 1.75rem)",
             }}
             className="absolute z-10 flex w-52 flex-col gap-1 rounded-xl border border-border bg-surface p-2 text-foreground shadow-lg"
           >
@@ -685,7 +699,7 @@ function PositionPicker({
         )}
       </Pitch>
 
-      {selected.length > 0 && (
+      {!hideList && selected.length > 0 && (
         <ul className="flex flex-wrap gap-2 text-sm" aria-label={copy.positionsTitle}>
           {selected.map((code) => (
             <li
