@@ -29,6 +29,7 @@ import { mayRate } from "@/lib/playing-idea/fit";
 import { attributeRatings, topScoreAttributes } from "@/lib/playing-idea/rating";
 
 const PAST_SEASON = "Du tittar på en avslutad säsong, där går det bara att läsa. Gå tillbaka till den pågående säsongen för att bedöma.";
+const VIEW_ONLY = "Du får bara titta på det här laget. Be föreningens admin om du ska bedöma här.";
 
 export type SaveResult = { ok: true } | { ok: false; message: string };
 
@@ -43,6 +44,7 @@ async function persist(
   const context = await loadClubContext(clubId);
   if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
   if (context.viewingPast) return { ok: false, message: PAST_SEASON };
+  if (!context.canEditTeam) return { ok: false, message: VIEW_ONLY };
   const { supabase, team, season } = context;
   if (!team || !season) return { ok: false, message: "Laget har ingen aktiv säsong." };
   if (!isUuid(playerId)) return { ok: false, message: "Spelaren hittades inte." };
@@ -141,6 +143,7 @@ export async function saveTopScore(
   const context = await loadClubContext(clubId);
   if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
   if (context.viewingPast) return { ok: false, message: PAST_SEASON };
+  if (!context.canEditTeam) return { ok: false, message: VIEW_ONLY };
   const { supabase, userId, team, season } = context;
   if (!team || !season) return { ok: false, message: "Laget har ingen aktiv säsong." };
   if (!isUuid(playerId)) return { ok: false, message: "Spelaren hittades inte." };
@@ -190,6 +193,7 @@ async function setSkipped(clubId: string, playerId: string, skipped: boolean) {
   const context = await loadClubContext(clubId);
   if (!context) return { ok: false as const, message: "Du är inte inloggad längre. Logga in och försök igen." };
   if (context.viewingPast) return { ok: false as const, message: PAST_SEASON };
+  if (!context.canEditTeam) return { ok: false as const, message: VIEW_ONLY };
   const { supabase, userId, team, season } = context;
   if (!team || !season) return { ok: false as const, message: "Laget har ingen aktiv säsong." };
   if (!isUuid(playerId)) return { ok: false as const, message: "Spelaren hittades inte." };

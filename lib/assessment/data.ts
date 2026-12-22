@@ -23,10 +23,20 @@ export function isUuid(value: string): boolean {
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
+/** How a member reaches a team: admin (every team), works in it, or may only look. */
+export type TeamAccess = "admin" | "member" | "viewer";
+
+/** A team the member may open, in the order the club's admin set. */
+export type TeamOption = { id: string; name: string; access: TeamAccess };
+
 export type ClubContext = {
   supabase: Supabase;
   userId: string;
   role: "admin" | "leader";
+  /** Every team this member may open, in the club's order. */
+  teams: TeamOption[];
+  /** False when the member may only look at the team on screen. */
+  canEditTeam: boolean;
   club: {
     id: string;
     name: string;
@@ -42,6 +52,7 @@ export type ClubContext = {
   team: {
     id: string;
     name: string;
+    access: TeamAccess;
     gameFormat: number;
     hasMinors: boolean;
     guardianInfoConfirmedAt: string | null;
@@ -68,9 +79,14 @@ export type ContextSeason = { id: string; label: string; startsOn: string | null
 /** Cookie holding the closed season a member is looking at. */
 export const VIEW_SEASON_COOKIE = "cpa-view-season";
 
+/** Cookie holding the team a member chose in a club (one per club). */
+export function teamCookie(clubId: string): string {
+  return `cpa-team-${clubId}`;
+}
+
 /**
- * The signed-in user's view of a club: their role, the club's first team and
- * its active season. Null when signed out or not a member. Cached per request,
+ * The signed-in user's view of a club: their role, the team they chose (or the
+ * first one they work in) and its active season. Null when signed out or not a member. Cached per request,
  * since the layout's header and the page both need it. Also puts the club's
  * text overrides in place, so every `t()` after this uses them.
  */
@@ -81,30 +97,46 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
   const userId = claims?.claims?.sub;
   if (!userId) return null;
 
-  const [{ data: membership }, { data: club }, { data: team }, { data: texts }] = await Promise.all([
-    supabase.from("club_members").select("role").eq("club_id", clubId).eq("user_id", userId).maybeSingle(),
-    supabase
-      .from("clubs")
-      .select("id, name, crest_url, anonymous_leader_view, screen_friendly, features, season_format, season_start_month")
-      .eq("id", clubId)
-      .maybeSingle(),
-    supabase
-      .from("teams")
-      .select("id, name, game_format, has_minors, guardian_info_confirmed_at")
-      .eq("club_id", clubId)
-      .order("created_at")
-      .limit(1)
-      .maybeSingle(),
-    supabase.from("ui_text_overrides").select("key, value").eq("club_id", clubId),
-  ]);
+  const [{ data: membership }, { data: club }, { data: teamRows }, { data: accessRows }, { data: texts }, cookieStore] =
+    await Promise.all([
+      supabase.from("club_members").select("role, all_teams").eq("club_id", clubId).eq("user_id", userId).maybeSingle(),
+      supabase
+        .from("clubs")
+        .select("id, name, crest_url, anonymous_leader_view, screen_friendly, features, season_format, season_start_month")
+        .eq("id", clubId)
+        .maybeSingle(),
+      // The database only returns the teams this member may open.
+      supabase
+        .from("teams")
+        .select("id, name, game_format, has_minors, guardian_info_confirmed_at")
+        .eq("club_id", clubId)
+        .order("sort_order")
+        .order("created_at"),
+      supabase.from("team_access").select("team_id, level").eq("club_id", clubId).eq("user_id", userId),
+      supabase.from("ui_text_overrides").select("key, value").eq("club_id", clubId),
+      cookies(),
+    ]);
   if (!membership || !club) return null;
   setRequestTexts(Object.fromEntries((texts ?? []).map((row) => [row.key as string, row.value as string])));
+
+  const levels = new Map((accessRows ?? []).map((row) => [row.team_id as string, row.level as "member" | "viewer"]));
+  const accessOf = (teamId: string): TeamAccess =>
+    membership.role === "admin" ? "admin" : membership.all_teams ? "member" : (levels.get(teamId) ?? "viewer");
+  const teams: TeamOption[] = (teamRows ?? []).map((row) => ({ id: row.id, name: row.name, access: accessOf(row.id) }));
+  // The team the member chose last in this club, else the first one they may work in.
+  const chosenId = cookieStore.get(teamCookie(clubId))?.value;
+  const team =
+    (teamRows ?? []).find((row) => row.id === chosenId) ??
+    (teamRows ?? []).find((row) => accessOf(row.id) !== "viewer") ??
+    (teamRows ?? [])[0] ??
+    null;
+  const teamAccess = team ? accessOf(team.id) : null;
 
   const loadSeasonRows = () =>
     team
       ? supabase.from("seasons").select("id, label, is_active, starts_on, ends_on, closed_at").eq("team_id", team.id)
       : Promise.resolve({ data: [] as never[] });
-  const [first, cookieStore, headerStore] = await Promise.all([loadSeasonRows(), cookies(), headers()]);
+  const [first, headerStore] = await Promise.all([loadSeasonRows(), headers()]);
   // Server actions always work on the current season: an open old season is
   // only for reading (the database also refuses writes to a closed one).
   const isAction = headerStore.has("next-action");
@@ -112,7 +144,7 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
   // Once the season is over and nobody started the next, the first visit
   // starts it with everything carried over (start_new_season checks the date).
   const ended = (seasonRows ?? []).find((s) => s.is_active && s.ends_on && startState({ endsOn: s.ends_on }, new Date()) === "over");
-  if (team && ended) {
+  if (team && ended && teamAccess !== "viewer") {
     const { error } = await supabase.rpc("start_new_season", { p_team_id: team.id, p_auto: true });
     if (!error) seasonRows = (await loadSeasonRows()).data;
   }
@@ -137,6 +169,8 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
     supabase,
     userId,
     role: membership.role as "admin" | "leader",
+    teams,
+    canEditTeam: teamAccess !== "viewer",
     club: {
       id: club.id,
       name: club.name,
@@ -151,6 +185,7 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
       ? {
           id: team.id,
           name: team.name,
+          access: teamAccess ?? "viewer",
           gameFormat: team.game_format,
           hasMinors: team.has_minors,
           guardianInfoConfirmedAt: team.guardian_info_confirmed_at,

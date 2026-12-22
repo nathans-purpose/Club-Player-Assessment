@@ -209,6 +209,11 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
   await db.query("insert into training_periods (season_id, name, weekdays) values ($1, 'Hela året', '{2,4}')", [seasonId]);
   await db.query("insert into squad_decisions (season_id, player_id, status) values ($1, $2, 'staying')", [seasonId, playerIds[0]]);
   await db.query("insert into team_tactics (team_id, name, formation_in, formation_out) values ($1, 'Taktik 1', '4-3-3', '4-4-2')", [teamId]);
+  await db.query("insert into team_access (club_id, team_id, user_id, level) values ($1, $2, $3, 'member')", [
+    clubId,
+    teamId,
+    leaderIds[0],
+  ]);
   await db.query("insert into season_rosters (season_id, player_id) values ($1, $2)", [seasonId, playerIds[0]]);
 
   return {
@@ -325,6 +330,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   club_permissions: (c) => ["select count(*) from club_permissions where club_id = $1", [c.clubId]],
   squad_decisions: (c) => ["select count(*) from squad_decisions where season_id = $1", [c.seasonId]],
   team_tactics: (c) => ["select count(*) from team_tactics where team_id = $1", [c.teamId]],
+  team_access: (c) => ["select count(*) from team_access where club_id = $1", [c.clubId]],
   season_rosters: (c) => ["select count(*) from season_rosters where season_id = $1", [c.seasonId]],
 };
 

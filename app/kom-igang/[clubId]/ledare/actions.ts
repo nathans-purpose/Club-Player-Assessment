@@ -33,6 +33,8 @@ export async function createInvites(
     email: typeof r?.email === "string" ? r.email.trim() : "",
     role: r?.role === "admin" ? ("admin" as const) : ("leader" as const),
     staffRoleId: typeof r?.staffRoleId === "string" && /^[0-9a-f-]{36}$/i.test(r.staffRoleId) ? r.staffRoleId : null,
+    // One team to work in; empty = every team. The database ignores teams outside the club.
+    teamId: typeof r?.teamId === "string" && /^[0-9a-f-]{36}$/i.test(r.teamId) ? r.teamId : null,
   }));
 
   const rowErrors: InviteRowError[] = [];
@@ -79,7 +81,13 @@ export async function createInvites(
     const { error } = await supabase
       .from("invites")
       .insert(
-        toCreate.map((r) => ({ club_id: clubId, email: r.email, role: r.role, staff_role_id: r.staffRoleId })),
+        toCreate.map((r) => ({
+          club_id: clubId,
+          email: r.email,
+          role: r.role,
+          staff_role_id: r.staffRoleId,
+          team_ids: r.role === "admin" || !r.teamId ? null : [r.teamId],
+        })),
       );
     if (error) return { status: "error", message: "Det gick inte att skapa inbjudningarna. Försök igen." };
   }
