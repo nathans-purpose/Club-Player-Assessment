@@ -53,8 +53,8 @@ export function ArcMeter({
         ))}
       </svg>
       <figcaption className="absolute inset-x-0 top-[30%] flex flex-col items-center text-center">
-        <span className="num text-[1.6rem] leading-none">{value}</span>
-        {caption && <span className="text-xs font-semibold text-muted">{caption}</span>}
+        <span className="num text-[1.4rem] leading-none">{value}</span>
+        {caption && <span className="text-xs text-muted">{caption}</span>}
         <span className="mt-0.5 max-w-[80%] text-[11px] leading-tight text-muted">{label}</span>
       </figcaption>
     </figure>

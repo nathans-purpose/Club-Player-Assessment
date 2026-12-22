@@ -116,7 +116,7 @@ async function Fitness({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
         ) : (
           <table className="w-full min-w-[60rem] border-collapse text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-muted">
+              <tr className="text-left text-xs text-muted">
                 <th scope="col" className="p-2">#</th>
                 <th scope="col" className="p-2">{t("fitness.col.player", "Spelare")}</th>
                 <th scope="col" className="p-2 text-right">{t("fitness.col.age", "Ålder")}</th>

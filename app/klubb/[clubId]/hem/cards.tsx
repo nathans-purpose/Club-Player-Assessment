@@ -44,11 +44,11 @@ function Card({
           <span className="icon-tile size-8 rounded-[0.625rem]" aria-hidden="true">
             <MenuIcon item={icon ?? iconFor(href)} />
           </span>
-          <h2 className="truncate text-sm font-semibold">{title}</h2>
+          <h2 className="truncate text-sm font-medium">{title}</h2>
         </div>
         <Link
           href={href}
-          className="-my-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm font-semibold text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
+          className="-my-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[13px] font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
         >
           {linkLabel}
           <span aria-hidden="true">↗</span>
@@ -62,9 +62,10 @@ function Card({
 function Big({ value, label, hint }: { value: ReactNode; label: string; hint?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className="num text-[1.75rem] leading-none">{value}</div>
-      <div className="mt-1 text-sm text-muted">{label}</div>
-      {hint && <div className="text-sm text-muted">{hint}</div>}
+      <div className="num text-2xl leading-none">{value}</div>
+      {/* No line break inside a range such as (1–10). */}
+      <div className="mt-1 text-[13px] text-muted">{label.replaceAll("–", "–\u2060")}</div>
+      {hint && <div className="text-[13px] text-muted">{hint}</div>}
     </div>
   );
 }
@@ -484,7 +485,7 @@ export function ClubCard({
         </>
       )}
       {showSeason && (
-        <Link href={`${base}/sasong`} className="-my-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-ink underline">
+        <Link href={`${base}/sasong`} className="-my-2 inline-flex min-h-11 items-center text-[13px] font-medium text-primary-ink hover:underline">
           {t("home.club.season", "Säsongens utvärdering och planering")}
         </Link>
       )}

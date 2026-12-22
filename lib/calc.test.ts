@@ -315,12 +315,12 @@ describe("rule 8: pitch attribute metrics", () => {
 });
 
 describe("rule 9: colour scale", () => {
-  it("runs red → yellow → lime", () => {
-    expect(scaleColor(0)).toBe("#E5484D");
-    expect(scaleColor(0.5)).toBe("#F5C524");
-    expect(scaleColor(1)).toBe("#A3F01A");
-    expect(scaleColor(-1)).toBe("#E5484D");
-    expect(scaleColor(0.25)).toBe("#ED8739");
+  it("runs red → yellow → green", () => {
+    expect(scaleColor(0)).toBe("#E2645C");
+    expect(scaleColor(0.5)).toBe("#E9BD4C");
+    expect(scaleColor(1)).toBe("#7CC767");
+    expect(scaleColor(-1)).toBe("#E2645C");
+    expect(scaleColor(0.25)).toBe("#E69154");
   });
 
   it("glows above 0.85", () => {

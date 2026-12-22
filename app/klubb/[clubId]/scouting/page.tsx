@@ -71,7 +71,7 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
           const column = players.filter((p) => p.status === status);
           return (
             <section key={status} aria-labelledby={`col-${status}`} className="rounded-xl bg-surface-muted p-2">
-              <h2 id={`col-${status}`} className="flex justify-between px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
+              <h2 id={`col-${status}`} className="flex justify-between px-2 py-1 text-xs font-medium text-muted">
                 <span>{SCOUT_STATUS_LABELS[status]}</span>
                 <span>{column.length}</span>
               </h2>

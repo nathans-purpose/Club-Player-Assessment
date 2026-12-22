@@ -67,7 +67,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   return (
     <>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <EditableText as="h1" className="text-2xl font-bold" {...te("home.title", "Hem")} />
+        <EditableText as="h1" className="text-xl font-semibold" {...te("home.title", "Hem")} />
         <p className="flex-1 text-sm text-muted">{[club.name, team?.name, season?.label].filter(Boolean).join(" · ")}</p>
         {seasonLine && (
           <p className="rounded-full bg-surface-muted px-3 py-1 text-sm font-medium" data-testid="season-line">
@@ -75,7 +75,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
           </p>
         )}
         {(nav?.notices.length ?? 0) > 0 && (
-          <Link href={`${base}/notiser`} className="inline-flex min-h-11 items-center text-sm font-semibold underline">
+          <Link href={`${base}/notiser`} className="inline-flex min-h-11 items-center text-[13px] font-medium text-primary-ink hover:underline">
             {t("home.allNotices", "Alla notiser")}
           </Link>
         )}

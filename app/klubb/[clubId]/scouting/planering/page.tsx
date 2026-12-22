@@ -69,7 +69,7 @@ async function Plan({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/planeri
         </h2>
         <table className="w-full min-w-[52rem] border-collapse text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-muted">
+            <tr className="text-left text-xs text-muted">
               <th scope="col" className="p-2">{t("scouting.plan.position", "Position")}</th>
               <th scope="col" className="p-2">{t("scouting.plan.lookingFor", "Vad vi letar efter")}</th>
               {years.map((y) => (

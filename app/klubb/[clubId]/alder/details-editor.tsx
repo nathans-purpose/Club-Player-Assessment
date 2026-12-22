@@ -99,7 +99,7 @@ export function DetailsEditor({
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-muted">
+              <tr className="text-left text-xs text-muted">
                 <th scope="col" className="p-2">Spelare</th>
                 <th scope="col" className="p-2">Födelseår</th>
                 {trackContracts && <th scope="col" className="p-2">Kontrakt t.o.m.</th>}

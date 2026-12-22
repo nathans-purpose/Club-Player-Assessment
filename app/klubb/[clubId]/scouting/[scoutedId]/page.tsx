@@ -128,7 +128,7 @@ async function Scouted({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
             </p>
             <table className="mt-3 w-full text-sm">
               <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-muted">
+                <tr className="text-left text-xs text-muted">
                   <th scope="col" className="py-1">{t("scouting.attribute", "Egenskap")}</th>
                   <th scope="col" className="py-1 text-right">{t("scouting.average", "Snitt")}</th>
                 </tr>

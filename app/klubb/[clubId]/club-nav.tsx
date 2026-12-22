@@ -73,7 +73,7 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
     );
   };
   const heading = (text: string) => (
-    <p className="mt-5 mb-1 px-3 text-xs font-semibold tracking-wide text-muted uppercase">{text}</p>
+    <p className="mt-5 mb-1 px-3 text-xs font-medium text-muted">{text}</p>
   );
   const moreOpen = groups.more.some((l) => isCurrent(l.path, l.also));
 
@@ -88,7 +88,7 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
       )}
       {groups.more.length > 0 && (
         <details open={moreOpen} className="mt-5 [&_summary::-webkit-details-marker]:hidden">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-3 text-xs font-semibold tracking-wide text-muted uppercase hover:bg-surface-muted">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-3 text-xs font-medium text-muted hover:bg-surface-muted">
             {copy.more}
             <span aria-hidden="true">▾</span>
           </summary>

@@ -102,7 +102,7 @@ async function Patterns({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/mons
             </h2>
             <table className="w-full min-w-[44rem] border-collapse text-sm">
               <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-muted">
+                <tr className="text-left text-xs text-muted">
                   <th scope="col" className="p-2">
                     {t("matches.patterns.player", "Spelare")}
                   </th>

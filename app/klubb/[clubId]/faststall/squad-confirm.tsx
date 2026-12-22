@@ -80,7 +80,7 @@ export function SquadConfirm({ clubId, rows, readOnly }: { clubId: string; rows:
             const shown = onlyOpen ? g.rows.filter((r) => !r.decision) : g.rows;
             return (
               <section key={g.key} aria-labelledby={`group-${g.key}`} className="card p-3">
-                <h2 id={`group-${g.key}`} className="flex items-baseline justify-between text-sm font-semibold uppercase tracking-wide text-muted">
+                <h2 id={`group-${g.key}`} className="flex items-baseline justify-between text-sm font-medium text-muted">
                   {g.label}
                   <span className="tabular-nums normal-case">
                     {g.rows.filter((r) => r.decision === "staying").length} av {g.rows.length} kvar

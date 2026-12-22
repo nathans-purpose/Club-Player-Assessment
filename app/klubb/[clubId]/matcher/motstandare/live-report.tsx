@@ -399,7 +399,7 @@ export function LiveReport({
       {/* The clock. */}
       <section aria-label="Matchklocka" className="flex items-center gap-3 border-b border-border bg-surface px-3 py-2">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+          <p className="text-xs font-medium text-muted">
             {HALF_LABELS[clock.half]}
             {clock.half > 0 && !clock.running && " · pausad"}
             <span className="ml-2 normal-case tabular-nums text-foreground">
@@ -952,7 +952,7 @@ function OverviewPanel({
   const s = summarize(events, head.halfMinutes);
   const top = s.team.slice(0, 5);
   const max = Math.max(1, ...top.map((p) => p.count));
-  const h = "mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted";
+  const h = "mb-1.5 text-xs font-medium text-muted";
   return (
     <div className="flex flex-col gap-4">
       {s.phases.length > 0 && (

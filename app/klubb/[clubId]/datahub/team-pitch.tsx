@@ -238,7 +238,7 @@ export function TeamPitch({
                     background: t === null ? undefined : scaleColor(t),
                     boxShadow:
                       t !== null && glows(t)
-                        ? "0 0 12px 4px color-mix(in srgb, var(--scale-high) 70%, transparent)"
+                        ? "0 0 0 4px color-mix(in srgb, var(--scale-high) 35%, transparent)"
                         : undefined,
                   }}
                   className={`flex size-8 items-center justify-center rounded-full border-2 text-[10px] font-bold sm:size-10 sm:text-xs ${
