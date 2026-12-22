@@ -8,7 +8,7 @@ export function RoleBanner({ staff, clubId, isAdmin }: { staff: Staff; clubId: s
   const me = staff.me;
   if (!me) {
     return (
-      <p className="rounded-xl border border-border bg-surface-muted p-4">
+      <p className="card-muted p-4">
         {isAdmin ? (
           <>
             {t("idea.role.noneAdmin", "Du har ingen roll i klubben ännu. Ge dig själv en under ")}

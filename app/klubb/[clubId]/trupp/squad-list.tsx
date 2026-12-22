@@ -168,7 +168,7 @@ export function SquadListView({
     return (
       <>
         {top}
-        <p className="rounded-lg border border-border bg-surface p-4">{copy.empty}</p>
+        <p className="card p-4">{copy.empty}</p>
       </>
     );
   }
@@ -176,7 +176,7 @@ export function SquadListView({
   return (
     <section aria-label={copy.caption} className="flex flex-col gap-2">
       {top}
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      <div className="overflow-x-auto card-inset">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{copy.caption}</caption>
           <thead>

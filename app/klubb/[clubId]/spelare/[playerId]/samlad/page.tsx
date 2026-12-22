@@ -192,7 +192,7 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
                 aria-hidden="true"
                 style={{ ...pitchSpotStyle(code), background: levelBackground(p?.level) }}
                 className={`absolute flex size-11 flex-col items-center justify-center rounded-full border-2 text-xs font-bold leading-none ${
-                  p ? "border-white text-foreground shadow-md" : "border-white/50 text-white/70"
+                  p ? "border-white text-on-scale shadow-md" : "border-white/50 text-white/70"
                 }`}
               >
                 {code}
@@ -281,7 +281,7 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
                 .replace("{total}", String(ideaFit.total))}
             </span>
           </Tile>
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+          <ul className="flex flex-col divide-y divide-border card-inset">
             {profileAttributes(profile[ideaGroup]).map(({ key, importance }) => (
               <li key={key} className="flex items-center justify-between gap-2 px-3 py-2">
                 <span>
@@ -312,7 +312,7 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
             const category = categories.all.find((x) => x.id === c.categoryId)!;
             const subcategories = profile ? c.subcategories.filter((s) => s.average !== null) : c.subcategories;
             return (
-              <li key={c.categoryId} className="rounded-lg border border-border bg-surface p-4">
+              <li key={c.categoryId} className="card p-4">
                 <ScoreRow
                   title={category.name}
                   summary={c}
@@ -354,7 +354,7 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
         {comments.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {comments.map((a) => (
-              <li key={a.id} className="rounded-lg border border-border bg-surface p-3">
+              <li key={a.id} className="card p-3">
                 <p className="whitespace-pre-line">{a.comment}</p>
                 {!anonymous && <p className="mt-1 text-sm text-muted">{nameOf(a.leader_id)}</p>}
               </li>
@@ -370,7 +370,7 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
 
 function Tile({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-3">
+    <div className="card p-3">
       <span className="block text-sm text-muted">{label}</span>
       {children}
     </div>

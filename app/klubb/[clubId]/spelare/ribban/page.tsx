@@ -63,7 +63,7 @@ async function SetTheBar({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/rib
       </div>
 
       {players.length === 0 ? (
-        <p className="rounded-lg border border-border bg-surface p-4">
+        <p className="card p-4">
           {t("bar.empty", "Det finns inga spelare i laget än.")}
         </p>
       ) : (

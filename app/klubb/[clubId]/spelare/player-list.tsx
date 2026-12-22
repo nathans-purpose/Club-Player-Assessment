@@ -63,7 +63,7 @@ export function PlayerList({ clubId, players, copy }: { clubId: string; players:
           {copy.noMatch}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+        <ul className="flex flex-col divide-y divide-border overflow-hidden card-inset">
           {shown.map((p) => (
             <li key={p.id} className="flex items-center gap-2 pr-2">
               <Link

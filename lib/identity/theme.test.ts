@@ -100,3 +100,14 @@ describe("fromRow / toRow", () => {
     expect(fromRow(null, CLUB)).toBeNull();
   });
 });
+
+describe("dark mode ink", () => {
+  it("lightens a dark club colour so it reads on dark cards", async () => {
+    const { contrastRatio } = await import("./colors");
+    const navy = { ...EMPTY_IDENTITY, colors: [{ hex: "#0B1F3A", role: "primary" as const, name: null }] };
+    const c = primaryContrast(navy)!;
+    expect(c.inkDark).not.toBe("#0B1F3A");
+    expect(contrastRatio(c.inkDark, "#171A20")).toBeGreaterThanOrEqual(4.5);
+    expect(themeTokens(navy, () => null).vars["--primary-ink-dark"]).toBe(c.inkDark);
+  });
+});

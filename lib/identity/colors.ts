@@ -91,6 +91,21 @@ export function textVariant(hex: string, backgrounds: string[] = [WHITE]): strin
   return DARK_TEXT;
 }
 
+/**
+ * The same colour for text on dark surfaces (dark mode): lightened step by
+ * step until it reads against every background, or near-white as a last resort.
+ */
+export function lightTextVariant(hex: string, backgrounds: string[]): string {
+  const passes = (c: string) => backgrounds.every((bg) => contrastRatio(c, bg) >= TEXT_CONTRAST);
+  if (passes(hex)) return hex;
+  const [h, s, l] = toHsl(toRgb(hex));
+  for (let step = 1; step <= 100; step++) {
+    const candidate = toHex(fromHsl([h, s, l + (1 - l) * (step / 100)]));
+    if (passes(candidate)) return candidate;
+  }
+  return "#F2F4F7";
+}
+
 /** White text on the colour when that reads well enough, otherwise dark text. */
 export function textOn(hex: string): string {
   if (contrastRatio(WHITE, hex) >= TEXT_CONTRAST) return WHITE;

@@ -15,7 +15,7 @@ import {
 } from "@/lib/playing-idea/staff";
 import { deleteRole, saveRole, setMayRestrict, setMemberRole, setPermission, setRule } from "./actions";
 
-const card = "rounded-xl border border-border bg-surface p-4";
+const card = "card p-4";
 const input =
   "min-h-11 rounded-lg border border-border bg-surface px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
 

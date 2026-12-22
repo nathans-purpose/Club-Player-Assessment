@@ -164,7 +164,7 @@ export function CategoriesEditor({
           {rows.map((row, index) => {
             const id = `${baseId}-${row.key}`;
             return (
-              <li key={row.key} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+              <li key={row.key} className="flex flex-col gap-3 card p-4">
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-0 flex-1 basis-48">
                     <label htmlFor={`${id}-name`} className="text-sm font-medium">

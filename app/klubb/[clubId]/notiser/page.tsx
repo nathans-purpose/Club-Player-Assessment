@@ -48,7 +48,7 @@ async function Notices({ params }: Pick<PageProps<"/klubb/[clubId]/notiser">, "p
       ) : (
         <EditableText
           as="p"
-          className="rounded-xl border border-border bg-surface p-4"
+          className="card p-4"
           {...te("notices.empty", "Inget väntar på dig just nu.")}
         />
       )}

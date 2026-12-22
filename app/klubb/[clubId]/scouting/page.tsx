@@ -83,7 +83,7 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
                     <li key={p.id}>
                       <Link
                         href={`/klubb/${clubId}/scouting/${p.id}`}
-                        className="block rounded-lg border border-border bg-surface p-3 text-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-primary-ink"
+                        className="block card p-3 text-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-primary-ink"
                       >
                         <span className="flex items-center gap-2 font-semibold">
                           {p.fullName}
@@ -130,7 +130,7 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
         })}
       </div>
 
-      <p className="rounded-xl border border-border bg-surface p-3 text-sm text-muted">
+      <p className="card p-3 text-sm text-muted">
         {t(
           "scouting.privacy",
           "Bara det som behövs sparas: namn, födelseår, klubb, position och fot. Inga kontaktuppgifter, personnummer eller bilder. Spelare under 18 märks U18: kontakt tas alltid via klubben och vårdnadshavare, aldrig direkt med spelaren.",

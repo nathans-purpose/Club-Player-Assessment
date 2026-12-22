@@ -27,7 +27,7 @@ export function LoginForm({ next, google, copy }: { next: string; google: boolea
 
   if (state.status === "sent") {
     return (
-      <div role="status" className="rounded-lg border border-border bg-surface-muted p-4">
+      <div role="status" className="card-muted p-4">
         <p className="font-semibold">{copy.sentTitle}</p>
         <p className="mt-1 text-muted">{copy.sentBody.replace("{email}", state.email ?? "")}</p>
       </div>

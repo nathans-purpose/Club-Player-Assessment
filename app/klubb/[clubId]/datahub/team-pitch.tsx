@@ -143,7 +143,7 @@ export function TeamPitch({
   const playersById = new Map(overview.players.map((p) => [p.id, p]));
 
   return (
-    <section aria-labelledby={headingId} className="flex h-full flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+    <section aria-labelledby={headingId} className="flex h-full flex-col gap-2 card p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-x-1.5">
           <EditableText as="h2" id={headingId} className="text-sm font-semibold" {...copy.editable.pitch} />
@@ -242,7 +242,7 @@ export function TeamPitch({
                         : undefined,
                   }}
                   className={`flex size-8 items-center justify-center rounded-full border-2 text-[10px] font-bold sm:size-10 sm:text-xs ${
-                    t === null ? "border-white/60 text-white" : "border-white text-foreground"
+                    t === null ? "border-white/60 text-white" : "border-white text-on-scale"
                   } ${open ? "ring-2 ring-foreground" : ""}`}
                 >
                   {s.code}

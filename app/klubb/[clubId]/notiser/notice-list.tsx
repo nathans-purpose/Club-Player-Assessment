@@ -12,7 +12,7 @@ export function NoticeList({
   infoLabel: string;
 }) {
   return (
-    <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-surface">
+    <ul className="flex flex-col divide-y divide-border card-inset">
       {notices.map((n) => (
         <li key={n.key} className="flex flex-col items-start gap-x-4 gap-y-2 p-4 sm:flex-row sm:items-center">
           <span

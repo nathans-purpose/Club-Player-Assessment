@@ -65,7 +65,7 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
   const selected = categories.map((c) => overview.radar.groups[group][c.id]);
 
   return (
-    <section aria-labelledby={headingId} className="flex h-full flex-col gap-1 rounded-lg border border-border bg-surface p-3">
+    <section aria-labelledby={headingId} className="flex h-full flex-col gap-1 card p-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <EditableText as="h2" id={headingId} className="text-sm font-semibold" {...copy.editable.radar} />
         {/* A small pill on top; the real select is a 44 px target laid over it. */}

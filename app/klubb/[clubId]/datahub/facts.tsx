@@ -47,7 +47,7 @@ export function Facts({ overview, copy }: { overview: Overview; copy: OverviewCo
   return (
     <section
       aria-labelledby="facts-heading"
-      className="flex h-full flex-col gap-2 rounded-lg border border-border bg-surface p-3"
+      className="flex h-full flex-col gap-2 card p-3"
     >
       <EditableText as="h2" id="facts-heading" className="text-sm font-semibold" {...copy.editable.facts} />
       <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">

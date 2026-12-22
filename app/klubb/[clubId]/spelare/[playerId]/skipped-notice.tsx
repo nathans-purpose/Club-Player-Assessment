@@ -17,7 +17,7 @@ export function SkippedNotice({
   const [pending, start] = useTransition();
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+    <section className="flex flex-col gap-3 card p-4">
       <h2 className="text-lg font-semibold">{copy.title}</h2>
       <p className="text-muted">{copy.body}</p>
       {error && (

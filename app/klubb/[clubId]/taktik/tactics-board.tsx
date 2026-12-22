@@ -274,7 +274,7 @@ export function TacticsBoard({
   return (
     <div className="flex flex-col gap-2 lg:flex-row">
       {/* Tools: a slim column beside the board, a row on small screens. */}
-      <div className="order-last flex shrink-0 flex-col gap-2 rounded-xl border border-border bg-surface p-2 lg:order-none lg:w-48">
+      <div className="order-last flex shrink-0 flex-col gap-2 card p-2 lg:order-none lg:w-48">
         <div className="flex flex-col gap-1">
           <label className="text-[11px] font-semibold text-muted" htmlFor={`${markerId}-sit`}>
             {copy.situation}

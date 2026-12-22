@@ -105,7 +105,7 @@ export function RowList<T extends { id: string | null }>({
               <li
                 key={row.key}
                 aria-label={itemLabel(row.value, index)}
-                className="rounded-xl border border-border bg-surface p-3"
+                className="card p-3"
               >
                 {render(row.value, (change) =>
                   patch(row.key, { value: { ...row.value, ...change }, status: "idle", message: "" }),

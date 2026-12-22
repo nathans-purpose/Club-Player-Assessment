@@ -279,7 +279,7 @@ export function IdentityEditor({
       {undo && (
         <div
           role="status"
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-muted p-3 text-sm"
+          className="flex flex-wrap items-center gap-3 card-muted p-3 text-sm"
         >
           {undo.message}
           <button
@@ -318,7 +318,7 @@ export function IdentityEditor({
           )}
         </div>
         {confirmStop && (
-          <div role="alertdialog" aria-labelledby="stop-confirm" className="rounded-lg border border-border bg-surface p-3">
+          <div role="alertdialog" aria-labelledby="stop-confirm" className="card p-3">
             <p id="stop-confirm" className="text-sm">
               {copy.stopConfirm}
             </p>

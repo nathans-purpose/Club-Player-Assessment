@@ -42,7 +42,7 @@ export function SquadConfirm({ clubId, rows, readOnly }: { clubId: string; rows:
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-surface p-3">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 card p-3">
         <Stat value={staying} label="kvar" tone="bg-primary" />
         <Stat value={leaving} label="inte kvar" tone="bg-danger" />
         <Stat value={open} label="att markera" tone="bg-border" />
@@ -79,7 +79,7 @@ export function SquadConfirm({ clubId, rows, readOnly }: { clubId: string; rows:
           {groups.map((g) => {
             const shown = onlyOpen ? g.rows.filter((r) => !r.decision) : g.rows;
             return (
-              <section key={g.key} aria-labelledby={`group-${g.key}`} className="rounded-xl border border-border bg-surface p-3">
+              <section key={g.key} aria-labelledby={`group-${g.key}`} className="card p-3">
                 <h2 id={`group-${g.key}`} className="flex items-baseline justify-between text-sm font-semibold uppercase tracking-wide text-muted">
                   {g.label}
                   <span className="tabular-nums normal-case">

@@ -184,7 +184,7 @@ export function PositionsEditor({
           {shown.length === 0 ? (
             <p className="text-sm text-muted">{copy.targetsEmpty}</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+            <ul className="flex flex-col divide-y divide-border card-inset">
               {shown.map((code) => {
                 const target = targets[code]!;
                 const inputId = `${baseId}-${code}`;

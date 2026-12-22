@@ -320,10 +320,10 @@ export function ProfileView({
   return (
     <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-3 px-4 py-3">
       {/* Header: who the player is, and the headline numbers. */}
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-surface px-4 py-3">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-3 card card-glow px-4 py-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {player.shirtNumber && (
-            <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-primary text-xl font-bold text-on-primary">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-2xl num text-on-primary shadow-[0_8px_22px_-8px_var(--primary)]">
               {player.shirtNumber}
             </span>
           )}
@@ -480,7 +480,7 @@ export function ProfileView({
                   ))}
                 </div>
                 <p className="text-sm">
-                  <span className="block text-2xl font-bold">{formatScore(tiles.matches.avgRating)}</span>
+                  <span className="num block text-[1.75rem] leading-none">{formatScore(tiles.matches.avgRating)}</span>
                   <span className="text-muted">{copy.formAvg.replace("{avg}", "").trim()}</span>
                 </p>
               </div>
@@ -493,7 +493,7 @@ export function ProfileView({
               <p className="text-sm text-muted">{copy.trainingNone}</p>
             ) : (
               <p>
-                <span className="text-2xl font-bold">{formatPercent(tiles.attendance)}</span>{" "}
+                <span className="num text-[1.75rem] leading-none">{formatPercent(tiles.attendance)}</span>{" "}
                 <span className="text-sm text-muted">{copy.trainingValue.replace("{count}", String(tiles.sessions))}</span>
               </p>
             )}
@@ -567,7 +567,7 @@ export function ProfileView({
               ).map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-xs text-muted">{label}</dt>
-                  <dd className="text-lg font-bold tabular-nums">{value}</dd>
+                  <dd className="num text-xl leading-tight">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -590,7 +590,7 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className={`flex flex-col rounded-xl border border-border bg-surface p-3 ${className ?? ""}`}>
+    <section className={`flex flex-col card p-3 ${className ?? ""}`}>
       {title && (
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</h2>
@@ -608,7 +608,7 @@ function Panel({
 
 function Tile({ title, info, children }: { title: string; info?: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-1 rounded-xl border border-border bg-surface p-3">
+    <section className="flex flex-col gap-1 card p-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</h2>
         {info && (
@@ -638,11 +638,11 @@ function Headline({
       <span className="text-xs text-muted">{label}</span>
       <span className="flex items-baseline gap-3">
         <span>
-          <span className="text-2xl font-bold tabular-nums">{formatScore(mine)}</span>{" "}
+          <span className="num text-[1.75rem] leading-none">{formatScore(mine)}</span>{" "}
           <span className="text-xs text-muted">{copy.you}</span>
         </span>
         <span>
-          <span className="text-lg font-semibold tabular-nums text-muted">{formatScore(staff)}</span>{" "}
+          <span className="num text-xl text-muted">{formatScore(staff)}</span>{" "}
           <span className="text-xs text-muted">{copy.staff}</span>
         </span>
       </span>
@@ -722,7 +722,7 @@ function RatingRow({
             aria-label={`${row.name}: ${mine ?? copy.notRated}`}
             onClick={() => setOpen(!open)}
             className={`grid size-11 place-items-center rounded-md text-base font-bold tabular-nums ${
-              mine === undefined ? "border border-dashed border-border text-muted" : "text-foreground"
+              mine === undefined ? "border border-dashed border-border text-muted" : "text-on-scale"
             } ${focusRing}`}
             style={mine !== undefined ? { background: scaleColor((mine - 1) / 9) } : undefined}
           >

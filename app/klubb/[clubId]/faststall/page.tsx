@@ -90,7 +90,7 @@ async function ConfirmSquad({ params }: Pick<PageProps<"/klubb/[clubId]/faststal
         )}
       </div>
       {calendar && calendar.dates.length > 0 && (
-        <div className="rounded-xl border border-border bg-surface px-4 pt-3 pb-2">
+        <div className="card px-4 pt-3 pb-2">
           <SeasonTimeline dates={calendar.dates} today={today} compact />
         </div>
       )}

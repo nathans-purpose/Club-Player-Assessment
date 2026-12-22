@@ -25,7 +25,7 @@ export function DisplayOptions({
   const [values, setValues] = useState(initial);
 
   return (
-    <form action={action} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4">
+    <form action={action} className="flex flex-col gap-4 card p-4">
       <h2 className="text-lg font-semibold">{copy.title}</h2>
       <Option
         name="anonymousLeaderView"

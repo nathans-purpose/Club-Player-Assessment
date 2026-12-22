@@ -295,7 +295,7 @@ function Evaluation({
       />
 
       {/* relative: keeps the absolutely positioned sr-only header inside the scroll box on phones. */}
-      <div className="relative overflow-x-auto rounded-xl border border-border bg-surface">
+      <div className="relative overflow-x-auto card-inset">
         <table className="w-full min-w-[40rem] text-left text-sm">
           <caption className="p-3 text-left font-semibold">
             {t("season.summary.areas", "Per område")}
@@ -438,7 +438,7 @@ function Flag({ children }: { children: ReactNode }) {
 
 function TopList({ title, rows }: { title: string; rows: AreaSummary[] }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-3">
+    <div className="card p-3">
       <h3 className="text-sm text-muted">{title}</h3>
       <ol className="mt-1 flex flex-col gap-1">
         {rows.map((r) => (
@@ -487,7 +487,7 @@ function Table({
   note?: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+    <div className="overflow-x-auto card-inset">
       <table className="w-full text-left text-sm">
         <caption className="p-3 text-left font-semibold">{caption}</caption>
         <thead className="bg-surface-muted">

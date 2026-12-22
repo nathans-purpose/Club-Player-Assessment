@@ -72,11 +72,11 @@ async function Players({ params }: Pick<PageProps<"/klubb/[clubId]/spelare">, "p
       {!season ? (
         <EditableText
           as="p"
-          className="rounded-lg border border-border bg-surface p-4"
+          className="card p-4"
           {...te("players.noSeason", "Laget har ingen aktiv säsong ännu.")}
         />
       ) : players.length === 0 ? (
-        <section className="rounded-lg border border-border bg-surface p-6">
+        <section className="card p-6">
           <EditableText
             as="h2"
             className="text-lg font-semibold"

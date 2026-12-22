@@ -24,7 +24,7 @@ export async function FeatureGate({
   if (!context || context.club.features.includes(feature)) return children;
   const name = t(`features.${feature}.title`, FEATURE_COPY[feature].title);
   return (
-    <section className="flex max-w-prose flex-col gap-3 rounded-xl border border-border bg-surface p-5">
+    <section className="flex max-w-prose flex-col gap-3 card p-5">
       <h1 className="text-xl font-bold">{t("features.off.title", "{name} är avstängt").replace("{name}", name)}</h1>
       <p className="text-muted">
         {t(

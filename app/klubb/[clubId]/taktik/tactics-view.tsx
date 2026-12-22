@@ -204,7 +204,7 @@ export function TacticsView({
   return (
     <>
       {/* The top bar: which tactic, its shape and mentality, and how well the eleven fit. */}
-      <section aria-label={copy.title} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-2">
+      <section aria-label={copy.title} className="flex flex-col gap-2 card p-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="px-1 text-xl font-bold">{copy.title}</h1>
           <label className="flex items-center gap-1">
