@@ -47,7 +47,8 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
                 <ClubBadge params={params} />
               </div>
             </Suspense>
-            <div className="flex items-center justify-end gap-1 max-sm:hidden">
+            {/* On a phone only the Spara / Ångra bar (fixed at the bottom) shows from here. */}
+            <div className="flex items-center justify-end gap-1">
               <Suspense fallback={null}>
                 <TopLinks params={params} />
               </Suspense>
@@ -193,9 +194,11 @@ async function TopLinks({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
   const isAdmin = context?.role === "admin";
   return (
     <>
-      <AccountMenu label={t("nav.accountMenu", "Konto och inställningar")}>
-        <AccountItems clubId={clubId} isAdmin={isAdmin} hasClub={Boolean(context)} />
-      </AccountMenu>
+      <div className="max-sm:hidden">
+        <AccountMenu label={t("nav.accountMenu", "Konto och inställningar")}>
+          <AccountItems clubId={clubId} isAdmin={isAdmin} hasClub={Boolean(context)} />
+        </AccountMenu>
+      </div>
       {/* Outside the menu so the Spara / Ångra bar shows while the menu is closed. */}
       {isAdmin && <TextEditBar />}
     </>
