@@ -20,7 +20,7 @@ test("a scout reports an opponent live, also without coverage", async ({ page, c
 
   // Match › Motståndare, with an own button.
   await page.goto(`/klubb/${clubId}/matcher/motstandare/knappar`);
-  await page.getByLabel("Knappens text").fill("Kort hörna");
+  await page.getByRole("textbox", { name: "Knappens text", exact: true }).filter({ visible: true }).first().fill("Kort hörna");
   await page.getByRole("button", { name: "Lägg till" }).click();
   await expect(page.getByRole("list", { name: "Era knappar" }).getByText("Kort hörna")).toBeVisible();
 
@@ -93,7 +93,8 @@ test("a scout reports an opponent live, also without coverage", async ({ page, c
   await expect(players.getByText(/Utbytt 1'/)).toBeVisible();
   await expect(page.getByRole("region", { name: "Mål, byten och noteringar" }).getByText("Mål IK Påhittad (#9)")).toBeVisible();
 
-  await page.getByLabel("Formation").fill("4-3-3");
+  // The phase bars also carry "Formation" in their labels.
+  await page.getByRole("textbox", { name: "Formation", exact: true }).fill("4-3-3");
   await page.getByLabel("Sammanfattning för tränarna").fill("Pressa deras mittbackar, de slår långt när de stressas.");
   await page.getByRole("button", { name: "Spara" }).click();
   await expect(page.getByRole("region", { name: "Scoutens sammanfattning" })).toContainText("Pressa deras mittbackar");
