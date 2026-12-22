@@ -15,7 +15,7 @@ const DARK_TEXT_BACKGROUNDS = ["#171A20", "#0C0E12"];
 
 /** Bundled fallbacks for licensed fonts that have not been uploaded (spec §7.2). */
 export const FONT_FALLBACKS: Record<FontStyle, { family: string; stretch: string; label: string }> = {
-  sans: { family: "var(--font-inter), system-ui, sans-serif", stretch: "normal", label: "Inter" },
+  sans: { family: "var(--font-sans-text), system-ui, sans-serif", stretch: "normal", label: "Source Sans 3" },
   serif: { family: 'Georgia, "Times New Roman", serif', stretch: "normal", label: "Georgia" },
   condensed: { family: "var(--font-archivo), system-ui, sans-serif", stretch: "75%", label: "Archivo Condensed" },
   extended: { family: "var(--font-archivo), system-ui, sans-serif", stretch: "125%", label: "Archivo Expanded" },
