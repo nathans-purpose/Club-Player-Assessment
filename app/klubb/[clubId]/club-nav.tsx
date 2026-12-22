@@ -218,7 +218,22 @@ export function MobileMenu({
                 {copy.close}
               </button>
             </div>
-            <SideMenu groups={groups} copy={copy} footer={footer} />
+            <SideMenu
+              groups={groups}
+              copy={copy}
+              footer={
+                footer && (
+                  // A press on Redigera texter, Mörkt läge or a link closes the drawer, so the page shows the result.
+                  <div
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a, button:not([type=submit])")) setOpen(false);
+                    }}
+                  >
+                    {footer}
+                  </div>
+                )
+              }
+            />
           </div>
         </div>
       )}
