@@ -166,7 +166,8 @@ function GroupCard({
   pending: boolean;
   onSet: (attribute: AttributeKey, importance: Importance | null) => void;
 }) {
-  const keys = (Object.keys(entries) as AttributeKey[]).sort((a, b) => (entries[b] ?? 0) - (entries[a] ?? 0));
+  // Alphabetical by name (Swedish order), so a row stays put when its importance changes.
+  const keys = (Object.keys(entries) as AttributeKey[]).sort((a, b) => ATTRIBUTES[a].name.localeCompare(ATTRIBUTES[b].name, "sv"));
   const free = ATTRIBUTE_KEYS.filter((k) => !entries[k]);
   const headingId = `group-${group}`;
   return (
