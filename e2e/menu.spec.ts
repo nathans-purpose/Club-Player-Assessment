@@ -30,6 +30,17 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   for (const card of ["Truppen", "Matcher", "Träning och tillgänglighet", "Planen", "Scouting", "Klubben"]) {
     await expect(page.getByRole("heading", { name: card, level: 2, exact: true })).toBeVisible();
   }
+  if (testInfo.project.name === "mobile") {
+    // On a phone Hem is small tiles that fit one screen; pressing one opens its details in a sheet.
+    const lastTile = page.getByTestId("home-tile").last();
+    expect((await lastTile.boundingBox())!.y + (await lastTile.boundingBox())!.height).toBeLessThan(812);
+    await page.getByRole("button", { name: "Matcher: visa mer" }).click();
+    const sheet = page.getByRole("dialog", { name: "Matcher" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("link", { name: /^Match/ })).toBeVisible();
+    await sheet.getByRole("button", { name: "Stäng" }).click();
+    await expect(sheet).toBeHidden();
+  }
 
   await openClubMenu(page);
   const nav = page.getByRole("navigation", { name: "Klubbens sidor" });
