@@ -178,6 +178,20 @@ export function startNextHalf(clock: Clock, now: number): Clock {
   return { half: Math.min(clock.half + 1, 4), running: true, startedAt: now, offset: 0 };
 }
 
+/**
+ * Start late, from a match minute typed in: 15 starts the first half at 15:00,
+ * 60 starts the second half at 60:00 (with 45-minute halves).
+ */
+export function startFromMinute(now: number, minute: number, halfMinutes: number): Clock {
+  const m = Math.max(0, Math.floor(minute));
+  if (m < halfMinutes) return { half: 1, running: true, startedAt: now, offset: m * 60 };
+  if (m < 2 * halfMinutes) return { half: 2, running: true, startedAt: now, offset: (m - halfMinutes) * 60 };
+  const extra = m - 2 * halfMinutes;
+  return extra < 15
+    ? { half: 3, running: true, startedAt: now, offset: extra * 60 }
+    : { half: 4, running: true, startedAt: now, offset: Math.min(extra - 15, 15) * 60 };
+}
+
 export function pauseClock(clock: Clock, now: number): Clock {
   if (!clock.running) return clock;
   return { ...clock, running: false, startedAt: null, offset: clockSeconds(clock, now) };

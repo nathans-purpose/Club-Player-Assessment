@@ -31,6 +31,7 @@ import {
   resumeClock,
   seenShirts,
   sortEvents,
+  startFromMinute,
   startNextHalf,
   type Clock,
   type PhaseCategory,
@@ -273,6 +274,33 @@ export function LiveReport({
     setState((prev) => ({ ...prev, clock: fn(prev.clock, t) }));
   };
 
+  /** Arrived late: start the clock at a typed minute, and say so in the report. */
+  const startLate = (minute: number) => {
+    const t = Date.now();
+    const c = startFromMinute(t, minute, stateRef.current.head.halfMinutes);
+    const id = newId();
+    setNow(t);
+    update((s) => ({
+      ...s,
+      clock: c,
+      events: [
+        ...s.events,
+        {
+          id,
+          half: c.half,
+          second: c.offset,
+          kind: "note",
+          tag: null,
+          label: null,
+          shirt: null,
+          shirtIn: null,
+          note: `Rapporten startade vid ${minute}'. Det som hände innan sågs inte.`,
+        },
+      ],
+      pending: { ...s.pending, [id]: s.rev },
+    }));
+  };
+
   const stamp = () => {
     const c = stateRef.current.clock;
     const half = Math.max(1, c.half);
@@ -404,9 +432,7 @@ export function LiveReport({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3" role="tabpanel">
-        {clock.half === 0 && (
-          <p className="mb-3 rounded-lg bg-surface-muted px-3 py-2 text-sm">Starta klockan vid avspark, så får varje tryck rätt minut.</p>
-        )}
+        {clock.half === 0 && <LateStart halfMinutes={head.halfMinutes} onStart={startLate} />}
         {tab === "team" && (
           <ButtonGrid
             buttons={teamButtons}
@@ -515,6 +541,42 @@ function SyncChip({ sync, count }: { sync: SyncState; count: number }) {
     >
       {text}
     </span>
+  );
+}
+
+/** Before kick-off: a reminder, and a way in for a scout who arrives late. */
+function LateStart({ halfMinutes, onStart }: { halfMinutes: number; onStart: (minute: number) => void }) {
+  const [minute, setMinute] = useState("");
+  const n = Number(minute);
+  const valid = minute !== "" && Number.isInteger(n) && n >= 1 && n < 2 * halfMinutes + 30;
+  return (
+    <div className="mb-3 flex flex-col gap-2 rounded-lg bg-surface-muted px-3 py-2 text-sm">
+      <p>Starta klockan vid avspark, så får varje tryck rätt minut.</p>
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valid) onStart(n);
+        }}
+      >
+        <label htmlFor="late-minute" className="font-semibold">
+          Kom du sent? Starta från minut
+        </label>
+        <input
+          id="late-minute"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={3}
+          value={minute}
+          onChange={(e) => setMinute(e.target.value.replace(/\D/g, ""))}
+          placeholder="t.ex. 15"
+          className="min-h-11 w-20 rounded-lg border border-border bg-surface px-2 text-center font-semibold"
+        />
+        <button type="submit" disabled={!valid} className="min-h-11 rounded-lg border border-border bg-surface px-3 font-semibold disabled:opacity-50">
+          Starta från {valid ? `${n}'` : "…"}
+        </button>
+      </form>
+    </div>
   );
 }
 

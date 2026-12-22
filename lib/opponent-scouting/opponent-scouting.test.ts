@@ -6,6 +6,7 @@ import {
   minuteLabel,
   NEW_CLOCK,
   pauseClock,
+  startFromMinute,
   resumeClock,
   seenShirts,
   startNextHalf,
@@ -46,6 +47,14 @@ describe("match clock", () => {
     expect(clockSeconds(c, 30_000)).toBe(80);
     c = adjustClock(c, 30_000, -500);
     expect(clockSeconds(c, 30_000)).toBe(0);
+  });
+
+  it("starts late from a typed minute, in the right half", () => {
+    expect(startFromMinute(0, 15, 45)).toEqual({ half: 1, running: true, startedAt: 0, offset: 900 });
+    expect(clockLabel(1, clockSeconds(startFromMinute(0, 15, 45), 10_000), 45)).toBe("15:10");
+    const second = startFromMinute(0, 60, 45);
+    expect([second.half, clockLabel(second.half, clockSeconds(second, 0), 45)]).toEqual([2, "60:00"]);
+    expect(startFromMinute(0, 25, 25).half).toBe(2);
   });
 
   it("shows the time and the minute as football does", () => {
