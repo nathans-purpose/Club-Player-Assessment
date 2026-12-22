@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
+import { openClubMenu, signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Several teams in one club: the admin adds U17 under Inställningar › Lag och
 // åtkomst, then switches to it with the switch button beside the club's name.
@@ -31,18 +31,23 @@ test("an admin adds a team and switches to it", async ({ page }, testInfo) => {
   await expect(order.getByRole("listitem").first()).toContainText("Herr A");
 
   await page.goto(`/klubb/${clubId}/hem`);
-  const badge = page.getByTestId("club-badge");
+  // On a phone the club, team and season sit at the top of the menu.
+  await openClubMenu(page);
+  const badge = page.getByTestId("club-badge").locator("visible=true");
   await expect(badge).toContainText("Herr A");
-  await page.getByRole("button", { name: "Byt lag eller förening" }).click();
-  await expect(page.getByTestId("team-list").getByRole("button")).toHaveText([/^Herr A/, "U17"]);
-  await page.getByRole("tab", { name: "Förening" }).click();
-  await expect(page.getByTestId("club-list")).toContainText(clubName);
-  await page.getByRole("tab", { name: "Lag" }).click();
-  await page.getByTestId("team-list").getByRole("button", { name: "U17" }).click();
+  await badge.getByRole("button", { name: "Byt lag eller förening" }).click();
+  await expect(badge.getByTestId("team-list").getByRole("button")).toHaveText([/^Herr A/, "U17"]);
+  await badge.getByRole("tab", { name: "Förening" }).click();
+  await expect(badge.getByTestId("club-list")).toContainText(clubName);
+  await badge.getByRole("tab", { name: "Lag" }).click();
+  await badge.getByTestId("team-list").getByRole("button", { name: "U17" }).click();
+  await expect(page).toHaveURL(/\/hem$/);
+  await openClubMenu(page);
   await expect(badge).toContainText("U17");
   await expect(page.getByTestId("view-only-banner")).toHaveCount(0);
 
   // The choice stays for the club.
   await page.reload();
+  await openClubMenu(page);
   await expect(badge).toContainText("U17");
 });
