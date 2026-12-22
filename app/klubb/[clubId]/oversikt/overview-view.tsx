@@ -83,7 +83,7 @@ export function OverviewView({
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <div className="flex flex-wrap items-baseline gap-x-3">
-            <EditableText as="h1" className="text-2xl font-bold" {...heading.title} />
+            <EditableText as="h1" className="text-xl font-bold" {...heading.title} />
             <p className="text-sm text-muted">{heading.kicker}</p>
           </div>
           <div role="tablist" aria-label={copy.tabs.label} className="flex gap-0.5 rounded-lg bg-surface-muted p-0.5">
@@ -153,10 +153,10 @@ export function OverviewView({
               <div className="md:col-span-2 xl:col-span-5">
                 <TeamPitch overview={overview} copy={copy} onOpenPlayer={(id, metric) => openPlayers([id], metric)} />
               </div>
-              <div className="xl:col-span-3">
+              <div className="xl:col-span-4">
                 <RadarCard overview={overview} copy={copy} />
               </div>
-              <div className="xl:col-span-4">
+              <div className="xl:col-span-3">
                 <Facts overview={overview} copy={copy} />
               </div>
             </div>

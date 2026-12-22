@@ -33,7 +33,8 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
 
   await openClubMenu(page);
   const nav = page.getByRole("navigation", { name: "Klubbens sidor" });
-  await expect(nav.getByText("Du är Huvudtränare")).toBeVisible();
+  // The person's name and role sit at the bottom of the menu.
+  await expect(nav.getByText("Huvudtränare", { exact: true })).toBeVisible();
   const links = nav.getByRole("link");
   await expect(links.first()).toHaveText("Hem");
   for (const name of ["Notiser", "Trupp", "Scouting", "Träning", "Match", "Spelidé", "Säsong"]) {
@@ -56,7 +57,7 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
     .selectOption({ label: "Styrelse / ägare" });
   await page.reload();
   await openClubMenu(page);
-  await expect(nav.getByText("Du är Styrelse / ägare")).toBeVisible();
+  await expect(nav.getByText("Styrelse / ägare", { exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Träning" })).toBeHidden();
   await nav.getByText("Fler sidor").click();
   await expect(nav.getByRole("link", { name: "Träning" })).toBeVisible();

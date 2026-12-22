@@ -76,6 +76,7 @@ test("a leader explores the squad overview", async ({ page }, testInfo) => {
   await expect(page.getByRole("button", { name: /^Anfallare: \d,\d$/ })).toBeVisible();
 
   // Radar: compare the team with a squad group; a tap shows the numbers.
+  await page.mouse.move(0, 0);
   await page.getByLabel("Jämför med").selectOption({ label: "Försvar" });
   await expect(page.getByRole("columnheader", { name: "Försvar" })).toBeHidden();
   await page.getByRole("button", { name: "Visa siffrorna" }).click();

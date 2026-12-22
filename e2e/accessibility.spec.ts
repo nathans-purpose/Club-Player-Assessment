@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { Client } from "pg";
-import { signIn, uniqueEmail } from "./helpers";
+import { openAccountMenu, signIn, uniqueEmail } from "./helpers";
 
 // Mobile and accessibility pass (spec §9): the main pages have no axe
 // violations (WCAG 2.1 A and AA), fit 375 px without sideways scrolling, and
@@ -137,6 +137,7 @@ test("club pages for an admin", async ({ page }, testInfo) => {
 
   // Redigera texter in edit mode.
   await page.goto(`${base}/spelare`);
+  await openAccountMenu(page);
   await page.getByRole("button", { name: "Redigera texter" }).click();
   await check(page, "Redigera texter");
 

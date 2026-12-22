@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn, signInHere, skipPlayingIdea, uniqueEmail, clickAccountLink, openClubMenu } from "./helpers";
+import { signIn, signInHere, skipPlayingIdea, uniqueEmail, clickAccountLink, openAccountMenu } from "./helpers";
 
 // Settings (step 6) on a club of its own, so the demo club the other tests
 // read stays as seeded: categories, positions, display options, and what a
@@ -114,7 +114,7 @@ test("a leader reads Så räknas det but cannot open the admin settings", async 
   await signIn(page, testInfo.project.name === "mobile" ? "demo-ledare1@example.com" : "demo-ledare2@example.com");
   await page.getByRole("link", { name: "Bedöm spelare" }).first().click();
 
-  await openClubMenu(page);
+  await openAccountMenu(page);
   await expect(page.getByRole("link", { name: "Inställningar" })).toHaveCount(0);
   await clickAccountLink(page, "Så räknas det");
   await expect(page.getByRole("heading", { name: "Så räknas det", level: 1 })).toBeVisible();

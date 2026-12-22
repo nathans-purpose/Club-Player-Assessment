@@ -65,18 +65,23 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
   const selected = categories.map((c) => overview.radar.groups[group][c.id]);
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <EditableText as="h2" id={headingId} className="text-base font-semibold" {...copy.editable.radar} />
-        <div className="flex items-center gap-2">
+    <section aria-labelledby={headingId} className="flex h-full flex-col gap-1 rounded-lg border border-border bg-surface p-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <EditableText as="h2" id={headingId} className="text-sm font-semibold" {...copy.editable.radar} />
+        {/* A small pill on top; the real select is a 44 px target laid over it. */}
+        <div className="relative inline-flex h-7 items-center gap-1 rounded-full border border-border bg-surface-muted px-2.5 text-xs font-semibold focus-within:outline-2 focus-within:outline-primary-ink">
           <label htmlFor={selectId} className="sr-only">
             {copy.radar.compare}
           </label>
+          <span aria-hidden="true">{copy.groups[group]}</span>
+          <span aria-hidden="true" className="text-[10px] text-muted">
+            ▼
+          </span>
           <select
             id={selectId}
             value={group}
             onChange={(e) => setGroup(e.target.value as SquadGroup)}
-            className="min-h-11 rounded-lg border border-border bg-surface px-2 text-sm focus-visible:outline-2 focus-visible:outline-primary-ink"
+            className="absolute inset-x-0 top-1/2 h-11 w-full -translate-y-1/2 cursor-pointer appearance-none opacity-0"
           >
             {SQUAD_GROUPS.map((g) => (
               <option key={g} value={g}>
@@ -92,7 +97,7 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
       ) : (
         <div
           ref={wrapRef}
-          className="relative"
+          className="relative flex flex-1 flex-col justify-center"
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
         >
@@ -103,7 +108,7 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
             onClick={() => setPinned((p) => !p)}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            className="relative mx-auto block aspect-square w-full max-w-[14rem] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
+            className="relative mx-auto block aspect-square w-full max-w-[19rem] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
           >
             <span className="sr-only">{copy.radar.details}</span>
             <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 h-full w-full" aria-hidden="true">

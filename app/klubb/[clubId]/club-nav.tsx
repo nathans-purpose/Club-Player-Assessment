@@ -11,7 +11,9 @@ export type NavCopy = {
   label: string;
   club: string;
   more: string;
+  /** The person's staff role, e.g. Huvudtränare, and name: shown at the bottom of the menu. */
   role: string | null;
+  person: string | null;
   open: string;
   close: string;
   badge: string;
@@ -66,8 +68,7 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
   const moreOpen = groups.more.some((l) => isCurrent(l.path, l.also));
 
   return (
-    <nav aria-label={copy.label} className="flex flex-col">
-      {copy.role && <p className="mb-2 px-3 text-sm text-muted">{copy.role}</p>}
+    <nav aria-label={copy.label} className="flex flex-1 flex-col">
       <ul className="flex flex-col gap-0.5">{groups.main.map(link)}</ul>
       {groups.club.length > 0 && (
         <>
@@ -85,8 +86,28 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
         </details>
       )}
       {footer && <div className="mt-6 border-t border-border pt-4">{footer}</div>}
+      {(copy.person || copy.role) && (
+        <div className="mt-auto flex items-center gap-3 border-t border-border px-3 pt-4">
+          <span
+            aria-hidden="true"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary-ink"
+          >
+            {initials(copy.person ?? copy.role ?? "")}
+          </span>
+          <span className="min-w-0">
+            {copy.person && <span className="block truncate text-sm font-semibold">{copy.person}</span>}
+            {copy.role && <span className="block truncate text-xs text-muted">{copy.role}</span>}
+          </span>
+        </div>
+      )}
     </nav>
   );
+}
+
+/** "Anna Berg" → "AB"; an e-mail gives its first letter. */
+function initials(text: string) {
+  const words = text.split("@")[0].split(/[\s.]+/).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0]?.[0] ?? "")).toLocaleUpperCase("sv");
 }
 
 /** On small screens the same menu opens from a button in the top bar. */

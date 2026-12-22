@@ -88,6 +88,8 @@ export function overviewCopy({ screenFriendly = false }: { screenFriendly?: bool
       noPlayersAtLevel: t("overview.pitch.noPlayersAtLevel", "Ingen spelare på den här nivån än."),
       close: t("common.close", "Stäng"),
       filter: t("overview.pitch.filter", "Filter"),
+      about: t("overview.pitch.about", "Om planen"),
+      showing: t("overview.pitch.showing", "Visar:"),
       filterTitle: t("overview.pitch.filterTitle", "Vad planen visar"),
     },
     radar: {
@@ -130,6 +132,7 @@ export function overviewCopy({ screenFriendly = false }: { screenFriendly?: bool
         "Per match räknas bara för spelare med minst 5 matcher. Mål och assist räknas inte för målvakter.",
       ),
       team: t("overview.rankings.team", "Lag"),
+      about: t("overview.rankings.about", "Om lag, bäst och svagast"),
       showAll: t("overview.rankings.showAll", "Visa alla {n}"),
       showFewer: t("overview.rankings.showFewer", "Visa färre"),
       best: t("overview.rankings.best", "Bäst"),

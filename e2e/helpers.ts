@@ -70,9 +70,14 @@ export async function goToClubPage(page: Page, name: string) {
   await page.getByRole("navigation", { name: "Klubbens sidor" }).getByRole("link", { name, exact: true }).click();
 }
 
-/** Inställningar and Så räknas det: in the top bar, or inside the menu on small screens. */
+/** Opens the gear menu in the top bar (Redigera texter, Inställningar, Mitt konto, Logga ut). */
+export async function openAccountMenu(page: Page) {
+  const button = page.getByRole("button", { name: "Konto och inställningar" });
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+}
+
+/** Inställningar, Så räknas det and Mitt konto: in the gear menu in the top bar. */
 export async function clickAccountLink(page: Page, name: string) {
-  // From 640 px they are in the top bar; below that, inside the menu.
-  if ((page.viewportSize()?.width ?? 0) < 640) await openClubMenu(page);
+  await openAccountMenu(page);
   await page.getByRole("link", { name, exact: true }).click();
 }

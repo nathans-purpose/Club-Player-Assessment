@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTip } from "@/components/info-tip";
 import { EditableText } from "@/components/text-edit";
 import { useEffect, useId, useRef, useState } from "react";
 import { Pitch, pitchPoint, pitchSpotStyle } from "@/components/pitch";
@@ -142,13 +143,18 @@ export function TeamPitch({
   const playersById = new Map(overview.players.map((p) => [p.id, p]));
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+    <section aria-labelledby={headingId} className="flex h-full flex-col gap-2 rounded-lg border border-border bg-surface p-3">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-1 items-baseline gap-x-2">
-          <EditableText as="h2" id={headingId} className="text-base font-semibold" {...copy.editable.pitch} />
-          <p className="truncate text-sm text-muted">
-            {metricName} · {levels.find((l) => l.id === minLevel)!.label}
-          </p>
+        <div className="flex min-w-0 flex-1 items-center gap-x-1.5">
+          <EditableText as="h2" id={headingId} className="text-sm font-semibold" {...copy.editable.pitch} />
+          <InfoTip label={copy.pitch.about}>
+            <p className="font-semibold">
+              {copy.pitch.showing} {metricName} · {levels.find((l) => l.id === minLevel)!.label}
+            </p>
+            <p className="mt-1">{hint}</p>
+            <p className="mt-1">{copy.pitch.hint}</p>
+            <p className="mt-1 text-muted">{copy.pitch.legend}</p>
+          </InfoTip>
         </div>
         <div ref={filterRef} className="relative shrink-0">
           <button
@@ -157,10 +163,13 @@ export function TeamPitch({
             aria-expanded={filterOpen}
             aria-controls={filterId}
             onClick={() => setFilterOpen((o) => !o)}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink ${
-              filterOpen ? "border-primary bg-primary/10" : "border-border hover:bg-surface-muted"
+            className={`relative -my-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary-ink ${
+              filterOpen ? "bg-primary/10 text-primary-ink" : "text-muted hover:bg-surface-muted hover:text-foreground"
             }`}
           >
+            {(metric !== "count" || minLevel !== 1) && (
+              <span aria-hidden="true" className="absolute right-1 top-2 size-1.5 rounded-full bg-primary" />
+            )}
             <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M3 5h14M6 10h8M9 15h2" strokeLinecap="round" />
             </svg>
@@ -185,11 +194,11 @@ export function TeamPitch({
         </div>
       </div>
 
-      <div ref={containerRef}>
+      <div ref={containerRef} className="flex flex-1 items-center">
         <Pitch
           label={`${copy.pitch.title}: ${metricName}. ${copy.pitch.hint}`}
           orientation="horizontal"
-          className="w-full max-w-[26.5rem]"
+          className="w-full max-w-[27rem]"
         >
           {pitch.map((s) => {
             const { t, text } = display(s);

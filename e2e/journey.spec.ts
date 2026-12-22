@@ -93,8 +93,9 @@ test("a new club signs up, imports its squad, invites a leader, assesses and see
   await assess(page, "6");
 
   // 6. Trupp › Lagbild: the KPIs count both assessments and flag the disagreement.
+  // Trupp opens on Lagbild.
   await goToClubPage(page, "Trupp");
-  await page.getByRole("link", { name: "Lagbild", exact: true }).click();
+  await expect(page).toHaveURL(/\/oversikt$/);
   await expect(page.getByRole("heading", { name: "Lagbild", level: 1 })).toBeVisible();
   const kpis = page.getByRole("region", { name: "Nyckeltal" });
   await expect(kpis).toContainText(/Lagets snitt\s*7,5/);

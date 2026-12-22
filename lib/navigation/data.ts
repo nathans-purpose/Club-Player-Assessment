@@ -11,6 +11,8 @@ import { buildNotices, type Notice } from "./notices";
 export type ClubNavData = {
   isAdmin: boolean;
   roleName: string | null;
+  /** The signed-in person's name (or e-mail), shown with the role at the bottom of the menu. */
+  personName: string | null;
   menu: Menu;
   notices: Notice[];
 };
@@ -34,7 +36,8 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
 
   const players = team ? await loadPlayers(supabase, team.id) : [];
   const playerIds = players.map((p) => p.id);
-  const [mine, availability, matches, targets, profile, invites] = await Promise.all([
+  const [me, mine, availability, matches, targets, profile, invites] = await Promise.all([
+    supabase.from("profiles").select("full_name, email").eq("id", userId).maybeSingle(),
     season
       ? supabase.from("assessments").select("player_id, status").eq("season_id", season.id).eq("leader_id", userId)
       : Promise.resolve({ data: null }),
@@ -96,6 +99,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   return {
     isAdmin,
     roleName: role?.name ?? null,
+    personName: (me.data?.full_name as string | null) || (me.data?.email as string | null) || null,
     menu: clubMenu({
       area,
       isAdmin,

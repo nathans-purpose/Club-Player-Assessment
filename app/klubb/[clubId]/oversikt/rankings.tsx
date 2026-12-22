@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTip } from "@/components/info-tip";
 import { EditableText } from "@/components/text-edit";
 import { useState } from "react";
 import type { Extreme } from "@/lib/calc";
@@ -93,15 +94,15 @@ export function Rankings({
   return (
     <section aria-labelledby="rankings-heading" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <EditableText as="h2" id="rankings-heading" className="text-base font-semibold" {...copy.editable.rankings} />
-          <span aria-hidden="true" className="text-xs text-muted">
-            {copy.rankings.team} · ▲ {copy.rankings.best} · ▼ {copy.rankings.worst}
-          </span>
-        </div>
-        <div className="flex flex-col text-xs text-muted 2xl:flex-row 2xl:gap-1">
-          <EditableText as="p" {...copy.editable.rankingsHint} />
-          <p>{copy.rankings.rateNote}</p>
+        <div className="flex flex-wrap items-center gap-x-1.5">
+          <EditableText as="h2" id="rankings-heading" className="text-sm font-semibold" {...copy.editable.rankings} />
+          <InfoTip label={copy.rankings.about}>
+            <p>
+              {copy.rankings.team} · ▲ {copy.rankings.best} · ▼ {copy.rankings.worst}
+            </p>
+            <EditableText as="p" className="mt-1" {...copy.editable.rankingsHint} />
+            <p className="mt-1 text-muted">{copy.rankings.rateNote}</p>
+          </InfoTip>
         </div>
       </div>
       <ul className="grid gap-x-5 sm:grid-cols-2 xl:grid-cols-3">
