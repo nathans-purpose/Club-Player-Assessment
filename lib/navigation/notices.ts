@@ -34,6 +34,8 @@ export type NoticeFacts = {
   squadToConfirm: { left: number; total: number; leagueStart: string } | null;
   /** The season has no dates yet (admins fill them in). */
   seasonDatesMissing: boolean;
+  /** In the season's last month, for those who may start the next one. */
+  seasonToStart?: { current: string; next: string } | null;
 };
 
 // The board and medical staff don't rate players (lib/playing-idea).
@@ -46,6 +48,16 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function buildNotices(f: NoticeFacts): Notice[] {
   const club = `/klubb/${f.clubId}`;
   const notices: Notice[] = [];
+  if (f.seasonToStart) {
+    const { current, next } = f.seasonToStart;
+    notices.push({
+      key: "new-season",
+      kind: "todo",
+      text: `Säsong ${current} går mot sitt slut. Starta ${next} som ett nytt kapitel. Inget raderas.`,
+      href: `${club}/ny-sasong`,
+      action: `Starta säsong ${next}`,
+    });
+  }
   if (f.squadToConfirm && f.squadToConfirm.left > 0) {
     const { left, total, leagueStart } = f.squadToConfirm;
     notices.push({

@@ -61,7 +61,8 @@ async function PlayerCard({
       .select("id, shirt_number, full_name, squad_group")
       .eq("id", playerId)
       .eq("team_id", team.id)
-      .eq("is_active", true)
+      // In a closed season, players who left afterwards still open.
+      .in("is_active", context.viewingPast ? [true, false] : [true])
       .maybeSingle(),
     loadCategories(supabase, team.id),
     loadPhases(supabase, season.id),

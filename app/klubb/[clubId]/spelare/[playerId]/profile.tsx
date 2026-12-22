@@ -22,6 +22,7 @@ import {
   loadFitnessRatings,
   loadMatchesWithReports,
   loadSessions,
+  seasonWindow,
 } from "@/lib/staff-tabs/data";
 import { ProfileView } from "./profile-view";
 
@@ -74,8 +75,8 @@ export async function PlayerProfile({
       trainingOn ? loadSeasonCalendar(supabase, season.id) : Promise.resolve(null),
       trainingOn ? loadFitnessRatings(supabase, [player.id]) : Promise.resolve(null),
     ]);
-  const since = calendar?.dates.map((d) => d.date).sort()[0] ?? null;
-  const sessions = trainingOn ? await loadSessions(supabase, team.id, since) : null;
+  const { since, until } = seasonWindow(season, calendar?.dates.map((d) => d.date).sort()[0] ?? null);
+  const sessions = trainingOn ? await loadSessions(supabase, team.id, since, until) : null;
 
   const assessments = rows ?? [];
   const others = assessments.filter((a) => a.leader_id !== userId);

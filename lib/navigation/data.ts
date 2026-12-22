@@ -7,6 +7,7 @@ import { loadMyStaffRole } from "@/lib/staff-tabs/data";
 import { isMenuItemOff } from "@/lib/settings/features";
 import { confirmWindow, dateOf, formatSeasonDate } from "@/lib/season/calendar";
 import { canConfirmSquad, loadSeasonCalendar, loadSquadDecisions } from "@/lib/season/calendar-data";
+import { nextSeason, startState } from "@/lib/season/chapter";
 import { clubMenu, type Menu } from "./menu";
 import { buildNotices, type Notice } from "./notices";
 
@@ -26,7 +27,8 @@ export type ClubNavData = {
 export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | null> => {
   const context = await loadClubContext(clubId);
   if (!context) return null;
-  const { supabase, userId, team, season } = context;
+  // Notices are about the season going on now, also while an old one is open.
+  const { supabase, userId, team, activeSeason: season } = context;
   const isAdmin = context.role === "admin";
   const role = await loadMyStaffRole(context);
   const area = role?.area ?? null;
@@ -82,6 +84,20 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     };
   }
 
+  // In the season's last month, those who may start the next one are asked to.
+  let seasonToStart: { current: string; next: string } | null = null;
+  if (season?.endsOn && startState(season, new Date()) === "soon") {
+    const allowed =
+      isAdmin ||
+      (await supabase.rpc("has_club_permission", { p_club_id: clubId, p_permission: "start_season" })).data === true;
+    if (allowed) {
+      seasonToStart = {
+        current: season.label,
+        next: nextSeason(context.club.seasonFormat, context.club.seasonStartMonth, season.endsOn).label,
+      };
+    }
+  }
+
   const done = new Set(
     (mine.data ?? [])
       .filter((a) => a.status === "submitted" || a.status === "skipped")
@@ -113,6 +129,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     openInvites: invites.count ?? 0,
     squadToConfirm,
     seasonDatesMissing: Boolean(calendar && calendar.dates.length === 0),
+    seasonToStart,
   });
 
   return {
