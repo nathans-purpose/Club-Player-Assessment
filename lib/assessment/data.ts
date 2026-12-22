@@ -305,6 +305,20 @@ export async function loadSubmittedPlayerIds(supabase: Supabase, seasonId: strin
   return loadOwnPlayerIds(supabase, seasonId, userId, "submitted");
 }
 
+/** This leader's own status per player in the season (players without an assessment are left out). */
+export async function loadMyStatuses(
+  supabase: Supabase,
+  seasonId: string,
+  userId: string,
+): Promise<Map<string, AssessmentStatus>> {
+  const { data } = await supabase
+    .from("assessments")
+    .select("player_id, status")
+    .eq("season_id", seasonId)
+    .eq("leader_id", userId);
+  return new Map((data ?? []).map((a) => [a.player_id as string, a.status as AssessmentStatus]));
+}
+
 /** Player ids this leader has skipped ("Hoppa över") in the season. */
 export async function loadSkippedPlayerIds(supabase: Supabase, seasonId: string, userId: string): Promise<string[]> {
   return loadOwnPlayerIds(supabase, seasonId, userId, "skipped");

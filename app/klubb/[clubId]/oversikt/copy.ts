@@ -87,6 +87,8 @@ export function overviewCopy({ screenFriendly = false }: { screenFriendly?: bool
       noPlayers: t("overview.pitch.noPlayers", "Ingen spelare kan spela här än."),
       noPlayersAtLevel: t("overview.pitch.noPlayersAtLevel", "Ingen spelare på den här nivån än."),
       close: t("common.close", "Stäng"),
+      filter: t("overview.pitch.filter", "Filter"),
+      filterTitle: t("overview.pitch.filterTitle", "Vad planen visar"),
     },
     radar: {
       title: t("overview.radar", "Laget och lagdelarna"),
@@ -95,6 +97,8 @@ export function overviewCopy({ screenFriendly = false }: { screenFriendly?: bool
       category: t("overview.radar.category", "Kategori"),
       caption: t("overview.radar.caption", "Snitt per kategori, hela laget och vald lagdel"),
       tooFew: t("overview.radar.tooFew", "Radarn behöver minst tre kategorier."),
+      details: t("overview.radar.details", "Visa siffrorna"),
+      hint: t("overview.radar.hint", "Peka på eller tryck på radarn för siffrorna."),
     },
     facts: {
       title: t("overview.facts", "Fakta"),
@@ -126,6 +130,8 @@ export function overviewCopy({ screenFriendly = false }: { screenFriendly?: bool
         "Per match räknas bara för spelare med minst 5 matcher. Mål och assist räknas inte för målvakter.",
       ),
       team: t("overview.rankings.team", "Lag"),
+      showAll: t("overview.rankings.showAll", "Visa alla {n}"),
+      showFewer: t("overview.rankings.showFewer", "Visa färre"),
       best: t("overview.rankings.best", "Bäst"),
       worst: screenFriendly ? t("overview.rankings.lowest", "Lägst") : t("overview.rankings.worst", "Svagast"),
       players: t("overview.rankings.players", "{n} spelare"),
@@ -172,6 +178,21 @@ export function overviewCopy({ screenFriendly = false }: { screenFriendly?: bool
       dialog: t("overview.player.dialog", "Spelare"),
       tied: t("overview.player.tied", "{n} spelare delar platsen"),
       close: t("common.close", "Stäng"),
+    },
+    assess: {
+      label: t("overview.assess.label", "Bedöm en spelare"),
+      placeholder: t("overview.assess.placeholder", "Bedöm spelare: sök namn eller nr"),
+      left: t("overview.assess.left", "Kvar att bedöma"),
+      noMatch: t("overview.assess.noMatch", "Ingen spelare matchar."),
+      allDone: t("overview.assess.allDone", "Du har bedömt alla spelare."),
+      progress: t("overview.assess.progress", "{done} av {total} bedömda"),
+      add: t("overview.assess.add", "Lägg till spelare"),
+      status: {
+        none: t("players.status.none", "Ej påbörjad"),
+        draft: t("players.status.draft", "Utkast"),
+        submitted: t("players.status.submitted", "Inskickad"),
+        skipped: t("players.status.skipped", "Överhoppad"),
+      },
     },
     groups: Object.fromEntries(
       Object.entries(SQUAD_GROUP_LABELS).map(([k, v]) => [k, t(`squadGroup.${k}`, v)]),

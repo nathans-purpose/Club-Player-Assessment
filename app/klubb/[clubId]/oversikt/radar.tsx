@@ -1,7 +1,7 @@
 "use client";
 
 import { EditableText } from "@/components/text-edit";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { RADAR_MAX, RADAR_MIN, radarRadius } from "@/lib/calc";
 import { formatScore } from "@/lib/format";
 import type { Overview } from "@/lib/overview";
@@ -26,30 +26,57 @@ function polygon(values: (number | null)[]): string {
 
 /**
  * Rule 10: the category averages of the whole team against one squad group,
- * from 4 at the centre to 9 at the edge. The numbers are in the table below.
+ * from 4 at the centre to 9 at the edge. Only the radar shows; the numbers
+ * pop up beside it on hover or focus, and a tap pins them (phones have no hover).
  */
 export function RadarCard({ overview, copy }: { overview: Overview; copy: OverviewCopy }) {
   const groupsWithData = SQUAD_GROUPS.filter((g) => Object.values(overview.radar.groups[g]).some((v) => v !== null));
   const [group, setGroup] = useState<SquadGroup>(groupsWithData.includes("MF") ? "MF" : (groupsWithData[0] ?? "MF"));
   const headingId = useId();
   const selectId = useId();
+  const detailsId = useId();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const open = pinned || hovered || focused;
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPinned(false);
+        setHovered(false);
+        setFocused(false);
+      }
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setPinned(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
   const { categories } = overview;
   const team = categories.map((c) => overview.radar.team[c.id]);
   const selected = categories.map((c) => overview.radar.groups[group][c.id]);
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <EditableText as="h2" id={headingId} className="text-lg font-semibold" {...copy.editable.radar} />
-        <div className="flex flex-col gap-1">
-          <label htmlFor={selectId} className="text-sm font-medium">
+    <section aria-labelledby={headingId} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <EditableText as="h2" id={headingId} className="text-base font-semibold" {...copy.editable.radar} />
+        <div className="flex items-center gap-2">
+          <label htmlFor={selectId} className="sr-only">
             {copy.radar.compare}
           </label>
           <select
             id={selectId}
             value={group}
             onChange={(e) => setGroup(e.target.value as SquadGroup)}
-            className="min-h-11 rounded-lg border border-border bg-surface px-3 focus-visible:outline-2 focus-visible:outline-primary-ink"
+            className="min-h-11 rounded-lg border border-border bg-surface px-2 text-sm focus-visible:outline-2 focus-visible:outline-primary-ink"
           >
             {SQUAD_GROUPS.map((g) => (
               <option key={g} value={g}>
@@ -63,8 +90,22 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
       {categories.length < 3 ? (
         <p className="text-sm text-muted">{copy.radar.tooFew}</p>
       ) : (
-        <>
-          <div className="relative mx-auto aspect-square w-full max-w-sm">
+        <div
+          ref={wrapRef}
+          className="relative"
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+        >
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={detailsId}
+            onClick={() => setPinned((p) => !p)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            className="relative mx-auto block aspect-square w-full max-w-[14rem] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
+          >
+            <span className="sr-only">{copy.radar.details}</span>
             <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 h-full w-full" aria-hidden="true">
               <g fill="none" stroke="var(--border)" strokeWidth="0.6">
                 {RINGS.map((v) => (
@@ -96,15 +137,15 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
                   key={c.id}
                   aria-hidden="true"
                   style={{ left: `${(x / SIZE) * 100}%`, top: `${(y / SIZE) * 100}%` }}
-                  className="absolute w-[24%] -translate-x-1/2 -translate-y-1/2 text-center text-[11px] font-semibold leading-tight break-words sm:text-xs"
+                  className="absolute w-[30%] -translate-x-1/2 -translate-y-1/2 text-center text-[11px] font-semibold leading-tight hyphens-auto"
                 >
                   {c.name}
                 </span>
               );
             })}
-          </div>
+          </button>
 
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-hidden="true">
+          <ul className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs" aria-hidden="true">
             <li className="flex items-center gap-2">
               <span className="inline-block w-5 border-t-2 border-dashed border-foreground" />
               {copy.radar.team}
@@ -115,6 +156,11 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
             </li>
           </ul>
 
+          <div
+            id={detailsId}
+            hidden={!open}
+            className="absolute left-0 right-0 top-full z-30 mt-1 rounded-lg border border-border bg-surface p-3 shadow-lg lg:left-auto lg:right-full lg:top-0 lg:mr-2 lg:mt-0 lg:w-64"
+          >
           <table className="w-full text-sm">
             <caption className="sr-only">{copy.radar.caption}</caption>
             <thead>
@@ -142,7 +188,8 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
               ))}
             </tbody>
           </table>
-        </>
+          </div>
+        </div>
       )}
     </section>
   );

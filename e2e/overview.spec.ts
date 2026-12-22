@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { goToClubPage, signIn } from "./helpers";
 
 // A leader opens Trupp › Lagbild on the demo club: KPIs, the pitch tooltip, radar,
 // "Lag, bäst och svagast" with the quick view, and the sortable Data tab.
@@ -44,27 +44,48 @@ test("a leader explores the squad overview", async ({ page }, testInfo) => {
   await page.keyboard.press("Escape");
   await expect(striker).toHaveAttribute("aria-expanded", "false");
 
+  // The filters sit in a pop-up behind the Filter button; Esc closes it.
+  const filter = page.getByRole("button", { name: "Filter", exact: true });
+  const openFilter = async () => {
+    await filter.click();
+    await expect(filter).toHaveAttribute("aria-expanded", "true");
+  };
+  const closeFilter = async () => {
+    await page.keyboard.press("Escape");
+    await expect(filter).toHaveAttribute("aria-expanded", "false");
+  };
+
   // Level chips narrow the pitch to natural players; all three is the default.
+  await openFilter();
   const levelChips = page.getByRole("group", { name: "Räkna med" });
   await expect(levelChips.getByRole("button", { name: "Alla som kan spela" })).toHaveAttribute("aria-pressed", "true");
   await levelChips.getByRole("button", { name: "Bara naturliga" }).click();
   await expect(levelChips.getByRole("button", { name: "Bara naturliga" })).toHaveAttribute("aria-pressed", "true");
+  await closeFilter();
   await striker.click();
   await expect(tooltip).toContainText("Melvin Strand");
   await expect(tooltip).not.toContainText("Funkar bra");
   await expect(tooltip).not.toContainText("Kan spela");
   await striker.click();
+  await openFilter();
   await levelChips.getByRole("button", { name: "Alla som kan spela" }).click();
 
   // Metric chips switch the pitch to an attribute.
   await page.getByRole("group", { name: "Visa på planen" }).getByRole("button", { name: "Teknik" }).click();
+  await closeFilter();
   await expect(page.getByRole("button", { name: /^Anfallare: \d,\d$/ })).toBeVisible();
 
-  // Radar: compare the team with a squad group.
+  // Radar: compare the team with a squad group; a tap shows the numbers.
   await page.getByLabel("Jämför med").selectOption({ label: "Försvar" });
+  await expect(page.getByRole("columnheader", { name: "Försvar" })).toBeHidden();
+  await page.getByRole("button", { name: "Visa siffrorna" }).click();
   await expect(page.getByRole("columnheader", { name: "Försvar" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("heading", { name: "Lagbild", level: 1 }).click();
 
   // Bäst opens the quick view with the metric highlighted; Esc closes it.
+  // The match stats sit behind "Visa alla".
+  await page.getByRole("button", { name: /^Visa alla \d+$/ }).click();
   const goalsCard = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Mål per match" }) });
   await goalsCard.getByRole("button", { name: /^Bäst, Mål per match/ }).click();
   const dialog = page.getByRole("dialog");
@@ -103,4 +124,27 @@ test("a leader explores the squad overview", async ({ page }, testInfo) => {
     await expect(page.getByRole("tab", { name: "Planen och laget" })).toBeFocused({ timeout: 1000 });
   }).toPass({ timeout: 10_000 });
   await expect(page.getByRole("tab", { name: "Planen och laget" })).toHaveAttribute("aria-selected", "true");
+
+  // Assess straight from Lagbild: the search box opens the player card.
+  const search = page.getByRole("combobox", { name: "Bedöm en spelare" });
+  await search.fill("melvin");
+  await expect(page.getByRole("option", { name: /Melvin Strand/ })).toBeVisible();
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/spelare\/[0-9a-f-]{36}$/);
+});
+
+test("Trupp opens on Lagbild, with Bedöm spelare and Ålder och kontrakt beside it", async ({ page }, testInfo) => {
+  await signIn(page, EMAIL_BY_PROJECT[testInfo.project.name]);
+  await page.getByRole("link", { name: "Hem" }).click();
+  await goToClubPage(page, "Trupp");
+  await expect(page).toHaveURL(/\/oversikt$/);
+  const tabs = page.getByRole("navigation", { name: "Trupp" });
+  await expect(tabs.getByRole("link")).toHaveText(["Lagbild", "Bedöm spelare", "Ålder och kontrakt"]);
+  await tabs.getByRole("link", { name: "Ålder och kontrakt" }).click();
+  await expect(page.getByRole("heading", { name: "Ålder och kontrakt", level: 1 })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  // The old address under Träning still leads here.
+  await page.goto(page.url().replace(/\/alder$/, "/fys/alder"));
+  await expect(page).toHaveURL(/\/alder$/);
+  await expect(page).not.toHaveURL(/\/fys\//);
 });

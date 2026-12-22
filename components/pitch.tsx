@@ -1,19 +1,46 @@
 import type { ReactNode } from "react";
 import { POSITION_COORDS, type PositionCode } from "@/lib/positions";
 
+export type PitchOrientation = "vertical" | "horizontal";
+
 /**
- * A football pitch, attacking upward. Children are placed with
- * `pitchSpotStyle(code)`; the markings are decorative.
+ * A football pitch, attacking upward, or to the right when horizontal (it
+ * takes less height that way). Children are placed with
+ * `pitchSpotStyle(code, orientation)`; the markings are decorative.
  */
-export function Pitch({ children, label }: { children: ReactNode; label: string }) {
+export function Pitch({
+  children,
+  label,
+  orientation = "vertical",
+  className,
+}: {
+  children: ReactNode;
+  label: string;
+  orientation?: PitchOrientation;
+  /** Replaces the default size, e.g. to cap the height of a horizontal pitch. */
+  className?: string;
+}) {
+  const horizontal = orientation === "horizontal";
   return (
     <div
       role="group"
       aria-label={label}
-      className="relative mx-auto aspect-[68/100] w-full max-w-sm overflow-visible rounded-xl bg-pitch"
+      className={`relative mx-auto overflow-visible rounded-xl bg-pitch ${
+        horizontal ? "aspect-[100/68]" : "aspect-[68/100]"
+      } ${className ?? (horizontal ? "w-full" : "w-full max-w-sm")}`}
     >
-      <svg viewBox="0 0 68 100" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <g fill="none" stroke="var(--pitch-line)" strokeWidth="0.4">
+      <svg
+        viewBox={horizontal ? "0 0 100 68" : "0 0 68 100"}
+        className="absolute inset-0 h-full w-full"
+        aria-hidden="true"
+      >
+        <g
+          fill="none"
+          stroke="var(--pitch-line)"
+          strokeWidth="0.4"
+          // The same markings, turned a quarter so the attack goes right.
+          transform={horizontal ? "translate(100 0) rotate(90)" : undefined}
+        >
           <rect x="2" y="2" width="64" height="96" rx="0.5" />
           <line x1="2" y1="50" x2="66" y2="50" />
           <circle cx="34" cy="50" r="8" />
@@ -28,8 +55,16 @@ export function Pitch({ children, label }: { children: ReactNode; label: string 
   );
 }
 
-export function pitchSpotStyle(code: PositionCode) {
+/** Where a position sits on the pitch, in percent from the left and the top. */
+export function pitchPoint(code: PositionCode, orientation: PitchOrientation = "vertical") {
   const { x, y } = POSITION_COORDS[code];
+  // Attacking right: the goal end moves from the top to the right, and the
+  // left flank (x small) ends up at the top.
+  return orientation === "horizontal" ? { x: 100 - y, y: x } : { x, y };
+}
+
+export function pitchSpotStyle(code: PositionCode, orientation: PitchOrientation = "vertical") {
+  const { x, y } = pitchPoint(code, orientation);
   return { left: `${x}%`, top: `${y}%`, transform: "translate(-50%, -50%)" } as const;
 }
 

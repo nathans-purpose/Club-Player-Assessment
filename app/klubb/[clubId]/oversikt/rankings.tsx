@@ -1,17 +1,21 @@
 "use client";
 
 import { EditableText } from "@/components/text-edit";
+import { useState } from "react";
 import type { Extreme } from "@/lib/calc";
 import type { MetricKey, Overview } from "@/lib/overview";
 import type { OverviewCopy } from "./copy";
 import { formatMetric, metricKind, metricLabel } from "./metrics";
 
+const FIRST_SHOWN = 9;
+
 const CHIP =
-  "flex min-h-14 min-w-0 flex-col items-start justify-center rounded-lg border px-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
+  "flex min-h-11 min-w-0 items-baseline gap-1 rounded-md border px-1 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
 
 /**
- * "Lag, bäst och svagast" (rule 11). Lag opens the Data tab sorted by the
- * metric; Bäst and Svagast open the players, every tied one included.
+ * "Lag, bäst och svagast" (rule 11), one compact row per metric. Lag opens
+ * the Data tab sorted by the metric; Bäst and Svagast open the players,
+ * every tied one included.
  */
 export function Rankings({
   overview,
@@ -25,6 +29,21 @@ export function Rankings({
   onOpenPlayers: (playerIds: string[], metric: MetricKey) => void;
 }) {
   const playersById = new Map(overview.players.map((p) => [p.id, p]));
+  // Three rows on a wide screen; the rest (attendance and match stats) behind "Visa alla".
+  const [all, setAll] = useState(false);
+  const rows = all ? overview.rankings : overview.rankings.slice(0, FIRST_SHOWN);
+
+  /** "Melvin Strand" → "Melvin S.", so the compact rows have room for it. */
+  function short(fullName: string) {
+    const [first, ...rest] = fullName.trim().split(/\s+/);
+    return rest.length ? `${first} ${rest[rest.length - 1][0]}.` : first;
+  }
+
+  function whoShort(extreme: Extreme) {
+    return extreme.playerIds.length === 1
+      ? short(playersById.get(extreme.playerIds[0])!.fullName)
+      : copy.rankings.players.replace("{n}", String(extreme.playerIds.length));
+  }
 
   function who(extreme: Extreme) {
     return extreme.playerIds.length === 1
@@ -36,13 +55,16 @@ export function Rankings({
     const label = copy.rankings[kind];
     if (!extreme) {
       return (
-        <div className={`${CHIP} border-border text-muted`}>
-          <span className="text-xs">{label}</span>
+        <div className={`${CHIP} items-center border-transparent text-muted`}>
+          <span aria-hidden="true">{kind === "best" ? "▲" : "▼"}</span>
+          <span className="sr-only">{label}</span>
           <span>–</span>
         </div>
       );
     }
     const value = formatMetric(metric, extreme.value);
+    // The row's label already says "per match", so the chip shows the number alone.
+    const shown = formatMetric(metric, extreme.value, true);
     const name = who(extreme);
     // Rule 12: ratings resting on few assessments are muted.
     const muted =
@@ -56,46 +78,70 @@ export function Rankings({
           .replace("{metric}", metricLabel(metric, copy, overview))
           .replace("{value}", value)
           .replace("{who}", name + (muted ? ` (${copy.player.few})` : ""))}
-        className={`${CHIP} hover:bg-surface-muted ${muted ? "border-dashed border-muted bg-surface-muted" : "border-border"}`}
+        title={`${label}: ${value}, ${name}`}
+        className={`${CHIP} items-center hover:bg-surface-muted ${muted ? "border-dashed border-muted bg-surface-muted" : "border-transparent"}`}
       >
-        <span className="text-xs text-muted">{label}</span>
-        <span className="font-semibold">{value}</span>
-        <span className="w-full truncate text-xs">{name}</span>
+        <span aria-hidden="true" className={`text-[10px] ${kind === "best" ? "text-primary-ink" : "text-muted"}`}>
+          {kind === "best" ? "▲" : "▼"}
+        </span>
+        <span className="shrink-0 font-semibold tabular-nums">{shown}</span>
+        <span className="min-w-0 truncate text-xs text-muted">{whoShort(extreme)}</span>
       </button>
     );
   }
 
   return (
-    <section aria-labelledby="rankings-heading" className="flex flex-col gap-3">
-      <div>
-        <EditableText as="h2" id="rankings-heading" className="text-lg font-semibold" {...copy.editable.rankings} />
-        <EditableText as="p" className="text-sm text-muted" {...copy.editable.rankingsHint} />
+    <section aria-labelledby="rankings-heading" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <EditableText as="h2" id="rankings-heading" className="text-base font-semibold" {...copy.editable.rankings} />
+          <span aria-hidden="true" className="text-xs text-muted">
+            {copy.rankings.team} · ▲ {copy.rankings.best} · ▼ {copy.rankings.worst}
+          </span>
+        </div>
+        <div className="flex flex-col text-xs text-muted 2xl:flex-row 2xl:gap-1">
+          <EditableText as="p" {...copy.editable.rankingsHint} />
+          <p>{copy.rankings.rateNote}</p>
+        </div>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {overview.rankings.map((r) => {
+      <ul className="grid gap-x-5 sm:grid-cols-2 xl:grid-cols-3">
+        {rows.map((r) => {
           const label = metricLabel(r.metric, copy, overview);
           const team = formatMetric(r.metric, r.team);
+          const teamShort = formatMetric(r.metric, r.team, true);
           return (
-            <li key={r.metric} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
-              <h3 className="font-semibold">{label}</h3>
-              <div className="grid grid-cols-3 gap-2 text-sm">
-                <button
-                  type="button"
-                  onClick={() => onShowSorted(r.metric)}
-                  aria-label={copy.rankings.teamLabel.replace("{metric}", label).replace("{value}", team)}
-                  className={`${CHIP} border-primary/40 bg-primary/10 hover:bg-primary/20`}
-                >
-                  <span className="text-xs text-muted">{copy.rankings.team}</span>
-                  <span className="font-semibold">{team}</span>
-                </button>
-                {extremeChip("best", r.metric, r.best)}
-                {extremeChip("worst", r.metric, r.worst)}
-              </div>
+            <li
+              key={r.metric}
+              className="grid grid-cols-[minmax(0,6rem)_3.25rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-1 border-b border-border last:border-0 sm:[&:nth-last-child(-n+2)]:border-0 xl:[&:nth-last-child(-n+3)]:border-0"
+            >
+              <h3 className="truncate text-sm font-medium" title={label}>
+                {label}
+              </h3>
+              <button
+                type="button"
+                onClick={() => onShowSorted(r.metric)}
+                aria-label={copy.rankings.teamLabel.replace("{metric}", label).replace("{value}", team)}
+                title={`${copy.rankings.team}: ${team}`}
+                className={`${CHIP} items-center justify-center border-primary/30 bg-primary/10 font-semibold tabular-nums hover:bg-primary/20`}
+              >
+                {teamShort}
+              </button>
+              {extremeChip("best", r.metric, r.best)}
+              {extremeChip("worst", r.metric, r.worst)}
             </li>
           );
         })}
       </ul>
-      <p className="text-sm text-muted">{copy.rankings.rateNote}</p>
+      {overview.rankings.length > FIRST_SHOWN && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll((a) => !a)}
+          className="inline-flex min-h-11 items-center self-start rounded-lg px-2 text-sm font-semibold text-primary-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+        >
+          {all ? copy.rankings.showFewer : copy.rankings.showAll.replace("{n}", String(overview.rankings.length))}
+        </button>
+      )}
     </section>
   );
 }

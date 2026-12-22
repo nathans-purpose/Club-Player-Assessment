@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GuardianInfo } from "@/components/guardian-info";
-import { loadPlayers, requireClubMember } from "@/lib/assessment/data";
+import { loadMyStatuses, loadPlayers, requireClubMember } from "@/lib/assessment/data";
 import { type AssessmentStatus, leaderProgress } from "@/lib/calc";
 import { APP_NAME } from "@/lib/config";
 import { EditableText } from "@/components/text-edit";
@@ -30,10 +30,7 @@ async function Players({ params }: Pick<PageProps<"/klubb/[clubId]/spelare">, "p
   const { supabase, userId, role, club, team, season } = await requireClubMember(clubId);
 
   const players = team ? await loadPlayers(supabase, team.id) : [];
-  const { data: mine } = season
-    ? await supabase.from("assessments").select("player_id, status").eq("season_id", season.id).eq("leader_id", userId)
-    : { data: [] };
-  const statusOf = new Map((mine ?? []).map((a) => [a.player_id as string, a.status as AssessmentStatus]));
+  const statusOf = season ? await loadMyStatuses(supabase, season.id, userId) : new Map<string, AssessmentStatus>();
   const withStatus = (status: AssessmentStatus) => [...statusOf].filter(([, s]) => s === status).map(([id]) => id);
   const progress = leaderProgress(
     players.map((p) => p.id),

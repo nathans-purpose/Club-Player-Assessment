@@ -179,7 +179,7 @@ async function Plan({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/planeri
             {missingBirth > 0 && (
               <li>
                 {t("scouting.plan.missingBirth", "{n} spelare saknar födelseår.").replace("{n}", String(missingBirth))}{" "}
-                <Link href={`/klubb/${clubId}/fys/alder`} className="underline">
+                <Link href={`/klubb/${clubId}/alder`} className="underline">
                   {t("scouting.plan.fillIn", "Fyll i")}
                 </Link>
               </li>
@@ -187,7 +187,7 @@ async function Plan({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/planeri
             <li>
               {context.trackContracts
                 ? t("scouting.plan.contractsOn", "Klubben följer kontrakt.")
-                : t("scouting.plan.contractsOff", "Klubben följer inte kontrakt. En admin kan slå på det under Fys › Ålder och kontrakt.")}
+                : t("scouting.plan.contractsOff", "Klubben följer inte kontrakt. En admin kan slå på det under Trupp › Ålder och kontrakt.")}
             </li>
           </ul>
         </section>

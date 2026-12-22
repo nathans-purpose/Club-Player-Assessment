@@ -79,7 +79,7 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await expect(visible(page, "Passet är sparat")).toBeVisible();
   await expect(visible(page, /1 av 3 närvarande/)).toBeVisible();
 
-  await page.goto(`/klubb/${clubId}/fys/alder`);
+  await page.goto(`/klubb/${clubId}/alder`);
   await page.getByLabel("Test Backsson: födelseår").fill("1990");
   await page.getByRole("button", { name: /^Spara/ }).click();
   await expect(visible(page, "Sparat")).toBeVisible();
