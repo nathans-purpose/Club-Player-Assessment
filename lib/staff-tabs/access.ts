@@ -15,6 +15,8 @@ export type StaffAccess = {
   writeNeeds: boolean;
   /** Set birth year and contract year on own players. */
   writeDetails: boolean;
+  /** Read and write opponent reports (can_scout_opponents() in 20261224000000_opponent_scouting.sql). */
+  opponents: boolean;
 };
 
 const has = (area: StaffArea | null, areas: StaffArea[]) => Boolean(area && areas.includes(area));
@@ -27,5 +29,6 @@ export function staffAccess(area: StaffArea | null, isAdmin: boolean): StaffAcce
     scouting: isAdmin || has(area, ["scouting", "sporting", "board", "coaching"]),
     writeNeeds: isAdmin || has(area, ["sporting", "board", "coaching"]),
     writeDetails: isAdmin || has(area, ["coaching", "sporting", "fitness", "board"]),
+    opponents: isAdmin || has(area, ["scouting", "analysis", "coaching", "sporting"]),
   };
 }

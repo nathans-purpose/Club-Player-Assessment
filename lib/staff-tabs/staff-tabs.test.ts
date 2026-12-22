@@ -15,7 +15,10 @@ describe("access", () => {
   it("follows the staff area, and admins may do everything", () => {
     expect(staffAccess("analysis", false)).toMatchObject({ writeMatches: true, writeFitness: false, scouting: false });
     expect(staffAccess("medical", false)).toMatchObject({ writeAvailability: true, writeMatches: false, scouting: false });
-    expect(staffAccess("scouting", false)).toMatchObject({ scouting: true, writeNeeds: false });
+    expect(staffAccess("scouting", false)).toMatchObject({ scouting: true, writeNeeds: false, opponents: true });
+    expect(staffAccess("analysis", false)).toMatchObject({ opponents: true });
+    expect(staffAccess("board", false)).toMatchObject({ opponents: false });
+    expect(staffAccess("medical", false)).toMatchObject({ opponents: false });
     expect(Object.values(staffAccess(null, true)).every(Boolean)).toBe(true);
   });
 });

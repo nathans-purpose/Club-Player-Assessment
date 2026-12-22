@@ -1,0 +1,34 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { isUuid } from "@/lib/assessment/data";
+import { APP_NAME } from "@/lib/config";
+import { t } from "@/lib/i18n";
+import { OPPONENTS_DENIED, requireOpponentScouting } from "@/lib/opponent-scouting/context";
+import { loadReport } from "@/lib/opponent-scouting/data";
+import { card } from "../../../spelide/ui";
+import { ReportView } from "./report-view";
+
+export const metadata: Metadata = { title: `Motståndarrapport – ${APP_NAME}` };
+
+export default function OpponentReportPage({ params }: PageProps<"/klubb/[clubId]/matcher/motstandare/[reportId]">) {
+  return (
+    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Report params={params} />
+    </Suspense>
+  );
+}
+
+async function Report({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/motstandare/[reportId]">, "params">) {
+  const { clubId, reportId } = await params;
+  if (!isUuid(reportId)) notFound();
+  const context = await requireOpponentScouting(clubId);
+  if (!context) notFound();
+  if (context === "denied") return <p className={card}>{t("opponents.denied", OPPONENTS_DENIED)}</p>;
+  const report = await loadReport(context.supabase, context.team.id, reportId);
+  if (!report) notFound();
+  const linked = report.head.matchId
+    ? (await context.supabase.from("season_matches").select("id, round").eq("id", report.head.matchId).maybeSingle()).data
+    : null;
+  return <ReportView clubId={clubId} head={report.head} events={report.events} linked={linked} />;
+}

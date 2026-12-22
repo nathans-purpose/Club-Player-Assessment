@@ -20,6 +20,8 @@ describe("clubMenu", () => {
       "season",
     ]);
     expect(clubMenu({ ...base, area: "medical", canScout: false }).main).toEqual(["home", "notices", "training"]);
+    // Scouts also watch coming opponents, under Match.
+    expect(clubMenu({ ...base, area: "scouting" }).main).toEqual(["home", "notices", "squad", "scouting", "match", "playingIdea"]);
   });
 
   it("moves an admin's other pages to Fler sidor instead of hiding them", () => {
