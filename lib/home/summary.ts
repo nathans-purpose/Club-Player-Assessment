@@ -21,7 +21,7 @@ export function homeCards(menu: readonly MenuItem[]): HomeCard[] {
     switch (card) {
       case "squad":
       case "pitch":
-        return has("squad");
+        return has("squad") || has("datahub");
       case "match":
         return has("match");
       case "training":

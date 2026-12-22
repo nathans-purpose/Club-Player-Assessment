@@ -5,7 +5,7 @@ import { averageScores } from "@/lib/playing-idea/fit";
 import { loadPlayingIdea, loadStaff } from "@/lib/playing-idea/data";
 import { DEFAULT_FORMATION, isFormation, SLOT_KEYS } from "@/lib/playing-idea/formations";
 import { FORMATION_IN, FORMATION_OUT, optionLabel, roleKey } from "@/lib/playing-idea/questions";
-import { loadAvailability } from "@/lib/staff-tabs/data";
+import { loadAvailability, loadMatchesPlayed } from "@/lib/staff-tabs/data";
 import { formationsOf, type Format } from "./formations";
 import type { Tactic, TacticPlayer } from "./model";
 import { tacticFromRow } from "./parse";
@@ -30,28 +30,6 @@ export type TacticsPage = {
   canWrite: boolean;
   format: Format;
 };
-
-/**
- * Matches each player took part in this season, counted from the match reports
- * (started, or got minutes). `reported` is false while the season has no report
- * with players, so the column falls back on any imported season stats.
- */
-async function loadMatchesPlayed(
-  supabase: ClubContext["supabase"],
-  seasonId: string,
-): Promise<{ reported: boolean; counts: Map<string, number> }> {
-  const { data } = await supabase
-    .from("match_report_players")
-    .select("player_id, started, minutes, match_reports!inner(season_matches!inner(season_id))")
-    .eq("match_reports.season_matches.season_id", seasonId)
-    .returns<{ player_id: string; started: boolean; minutes: number }[]>();
-  const counts = new Map<string, number>();
-  for (const row of data ?? []) {
-    if (!row.started && row.minutes <= 0) continue;
-    counts.set(row.player_id, (counts.get(row.player_id) ?? 0) + 1);
-  }
-  return { reported: (data ?? []).length > 0, counts };
-}
 
 function defaultFormation(format: Format, idea: string): string {
   if (format === 11) return idea;

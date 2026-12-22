@@ -67,7 +67,7 @@ function Bar({ share, color, label }: { share: number; color: string; label?: st
 
 export function SquadCard({ base, overview, hasSeason }: { base: string; overview: Overview | null; hasSeason: boolean }) {
   const title = t("home.squad.title", "Truppen");
-  const link = t("home.squad.link", "Lagbild");
+  const link = t("home.squad.link", "Datahub");
   if (!overview) {
     return (
       <Card title={title} href={`${base}/spelare`} linkLabel={t("nav.menu.squad", "Trupp")}>
@@ -85,7 +85,7 @@ export function SquadCard({ base, overview, hasSeason }: { base: string; overvie
     .map((c) => ({ name: c.name, value: overview.radar.team[c.id] ?? null }))
     .filter((r): r is { name: string; value: number } => r.value !== null);
   return (
-    <Card title={title} href={`${base}/oversikt`} linkLabel={link}>
+    <Card title={title} href={`${base}/datahub`} linkLabel={link}>
       <div className="grid grid-cols-2 gap-3">
         <Big value={formatScore(kpis.teamAverage)} label={t("home.squad.average", "Lagets snitt (1–10)")} />
         <Big
@@ -133,16 +133,16 @@ export function PitchCard({ base, overview }: { base: string; overview: Overview
   const link = t("home.pitch.link", "Se planen");
   if (!overview || overview.waiting) {
     return (
-      <Card title={title} href={`${base}/oversikt`} linkLabel={link}>
+      <Card title={title} href={`${base}/datahub`} linkLabel={link}>
         <Empty>{t("home.pitch.waiting", "Planen visas när fler bedömningar är inskickade.")}</Empty>
       </Card>
     );
   }
-  // Like Lagbild's default: everyone who can play a position counts.
+  // Like Datahub's default: everyone who can play a position counts.
   const spots = overview.pitch;
   const thin = overview.facts.thinPositions;
   return (
-    <Card title={title} href={`${base}/oversikt`} linkLabel={link}>
+    <Card title={title} href={`${base}/datahub`} linkLabel={link}>
       <div className="flex flex-1 items-center gap-4">
         <div className="w-36 shrink-0 [&>div]:max-w-none">
           <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")}>

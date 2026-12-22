@@ -10,6 +10,7 @@ export const MENU_ITEMS = [
   "home",
   "notices",
   "squad",
+  "datahub",
   "tactics",
   "scouting",
   "training",
@@ -23,8 +24,9 @@ export type MenuItem = (typeof MENU_ITEMS)[number];
 export const MENU_PATHS: Record<MenuItem, string> = {
   home: "hem",
   notices: "notiser",
-  // Lagbild is Trupp's first page.
-  squad: "oversikt",
+  // The squad list is Trupp's first page.
+  squad: "trupp",
+  datahub: "datahub",
   tactics: "taktik",
   scouting: "scouting",
   training: "fys",
@@ -42,6 +44,7 @@ export const MENU_LABELS: Record<MenuItem, string> = {
   home: "Hem",
   notices: "Notiser",
   squad: "Trupp",
+  datahub: "Datahub",
   tactics: "Taktik",
   scouting: "Scouting",
   training: "Träning",
@@ -55,14 +58,14 @@ export const CLUB_ITEMS: readonly MenuItem[] = ["playingIdea", "season"];
 
 // What each role works with. Coaches (and roles without an area) see everything.
 const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
-  board: ["home", "notices", "squad", "scouting", "playingIdea", "season"],
-  sporting: ["home", "notices", "squad", "tactics", "scouting", "match", "playingIdea", "season"],
+  board: ["home", "notices", "squad", "datahub", "scouting", "playingIdea", "season"],
+  sporting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea", "season"],
   coaching: MENU_ITEMS,
-  goalkeeping: ["home", "notices", "squad", "tactics", "training", "match", "playingIdea"],
-  fitness: ["home", "notices", "squad", "training", "match", "playingIdea"],
-  analysis: ["home", "notices", "squad", "tactics", "match", "playingIdea"],
+  goalkeeping: ["home", "notices", "squad", "datahub", "tactics", "training", "match", "playingIdea"],
+  fitness: ["home", "notices", "squad", "datahub", "training", "match", "playingIdea"],
+  analysis: ["home", "notices", "squad", "datahub", "tactics", "match", "playingIdea"],
   // Scouts also watch coming opponents, which lives under Match.
-  scouting: ["home", "notices", "squad", "scouting", "match", "playingIdea"],
+  scouting: ["home", "notices", "squad", "datahub", "scouting", "match", "playingIdea"],
   medical: ["home", "notices", "training"],
   other: MENU_ITEMS,
 };
@@ -84,10 +87,10 @@ export function clubMenu({
   /** The parts the club has chosen to use (Inställningar › Funktioner). A part that is off is gone for everyone. */
   features?: readonly ClubFeature[];
 }): Menu {
-  // Taktik, Scouting, Träning and Match need a team; Scouting also needs the right to scout.
+  // Datahub, Taktik, Scouting, Träning and Match need a team; Scouting also needs the right to scout.
   const exists = (item: MenuItem) =>
     !isMenuItemOff(item, features) &&
-    (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" || item === "tactics" ? hasTeam : true);
+    (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" || item === "tactics" || item === "datahub" ? hasTeam : true);
   const mine = new Set(area ? BY_AREA[area] : MENU_ITEMS);
   const main = MENU_ITEMS.filter((item) => exists(item) && mine.has(item));
   const more = isAdmin ? MENU_ITEMS.filter((item) => exists(item) && !mine.has(item)) : [];

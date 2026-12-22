@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import type { AssessmentStatus } from "@/lib/calc";
-import type { OverviewCopy } from "./copy";
 
 export type AssessPlayer = {
   id: string;
@@ -13,7 +12,21 @@ export type AssessPlayer = {
   status: "none" | AssessmentStatus;
 };
 
+export type AssessCopy = {
+  label: string;
+  placeholder: string;
+  left: string;
+  noMatch: string;
+  allDone: string;
+  progress: string;
+  add: string;
+  status: Record<AssessPlayer["status"], string>;
+};
+
 const MAX_SHOWN = 8;
+
+const ICON_BUTTON =
+  "inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink";
 
 const STATUS_CLASS: Record<AssessPlayer["status"], string> = {
   none: "border-border bg-surface-muted text-muted",
@@ -27,7 +40,7 @@ function normalize(text: string) {
 }
 
 /**
- * Bedöm spelare straight from Lagbild: a search box that, empty, lists the
+ * Bedöm spelare straight from Trupp's squad list: a search box that, empty, lists the
  * players the leader has left to assess, and opens the player card on a
  * pick. Follows the ARIA combobox pattern (arrows, Enter, Esc).
  */
@@ -46,12 +59,15 @@ export function AssessSearch({
   total: number;
   /** Only admins add players; null hides the button. */
   addHref: string | null;
-  copy: OverviewCopy["assess"];
+  copy: AssessCopy;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  // Folded to a magnifier icon until pressed, to keep the page calm.
+  const [expanded, setExpanded] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const inputId = useId();
   const listId = useId();
@@ -67,11 +83,18 @@ export function AssessSearch({
   useEffect(() => {
     if (!open) return;
     const onPointer = (e: PointerEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!wrapRef.current?.contains(e.target as Node)) {
+        setOpen(false);
+        if (!query) setExpanded(false);
+      }
     };
     document.addEventListener("pointerdown", onPointer);
     return () => document.removeEventListener("pointerdown", onPointer);
-  }, [open]);
+  }, [open, query]);
+
+  useEffect(() => {
+    if (expanded) inputRef.current?.focus();
+  }, [expanded]);
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -84,19 +107,35 @@ export function AssessSearch({
       router.push(href(shown[active]));
     } else if (e.key === "Escape") {
       if (open) setOpen(false);
-      else setQuery("");
+      else if (query) setQuery("");
+      else setExpanded(false);
     }
   }
 
   const emptyText = q ? copy.noMatch : copy.allDone;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div ref={wrapRef} className="relative w-full sm:w-72">
+    <div className="flex flex-wrap items-center justify-end gap-1">
+      {!expanded && (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          aria-label={copy.label}
+          title={copy.label}
+          className={ICON_BUTTON}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <circle cx="11" cy="11" r="6" />
+            <path d="M20 20l-4.5-4.5" />
+          </svg>
+        </button>
+      )}
+      <div ref={wrapRef} hidden={!expanded} className="relative w-full sm:w-72">
         <label htmlFor={inputId} className="sr-only">
           {copy.label}
         </label>
         <input
+          ref={inputRef}
           id={inputId}
           type="search"
           role="combobox"
@@ -160,9 +199,13 @@ export function AssessSearch({
       {addHref && (
         <Link
           href={addHref}
-          className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+          aria-label={copy.add}
+          title={copy.add}
+          className={ICON_BUTTON}
         >
-          + {copy.add}
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
         </Link>
       )}
     </div>

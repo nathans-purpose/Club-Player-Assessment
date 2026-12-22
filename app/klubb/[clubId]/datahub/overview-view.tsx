@@ -6,7 +6,6 @@ import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "rea
 import { formatCount, formatPercent, formatScore } from "@/lib/format";
 import { higherIsBetter, type MetricKey, type Overview, type SortKey } from "@/lib/overview";
 import type { OverviewCopy } from "./copy";
-import { AssessSearch, type AssessPlayer } from "./assess-search";
 import { DataTable } from "./data-table";
 import { Facts } from "./facts";
 import { QuickView, type QuickViewState } from "./quick-view";
@@ -24,7 +23,6 @@ export function OverviewView({
   submittedByMe,
   initialTab,
   copy,
-  assess,
 }: {
   clubId: string;
   heading: { kicker: string; title: EditableCopy };
@@ -32,8 +30,6 @@ export function OverviewView({
   submittedByMe: string[];
   initialTab: Tab;
   copy: OverviewCopy;
-  /** The leader's own assessments, for assessing straight from Lagbild. */
-  assess: { players: AssessPlayer[]; done: number; total: number; addHref: string | null };
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: "total", descending: true });
@@ -110,7 +106,6 @@ export function OverviewView({
             ))}
           </div>
         </div>
-        <AssessSearch clubId={clubId} {...assess} copy={copy.assess} />
       </div>
 
       <div
