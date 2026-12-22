@@ -23,7 +23,7 @@ export default function PrivacyPage() {
           <li>
             {t(
               "privacy.what.players",
-              "Om spelare: namn, tröjnummer och lagdel, och om klubben vill antal matcher, mål, assist och gula kort.",
+              "Om spelare: namn, tröjnummer, lagdel och födelseår, och om klubben vill antal matcher, mål, assist, gula kort och kontraktets sista år.",
             )}
           </li>
           <li>
@@ -35,11 +35,23 @@ export default function PrivacyPage() {
               "Säsongsplanering: var ledarna tror att varje spelare passar in nästa säsong, och namn, klubb och position på spelare utanför klubben som ledarna vill värva. Inga kontaktuppgifter.",
             )}
           </li>
+          <li>
+            {t(
+              "privacy.what.staff",
+              "Matcher och fys: vilka som spelade, minuter och matchbetyg, träningsfrånvaro, fysiska betyg 1–10 och om spelaren är spelbar, begränsad eller ej spelbar. Aldrig skador, diagnoser eller annan hälsoinformation.",
+            )}
+          </li>
+          <li>
+            {t(
+              "privacy.what.scouting",
+              "Scouting: namn, födelseår, klubb, position och fot på spelare i andra klubbar, och scouternas bedömningar. Inga kontaktuppgifter. Avslutade spelare raderas efter 12 månader.",
+            )}
+          </li>
         </ul>
         <p>
           {t(
             "privacy.what.not",
-            "Appen sparar inga foton av spelare, inga födelsedatum och inga personnummer. Spelare har inga konton och ser aldrig bedömningarna.",
+            "Appen sparar inga foton av spelare, inga fullständiga födelsedatum (bara året) och inga personnummer. Spelare har inga konton och ser aldrig bedömningarna.",
           )}
         </p>
       </LegalSection>

@@ -175,6 +175,28 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     [teamId],
   );
 
+  // Matcher, Fys and Scouting.
+  const matchId = await one("select id from season_matches where season_id = $1 limit 1", [seasonId]);
+  const reportId = await one("insert into match_reports (match_id, opp_long_short) values ($1, 1) returning id", [matchId]);
+  await db.query("insert into match_report_aspects (report_id, aspect, score) values ($1, 'build_up', 3)", [reportId]);
+  await db.query("insert into match_report_players (report_id, player_id, started, minutes, rating) values ($1, $2, true, 90, 7)", [
+    reportId,
+    playerIds[0],
+  ]);
+  const sessionId = await one("insert into training_sessions (team_id, held_on) values ($1, '2026-09-15') returning id", [teamId]);
+  await db.query("insert into training_absences (session_id, player_id) values ($1, $2)", [sessionId, playerIds[0]]);
+  await db.query("insert into fitness_ratings (player_id, quality, rating) values ($1, 'speed', 7)", [playerIds[0]]);
+  await db.query("insert into player_availability (player_id, status) values ($1, 'limited')", [playerIds[0]]);
+  const scoutedId = await one(
+    "insert into scouted_players (team_id, full_name, position_group) values ($1, 'Extern Scoutad', 'CB') returning id",
+    [teamId],
+  );
+  await db.query("insert into scout_reports (scouted_player_id, ratings, author_id) values ($1, '{\"heading\": 7}', $2)", [
+    scoutedId,
+    adminId,
+  ]);
+  await db.query("insert into squad_needs (team_id, year, position_group, wanted) values ($1, 2027, 'CB', 4)", [teamId]);
+
   return {
     clubId,
     teamId,
@@ -259,6 +281,25 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   playing_idea_answers: (c) => ["select count(*) from playing_idea_answers where team_id = $1", [c.teamId]],
   playing_idea_notes: (c) => ["select count(*) from playing_idea_notes where team_id = $1", [c.teamId]],
   position_profiles: (c) => ["select count(*) from position_profiles where team_id = $1", [c.teamId]],
+  match_reports: (c) => [
+    "select count(*) from match_reports r join season_matches m on m.id = r.match_id where m.season_id = $1",
+    [c.seasonId],
+  ],
+  match_report_aspects: (c) => [
+    "select count(*) from match_report_aspects a join match_reports r on r.id = a.report_id join season_matches m on m.id = r.match_id where m.season_id = $1",
+    [c.seasonId],
+  ],
+  match_report_players: (c) => ["select count(*) from match_report_players where player_id = any($1)", [c.playerIds]],
+  training_sessions: (c) => ["select count(*) from training_sessions where team_id = $1", [c.teamId]],
+  training_absences: (c) => ["select count(*) from training_absences where player_id = any($1)", [c.playerIds]],
+  fitness_ratings: (c) => ["select count(*) from fitness_ratings where player_id = any($1)", [c.playerIds]],
+  player_availability: (c) => ["select count(*) from player_availability where player_id = any($1)", [c.playerIds]],
+  scouted_players: (c) => ["select count(*) from scouted_players where team_id = $1", [c.teamId]],
+  scout_reports: (c) => [
+    "select count(*) from scout_reports r join scouted_players p on p.id = r.scouted_player_id where p.team_id = $1",
+    [c.teamId],
+  ],
+  squad_needs: (c) => ["select count(*) from squad_needs where team_id = $1", [c.teamId]],
 };
 
 async function countAs(userId: string | null, table: string, club: Club) {

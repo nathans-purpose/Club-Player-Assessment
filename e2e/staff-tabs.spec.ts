@@ -1,0 +1,136 @@
+import { expect, test, type Page } from "@playwright/test";
+import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
+
+// Matcher, Fys and Scouting on a club of its own. The creator is admin, so
+// every tab is open: log a match, evaluate it, register training and
+// availability, set birth years, scout a player and plan coming seasons.
+
+async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+const visible = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true }).first();
+
+test("staff evaluate a match, track fitness and scout players", async ({ page }, testInfo) => {
+  test.setTimeout(180_000);
+  const year = new Date().getFullYear();
+
+  // A new club with three players.
+  await page.goto("/kom-igang");
+  await signInHere(page, uniqueEmail("stab", testInfo.project.name));
+  await expect(page).toHaveURL(/\/kom-igang\/klubb$/);
+  await page.getByLabel("Klubbens namn").fill(`Stabsklubben ${testInfo.project.name} ${Date.now()}`);
+  await page.getByLabel("Lagets namn").fill("Herr A");
+  await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
+  await page.getByRole("button", { name: "Skapa klubben" }).click();
+  await skipPlayingIdea(page);
+  await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
+  const clubId = page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1];
+  await page.getByLabel("Spelarlista").fill("1 Test Målvaktsson MV\n4 Test Backsson försvar\n9 Test Anfallsson anfall");
+  await page.getByRole("button", { name: "Lägg till i listan" }).click();
+  await page.getByRole("button", { name: "Spara 3 spelare" }).click();
+  await expect(page).not.toHaveURL(/\/spelare$/);
+
+  // A match in Säsong › Resultat.
+  await page.goto(`/klubb/${clubId}/matcher`);
+  await expect(page.getByRole("heading", { name: "Matcher", level: 1 })).toBeVisible();
+  await expect(visible(page, "Det finns inga matcher den här säsongen än.")).toBeVisible();
+  await page.getByRole("link", { name: "Lägg in matcherna under Säsong › Resultat" }).click();
+  await page.getByRole("button", { name: "+ Lägg till match" }).click();
+  const match = page.getByRole("list", { name: "Matcher" }).getByRole("listitem").first();
+  await match.getByLabel("Motståndare").fill("Långbollarna");
+  await match.getByLabel("Plats").selectOption({ label: "Hemma" });
+  await match.getByLabel("Gjorda").fill("1");
+  await match.getByLabel("Insläppta").fill("2");
+  await match.getByRole("button", { name: "Spara" }).click();
+  await expect(match.getByText("Sparat")).toBeVisible();
+
+  // Matcher: evaluate it.
+  await page.goto(`/klubb/${clubId}/matcher`);
+  await expect(visible(page, "0 av 1 utvärderade")).toBeVisible();
+  await page.getByRole("link", { name: "Utvärdera" }).click();
+  await expect(page.getByRole("heading", { name: /Herr A – Långbollarna/, level: 1 })).toBeVisible();
+  await page.getByRole("group", { name: "Långa bollar eller Kort passningsspel" }).getByRole("button", { name: "1", exact: true }).click();
+  await page.getByRole("group", { name: "Uppspel", exact: true }).getByRole("button", { name: "3", exact: true }).click();
+  await page.getByRole("group", { name: "Test Backsson: spelade" }).getByRole("button", { name: "Startade" }).click();
+  await page.getByRole("group", { name: "Test Backsson: matchbetyg" }).getByRole("button", { name: "6", exact: true }).click();
+  await page.getByRole("button", { name: "Spara utvärderingen" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Sparat" })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await page.goto(`/klubb/${clubId}/matcher`);
+  await expect(visible(page, "1 av 1 utvärderade")).toBeVisible();
+  await expect(visible(page, "Långbollslag")).toBeVisible();
+  await page.goto(`/klubb/${clubId}/matcher/monster`);
+  await expect(visible(page, /Mönstren syns när minst två matcher är utvärderade/)).toBeVisible();
+
+  // Fys: availability, attendance, birth year, ratings, and the overview.
+  await page.goto(`/klubb/${clubId}/fys/tillganglighet`);
+  await page.getByRole("group", { name: "Test Anfallsson: status" }).getByRole("button", { name: "Ej spelbar" }).click();
+  await expect(page.getByRole("group", { name: "Test Anfallsson: status" }).getByRole("button", { name: "Ej spelbar" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.goto(`/klubb/${clubId}/fys/narvaro`);
+  // The unavailable player starts as absent.
+  await expect(visible(page, "2 av 3 närvarande")).toBeVisible();
+  await page.getByRole("button", { name: /Test Målvaktsson/ }).click();
+  await page.getByRole("button", { name: "Spara passet" }).click();
+  await expect(visible(page, "Passet är sparat")).toBeVisible();
+  await expect(visible(page, /1 av 3 närvarande/)).toBeVisible();
+
+  await page.goto(`/klubb/${clubId}/fys/alder`);
+  await page.getByLabel("Test Backsson: födelseår").fill("1990");
+  await page.getByRole("button", { name: /^Spara/ }).click();
+  await expect(visible(page, "Sparat")).toBeVisible();
+
+  await page.goto(`/klubb/${clubId}/fys/fystest`);
+  await page.getByRole("link", { name: /Test Backsson/ }).click();
+  await page.getByRole("group", { name: "Snabbhet" }).getByRole("button", { name: "7", exact: true }).click();
+  await page.getByLabel("Snabbhet: testresultat").fill("30 m: 4,30 s");
+  await page.getByRole("button", { name: "Spara och nästa spelare" }).click();
+  await expect(page).toHaveURL(/spelare=/);
+
+  await page.goto(`/klubb/${clubId}/fys`);
+  const backsson = page.getByRole("row", { name: /Test Backsson/ });
+  await expect(backsson).toContainText(String(year - 1990));
+  await expect(backsson).toContainText("100 %");
+  await expect(backsson).toContainText("90");
+  await expect(page.getByRole("row", { name: /Test Anfallsson/ })).toContainText("Ej spelbar");
+  await expectNoHorizontalScroll(page);
+
+  // Scouting: a new player, a report and a target season.
+  await page.goto(`/klubb/${clubId}/scouting`);
+  await page.getByRole("button", { name: "+ Ny spelare" }).click();
+  await page.getByLabel("Namn").fill("Påhittad Mittback");
+  await page.getByLabel("Födelseår").fill(String(year - 17));
+  await page.getByLabel("Nuvarande klubb").fill("Exempel BK");
+  await page.getByRole("combobox", { name: /^Position/ }).selectOption({ label: "Mittback" });
+  await page.getByRole("button", { name: "Lägg till" }).click();
+  await expect(page.getByRole("heading", { name: /Påhittad Mittback/, level: 1 })).toBeVisible();
+  await expect(visible(page, /Spelaren är under 18/)).toBeVisible();
+  await page.getByLabel("Match").fill("Exempel BK – Testlaget");
+  await page.getByRole("group", { name: "Huvudspel" }).getByRole("button", { name: "8", exact: true }).click();
+  await page.getByLabel("Kort omdöme").fill("Stark i luften.");
+  await page.getByRole("button", { name: "Spara rapporten" }).click();
+  await expect(visible(page, "Rapporten är sparad")).toBeVisible();
+  await expect(visible(page, "”Stark i luften.”")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Passar spelidén" })).toContainText("%");
+  await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Aktuell för värvning" }).click();
+  await page.getByLabel("Aktuell inför säsong").selectOption(String(year + 1));
+  await page.getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(visible(page, "Sparat")).toBeVisible();
+  await expectNoHorizontalScroll(page);
+
+  await page.goto(`/klubb/${clubId}/scouting`);
+  await expect(page.getByRole("region", { name: /Aktuell för värvning/ })).toContainText("Påhittad Mittback");
+  await expect(page.getByRole("region", { name: /Aktuell för värvning/ })).toContainText("U18");
+
+  // Coming seasons: the candidate shows under Mittback, and a need can be changed.
+  await page.goto(`/klubb/${clubId}/scouting/planering`);
+  await expect(page.getByRole("row", { name: /Mittback/ })).toContainText("Påhittad Mittback");
+  const need = page.getByLabel(`Mittback ${year + 1}: antal ni vill ha`);
+  await need.fill("2");
+  await need.press("Enter");
+  await expect(page.getByRole("row", { name: /Mittback/ }).getByText("1 kvar").first()).toBeVisible();
+});

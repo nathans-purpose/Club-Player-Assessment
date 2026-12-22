@@ -1,0 +1,205 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { isUuid, loadClubContext } from "@/lib/assessment/data";
+import { isAttributeKey, POSITION_GROUPS, type PositionGroup } from "@/lib/playing-idea/attributes";
+import { FEET, SCOUT_STATUSES } from "@/lib/staff-tabs/scouting";
+
+export type ActionResult = { ok: true; id?: string } | { ok: false; message: string };
+
+const SIGNED_OUT: ActionResult = { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
+const FAILED: ActionResult = { ok: false, message: "Det gick inte att spara. Försök igen." };
+const NOT_ALLOWED: ActionResult = { ok: false, message: "Din roll kan inte ändra det här. Be en admin om hjälp." };
+const failed = (message: string): ActionResult => (message.includes("row-level security") ? NOT_ALLOWED : FAILED);
+
+async function teamContext(clubId: string) {
+  const context = await loadClubContext(clubId);
+  return context?.team ? { ...context, team: context.team } : null;
+}
+
+const year = z.number().int().min(1900).max(2100).nullable();
+const playerSchema = z.object({
+  fullName: z.string().trim().min(1).max(100),
+  birthYear: year,
+  currentClub: z.string().trim().max(100).nullable(),
+  group: z.enum(POSITION_GROUPS),
+  foot: z.enum(FEET).nullable(),
+});
+
+export async function createScouted(clubId: string, input: z.infer<typeof playerSchema>): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  const parsed = playerSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Skriv namnet och välj position. Födelseår skrivs med fyra siffror." };
+  const p = parsed.data;
+  const { data, error } = await context.supabase
+    .from("scouted_players")
+    .insert({
+      team_id: context.team.id,
+      full_name: p.fullName,
+      birth_year: p.birthYear,
+      current_club: p.currentClub || null,
+      position_group: p.group,
+      foot: p.foot,
+    })
+    .select("id")
+    .single();
+  if (error) return failed(error.message);
+  revalidatePath(`/klubb/${clubId}/scouting`, "layout");
+  return { ok: true, id: data.id as string };
+}
+
+const updateSchema = playerSchema.extend({
+  status: z.enum(SCOUT_STATUSES),
+  targetYear: z.number().int().min(2000).max(2100).nullable(),
+  closedReason: z.string().trim().max(200).nullable(),
+});
+
+/** Where a scouted position group lands in Säsong › Rekrytering. */
+const RECRUIT_CODE: Partial<Record<PositionGroup, string>> = { GK: "MV", ST: "A" };
+
+export async function updateScouted(clubId: string, id: string, input: z.infer<typeof updateSchema>): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context || !isUuid(id)) return SIGNED_OUT;
+  const parsed = updateSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Kontrollera namn, position och år." };
+  const p = parsed.data;
+  const { data: before } = await context.supabase.from("scouted_players").select("status, closed_at").eq("id", id).maybeSingle();
+  if (!before) return NOT_ALLOWED;
+  const { error } = await context.supabase
+    .from("scouted_players")
+    .update({
+      full_name: p.fullName,
+      birth_year: p.birthYear,
+      current_club: p.currentClub || null,
+      position_group: p.group,
+      foot: p.foot,
+      status: p.status,
+      target_year: p.targetYear,
+      closed_reason: p.status === "closed" ? p.closedReason || null : null,
+      closed_at: p.status === "closed" ? (before.status === "closed" ? before.closed_at : new Date().toISOString()) : null,
+    })
+    .eq("id", id)
+    .eq("team_id", context.team.id);
+  if (error) return failed(error.message);
+
+  // A target for a season that exists also shows up in Säsong › Rekrytering.
+  if (p.status === "target" && p.targetYear) {
+    const { data: season } = await context.supabase
+      .from("seasons")
+      .select("id")
+      .eq("team_id", context.team.id)
+      .eq("label", String(p.targetYear))
+      .maybeSingle();
+    if (season) {
+      const { data: existing } = await context.supabase
+        .from("recruitment_targets")
+        .select("id")
+        .eq("season_id", season.id)
+        .ilike("full_name", p.fullName)
+        .maybeSingle();
+      if (!existing) {
+        await context.supabase.from("recruitment_targets").insert({
+          season_id: season.id,
+          full_name: p.fullName,
+          current_club: p.currentClub || null,
+          position_code: RECRUIT_CODE[p.group] ?? null,
+          note: "Från scouting",
+        });
+      }
+    }
+  }
+  revalidatePath(`/klubb/${clubId}/scouting`, "layout");
+  revalidatePath(`/klubb/${clubId}/sasong`, "layout");
+  return { ok: true };
+}
+
+export async function deleteScouted(clubId: string, id: string): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context || !isUuid(id)) return SIGNED_OUT;
+  const { error, count } = await context.supabase
+    .from("scouted_players")
+    .delete({ count: "exact" })
+    .eq("id", id)
+    .eq("team_id", context.team.id);
+  if (error) return failed(error.message);
+  if (!count) return NOT_ALLOWED;
+  revalidatePath(`/klubb/${clubId}/scouting`, "layout");
+  return { ok: true };
+}
+
+const reportSchema = z.object({
+  id: z.string().refine(isUuid).nullable(),
+  watchedOn: z.iso.date().nullable(),
+  matchLabel: z.string().trim().max(100).nullable(),
+  method: z.enum(["live", "video"]).nullable(),
+  ratings: z.record(z.string().refine(isAttributeKey), z.number().int().min(1).max(10)),
+  summary: z.string().trim().max(1000).nullable(),
+});
+
+export async function saveScoutReport(clubId: string, scoutedId: string, input: z.infer<typeof reportSchema>): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context || !isUuid(scoutedId)) return SIGNED_OUT;
+  const parsed = reportSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Rapporten kunde inte läsas. Ladda om sidan och försök igen." };
+  const r = parsed.data;
+  if (Object.keys(r.ratings).length === 0 && !r.summary) {
+    return { ok: false, message: "Bedöm minst en egenskap eller skriv ett omdöme." };
+  }
+  const row = {
+    scouted_player_id: scoutedId,
+    watched_on: r.watchedOn,
+    match_label: r.matchLabel || null,
+    method: r.method,
+    ratings: r.ratings,
+    summary: r.summary || null,
+  };
+  const { error, count } = r.id
+    ? await context.supabase.from("scout_reports").update(row, { count: "exact" }).eq("id", r.id).eq("scouted_player_id", scoutedId)
+    : await context.supabase.from("scout_reports").insert(row, { count: "exact" });
+  if (error) return failed(error.message);
+  if (!count) return NOT_ALLOWED;
+  // Touch the player so the board shows recent activity first.
+  await context.supabase.from("scouted_players").update({ updated_at: new Date().toISOString() }).eq("id", scoutedId);
+  revalidatePath(`/klubb/${clubId}/scouting`, "layout");
+  return { ok: true };
+}
+
+export async function deleteScoutReport(clubId: string, reportId: string): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context || !isUuid(reportId)) return SIGNED_OUT;
+  const { error, count } = await context.supabase.from("scout_reports").delete({ count: "exact" }).eq("id", reportId);
+  if (error) return failed(error.message);
+  if (!count) return NOT_ALLOWED;
+  revalidatePath(`/klubb/${clubId}/scouting`, "layout");
+  return { ok: true };
+}
+
+const needSchema = z.object({
+  year: z.number().int().min(2000).max(2100),
+  group: z.enum(POSITION_GROUPS),
+  wanted: z.number().int().min(0).max(15).nullable(),
+});
+
+export async function saveNeed(clubId: string, input: z.infer<typeof needSchema>): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  const parsed = needSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Skriv ett antal mellan 0 och 15." };
+  const n = parsed.data;
+  const { error } =
+    n.wanted === null
+      ? await context.supabase
+          .from("squad_needs")
+          .delete()
+          .eq("team_id", context.team.id)
+          .eq("year", n.year)
+          .eq("position_group", n.group)
+      : await context.supabase
+          .from("squad_needs")
+          .upsert({ team_id: context.team.id, year: n.year, position_group: n.group, wanted: n.wanted });
+  if (error) return failed(error.message);
+  revalidatePath(`/klubb/${clubId}/scouting`, "layout");
+  return { ok: true };
+}

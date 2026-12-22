@@ -1,0 +1,333 @@
+import "server-only";
+import { cache } from "react";
+import { loadPlayers, requireClubMember, type ClubContext, type Player } from "@/lib/assessment/data";
+import { isAttributeKey, POSITION_GROUPS, type PositionGroup } from "@/lib/playing-idea/attributes";
+import { loadStoredProfile, type StoredProfile } from "@/lib/playing-idea/data";
+import { buildProfile } from "@/lib/playing-idea/profile";
+import { isStaffArea, type StaffArea } from "@/lib/playing-idea/staff";
+import { isPositionCode, type PositionCode } from "@/lib/positions";
+import { staffAccess, type StaffAccess } from "./access";
+import { isAvailability, isQuality, type Availability, type Quality } from "./fitness";
+import { isAspect, type Aspect, type Opponent } from "./matches";
+import { isFoot, isScoutStatus, playerGroup, type Foot, type Ratings, type ScoutStatus } from "./scouting";
+
+type Supabase = ClubContext["supabase"];
+
+export type StaffTabContext = ClubContext & {
+  team: NonNullable<ClubContext["team"]>;
+  area: StaffArea | null;
+  roleName: string | null;
+  access: StaffAccess;
+  trackContracts: boolean;
+};
+
+/** The signed-in member's staff role in a club, for the nav and the pages. */
+export const loadMyStaffRole = cache(async (context: Pick<ClubContext, "supabase" | "userId" | "club">) => {
+  const { data } = await context.supabase
+    .from("club_members")
+    .select("staff_roles(name, area)")
+    .eq("club_id", context.club.id)
+    .eq("user_id", context.userId)
+    .maybeSingle();
+  const role = (data?.staff_roles ?? null) as { name: string; area: string } | null;
+  return role && isStaffArea(role.area) ? { name: role.name, area: role.area } : null;
+});
+
+/** For the staff tabs' pages: members only, and the club must have a team. */
+export async function requireStaffTab(clubId: string): Promise<StaffTabContext | null> {
+  const context = await requireClubMember(clubId);
+  if (!context.team) return null;
+  const [role, { data: club }] = await Promise.all([
+    loadMyStaffRole(context),
+    context.supabase.from("clubs").select("track_contracts").eq("id", clubId).maybeSingle(),
+  ]);
+  return {
+    ...context,
+    team: context.team,
+    area: role?.area ?? null,
+    roleName: role?.name ?? null,
+    access: staffAccess(role?.area ?? null, context.role === "admin"),
+    trackContracts: Boolean(club?.track_contracts),
+  };
+}
+
+export type SquadPlayer = Player & {
+  birthYear: number | null;
+  contractUntil: number | null;
+  group: PositionGroup | null;
+  /** True when the group is a guess from the squad group (no natural position assessed yet). */
+  groupGuessed: boolean;
+};
+
+/** Active players with birth year, contract year and position group. */
+export async function loadSquad(supabase: Supabase, teamId: string, seasonId: string | null): Promise<SquadPlayer[]> {
+  const players = await loadPlayers(supabase, teamId);
+  const ids = players.map((p) => p.id);
+  if (ids.length === 0) return [];
+  const [{ data: details }, { data: positions }] = await Promise.all([
+    supabase.from("players").select("id, birth_year, contract_until").in("id", ids),
+    seasonId
+      ? supabase
+          .from("assessment_positions")
+          .select("position_code, assessments!inner(player_id, season_id)")
+          .eq("level", 3)
+          .eq("assessments.season_id", seasonId)
+      : Promise.resolve({ data: [] as { position_code: string; assessments: unknown }[] }),
+  ]);
+  const byId = new Map((details ?? []).map((d) => [d.id as string, d]));
+  const natural = new Map<string, PositionCode[]>();
+  for (const row of positions ?? []) {
+    const a = row.assessments as { player_id: string } | { player_id: string }[] | null;
+    const playerId = Array.isArray(a) ? a[0]?.player_id : a?.player_id;
+    if (!playerId || !isPositionCode(row.position_code)) continue;
+    natural.set(playerId, [...(natural.get(playerId) ?? []), row.position_code]);
+  }
+  return players.map((p) => ({
+    ...p,
+    birthYear: (byId.get(p.id)?.birth_year as number | null) ?? null,
+    contractUntil: (byId.get(p.id)?.contract_until as number | null) ?? null,
+    group: playerGroup(natural.get(p.id) ?? [], p.squadGroup),
+    groupGuessed: !natural.get(p.id)?.length && p.squadGroup !== null,
+  }));
+}
+
+export async function loadAvailability(supabase: Supabase, playerIds: string[]): Promise<Map<string, Availability>> {
+  if (playerIds.length === 0) return new Map();
+  const { data } = await supabase.from("player_availability").select("player_id, status").in("player_id", playerIds);
+  return new Map((data ?? []).flatMap((r) => (isAvailability(r.status) ? [[r.player_id as string, r.status]] : [])));
+}
+
+// ---------------------------------------------------------------------------
+// Matcher
+// ---------------------------------------------------------------------------
+
+export type MatchRow = {
+  id: string;
+  round: number | null;
+  playedOn: string | null;
+  opponentName: string;
+  venue: "home" | "away" | null;
+  goalsFor: number | null;
+  goalsAgainst: number | null;
+};
+
+export type MatchReport = {
+  opponent: Opponent;
+  oppFormation: string | null;
+  summary: string | null;
+  aspects: Partial<Record<Aspect, { score: number | null; note: string | null }>>;
+  players: { playerId: string; started: boolean; minutes: number; rating: number | null; note: string | null }[];
+  updatedAt: string;
+};
+
+/** The season's matches in order, with their evaluations where there is one. */
+export async function loadMatchesWithReports(
+  supabase: Supabase,
+  seasonId: string,
+): Promise<{ match: MatchRow; report: MatchReport | null }[]> {
+  const { data: matches } = await supabase
+    .from("season_matches")
+    .select("id, round, played_on, opponent, venue, goals_for, goals_against")
+    .eq("season_id", seasonId)
+    .order("round", { nullsFirst: false })
+    .order("played_on", { nullsFirst: false })
+    .order("created_at");
+  const ids = (matches ?? []).map((m) => m.id as string);
+  const { data: reports } = ids.length
+    ? await supabase
+        .from("match_reports")
+        .select(
+          "id, match_id, opp_long_short, opp_press_block, opp_tall_short, opp_direct_patient, opp_formation, summary, updated_at, match_report_aspects(aspect, score, note), match_report_players(player_id, started, minutes, rating, note)",
+        )
+        .in("match_id", ids)
+    : { data: [] };
+  const byMatch = new Map((reports ?? []).map((r) => [r.match_id as string, r]));
+  return (matches ?? []).map((m) => {
+    const r = byMatch.get(m.id as string);
+    return {
+      match: {
+        id: m.id as string,
+        round: m.round as number | null,
+        playedOn: m.played_on as string | null,
+        opponentName: m.opponent as string,
+        venue: m.venue as MatchRow["venue"],
+        goalsFor: m.goals_for as number | null,
+        goalsAgainst: m.goals_against as number | null,
+      },
+      report: r
+        ? {
+            opponent: {
+              oppLongShort: r.opp_long_short,
+              oppPressBlock: r.opp_press_block,
+              oppTallShort: r.opp_tall_short,
+              oppDirectPatient: r.opp_direct_patient,
+            },
+            oppFormation: r.opp_formation,
+            summary: r.summary,
+            aspects: Object.fromEntries(
+              ((r.match_report_aspects ?? []) as { aspect: string; score: number | null; note: string | null }[])
+                .filter((a) => isAspect(a.aspect))
+                .map((a) => [a.aspect, { score: a.score, note: a.note }]),
+            ),
+            players: ((r.match_report_players ?? []) as {
+              player_id: string;
+              started: boolean;
+              minutes: number;
+              rating: number | null;
+              note: string | null;
+            }[]).map((p) => ({ playerId: p.player_id, started: p.started, minutes: p.minutes, rating: p.rating, note: p.note })),
+            updatedAt: r.updated_at as string,
+          }
+        : null,
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Fys
+// ---------------------------------------------------------------------------
+
+export type Session = { id: string; heldOn: string; kind: "training" | "gym"; absent: string[] };
+
+export async function loadSessions(supabase: Supabase, teamId: string, since: string | null): Promise<Session[]> {
+  let query = supabase
+    .from("training_sessions")
+    .select("id, held_on, kind, training_absences(player_id)")
+    .eq("team_id", teamId)
+    .order("held_on", { ascending: false });
+  if (since) query = query.gte("held_on", since);
+  const { data } = await query;
+  return (data ?? []).map((s) => ({
+    id: s.id as string,
+    heldOn: s.held_on as string,
+    kind: s.kind as Session["kind"],
+    absent: ((s.training_absences ?? []) as { player_id: string }[]).map((a) => a.player_id),
+  }));
+}
+
+export type FitnessRating = { rating: number; testResult: string | null; ratedOn: string };
+
+export async function loadFitnessRatings(
+  supabase: Supabase,
+  playerIds: string[],
+): Promise<Map<string, Partial<Record<Quality, FitnessRating>>>> {
+  const out = new Map<string, Partial<Record<Quality, FitnessRating>>>();
+  if (playerIds.length === 0) return out;
+  const { data } = await supabase
+    .from("fitness_ratings")
+    .select("player_id, quality, rating, test_result, rated_on")
+    .in("player_id", playerIds);
+  for (const r of data ?? []) {
+    if (!isQuality(r.quality)) continue;
+    const cur = out.get(r.player_id as string) ?? {};
+    cur[r.quality] = { rating: r.rating as number, testResult: r.test_result as string | null, ratedOn: r.rated_on as string };
+    out.set(r.player_id as string, cur);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Scouting
+// ---------------------------------------------------------------------------
+
+export type ScoutReport = {
+  id: string;
+  watchedOn: string | null;
+  matchLabel: string | null;
+  method: "live" | "video" | null;
+  ratings: Ratings;
+  summary: string | null;
+  authorId: string;
+  authorName: string;
+  createdAt: string;
+};
+
+export type ScoutedPlayer = {
+  id: string;
+  fullName: string;
+  birthYear: number | null;
+  currentClub: string | null;
+  group: PositionGroup;
+  foot: Foot | null;
+  status: ScoutStatus;
+  targetYear: number | null;
+  closedReason: string | null;
+  reports: ScoutReport[];
+};
+
+const cleanRatings = (raw: unknown): Ratings =>
+  Object.fromEntries(
+    Object.entries((raw ?? {}) as Record<string, unknown>).filter(
+      ([k, v]) => isAttributeKey(k) && typeof v === "number" && v >= 1 && v <= 10,
+    ),
+  ) as Ratings;
+
+export async function loadScouted(supabase: Supabase, teamId: string, id?: string): Promise<ScoutedPlayer[]> {
+  let query = supabase
+    .from("scouted_players")
+    .select(
+      "id, full_name, birth_year, current_club, position_group, foot, status, target_year, closed_reason, scout_reports(id, watched_on, match_label, method, ratings, summary, author_id, created_at)",
+    )
+    .eq("team_id", teamId)
+    .order("updated_at", { ascending: false });
+  if (id) query = query.eq("id", id);
+  const { data } = await query;
+  const authorIds = [
+    ...new Set((data ?? []).flatMap((p) => ((p.scout_reports ?? []) as { author_id: string }[]).map((r) => r.author_id))),
+  ];
+  const { data: profiles } = authorIds.length
+    ? await supabase.from("profiles").select("id, full_name, email").in("id", authorIds)
+    : { data: [] };
+  const names = new Map(
+    (profiles ?? []).map((p) => [p.id as string, (p.full_name as string | null) || (p.email as string | null) || "Okänd"]),
+  );
+  return (data ?? []).flatMap((p) =>
+    POSITION_GROUPS.includes(p.position_group as PositionGroup) && isScoutStatus(p.status)
+      ? [
+          {
+            id: p.id as string,
+            fullName: p.full_name as string,
+            birthYear: p.birth_year as number | null,
+            currentClub: p.current_club as string | null,
+            group: p.position_group as PositionGroup,
+            foot: isFoot(p.foot) ? p.foot : null,
+            status: p.status,
+            targetYear: p.target_year as number | null,
+            closedReason: p.closed_reason as string | null,
+            reports: ((p.scout_reports ?? []) as {
+              id: string;
+              watched_on: string | null;
+              match_label: string | null;
+              method: "live" | "video" | null;
+              ratings: unknown;
+              summary: string | null;
+              author_id: string;
+              created_at: string;
+            }[])
+              .map((r) => ({
+                id: r.id,
+                watchedOn: r.watched_on,
+                matchLabel: r.match_label,
+                method: r.method,
+                ratings: cleanRatings(r.ratings),
+                summary: r.summary,
+                authorId: r.author_id,
+                authorName: names.get(r.author_id) ?? "Okänd",
+                createdAt: r.created_at,
+              }))
+              .sort((a, b) => (b.watchedOn ?? b.createdAt).localeCompare(a.watchedOn ?? a.createdAt)),
+          },
+        ]
+      : [],
+  );
+}
+
+/** The stored requirement profile, or the one the default playing idea gives. */
+export async function loadProfileOrDefault(supabase: Supabase, teamId: string): Promise<StoredProfile> {
+  return (await loadStoredProfile(supabase, teamId)) ?? buildProfile({}).profile;
+}
+
+export async function loadNeeds(supabase: Supabase, teamId: string): Promise<Map<string, number>> {
+  const { data } = await supabase.from("squad_needs").select("year, position_group, wanted").eq("team_id", teamId);
+  return new Map((data ?? []).map((r) => [`${r.year}:${r.position_group}`, r.wanted as number]));
+}
