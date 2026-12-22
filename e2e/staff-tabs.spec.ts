@@ -129,8 +129,14 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await expect(newForm.getByLabel("Namn")).toHaveValue("");
   await newForm.getByRole("button", { name: "Avbryt" }).click();
 
-  // Opening the card shows your own ratings and comment, ready to change.
+  // Opening the card shows a read-only summary; Ändra opens your report in the form.
   await page.getByRole("link", { name: /Påhittad Mittback/ }).click();
+  const summary = page.getByTestId("scouted-summary");
+  await expect(summary.getByRole("row", { name: /Huvudspel/ })).toContainText("8");
+  await expect(summary).toContainText("”Stark i luften.”");
+  await expect(summary.getByRole("region", { name: "Passar spelidén" })).toContainText("%");
+  await expectNoHorizontalScroll(page);
+  await summary.getByRole("link", { name: "Ändra" }).click();
   await expect(page.getByRole("heading", { name: "Din rapport" })).toBeVisible();
   await expect(page.getByLabel("Kort omdöme")).toHaveValue("Stark i luften.");
   await expect(page.getByRole("group", { name: "Huvudspel" }).getByRole("button", { name: "8", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -139,6 +145,7 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await expect(page.getByRole("link", { name: /Påhittad Mittback/ })).toContainText("bra passningar");
 
   await page.getByRole("link", { name: /Påhittad Mittback/ }).click();
+  await page.getByTestId("scouted-summary").getByRole("link", { name: "Ändra" }).click();
   await expect(page.getByRole("region", { name: "Passar spelidén" })).toContainText("%");
   await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Aktuell för värvning" }).click();
   await page.getByLabel("Aktuell inför säsong").selectOption(String(year + 1));

@@ -12,6 +12,7 @@ import { card, tag } from "../../spelide/ui";
 import { DeleteReportButton } from "./delete-report-button";
 import { ReportForm } from "./report-form";
 import { ScoutedEditor } from "./scouted-editor";
+import { ScoutedSummary } from "./summary";
 
 export const metadata: Metadata = { title: `Scoutad spelare – ${APP_NAME}` };
 
@@ -39,19 +40,25 @@ async function Scouted({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
   const attrs = profileAttributes(profile[player.group]);
   const averages = averageRatings(player.reports.map((r) => r.ratings));
   const fit = fitPercent(averages, profile[player.group]);
-  // Opening a player shows your own latest report, ready to change. Reports
-  // are sorted newest first; "?rapport=ny" starts a report from another match.
+  // The form opens your own latest report, ready to change. Reports are
+  // sorted newest first; "?rapport=ny" starts a report from another match.
   // Only your own reports can be opened for editing (RLS agrees).
   const own = player.reports.filter((r) => r.authorId === context.userId);
   const editing =
     rapport === "ny" ? undefined : typeof rapport === "string" ? own.find((r) => r.id === rapport) ?? own[0] : own[0];
   const age = player.birthYear ? new Date().getFullYear() - player.birthYear : null;
 
+  // Pressing a card shows a read-only summary on one screen; "Ändra" (any
+  // ?rapport=…) opens the form.
+  if (rapport === undefined) {
+    return <ScoutedSummary clubId={clubId} player={player} attrs={attrs} averages={averages} fit={fit} userId={context.userId} />;
+  }
+
   return (
     <>
       <div>
-        <Link href={`/klubb/${clubId}/scouting`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline">
-          {t("scouting.back", "Alla scoutade spelare")}
+        <Link href="?" className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline">
+          {t("scouting.backToSummary", "Tillbaka till sammanställningen")}
         </Link>
         <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
           {player.fullName}
