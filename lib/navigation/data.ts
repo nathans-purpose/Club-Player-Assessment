@@ -5,6 +5,8 @@ import { loadStoredProfile } from "@/lib/playing-idea/data";
 import { staffAccess } from "@/lib/staff-tabs/access";
 import { loadMyStaffRole } from "@/lib/staff-tabs/data";
 import { isMenuItemOff } from "@/lib/settings/features";
+import { confirmWindow, dateOf, formatSeasonDate } from "@/lib/season/calendar";
+import { canConfirmSquad, loadSeasonCalendar, loadSquadDecisions } from "@/lib/season/calendar-data";
 import { clubMenu, type Menu } from "./menu";
 import { buildNotices, type Notice } from "./notices";
 
@@ -36,7 +38,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
 
   const players = team ? await loadPlayers(supabase, team.id) : [];
   const playerIds = players.map((p) => p.id);
-  const [me, mine, availability, matches, targets, profile, invites] = await Promise.all([
+  const [me, mine, availability, matches, targets, profile, invites, calendar] = await Promise.all([
     supabase.from("profiles").select("full_name, email").eq("id", userId).maybeSingle(),
     season
       ? supabase.from("assessments").select("player_id, status").eq("season_id", season.id).eq("leader_id", userId)
@@ -63,7 +65,22 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
           .is("accepted_at", null)
           .gt("expires_at", new Date().toISOString())
       : Promise.resolve({ count: 0 }),
+    loadSeasonCalendar(supabase, season?.id),
   ]);
+
+  // The squad is confirmed from a few weeks before the league starts.
+  const confirm = calendar ? confirmWindow(calendar, today) : null;
+  let squadToConfirm: { left: number; total: number; leagueStart: string } | null = null;
+  if (season && calendar && confirm?.open && (await canConfirmSquad(context))) {
+    const decisions = await loadSquadDecisions(supabase, season.id);
+    const leaving = [...decisions.values()].filter((s) => s === "leaving").length;
+    const total = playerIds.length + leaving;
+    squadToConfirm = {
+      left: playerIds.filter((id) => !decisions.has(id)).length,
+      total,
+      leagueStart: formatSeasonDate(dateOf(calendar, "league_start")!),
+    };
+  }
 
   const done = new Set(
     (mine.data ?? [])
@@ -94,6 +111,8 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     hasProfile: Boolean(profile),
     guardianInfoPending: Boolean(team?.hasMinors && !team.guardianInfoConfirmedAt),
     openInvites: invites.count ?? 0,
+    squadToConfirm,
+    seasonDatesMissing: Boolean(calendar && calendar.dates.length === 0),
   });
 
   return {

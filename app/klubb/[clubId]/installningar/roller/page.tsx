@@ -6,12 +6,13 @@ import { requireClubAdmin } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { loadStaff } from "@/lib/playing-idea/data";
+import { loadSquadConfirmers } from "@/lib/season/calendar-data";
 import { RolesSettings } from "./roles-settings";
 
 export const metadata: Metadata = { title: `Roller och behörigheter – ${APP_NAME}` };
 
 // Roller och behörigheter (admins only): the club's staff roles, who has which
-// role, and what each role sees of the playing idea.
+// role, what each role sees of the playing idea, and who may confirm the squad.
 export default function RolesPage({ params }: PageProps<"/klubb/[clubId]/installningar/roller">) {
   return (
     <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
@@ -23,7 +24,7 @@ export default function RolesPage({ params }: PageProps<"/klubb/[clubId]/install
 async function Roles({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/roller">, "params">) {
   const { clubId } = await params;
   const context = await requireClubAdmin(clubId);
-  const staff = await loadStaff(context);
+  const [staff, confirmers] = await Promise.all([loadStaff(context), loadSquadConfirmers(context.supabase, clubId)]);
   return (
     <>
       <div>
@@ -41,7 +42,7 @@ async function Roles({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/r
           )}
         />
       </div>
-      <RolesSettings clubId={clubId} staff={staff} />
+      <RolesSettings clubId={clubId} staff={staff} confirmers={confirmers} />
     </>
   );
 }

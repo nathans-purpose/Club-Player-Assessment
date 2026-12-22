@@ -35,6 +35,14 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
       ),
     },
     {
+      href: `${base}/sasong`,
+      title: t("settings.season", "Säsong och träning"),
+      body: t(
+        "settings.seasonBody",
+        "När försäsong, cup och serie börjar, vilka dagar ni tränar under året och när truppen fastställs.",
+      ),
+    },
+    {
       href: `${base}/visuell-identitet`,
       title: t("settings.identity", "Visuell identitet"),
       body: t("settings.identityBody", "Klubbens färger, loggor och typsnitt, inlästa från den grafiska profilen."),

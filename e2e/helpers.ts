@@ -48,10 +48,12 @@ export function uniqueEmail(prefix: string, project: string) {
   return `${prefix}-${project}-${Date.now()}@example.com`;
 }
 
-/** Kom igång 3 (Funktioner) and 4 (Spelidé) come right after the club is created; most tests skip both. */
+/** Kom igång 3 (Funktioner), 4 (Säsong) and 5 (Spelidé) come right after the club is created; most tests skip them. */
 export async function skipPlayingIdea(page: Page) {
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/funktioner(\?|$)/);
   await page.getByRole("link", { name: "Bestäm senare →" }).click();
+  await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/sasong(\?|$)/);
+  await page.getByRole("link", { name: "Fyll i senare →" }).click();
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelide(\?|$)/);
   await page.getByRole("link", { name: "Gör det senare och fortsätt med spelarna →" }).click();
 }

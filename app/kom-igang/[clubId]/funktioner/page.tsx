@@ -33,7 +33,7 @@ async function FeaturesStep({ params, searchParams }: PageProps<"/kom-igang/[clu
   await requireAdminClub(clubId);
   const supabase = await createClient();
   const { data: club } = await supabase.from("clubs").select("features").eq("id", clubId).maybeSingle();
-  const next = `/kom-igang/${clubId}/spelide${klubbmarke === "fel" ? "?klubbmarke=fel" : ""}`;
+  const next = `/kom-igang/${clubId}/sasong${klubbmarke === "fel" ? "?klubbmarke=fel" : ""}`;
 
   return (
     <div className="flex flex-col gap-6">

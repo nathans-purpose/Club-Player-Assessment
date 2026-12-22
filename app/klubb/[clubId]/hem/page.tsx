@@ -11,6 +11,8 @@ import { loadOverview } from "@/lib/overview-data";
 import { loadPlayingIdea, loadStaff, loadStoredProfile } from "@/lib/playing-idea/data";
 import { partProgress } from "@/lib/playing-idea/questions";
 import { canReadPart, PART_LABELS, PARTS } from "@/lib/playing-idea/staff";
+import { monthOf, periodForMonth, seasonStatusLine, weekLabel } from "@/lib/season/calendar";
+import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
 import { loadAvailability, loadMatchesWithReports, loadSessions } from "@/lib/staff-tabs/data";
 import { ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
@@ -40,7 +42,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   const todos = (nav?.notices ?? []).filter((n) => n.kind === "todo");
 
   // Only what the member's cards need; the database decides what they may read.
-  const [overview, matches, training, scouted, idea, profile, staff] = await Promise.all([
+  const [overview, matches, training, scouted, idea, profile, staff, calendar] = await Promise.all([
     (cards.has("squad") || cards.has("pitch")) && team && season ? loadOverview({ ...context, team, season }) : null,
     cards.has("match") && season ? loadMatchesWithReports(supabase, season.id) : null,
     cards.has("training") && team ? loadTraining(context.supabase, team.id) : null,
@@ -50,13 +52,28 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     cards.has("club") && team ? loadPlayingIdea(supabase, team.id) : null,
     cards.has("club") && team ? loadStoredProfile(supabase, team.id) : null,
     cards.has("club") && team ? loadStaff(context) : null,
+    loadSeasonCalendar(supabase, season?.id),
   ]);
+  // Where in the season we are and this month's training days, on one line under the heading.
+  const today = new Date().toISOString().slice(0, 10);
+  const period = calendar ? periodForMonth(calendar.periods, monthOf(today)) : null;
+  const seasonLine = [
+    calendar ? seasonStatusLine(calendar, today) : null,
+    period && (period.weekdays.length || period.perWeek) ? `${t("home.training", "Träning")}: ${weekLabel(period)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <EditableText as="h1" className="text-2xl font-bold" {...te("home.title", "Hem")} />
         <p className="flex-1 text-sm text-muted">{[club.name, team?.name, season?.label].filter(Boolean).join(" · ")}</p>
+        {seasonLine && (
+          <p className="rounded-full bg-surface-muted px-3 py-1 text-sm font-medium" data-testid="season-line">
+            {seasonLine}
+          </p>
+        )}
         {(nav?.notices.length ?? 0) > 0 && (
           <Link href={`${base}/notiser`} className="inline-flex min-h-11 items-center text-sm font-semibold underline">
             {t("home.allNotices", "Alla notiser")}
