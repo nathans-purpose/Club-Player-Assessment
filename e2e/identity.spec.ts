@@ -94,7 +94,10 @@ test("an admin reads a brand document, reviews it and applies it to the club", a
 
   // Every club page now uses the club's colours, logo and fallback fonts.
   await page.goto(`/klubb/${clubId}/spelare`);
-  await expect(page.getByRole("banner").getByRole("img", { name })).toBeVisible();
+  // The logo sits beside the club's name in the top bar (decorative, the name is the text).
+  const badge = page.getByRole("banner").getByTestId("club-badge");
+  await expect(badge).toContainText(name);
+  await expect(badge.locator("img")).toBeVisible();
   expect(await rootVar(page, "--primary")).toBe("#509BF5");
   expect(await rootVar(page, "--on-primary")).toBe("#14171A");
   expect(await rootVar(page, "--primary-ink")).not.toBe("#509BF5");
