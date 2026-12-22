@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
+import { openClubMenu, signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Visual identity (step 7) on a club of its own: read a brand document (the
 // Claude API is mocked by e2e/mock-anthropic.mjs), check the suggestion,
@@ -95,9 +95,13 @@ test("an admin reads a brand document, reviews it and applies it to the club", a
   // Every club page now uses the club's colours, logo and fallback fonts.
   await page.goto(`/klubb/${clubId}/spelare`);
   // The logo sits beside the club's name in the top bar (decorative, the name is the text).
-  const badge = page.getByRole("banner").getByTestId("club-badge");
+  // A phone has no top bar: the same badge heads the menu drawer.
+  const phone = (page.viewportSize()?.width ?? 0) < 640;
+  if (phone) await openClubMenu(page);
+  const badge = page.getByTestId("club-badge").locator("visible=true");
   await expect(badge).toContainText(name);
   await expect(badge.locator("img")).toBeVisible();
+  if (phone) await page.keyboard.press("Escape");
   expect(await rootVar(page, "--primary")).toBe("#509BF5");
   expect(await rootVar(page, "--on-primary")).toBe("#14171A");
   expect(await rootVar(page, "--primary-ink")).not.toBe("#509BF5");

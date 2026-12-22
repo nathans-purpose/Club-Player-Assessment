@@ -217,7 +217,7 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
       compact={
         // Only a small pitch with a dot per position: the place says which position it is.
         <div aria-hidden="true">
-          <Pitch label="" orientation="horizontal" className="w-full max-w-40">
+          <Pitch label="" orientation="horizontal" className="w-full">
             {spots.map((s) => (
               <span
                 key={s.key}

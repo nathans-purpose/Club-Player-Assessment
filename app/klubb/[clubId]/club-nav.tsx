@@ -91,7 +91,8 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
           <ul className="flex flex-col gap-0.5">{groups.more.map(link)}</ul>
         </details>
       )}
-      {footer && <div className="mt-6 border-t border-border pt-4">{footer}</div>}
+      {/* Only on a phone, where the drawer also stands in for the top bar. */}
+      {footer && <div className="mt-6 border-t border-border pt-4 sm:hidden">{footer}</div>}
       {(copy.person || copy.role) && (
         <div className="mt-auto flex items-center gap-3 border-t border-border px-3 pt-4">
           <span
@@ -116,8 +117,23 @@ function initials(text: string) {
   return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0]?.[0] ?? "")).toLocaleUpperCase("sv");
 }
 
-/** On small screens the same menu opens from a button in the top bar. */
-export function MobileMenu({ groups, copy, footer }: { groups: NavGroups; copy: NavCopy; footer?: ReactNode }) {
+/**
+ * On small screens the same menu opens from a button in the top bar. On a
+ * phone there is no top bar: the button sits left of the page's heading, and
+ * the drawer also holds what the bar has on bigger screens (`header` on top:
+ * club, team and season; `footer` below the pages: settings and account).
+ */
+export function MobileMenu({
+  groups,
+  copy,
+  header,
+  footer,
+}: {
+  groups: NavGroups;
+  copy: NavCopy;
+  header?: ReactNode;
+  footer?: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const button = useRef<HTMLButtonElement>(null);
@@ -152,7 +168,7 @@ export function MobileMenu({ groups, copy, footer }: { groups: NavGroups; copy: 
         aria-expanded={open}
         aria-controls="club-menu"
         onClick={() => setOpen(true)}
-        className="relative inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+        className="relative inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink max-sm:size-11 max-sm:justify-center max-sm:px-0"
       >
         <svg
           viewBox="0 0 24 24"
@@ -164,7 +180,7 @@ export function MobileMenu({ groups, copy, footer }: { groups: NavGroups; copy: 
         >
           <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" />
         </svg>
-        {copy.open}
+        <span className="max-sm:sr-only">{copy.open}</span>
         {badge > 0 && (
           <span className="absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-danger px-1 text-center text-xs font-bold text-white">
             {badge}
@@ -189,7 +205,8 @@ export function MobileMenu({ groups, copy, footer }: { groups: NavGroups; copy: 
             aria-label={copy.label}
             className="absolute inset-y-2 left-2 flex w-72 max-w-[85vw] flex-col overflow-y-auto rounded-[1.25rem] border border-border bg-surface p-3 shadow-xl"
           >
-            <div className="mb-2 flex justify-end">
+            <div className="mb-2 flex items-center justify-end gap-2">
+              {header && <div className="min-w-0 flex-1 sm:hidden">{header}</div>}
               <button
                 type="button"
                 onClick={() => {
@@ -201,7 +218,22 @@ export function MobileMenu({ groups, copy, footer }: { groups: NavGroups; copy: 
                 {copy.close}
               </button>
             </div>
-            <SideMenu groups={groups} copy={copy} footer={footer} />
+            <SideMenu
+              groups={groups}
+              copy={copy}
+              footer={
+                footer && (
+                  // A press on Redigera texter, Mörkt läge or a link closes the drawer, so the page shows the result.
+                  <div
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a, button:not([type=submit])")) setOpen(false);
+                    }}
+                  >
+                    {footer}
+                  </div>
+                )
+              }
+            />
           </div>
         </div>
       )}
