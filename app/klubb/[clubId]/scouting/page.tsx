@@ -65,14 +65,18 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
         />
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <nav aria-label={t("scouting.filter", "Filtrera på position")} className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap items-start justify-between gap-3 max-sm:gap-2">
+        {/* One row that scrolls sideways on a phone, instead of three rows of chips. */}
+        <nav
+          aria-label={t("scouting.filter", "Filtrera på position")}
+          className="flex flex-wrap gap-1 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4"
+        >
           {[null, ...POSITION_GROUPS].map((g) => (
             <Link
               key={g ?? "all"}
               href={g ? `?position=${g}` : "?"}
               aria-current={filter === g ? "page" : undefined}
-              className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-3 text-sm aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-on-primary"
+              className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-surface px-3 text-sm aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-on-primary"
             >
               {g ? POSITION_GROUP_LABELS[g] : t("scouting.filter.all", "Alla positioner")}
             </Link>
@@ -106,7 +110,7 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
                             <span className="rounded bg-scale-mid/30 px-1.5 text-xs font-bold">U18</span>
                           )}
                         </span>
-                        <span className="block text-muted">
+                        <span className="block text-muted max-sm:truncate">
                           {[
                             POSITION_GROUP_LABELS[p.group],
                             p.birthYear && `${t("scouting.born", "född")} ${p.birthYear}`,

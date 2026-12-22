@@ -71,32 +71,49 @@ async function Matches({ params }: Pick<PageProps<"/klubb/[clubId]/matcher">, "p
               const played = match.goalsFor !== null && match.goalsAgainst !== null;
               const types = report ? opponentTypes(report.opponent) : [];
               return (
-                <li key={match.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                <li key={match.id} className="flex items-center gap-x-3 gap-y-2 py-2 sm:flex-wrap sm:gap-x-4 sm:py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">
-                      {match.round !== null && <span className="text-muted">{t("matches.round", "Omg.")} {match.round} · </span>}
-                      {match.venue === "away" ? `${match.opponentName} – ${context.team.name}` : `${context.team.name} – ${match.opponentName}`}
+                    <p className="flex min-w-0 items-baseline gap-2 font-semibold sm:block">
+                      <span className="min-w-0 truncate sm:whitespace-normal">
+                        {match.round !== null && <span className="text-muted">{t("matches.round", "Omg.")} {match.round} · </span>}
+                        {/* On a phone only the opponent: the other team is always yours. */}
+                        <span className="sm:hidden">{match.opponentName}</span>
+                        <span className="max-sm:hidden">
+                          {match.venue === "away" ? `${match.opponentName} – ${context.team.name}` : `${context.team.name} – ${match.opponentName}`}
+                        </span>
+                      </span>
                       {played && (
-                        <span className="ml-2 tabular-nums">
+                        <span className="shrink-0 tabular-nums sm:ml-2">
                           {match.venue === "away" ? `${match.goalsAgainst}–${match.goalsFor}` : `${match.goalsFor}–${match.goalsAgainst}`}
                         </span>
                       )}
                     </p>
-                    <p className="text-sm text-muted">
+                    <p className="truncate text-xs text-muted sm:whitespace-normal sm:text-sm">
                       {match.playedOn ?? ""}
                       {types.length > 0 && ` · ${types.map((ty) => OPPONENT_TYPE_LABELS[ty]).join(", ")}`}
                     </p>
                   </div>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${report ? "bg-surface-muted text-primary-ink" : "bg-surface-muted text-muted"}`}
+                    className={`flex shrink-0 items-center gap-1.5 rounded-full text-xs font-semibold sm:bg-surface-muted sm:px-2 sm:py-0.5 ${report ? "text-primary-ink" : "text-muted"}`}
                   >
-                    {report ? t("matches.status.done", "Utvärderad") : t("matches.status.todo", "Inte utvärderad")}
+                    <span
+                      className={`size-2 rounded-full sm:hidden ${report ? "bg-primary" : "border border-muted"}`}
+                      aria-hidden="true"
+                    />
+                    <span className="max-sm:sr-only">
+                      {report ? t("matches.status.done", "Utvärderad") : t("matches.status.todo", "Inte utvärderad")}
+                    </span>
                   </span>
                   <Link
                     href={`/klubb/${clubId}/matcher/${match.id}`}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+                    className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-border px-3 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink max-sm:px-0"
                   >
-                    {report || !context.access.writeMatches ? t("matches.open", "Öppna") : t("matches.evaluate", "Utvärdera")}
+                    <span className="max-sm:sr-only">
+                      {report || !context.access.writeMatches ? t("matches.open", "Öppna") : t("matches.evaluate", "Utvärdera")}
+                    </span>
+                    <span className="sm:hidden" aria-hidden="true">
+                      ›
+                    </span>
                   </Link>
                 </li>
               );

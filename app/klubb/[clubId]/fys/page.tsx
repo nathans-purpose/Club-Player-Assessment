@@ -68,10 +68,10 @@ async function Fitness({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
   const low = load ? [...load.values()].filter((l) => l === "low").length : null;
 
   const stat = (label: string, value: string, note?: string) => (
-    <div className={card}>
-      <p className="text-sm text-muted">{label}</p>
-      <p className="text-3xl font-bold text-primary-ink tabular-nums">{value}</p>
-      {note && <p className="text-xs text-muted">{note}</p>}
+    <div className={`${card} max-sm:p-2`}>
+      <p className="text-sm text-muted max-sm:truncate max-sm:text-[11px]">{label}</p>
+      <p className="text-3xl font-bold text-primary-ink tabular-nums max-sm:text-lg">{value}</p>
+      {note && <p className="text-xs text-muted max-sm:hidden">{note}</p>}
     </div>
   );
 
@@ -99,7 +99,7 @@ async function Fitness({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
         </nav>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-2 sm:gap-3 md:grid-cols-4">
         {stat(t("fitness.stat.available", "Spelbara i dag"), `${availableNow} av ${ids.length}`)}
         {stat(
           t("fitness.stat.attendance", "Snitt träningsnärvaro"),
