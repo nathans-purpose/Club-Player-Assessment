@@ -19,7 +19,7 @@ export type MenuItem = (typeof MENU_ITEMS)[number];
 
 /** Where each item leads, under /klubb/[clubId]/. */
 export const MENU_PATHS: Record<MenuItem, string> = {
-  home: "oversikt",
+  home: "hem",
   notices: "notiser",
   squad: "spelare",
   scouting: "scouting",
@@ -27,6 +27,11 @@ export const MENU_PATHS: Record<MenuItem, string> = {
   match: "matcher",
   playingIdea: "spelide",
   season: "sasong",
+};
+
+/** Other pages that belong to an item, so the item stays marked there: Lagbild is part of Trupp. */
+export const MENU_ALSO: Partial<Record<MenuItem, readonly string[]>> = {
+  squad: ["oversikt"],
 };
 
 export const MENU_LABELS: Record<MenuItem, string> = {

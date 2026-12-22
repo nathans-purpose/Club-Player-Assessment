@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { homeCards, matchSummary, scoutingSummary, trainingSummary } from "./summary";
+
+describe("homeCards", () => {
+  it("follows the menu", () => {
+    expect(homeCards(["home", "notices", "squad", "scouting", "training", "match", "playingIdea", "season"])).toEqual([
+      "squad",
+      "pitch",
+      "match",
+      "training",
+      "scouting",
+      "club",
+    ]);
+    // The board: no Träning or Match on Hem.
+    expect(homeCards(["home", "notices", "squad", "scouting", "playingIdea", "season"])).toEqual([
+      "squad",
+      "pitch",
+      "scouting",
+      "club",
+    ]);
+    // Medical staff: only Träning.
+    expect(homeCards(["home", "notices", "training"])).toEqual(["training"]);
+  });
+});
+
+describe("matchSummary", () => {
+  const m = (gf: number | null, ga: number | null, hasReport = true, opponent = "X") => ({
+    opponent,
+    playedOn: null,
+    goalsFor: gf,
+    goalsAgainst: ga,
+    hasReport,
+  });
+
+  it("counts results, points, form and the next match", () => {
+    const s = matchSummary([m(2, 0), m(1, 1), m(0, 3, false), m(3, 2), m(1, 0), m(2, 2), m(null, null, false, "Nästa IF")]);
+    expect(s).toMatchObject({ played: 6, wins: 3, draws: 2, losses: 1, points: 11, goalsFor: 9, goalsAgainst: 8 });
+    expect(s.form).toEqual(["draw", "loss", "win", "win", "draw"]);
+    expect(s.next).toEqual({ opponent: "Nästa IF", playedOn: null });
+    expect(s.withoutReport).toBe(1);
+  });
+
+  it("is empty without played matches", () => {
+    expect(matchSummary([])).toMatchObject({ played: 0, points: 0, form: [], next: null });
+  });
+});
+
+describe("trainingSummary", () => {
+  it("shows the latest sessions oldest first and counts availability", () => {
+    const players = ["a", "b", "c", "d"];
+    const s = trainingSummary(
+      [
+        { heldOn: "2026-05-02", absent: ["a"] },
+        { heldOn: "2026-05-01", absent: [] },
+        { heldOn: "2026-05-03", absent: ["a", "b", "gone"] },
+      ],
+      players,
+      ["limited", "unavailable", "available"],
+    );
+    expect(s.sessions.map((x) => x.heldOn)).toEqual(["2026-05-01", "2026-05-02", "2026-05-03"]);
+    expect(s.sessions.map((x) => x.share)).toEqual([1, 0.75, 0.5]);
+    expect(s.attendance).toBeCloseTo(0.75);
+    expect(s).toMatchObject({ available: 2, limited: 1, unavailable: 1 });
+  });
+
+  it("has no attendance without sessions", () => {
+    expect(trainingSummary([], ["a"], []).attendance).toBeNull();
+  });
+});
+
+describe("scoutingSummary", () => {
+  it("counts the open columns", () => {
+    expect(scoutingSummary(["found", "found", "watching", "target"])).toEqual({ found: 2, watching: 1, target: 1 });
+  });
+});

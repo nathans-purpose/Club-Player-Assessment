@@ -1,0 +1,156 @@
+// Hem: a short summary of every part of the app on one screen. Pure functions
+// that turn stored rows into the few numbers each card on Hem shows; the
+// full pages (Trupp, Match, Träning, Scouting, Spelidé) hold the details.
+
+import type { MenuItem } from "@/lib/navigation/menu";
+
+// ---------------------------------------------------------------------------
+// Which cards a member sees
+// ---------------------------------------------------------------------------
+
+export const HOME_CARDS = ["squad", "pitch", "match", "training", "scouting", "club"] as const;
+export type HomeCard = (typeof HOME_CARDS)[number];
+
+/**
+ * Hem follows the menu: a card for each part of the app the member's role
+ * works with. Pages an admin only reaches under "Fler sidor" stay off Hem.
+ */
+export function homeCards(menu: readonly MenuItem[]): HomeCard[] {
+  const has = (item: MenuItem) => menu.includes(item);
+  return HOME_CARDS.filter((card) => {
+    switch (card) {
+      case "squad":
+      case "pitch":
+        return has("squad");
+      case "match":
+        return has("match");
+      case "training":
+        return has("training");
+      case "scouting":
+        return has("scouting");
+      case "club":
+        return has("playingIdea") || has("season");
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Match
+// ---------------------------------------------------------------------------
+
+export type Outcome = "win" | "draw" | "loss";
+
+export type MatchSummary = {
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  points: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  /** Every played match in order, oldest first: the goal difference, for the chart. */
+  results: { goalsFor: number; goalsAgainst: number; outcome: Outcome; opponent: string }[];
+  /** The latest five, oldest first. */
+  form: Outcome[];
+  /** The next match without a result, if any. */
+  next: { opponent: string; playedOn: string | null } | null;
+  /** Played matches that have no match evaluation yet. */
+  withoutReport: number;
+};
+
+export function outcome(goalsFor: number, goalsAgainst: number): Outcome {
+  return goalsFor > goalsAgainst ? "win" : goalsFor < goalsAgainst ? "loss" : "draw";
+}
+
+/** Matches in season order; a match counts as played once both scores are in. */
+export function matchSummary(
+  matches: readonly {
+    opponent: string;
+    playedOn: string | null;
+    goalsFor: number | null;
+    goalsAgainst: number | null;
+    hasReport: boolean;
+  }[],
+): MatchSummary {
+  const played = matches.filter((m) => m.goalsFor !== null && m.goalsAgainst !== null);
+  const results = played.map((m) => ({
+    goalsFor: m.goalsFor!,
+    goalsAgainst: m.goalsAgainst!,
+    outcome: outcome(m.goalsFor!, m.goalsAgainst!),
+    opponent: m.opponent,
+  }));
+  const count = (o: Outcome) => results.filter((r) => r.outcome === o).length;
+  const wins = count("win");
+  const draws = count("draw");
+  const upcoming = matches.find((m) => m.goalsFor === null || m.goalsAgainst === null);
+  return {
+    played: results.length,
+    wins,
+    draws,
+    losses: count("loss"),
+    points: wins * 3 + draws,
+    goalsFor: results.reduce((s, r) => s + r.goalsFor, 0),
+    goalsAgainst: results.reduce((s, r) => s + r.goalsAgainst, 0),
+    results,
+    form: results.slice(-5).map((r) => r.outcome),
+    next: upcoming ? { opponent: upcoming.opponent, playedOn: upcoming.playedOn } : null,
+    withoutReport: played.filter((m) => !m.hasReport).length,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Träning
+// ---------------------------------------------------------------------------
+
+export type TrainingSummary = {
+  /** Mean attendance over the sessions shown, 0–1; null without sessions. */
+  attendance: number | null;
+  /** The latest sessions, oldest first, with the share of the squad that was there. */
+  sessions: { heldOn: string; share: number }[];
+  available: number;
+  limited: number;
+  unavailable: number;
+};
+
+/** How many sessions the attendance chart on Hem shows. */
+export const HOME_SESSIONS = 10;
+
+export function trainingSummary(
+  sessions: readonly { heldOn: string; absent: readonly string[] }[],
+  playerIds: readonly string[],
+  availability: readonly string[],
+): TrainingSummary {
+  const squad = new Set(playerIds);
+  const latest = [...sessions]
+    .sort((a, b) => (a.heldOn < b.heldOn ? 1 : a.heldOn > b.heldOn ? -1 : 0))
+    .slice(0, HOME_SESSIONS)
+    .reverse();
+  const shown =
+    squad.size === 0
+      ? []
+      : latest.map((s) => ({
+          heldOn: s.heldOn,
+          share: (squad.size - s.absent.filter((id) => squad.has(id)).length) / squad.size,
+        }));
+  const limited = availability.filter((s) => s === "limited").length;
+  const unavailable = availability.filter((s) => s === "unavailable").length;
+  return {
+    attendance: shown.length ? shown.reduce((s, x) => s + x.share, 0) / shown.length : null,
+    sessions: shown,
+    // Players without a status count as available, like on Fys › Tillgänglighet.
+    available: Math.max(0, squad.size - limited - unavailable),
+    limited,
+    unavailable,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Scouting
+// ---------------------------------------------------------------------------
+
+export type ScoutingSummary = { found: number; watching: number; target: number };
+
+export function scoutingSummary(statuses: readonly string[]): ScoutingSummary {
+  const count = (s: string) => statuses.filter((x) => x === s).length;
+  return { found: count("found"), watching: count("watching"), target: count("target") };
+}

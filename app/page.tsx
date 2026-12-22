@@ -84,7 +84,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
                 <span className="font-medium">{m.clubs!.name}</span>
                 <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
                   <Link
-                    href={`/klubb/${m.clubs!.id}/oversikt`}
+                    href={`/klubb/${m.clubs!.id}/hem`}
                     className="inline-flex min-h-11 items-center font-semibold underline"
                   >
                     {t("home.clubs.overview", "Hem")}

@@ -30,7 +30,7 @@ export function overviewCopy({ screenFriendly = false }: { screenFriendly?: bool
     },
     tabs: {
       label: t("overview.tabs", "Visa"),
-      overview: t("overview.tab.overview", "Översikt"),
+      overview: t("overview.tab.overview", "Planen och laget"),
       data: t("overview.tab.data", "Data"),
     },
     kpi: {

@@ -89,7 +89,8 @@ test("club pages for an admin", async ({ page }, testInfo) => {
   for (const [path, name] of [
     ["/spelare", "Bedöm spelare"],
     ["/spelare/ribban", "Sätt ribban"],
-    ["/oversikt", "Översikt"],
+    ["/hem", "Hem"],
+    ["/oversikt", "Lagbild"],
     ["/oversikt?flik=data", "Data"],
     ["/notiser", "Notiser"],
     ["/installningar", "Inställningar"],

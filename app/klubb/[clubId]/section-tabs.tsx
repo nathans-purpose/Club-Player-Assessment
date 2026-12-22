@@ -7,7 +7,8 @@ import { useParams, usePathname } from "next/navigation";
 export function SectionTabs({ section, tabs, label }: { section: string; tabs: { path: string; label: string }[]; label: string }) {
   const pathname = usePathname();
   const { clubId } = useParams<{ clubId: string }>();
-  const base = `/klubb/${clubId}/${section}`;
+  // An empty section means the tabs are pages of their own right under the club.
+  const base = section ? `/klubb/${clubId}/${section}` : `/klubb/${clubId}`;
   return (
     <nav aria-label={label} className="-mx-4 overflow-x-auto px-4">
       <ul className="flex gap-1 border-b border-border">

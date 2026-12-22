@@ -23,8 +23,13 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
 
   // The club's front door is Hem.
   await page.goto(`/klubb/${clubId}`);
-  await expect(page).toHaveURL(/\/oversikt$/);
-  await expect(page.getByRole("heading", { name: "Väntar på dig" })).toBeVisible();
+  await expect(page).toHaveURL(/\/hem$/);
+  await expect(page.getByRole("heading", { name: "Hem", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Väntar på dig" })).toBeAttached();
+  // Hem sums up every part the head coach works with.
+  for (const card of ["Truppen", "Matcher", "Träning och tillgänglighet", "Planen", "Scouting", "Klubben"]) {
+    await expect(page.getByRole("heading", { name: card, level: 2, exact: true })).toBeVisible();
+  }
 
   await openClubMenu(page);
   const nav = page.getByRole("navigation", { name: "Klubbens sidor" });
@@ -58,5 +63,9 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await expect(nav.getByRole("link", { name: "Scouting" })).toBeVisible();
   await page.keyboard.press("Escape");
   await goToClubPage(page, "Hem");
-  await expect(page.getByRole("heading", { name: "Översikt", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hem", level: 1 })).toBeVisible();
+  // Hem follows the role too: the board gets no Matcher or Träning card.
+  await expect(page.getByRole("heading", { name: "Truppen", level: 2, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Matcher", level: 2, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Träning och tillgänglighet", level: 2 })).toHaveCount(0);
 });
