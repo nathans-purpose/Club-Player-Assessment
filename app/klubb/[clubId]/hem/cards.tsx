@@ -10,6 +10,7 @@ import { t } from "@/lib/i18n";
 import type { MenuItem } from "@/lib/navigation/menu";
 import type { Overview } from "@/lib/overview";
 import { POSITION_LABELS } from "@/lib/positions";
+import { HomeTile, TileValue } from "./tile";
 
 // The cards on Hem. Each one is a few numbers and at most one small chart,
 // with a link to the page that has the rest.
@@ -27,36 +28,42 @@ function iconFor(href: string): MenuItem {
 function Card({
   title,
   href,
+  shortTitle,
   linkLabel,
   icon,
+  compact,
   children,
 }: {
   title: string;
+  shortTitle?: string;
   href: string;
   linkLabel: string;
   icon?: MenuItem;
+  /** The key number a closed tile shows on a phone. */
+  compact: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="card card-glow flex min-w-0 flex-col gap-3 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="icon-tile size-8 rounded-[0.625rem]" aria-hidden="true">
-            <MenuIcon item={icon ?? iconFor(href)} />
-          </span>
-          <h2 className="truncate text-sm font-medium">{title}</h2>
-        </div>
-        <Link
-          href={href}
-          className="-my-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[13px] font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
-        >
-          {linkLabel}
-          <span aria-hidden="true">↗</span>
-        </Link>
-      </div>
+    <HomeTile
+      title={title}
+      shortTitle={shortTitle}
+      href={href}
+      linkLabel={linkLabel}
+      icon={<MenuIcon item={icon ?? iconFor(href)} />}
+      compact={compact}
+      labels={{
+        more: t("home.tile.more", "visa mer"),
+        close: t("home.tile.close", "Stäng"),
+      }}
+    >
       {children}
-    </section>
+    </HomeTile>
   );
+}
+
+/** What a closed tile says when there is nothing to show yet. */
+function TileEmpty({ children }: { children: ReactNode }) {
+  return <p className="text-xs leading-snug text-muted">{children}</p>;
 }
 
 function Big({ value, label, hint }: { value: ReactNode; label: string; hint?: ReactNode }) {
@@ -75,9 +82,9 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 /** A thin horizontal bar, 0–1. */
-function Bar({ share, color, label }: { share: number; color: string; label?: string }) {
+function Bar({ share, color, label, thin }: { share: number; color: string; label?: string; thin?: boolean }) {
   return (
-    <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted" aria-hidden={label ? undefined : true}>
+    <div className={`${thin ? "h-1.5" : "h-2.5"} w-full overflow-hidden rounded-full bg-surface-muted`} aria-hidden={label ? undefined : true}>
       <div className="h-full rounded-full" style={{ width: `${Math.round(Math.max(0, Math.min(1, share)) * 100)}%`, background: color }} />
     </div>
   );
@@ -92,7 +99,12 @@ export function SquadCard({ base, overview, hasSeason }: { base: string; overvie
   const link = t("home.squad.link", "Datahub");
   if (!overview) {
     return (
-      <Card title={title} href={`${base}/spelare`} linkLabel={t("nav.menu.squad", "Trupp")}>
+      <Card
+        title={title}
+        href={`${base}/spelare`}
+        linkLabel={t("nav.menu.squad", "Trupp")}
+        compact={<TileEmpty>{t("home.squad.tileEmpty", "Inga spelare än")}</TileEmpty>}
+      >
         <Empty>
           {hasSeason
             ? t("home.squad.empty", "Inga spelare i truppen än.")
@@ -107,7 +119,21 @@ export function SquadCard({ base, overview, hasSeason }: { base: string; overvie
     .map((c) => ({ name: c.name, value: overview.radar.team[c.id] ?? null }))
     .filter((r): r is { name: string; value: number } => r.value !== null);
   return (
-    <Card title={title} href={`${base}/datahub`} linkLabel={link}>
+    <Card
+      title={title}
+      href={`${base}/datahub`}
+      linkLabel={link}
+      compact={
+        <TileValue value={formatScore(kpis.teamAverage)} label={t("home.squad.tileAverage", "snitt")}>
+          <div className="flex items-center gap-1.5">
+            <Bar share={share} color="var(--primary)" thin />
+            <span className="shrink-0 text-[11px] tabular-nums text-muted">
+              {kpis.submitted}/{kpis.expected}
+            </span>
+          </div>
+        </TileValue>
+      }
+    >
       <div className="grid grid-cols-[1fr_auto] items-center gap-3">
         <div className="grid grid-cols-2 gap-3">
           <Big value={formatScore(kpis.teamAverage)} label={t("home.squad.average", "Lagets snitt (1–10)")} />
@@ -155,7 +181,12 @@ export function PitchCard({ base, overview }: { base: string; overview: Overview
   const link = t("home.pitch.link", "Se planen");
   if (!overview || overview.waiting) {
     return (
-      <Card title={title} href={`${base}/datahub`} linkLabel={link}>
+      <Card
+        title={title}
+        href={`${base}/datahub`}
+        linkLabel={link}
+        compact={<TileEmpty>{t("home.pitch.tileWaiting", "Visas när fler är bedömda")}</TileEmpty>}
+      >
         <Empty>{t("home.pitch.waiting", "Planen visas när fler bedömningar är inskickade.")}</Empty>
       </Card>
     );
@@ -163,8 +194,22 @@ export function PitchCard({ base, overview }: { base: string; overview: Overview
   // Like Datahub's default: everyone who can play a position counts.
   const spots = overview.pitch;
   const thin = overview.facts.thinPositions;
+  const strong = spots.filter((s) => !thin.some((p) => p.code === s.code)).length;
   return (
-    <Card title={title} href={`${base}/datahub`} linkLabel={link}>
+    <Card
+      title={title}
+      href={`${base}/datahub`}
+      linkLabel={link}
+      compact={
+        <TileValue value={`${strong}/${spots.length}`} label={t("home.pitch.tileStrong", "väl besatta")}>
+          <div className="flex flex-wrap gap-1" aria-hidden="true">
+            {spots.map((s) => (
+              <span key={s.code} className="size-2 rounded-full" style={{ background: scaleColor(s.coverage.t) }} />
+            ))}
+          </div>
+        </TileValue>
+      }
+    >
       <div className="flex flex-1 items-center gap-4">
         <div className="w-36 shrink-0 [&>div]:max-w-none">
           <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")}>
@@ -245,7 +290,12 @@ export function MatchCard({ base, summary }: { base: string; summary: MatchSumma
   const link = t("nav.menu.match", "Match");
   if (!summary || summary.played === 0) {
     return (
-      <Card title={title} href={`${base}/matcher`} linkLabel={link}>
+      <Card
+        title={title}
+        href={`${base}/matcher`}
+        linkLabel={link}
+        compact={<TileEmpty>{t("home.match.tileEmpty", "Inga matcher än")}</TileEmpty>}
+      >
         <Empty>{t("home.match.empty", "Inga spelade matcher än. Matcherna läggs in under Säsong.")}</Empty>
         {summary?.next && <NextMatch next={summary.next} />}
       </Card>
@@ -257,7 +307,22 @@ export function MatchCard({ base, summary }: { base: string; summary: MatchSumma
     loss: t("home.match.loss", "förlust"),
   };
   return (
-    <Card title={title} href={`${base}/matcher`} linkLabel={link}>
+    <Card
+      title={title}
+      href={`${base}/matcher`}
+      linkLabel={link}
+      compact={
+        <TileValue value={summary.points} label={t("home.match.tilePoints", "poäng")}>
+          <ol className="flex gap-0.5" aria-hidden="true">
+            {summary.form.map((o, i) => (
+              <li key={i} className={`flex size-4 items-center justify-center rounded-[4px] text-[9px] font-bold ${OUTCOME_CLASS[o]}`}>
+                {OUTCOME_LETTER[o]}
+              </li>
+            ))}
+          </ol>
+        </TileValue>
+      }
+    >
       <div className="grid grid-cols-2 gap-3">
         <Big
           value={summary.points}
@@ -366,9 +431,31 @@ export function TrainingCard({ base, summary }: { base: string; summary: Trainin
       />
     </div>
   );
+  const availabilityBar = summary && total > 0 && (
+    <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
+      <div style={{ width: `${(summary.available / total) * 100}%`, background: "var(--scale-high)" }} />
+      <div style={{ width: `${(summary.limited / total) * 100}%`, background: "var(--scale-mid)" }} />
+      <div style={{ width: `${(summary.unavailable / total) * 100}%`, background: "var(--scale-low)" }} />
+    </div>
+  );
+  const availableLabel = t("home.training.tileAvailable", "spelbara");
   if (!summary || summary.sessions.length === 0) {
     return (
-      <Card title={title} href={`${base}/fys`} linkLabel={link}>
+      <Card
+        title={title}
+        shortTitle={t("nav.menu.training", "Träning")}
+        href={`${base}/fys`}
+        linkLabel={link}
+        compact={
+          summary && total > 0 ? (
+            <TileValue value={summary.available} label={availableLabel}>
+              {availabilityBar}
+            </TileValue>
+          ) : (
+            <TileEmpty>{t("home.training.tileEmpty", "Ingen träning än")}</TileEmpty>
+          )
+        }
+      >
         <Empty>{t("home.training.empty", "Ingen träning registrerad än. Närvaron fylls i under Träning.")}</Empty>
         {availability}
       </Card>
@@ -376,7 +463,25 @@ export function TrainingCard({ base, summary }: { base: string; summary: Trainin
   }
   const label = t("home.training.chart", "Närvaro de senaste {n} passen").replace("{n}", String(summary.sessions.length));
   return (
-    <Card title={title} href={`${base}/fys`} linkLabel={link}>
+    <Card
+      title={title}
+      shortTitle={t("nav.menu.training", "Träning")}
+      href={`${base}/fys`}
+      linkLabel={link}
+      compact={
+        <TileValue
+          value={formatPercent(summary.attendance === null ? null : summary.attendance * 100)}
+          label={t("home.training.tileAttendance", "närvaro")}
+        >
+          {availabilityBar}
+          {total > 0 && (
+            <span className="text-[11px] text-muted">
+              {summary.available} {availableLabel}
+            </span>
+          )}
+        </TileValue>
+      }
+    >
       <Big value={formatPercent(summary.attendance === null ? null : summary.attendance * 100)} label={t("home.training.attendance", "träningsnärvaro")} />
       <div>
         <p className="mb-1 text-xs text-muted">{label}</p>
@@ -412,7 +517,22 @@ export function ScoutingCard({ base, summary }: { base: string; summary: Scoutin
   ];
   const total = rows.reduce((s, r) => s + r.value, 0);
   return (
-    <Card title={title} href={`${base}/scouting`} linkLabel={link}>
+    <Card
+      title={title}
+      href={`${base}/scouting`}
+      linkLabel={link}
+      compact={
+        total === 0 ? (
+          <TileEmpty>{t("home.scouting.tileEmpty", "Ingen scoutad än")}</TileEmpty>
+        ) : (
+          <TileValue value={total} label={t("home.scouting.tileTotal", "på tavlan")}>
+            <span className="text-[11px] text-muted">
+              {t("home.scouting.tileTarget", "Aktuella: {n}").replace("{n}", String(summary.target))}
+            </span>
+          </TileValue>
+        )
+      }
+    >
       {total === 0 ? (
         <Empty>{t("home.scouting.empty", "Inga spelare scoutade än.")}</Empty>
       ) : (
@@ -458,6 +578,20 @@ export function ClubCard({
       title={title}
       href={showIdea ? `${base}/spelide` : `${base}/sasong`}
       linkLabel={showIdea ? t("nav.menu.playingIdea", "Spelidé") : t("nav.menu.season", "Säsong")}
+      compact={
+        showIdea ? (
+          <TileValue
+            value={formatPercent(total ? (answered / total) * 100 : null)}
+            label={t("home.club.tileIdea", "spelidé")}
+          >
+            <span className="text-[11px] text-muted">
+              {t("home.club.profile", "kravprofil")}: {hasProfile ? t("home.club.yes", "Klar") : t("home.club.no", "Saknas")}
+            </span>
+          </TileValue>
+        ) : (
+          <TileEmpty>{t("home.club.tileSeason", "Utvärdering och planering")}</TileEmpty>
+        )
+      }
     >
       {showIdea && (
         <>

@@ -16,6 +16,7 @@ import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
 import { loadAvailability, loadMatchesWithReports, loadSessions } from "@/lib/staff-tabs/data";
 import { ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
+import { TodoStrip } from "./tile";
 
 export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 // with the details. The cards follow the member's role, like the menu.
 export default function HomePage({ params }: PageProps<"/klubb/[clubId]/hem">) {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4">
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Home params={params} />
       </Suspense>
@@ -68,14 +69,14 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     <>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <EditableText as="h1" className="text-xl font-semibold" {...te("home.title", "Hem")} />
-        <p className="flex-1 text-sm text-muted">{[club.name, team?.name, season?.label].filter(Boolean).join(" · ")}</p>
+        <p className="hidden flex-1 text-sm text-muted sm:block">{[club.name, team?.name, season?.label].filter(Boolean).join(" · ")}</p>
         {seasonLine && (
-          <p className="rounded-full bg-surface-muted px-3 py-1 text-sm font-medium" data-testid="season-line">
+          <p className="order-last w-full rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium sm:order-none sm:w-auto sm:px-3 sm:py-1 sm:text-sm" data-testid="season-line">
             {seasonLine}
           </p>
         )}
         {(nav?.notices.length ?? 0) > 0 && (
-          <Link href={`${base}/notiser`} className="inline-flex min-h-11 items-center text-[13px] font-medium text-primary-ink hover:underline">
+          <Link href={`${base}/notiser`} className="-my-2 ml-auto inline-flex min-h-11 items-center text-[13px] font-medium text-primary-ink hover:underline sm:my-0 sm:ml-0">
             {t("home.allNotices", "Alla notiser")}
           </Link>
         )}
@@ -86,6 +87,12 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
           <h2 id="home-todo" className="sr-only">
             {t("home.todo", "Väntar på dig")}
           </h2>
+          <TodoStrip
+            summary={(todos.length === 1
+              ? t("home.todoOne", "1 sak väntar på dig")
+              : t("home.todoMany", "{n} saker väntar på dig")
+            ).replace("{n}", String(Math.min(todos.length, 3)))}
+          >
           <ul className="grid gap-2 md:grid-cols-3">
             {todos.slice(0, 3).map((n) => (
               <li key={n.key}>
@@ -100,6 +107,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
               </li>
             ))}
           </ul>
+          </TodoStrip>
         </section>
       )}
 
@@ -110,7 +118,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
           {...te("settings.noTeam", "Klubben har inget lag ännu.")}
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
           {cards.has("squad") && <SquadCard base={base} overview={overview} hasSeason={Boolean(season)} />}
           {cards.has("match") && (
             <MatchCard
