@@ -46,12 +46,12 @@
   /* Small rounded squares behind icons. */
   --tile: color-mix(in srgb, var(--primary) 11%, var(--surface));
   /* Fonts: a club's own (uploaded) fonts, or a bundled fallback with a width. */
-  --font-body: var(--font-inter), system-ui, sans-serif;
+  --font-body: var(--font-sans-text), system-ui, sans-serif;
   --body-stretch: normal;
-  --font-heading: var(--font-inter), system-ui, sans-serif;
+  --font-heading: var(--font-sans-text), system-ui, sans-serif;
   --heading-stretch: normal;
   /* Big key numbers: the text font with even-width digits. */
-  --font-number: var(--font-inter), system-ui, sans-serif;
+  --font-number: var(--font-barlow), var(--font-sans-text), system-ui, sans-serif;
 }
 
 /* Dark mode: chosen in the account menu, stored on the device (see components/theme-toggle.tsx). */
@@ -95,7 +95,7 @@ html[data-theme="dark"] {
   --font-sans: var(--font-body);
   --font-mono: var(--font-geist-mono);
   --font-number: var(--font-number);
-  /* Inter is a variable font: slightly lighter bold and semibold read calmer and more professional. */
+  /* Source Sans 3 is a variable font: slightly lighter bold and semibold read calmer and more professional. */
   --font-weight-bold: 650;
   --font-weight-semibold: 580;
 }
@@ -179,6 +179,11 @@ h3 {
   background: var(--tile);
   color: var(--primary-ink);
   border: 1px solid var(--glass-edge);
+}
+
+/* Figures in lists and tables use the number font too (Barlow, chosen by TJ). */
+.tabular-nums:not(.font-mono) {
+  font-family: var(--font-number);
 }
 
 /* Big key numbers (KPIs): semibold, tight, even-width digits. */

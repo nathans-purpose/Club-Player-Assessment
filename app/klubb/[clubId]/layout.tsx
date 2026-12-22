@@ -24,16 +24,13 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
           <ClubTheme params={params} />
         </Suspense>
         <header className="sticky top-0 z-40 border-t-4 border-b border-t-brand-stripe border-b-[var(--glass-edge)] bg-surface/95">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 py-2">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-4 py-2">
             <div className="flex min-w-0 items-center gap-3">
               {/* Reads the URL and the user's role, so it streams in after the static shell. */}
               <Suspense fallback={null}>
                 <div className="lg:hidden">
                   <Menu params={params} mobile />
                 </div>
-              </Suspense>
-              <Suspense fallback={null}>
-                <ClubLogo params={params} />
               </Suspense>
               <Link href="/" className="hidden min-h-11 items-center font-semibold sm:inline-flex">
                 {APP_NAME}
@@ -42,7 +39,10 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
                 <SeasonChip params={params} />
               </Suspense>
             </div>
-            <div className="flex items-center gap-1">
+            <Suspense fallback={null}>
+              <ClubBadge params={params} />
+            </Suspense>
+            <div className="flex items-center justify-end gap-1">
               <Suspense fallback={null}>
                 <TopLinks params={params} />
               </Suspense>
@@ -77,17 +77,37 @@ async function ClubTheme({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
   return theme?.css ? <style>{theme.css}</style> : null;
 }
 
-/** The club's main logo, or its crest from Kom igång when no identity is applied. */
-async function ClubLogo({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
+/**
+ * Which club, team and season the person is in, centred in the top bar: the
+ * club's main logo (or its crest from Kom igång), the club's name, the team
+ * (its level, e.g. Herr A) and the season.
+ */
+async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
   const { clubId } = await params;
   const context = await loadClubContext(clubId);
   if (!context) return null;
   const theme = await loadAppliedTheme(context.supabase, clubId);
   const src = theme?.logoUrl ?? context.club.crestUrl;
-  if (!src) return null;
+  const detail = [context.team?.name, context.season?.label].filter(Boolean);
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- a club's own file from Storage, any size
-    <img src={src} alt={context.club.name} className="h-9 w-auto max-w-32 object-contain" />
+    <Link
+      href={`/klubb/${clubId}/hem`}
+      className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+      data-testid="club-badge"
+    >
+      {src && (
+        // eslint-disable-next-line @next/next/no-img-element -- a club's own file from Storage, any size
+        <img src={src} alt="" className="h-8 w-auto max-w-24 shrink-0 object-contain" />
+      )}
+      <span className="min-w-0 truncate text-[15px] font-semibold">{context.club.name}</span>
+      {detail.length > 0 && (
+        <span className="hidden shrink-0 text-sm text-muted md:inline">
+          {context.team?.name}
+          {context.team?.name && context.season ? <span aria-hidden="true"> · </span> : null}
+          {context.season && <span data-testid="club-badge-season">{context.season.label}</span>}
+        </span>
+      )}
+    </Link>
   );
 }
 
