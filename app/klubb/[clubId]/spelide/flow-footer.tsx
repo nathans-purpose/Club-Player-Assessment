@@ -84,7 +84,8 @@ export function FlowFooter({
   );
 
   return (
-    <div className="sticky bottom-0 z-30 -mx-4 mt-2 border-t border-[var(--glass-edge)] bg-surface/95 px-4 py-3 backdrop-blur">
+    // No hard edge: content fades out under the bar as it scrolls (a line looked like a glitch on the phone).
+    <div className="sticky bottom-0 z-30 -mx-4 mt-2 bg-surface/95 px-4 py-3 backdrop-blur before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-surface/95 before:to-transparent">
       {error && (
         <p role="alert" className="mb-2 rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm">
           {error}
