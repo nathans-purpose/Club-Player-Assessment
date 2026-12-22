@@ -78,7 +78,7 @@ export function ReportForm({
           </Link>
         ) : (
           hasOwnReports && (
-            <Link href="?" className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline">
+            <Link href="?rapport=senaste" className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline">
               Visa din senaste rapport
             </Link>
           )
@@ -144,7 +144,7 @@ export function ReportForm({
         <button type="button" className={buttonPrimary} onClick={save} disabled={pending}>
           {initial ? "Spara ändringen" : "Spara rapporten"}
         </button>
-        <Link href={`/klubb/${clubId}/scouting`} className={buttonSecondary}>
+        <Link href="?" className={buttonSecondary}>
           Avbryt
         </Link>
         <Status state={state} saved="Rapporten är sparad" error={error} />

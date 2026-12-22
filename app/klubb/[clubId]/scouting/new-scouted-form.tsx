@@ -54,7 +54,7 @@ export function NewScoutedForm({ clubId }: { clubId: string }) {
         return;
       }
       reset();
-      router.push(`/klubb/${clubId}/scouting/${result.id}`);
+      router.push(`/klubb/${clubId}/scouting/${result.id}?rapport=ny`);
     });
   }
 
