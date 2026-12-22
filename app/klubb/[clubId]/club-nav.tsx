@@ -43,23 +43,21 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
         <Link
           href={`/klubb/${clubId}/${l.path}`}
           aria-current={current ? "page" : undefined}
-          className={`flex min-h-11 items-center gap-3 rounded-2xl border px-1.5 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
+          className={`flex min-h-11 items-center gap-3 overflow-hidden rounded-2xl border px-1.5 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
             current
               ? "border-[var(--glass-edge)] bg-[linear-gradient(100deg,color-mix(in_srgb,var(--primary)_16%,var(--surface)),color-mix(in_srgb,var(--accent)_7%,var(--surface)))] font-semibold"
               : "border-transparent hover:bg-surface-muted"
           }`}
         >
           {/* Just the icon; in the club colour on the current page. */}
-          <span className={`icon-tile size-9 ${current ? "" : "!text-muted"}`}>
+          <span className={`icon-tile relative size-9 ${current ? "" : "!text-muted"}`}>
             <Icon item={l.item} />
+            {/* While the menu is folded to icons, a count shows as a dot on the icon. */}
+            {l.badge ? <span aria-hidden="true" className="rail-dot absolute top-1 right-1 size-2.5 rounded-full bg-danger ring-2 ring-surface" /> : null}
           </span>
-          <span className="flex-1">{l.label}</span>
+          <span className="rail-label flex-1 whitespace-nowrap">{l.label}</span>
           {l.badge ? (
-            <span
-              className={`min-w-6 rounded-full px-1.5 text-center text-xs font-bold tabular-nums ${
-                "mr-1.5 bg-danger text-white"
-              }`}
-            >
+            <span className="rail-label mr-1.5 min-w-6 rounded-full bg-danger px-1.5 text-center text-xs font-bold tabular-nums text-white">
               {l.badge}
               <span className="sr-only"> {copy.badge}</span>
             </span>
@@ -69,7 +67,7 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
     );
   };
   const heading = (text: string) => (
-    <p className="mt-5 mb-1 px-3 text-xs font-medium text-muted">{text}</p>
+    <p className="rail-label mt-5 mb-1 px-3 text-xs font-medium whitespace-nowrap text-muted">{text}</p>
   );
   const moreOpen = groups.more.some((l) => isCurrent(l.path, l.also));
 
@@ -84,9 +82,15 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
       )}
       {groups.more.length > 0 && (
         <details open={moreOpen} className="mt-5 [&_summary::-webkit-details-marker]:hidden">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-3 text-xs font-medium text-muted hover:bg-surface-muted">
-            {copy.more}
-            <span aria-hidden="true">▾</span>
+          <summary className="relative flex min-h-11 cursor-pointer list-none items-center justify-between overflow-hidden rounded-lg px-3 text-xs font-medium whitespace-nowrap text-muted hover:bg-surface-muted">
+            {/* Folded to icons: three dots in the icon column instead of the words. */}
+            <span aria-hidden="true" className="rail-dot absolute inset-y-0 left-1.5 flex w-9 items-center justify-center text-base tracking-widest">
+              ···
+            </span>
+            <span className="rail-label">{copy.more}</span>
+            <span aria-hidden="true" className="rail-label">
+              ▾
+            </span>
           </summary>
           <ul className="flex flex-col gap-0.5">{groups.more.map(link)}</ul>
         </details>
@@ -94,14 +98,14 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
       {/* Only on a phone, where the drawer also stands in for the top bar. */}
       {footer && <div className="mt-6 border-t border-border pt-4 sm:hidden">{footer}</div>}
       {(copy.person || copy.role) && (
-        <div className="mt-auto flex items-center gap-3 border-t border-border px-3 pt-4">
+        <div className="mt-auto flex items-center gap-3 overflow-hidden border-t border-border px-1.5 pt-4">
           <span
             aria-hidden="true"
             className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary-ink"
           >
             {initials(copy.person ?? copy.role ?? "")}
           </span>
-          <span className="min-w-0">
+          <span className="rail-label min-w-0 whitespace-nowrap">
             {copy.person && <span className="block truncate text-sm font-semibold">{copy.person}</span>}
             {copy.role && <span className="block truncate text-xs text-muted">{copy.role}</span>}
           </span>

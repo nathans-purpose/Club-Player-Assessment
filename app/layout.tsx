@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo, Barlow, Geist_Mono, Source_Sans_3 } from "next/font/google";
+import { MENU_SCRIPT } from "@/components/side-rail";
 import { THEME_SCRIPT } from "@/components/theme-toggle";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config";
@@ -46,6 +47,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Light or dark before the first paint, from the choice stored on this device. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* The side menu kept open or folded to icons, from the choice stored on this device. */}
+        <script dangerouslySetInnerHTML={{ __html: MENU_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         {children}

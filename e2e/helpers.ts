@@ -60,8 +60,13 @@ export async function skipPlayingIdea(page: Page) {
 
 /** On small screens the club's menu sits behind the Meny button; on large screens it is always open. */
 export async function openClubMenu(page: Page) {
-  // Tailwind's lg breakpoint: from 1024 px the menu is a column on the left.
-  if ((page.viewportSize()?.width ?? 0) >= 1024) return;
+  // Tailwind's lg breakpoint: from 1024 px the menu is a row of icons on the
+  // left that opens while the mouse is on it.
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    await page.getByRole("navigation", { name: "Klubbens sidor" }).hover();
+    await page.locator(".club-rail-panel[data-open]").waitFor();
+    return;
+  }
   const button = page.getByRole("button", { name: /^Meny/ });
   if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
 }
@@ -70,6 +75,15 @@ export async function openClubMenu(page: Page) {
 export async function goToClubPage(page: Page, name: string) {
   await openClubMenu(page);
   await page.getByRole("navigation", { name: "Klubbens sidor" }).getByRole("link", { name, exact: true }).click();
+  await leaveClubMenu(page);
+}
+
+/** Moves the mouse off the side menu on a computer, so it folds back to icons and stops covering the page. */
+export async function leaveClubMenu(page: Page) {
+  const size = page.viewportSize();
+  if ((size?.width ?? 0) < 1024) return;
+  await page.mouse.move(size!.width - 20, size!.height - 20);
+  await page.locator(".club-rail-panel:not([data-open])").waitFor();
 }
 
 /**

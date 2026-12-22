@@ -5,7 +5,7 @@ import { SectionTabs } from "../section-tabs";
 
 export default function MatchesLayout({ children, params }: LayoutProps<"/klubb/[clubId]/matcher">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6">
       <Suspense fallback={null}>
         <FeatureGate params={params} feature="match">
           {/* Reads the URL, so it streams in after the static shell. */}

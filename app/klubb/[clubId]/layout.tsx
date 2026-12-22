@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { TextEditBar, TextEditProvider, TextEditToggle } from "@/components/text-edit";
 import { PhoneIntroToggle } from "@/components/phone-intro";
+import { SideRail } from "@/components/side-rail";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
@@ -57,13 +58,13 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
           </div>
         </header>
         <div className="flex flex-1">
-          <aside className="hidden w-64 shrink-0 p-3 pr-0 lg:block">
-            <div className="card sticky top-[4.75rem] flex h-[calc(100dvh-5.5rem)] flex-col overflow-y-auto px-3 py-4">
-              <Suspense fallback={null}>
-                <Menu params={params} />
-              </Suspense>
-            </div>
-          </aside>
+          <SideRail
+            copy={{ pin: t("nav.pin", "Håll menyn öppen"), unpin: t("nav.unpin", "Minimera menyn") }}
+          >
+            <Suspense fallback={null}>
+              <Menu params={params} />
+            </Suspense>
+          </SideRail>
           <div className="club-page flex min-w-0 flex-1 flex-col">
             <PhoneIntroToggle />
             <Suspense fallback={null}>
