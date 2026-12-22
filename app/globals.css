@@ -65,3 +65,19 @@ h3 {
   font-family: var(--font-heading);
   font-stretch: var(--heading-stretch);
 }
+
+/* Kom igång › Funktioner: a part's card and menu item pop in on the Hem picture when ticked. */
+@keyframes feature-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+.feature-pop {
+  animation: feature-pop 220ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .feature-pop {
+    animation: none;
+  }
+}

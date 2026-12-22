@@ -14,11 +14,11 @@ export const metadata: Metadata = { title: `Lägg till spelare – ${APP_NAME}` 
 // Reading a photo or PDF with Claude can take a while.
 export const maxDuration = 120;
 
-// Kom igång 3: players, read from an uploaded file, typed in or pasted.
+// Kom igång 5: players, read from an uploaded file, typed in or pasted.
 export default function PlayersStepPage({ params, searchParams }: PageProps<"/kom-igang/[clubId]/spelare">) {
   return (
     <>
-      <Stepper current={4} />
+      <Stepper current={5} />
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <PlayersStep params={params} searchParams={searchParams} />
       </Suspense>

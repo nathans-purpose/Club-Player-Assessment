@@ -14,11 +14,11 @@ import { LeadersForm } from "./leaders-form";
 
 export const metadata: Metadata = { title: `Bjud in ledarna – ${APP_NAME}` };
 
-// Kom igång 4: invite leaders by email or with a shareable link.
+// Kom igång 6: invite leaders by email or with a shareable link.
 export default function LeadersStepPage({ params }: PageProps<"/kom-igang/[clubId]/ledare">) {
   return (
     <>
-      <Stepper current={5} />
+      <Stepper current={6} />
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <LeadersStep params={params} />
       </Suspense>

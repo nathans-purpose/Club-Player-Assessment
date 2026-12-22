@@ -244,3 +244,27 @@ describe("display options", () => {
     expect(await update(B.admin)).toBe(0);
   });
 });
+
+describe("club features", () => {
+  it("are all on for existing clubs and readable by members", async () => {
+    const row = await asUser(db, LEADER_A1, async (q) => (await q("select features from clubs where id = $1", [CLUB_A])).rows[0]);
+    expect(row).toEqual({ features: ["scouting", "training", "match", "season"] });
+  });
+
+  it("can be changed by the club's admins only", async () => {
+    const update = (userId: string) =>
+      asUser(db, userId, async (q) => (await q("update clubs set features = '{season}' where id = $1", [CLUB_A])).rowCount);
+    expect(await update(ADMIN_A)).toBe(1);
+    expect(await update(LEADER_A1)).toBe(0);
+    expect(await update(B.admin)).toBe(0);
+  });
+
+  it("only take known parts, and may be empty", async () => {
+    await expect(
+      asUser(db, ADMIN_A, (q) => q("update clubs set features = '{scouting,chess}' where id = $1", [CLUB_A])),
+    ).rejects.toThrow(/check/);
+    expect(
+      await asUser(db, ADMIN_A, async (q) => (await q("update clubs set features = '{}' where id = $1", [CLUB_A])).rowCount),
+    ).toBe(1);
+  });
+});

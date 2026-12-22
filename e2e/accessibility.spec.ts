@@ -99,6 +99,7 @@ test("club pages for an admin", async ({ page }, testInfo) => {
     ["/installningar/sa-raknas-det", "Så räknas det"],
     ["/installningar/visuell-identitet", "Visuell identitet"],
     ["/installningar/data", "Data och integritet"],
+    ["/installningar/funktioner", "Funktioner"],
   ]) {
     await page.goto(base + path);
     await expect(page, name).toHaveURL(new RegExp(`${path.replace("?", "\\?")}$`));
@@ -107,8 +108,9 @@ test("club pages for an admin", async ({ page }, testInfo) => {
 
   for (const [path, name] of [
     ["/kom-igang/klubb", "Kom igång 2"],
-    [`/kom-igang/${CLUB}/spelare`, "Kom igång 3"],
-    [`/kom-igang/${CLUB}/ledare`, "Kom igång 4"],
+    [`/kom-igang/${CLUB}/funktioner`, "Kom igång 3"],
+    [`/kom-igang/${CLUB}/spelare`, "Kom igång 5"],
+    [`/kom-igang/${CLUB}/ledare`, "Kom igång 6"],
   ]) {
     await page.goto(path);
     await check(page, name);

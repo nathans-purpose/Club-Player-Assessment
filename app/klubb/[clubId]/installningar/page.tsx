@@ -27,6 +27,14 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
   const base = `/klubb/${clubId}/installningar`;
   const pages = [
     {
+      href: `${base}/funktioner`,
+      title: t("settings.features", "Funktioner"),
+      body: t(
+        "settings.featuresBody",
+        "Vilka delar klubben använder: Scouting, Träning och fys, Matcher och Säsong. Lägg till eller ta bort när som helst.",
+      ),
+    },
+    {
       href: `${base}/visuell-identitet`,
       title: t("settings.identity", "Visuell identitet"),
       body: t("settings.identityBody", "Klubbens färger, loggor och typsnitt, inlästa från den grafiska profilen."),
