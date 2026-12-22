@@ -57,7 +57,8 @@ const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
   goalkeeping: ["home", "notices", "squad", "training", "match", "playingIdea"],
   fitness: ["home", "notices", "squad", "training", "match", "playingIdea"],
   analysis: ["home", "notices", "squad", "match", "playingIdea"],
-  scouting: ["home", "notices", "squad", "scouting", "playingIdea"],
+  // Scouts also watch coming opponents, which lives under Match.
+  scouting: ["home", "notices", "squad", "scouting", "match", "playingIdea"],
   medical: ["home", "notices", "training"],
   other: MENU_ITEMS,
 };

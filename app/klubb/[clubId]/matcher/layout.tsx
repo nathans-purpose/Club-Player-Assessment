@@ -16,6 +16,7 @@ export default function MatchesLayout({ children, params }: LayoutProps<"/klubb/
               tabs={[
                 { path: "", label: t("matches.tab.list", "Matcher") },
                 { path: "monster", label: t("matches.tab.patterns", "Mönster över säsongen") },
+                { path: "motstandare", label: t("matches.tab.opponents", "Motståndare") },
               ]}
             />
           </Suspense>

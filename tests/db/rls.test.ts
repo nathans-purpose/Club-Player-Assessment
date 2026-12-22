@@ -196,6 +196,15 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     adminId,
   ]);
   await db.query("insert into squad_needs (team_id, year, position_group, wanted) values ($1, 2027, 'CB', 4)", [teamId]);
+  const opponentReportId = await one(
+    "insert into opponent_reports (id, team_id, opponent) values (gen_random_uuid(), $1, 'Påhittad IK') returning id",
+    [teamId],
+  );
+  await db.query(
+    "insert into opponent_report_events (id, report_id, half, second, kind, tag, label) values (gen_random_uuid(), $1, 1, 60, 'team', 'long_balls', 'Långbollar')",
+    [opponentReportId],
+  );
+  await db.query("insert into opponent_buttons (team_id, kind, label) values ($1, 'team', 'Kort hörna')", [teamId]);
 
   return {
     clubId,
@@ -300,6 +309,12 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
     [c.teamId],
   ],
   squad_needs: (c) => ["select count(*) from squad_needs where team_id = $1", [c.teamId]],
+  opponent_reports: (c) => ["select count(*) from opponent_reports where team_id = $1", [c.teamId]],
+  opponent_report_events: (c) => [
+    "select count(*) from opponent_report_events e join opponent_reports r on r.id = e.report_id where r.team_id = $1",
+    [c.teamId],
+  ],
+  opponent_buttons: (c) => ["select count(*) from opponent_buttons where team_id = $1", [c.teamId]],
 };
 
 async function countAs(userId: string | null, table: string, club: Club) {

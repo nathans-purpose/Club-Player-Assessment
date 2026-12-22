@@ -47,6 +47,12 @@ export default function PrivacyPage() {
               "Scouting: namn, födelseår, klubb, position och fot på spelare i andra klubbar, och scouternas bedömningar. Inga kontaktuppgifter. Avslutade spelare raderas efter 12 månader.",
             )}
           </li>
+          <li>
+            {t(
+              "privacy.what.opponents",
+              "Motståndarrapporter: vad scouten noterade om ett motståndarlag under en match, med tröjnummer och korta noteringar, aldrig namn. Bara scouter, analytiker, tränare, sportchef och admins ser dem. Raderas 12 månader efter matchen.",
+            )}
+          </li>
         </ul>
         <p>
           {t(

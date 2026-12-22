@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { isUuid } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
+import { loadReportsForMatch } from "@/lib/opponent-scouting/data";
 import { loadAvailability, loadMatchesWithReports, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
 import { MatchReportForm } from "./match-report-form";
 
@@ -32,7 +33,10 @@ async function MatchReport({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/[
     .reverse()
     .find((r) => r.report)?.report;
   const squad = await loadSquad(context.supabase, context.team.id, context.season.id);
-  const availability = await loadAvailability(context.supabase, squad.map((p) => p.id));
+  const [availability, scouting] = await Promise.all([
+    loadAvailability(context.supabase, squad.map((p) => p.id)),
+    context.access.opponents ? loadReportsForMatch(context.supabase, matchId) : Promise.resolve([]),
+  ]);
   const home = match.venue !== "away";
   const title = home ? `${context.team.name} – ${match.opponentName}` : `${match.opponentName} – ${context.team.name}`;
   const score =
@@ -60,6 +64,16 @@ async function MatchReport({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/[
               ? t("matches.form.introPrefilled", "Laguppställningen är förifylld från förra utvärderade matchen, så du ändrar bara det som skiljer.")
               : t("matches.form.intro", "Resultatet kommer från Säsong › Resultat. Fyll i det du hann se, allt är valfritt.")}
         </p>
+        {scouting.length > 0 && (
+          <p className="mt-2 flex flex-wrap gap-x-3 text-sm">
+            <span className="font-semibold">{t("matches.scouted", "Scoutat innan:")}</span>
+            {scouting.map((r) => (
+              <Link key={r.id} href={`/klubb/${clubId}/matcher/motstandare/${r.id}`} className="text-primary-ink underline">
+                {r.opponent} {r.playedOn}
+              </Link>
+            ))}
+          </p>
+        )}
       </div>
       <MatchReportForm
         clubId={clubId}
