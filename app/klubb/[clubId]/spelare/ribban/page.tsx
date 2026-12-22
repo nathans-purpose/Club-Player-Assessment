@@ -19,9 +19,11 @@ export const metadata: Metadata = { title: `Sätt ribban – ${APP_NAME}` };
 // which the player card then shows next to every rating.
 export default function TopScoresPage({ params }: PageProps<"/klubb/[clubId]/spelare/ribban">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
-      <SetTheBar params={params} />
-    </Suspense>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+        <SetTheBar params={params} />
+      </Suspense>
+    </div>
   );
 }
 

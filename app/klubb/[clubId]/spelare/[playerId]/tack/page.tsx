@@ -20,9 +20,11 @@ export const metadata: Metadata = { title: `Tack! – ${APP_NAME}` };
 // Spelarkort, step 2: after submitting. The main way on is the next player.
 export default function ThankYouPage({ params }: PageProps<"/klubb/[clubId]/spelare/[playerId]/tack">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
-      <ThankYou params={params} />
-    </Suspense>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+        <ThankYou params={params} />
+      </Suspense>
+    </div>
   );
 }
 

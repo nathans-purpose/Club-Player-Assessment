@@ -112,6 +112,18 @@ export async function submitAssessment(
 }
 
 /**
+ * A change made on the player profile, which only opens for a submitted
+ * assessment: it is submitted again right away, so the staff's summary follows.
+ * Every rating the leader has is kept; the profile may add attributes beyond
+ * the position's requirement profile.
+ */
+export async function saveFromProfile(clubId: string, playerId: string, input: unknown): Promise<SaveResult> {
+  const result = await persist(clubId, playerId, input, true);
+  if (result.ok) revalidatePath(`/klubb/${clubId}/spelare`);
+  return result;
+}
+
+/**
  * "Sätt ribban": gives one player one score on one rating (a category, or a
  * subcategory) and keeps the rest of the leader's answers for that player.
  * A submitted assessment is submitted again with the new score.
