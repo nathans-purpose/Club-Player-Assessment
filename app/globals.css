@@ -246,6 +246,18 @@ h3 {
     padding-block: 0.75rem;
     gap: 0.75rem;
   }
+  /* The menu button sits at the top left (no top bar), so the first row makes room for it. */
+  /* Some pages wrap everything in one centred box: then its first row moves. */
+  .club-page > main > :first-child:not(.mx-auto),
+  .club-page > main > .mx-auto:first-child > :first-child {
+    margin-left: 3.25rem;
+    max-width: calc(100% - 3.25rem);
+    min-height: 2.75rem;
+  }
+  /* Integritet and Villkor are in the menu on a phone. */
+  body:has(.club-page) > .site-footer {
+    display: none;
+  }
   .club-page main h1.text-2xl {
     font-size: 1.25rem;
     line-height: 1.75rem;

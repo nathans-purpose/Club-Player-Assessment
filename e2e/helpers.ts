@@ -72,9 +72,16 @@ export async function goToClubPage(page: Page, name: string) {
   await page.getByRole("navigation", { name: "Klubbens sidor" }).getByRole("link", { name, exact: true }).click();
 }
 
-/** Opens the gear menu in the top bar (Redigera texter, Inställningar, Mitt konto, Logga ut). */
+/**
+ * Opens the gear menu in the top bar (Redigera texter, Inställningar, Mitt konto, Logga ut).
+ * On a phone the club pages have no top bar: the same items sit at the bottom of the menu drawer.
+ */
 export async function openAccountMenu(page: Page) {
   const button = page.getByRole("button", { name: "Konto och inställningar" });
+  if (!(await button.isVisible()) && (page.viewportSize()?.width ?? 0) < 640) {
+    await openClubMenu(page);
+    return;
+  }
   if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
 }
 

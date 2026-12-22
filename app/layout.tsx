@@ -49,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col font-sans">
         {children}
-        <footer className="mt-auto border-t border-border">
+        <footer className="site-footer mt-auto border-t border-border">
           <nav
             aria-label={t("footer.label", "Om tjänsten")}
             className="mx-auto flex max-w-6xl flex-wrap gap-x-2 px-4 py-2 text-sm text-muted"

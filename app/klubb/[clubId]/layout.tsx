@@ -19,17 +19,22 @@ import { viewSeason } from "./season-actions";
 export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[clubId]">) {
   return (
     <TextEditProvider>
-      <div className="flex flex-1 flex-col pb-20">
+      <div className="relative flex flex-1 flex-col pb-20 max-sm:pb-0">
         {/* The club's visual identity, once an admin has applied it. */}
         <Suspense fallback={null}>
           <ClubTheme params={params} />
         </Suspense>
-        <header className="sticky top-0 z-40 border-t-4 border-b border-t-brand-stripe border-b-[var(--glass-edge)] bg-surface/95">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-4 py-2">
+        {/*
+          On a phone there is no bar: only the club's stripe, and the menu
+          button left of the page's heading. Club, season and settings are in
+          the menu there.
+        */}
+        <header className="sticky top-0 z-40 border-t-4 border-b border-t-brand-stripe border-b-[var(--glass-edge)] bg-surface/95 max-sm:static max-sm:border-b-0 max-sm:bg-transparent">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-4 py-2 max-sm:block max-sm:h-0 max-sm:p-0">
             <div className="flex min-w-0 items-center gap-3">
               {/* Reads the URL and the user's role, so it streams in after the static shell. */}
               <Suspense fallback={null}>
-                <div className="lg:hidden">
+                <div className="lg:hidden max-sm:absolute max-sm:top-2.5 max-sm:left-3 max-sm:z-30">
                   <Menu params={params} mobile />
                 </div>
               </Suspense>
@@ -38,9 +43,11 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
               </Link>
             </div>
             <Suspense fallback={null}>
-              <ClubBadge params={params} />
+              <div className="max-sm:hidden">
+                <ClubBadge params={params} />
+              </div>
             </Suspense>
-            <div className="flex items-center justify-end gap-1">
+            <div className="flex items-center justify-end gap-1 max-sm:hidden">
               <Suspense fallback={null}>
                 <TopLinks params={params} />
               </Suspense>
@@ -128,7 +135,7 @@ async function PastSeasonBanner({ params }: Pick<LayoutProps<"/klubb/[clubId]">,
     <div
       role="status"
       data-testid="past-season-banner"
-      className="mx-4 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-950 lg:mx-6 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-100"
+      className="mx-4 mt-3 flex flex-wrap max-sm:ml-16 items-center gap-x-3 gap-y-1 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-950 lg:mx-6 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-100"
     >
       <span className="flex-1">
         {t("chapter.viewing", "Du tittar på säsong {label}, ett avslutat kapitel. Här går det bara att läsa.").replace(
@@ -187,6 +194,18 @@ async function TopLinks({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
   return (
     <>
       <AccountMenu label={t("nav.accountMenu", "Konto och inställningar")}>
+        <AccountItems clubId={clubId} isAdmin={isAdmin} hasClub={Boolean(context)} />
+      </AccountMenu>
+      {/* Outside the menu so the Spara / Ångra bar shows while the menu is closed. */}
+      {isAdmin && <TextEditBar />}
+    </>
+  );
+}
+
+/** What the gear menu holds; on a phone the same list sits at the bottom of the menu. */
+function AccountItems({ clubId, isAdmin, hasClub }: { clubId: string; isAdmin: boolean; hasClub: boolean }) {
+  return (
+    <>
       {isAdmin && (
         <TextEditToggle
           className="w-full text-left"
@@ -208,16 +227,32 @@ async function TopLinks({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
           }}
         />
       )}
-      {context && <SettingsLink clubId={clubId} isAdmin={isAdmin} />}
+      {hasClub && <SettingsLink clubId={clubId} isAdmin={isAdmin} />}
       <ThemeToggle label={t("nav.darkMode", "Mörkt läge")} />
       <Link href="/konto" className={topLink}>
         {t("nav.account", "Mitt konto")}
       </Link>
       <SignOut />
-      </AccountMenu>
-      {/* Outside the menu so the Spara / Ångra bar shows while the menu is closed. */}
-      {isAdmin && <TextEditBar />}
     </>
+  );
+}
+
+/** On a phone, the bottom of the menu: settings and account, then the service's own pages. */
+async function PhoneMenuFooter({ clubId }: { clubId: string }) {
+  const context = await loadClubContext(clubId);
+  const isAdmin = context?.role === "admin";
+  return (
+    <div className="flex flex-col gap-0.5">
+      <AccountItems clubId={clubId} isAdmin={isAdmin} hasClub={Boolean(context)} />
+      <div className="mt-2 flex gap-1 px-1 text-xs text-muted">
+        <Link href="/integritet" className="inline-flex min-h-11 items-center px-2 hover:underline">
+          {t("footer.privacy", "Integritet")}
+        </Link>
+        <Link href="/villkor" className="inline-flex min-h-11 items-center px-2 hover:underline">
+          {t("footer.terms", "Villkor")}
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -250,5 +285,12 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
     badge: t("nav.badge", "att göra"),
   };
   if (!mobile) return <SideMenu groups={groups} copy={copy} />;
-  return <MobileMenu groups={groups} copy={copy} />;
+  return (
+    <MobileMenu
+      groups={groups}
+      copy={copy}
+      header={<ClubBadge params={params} />}
+      footer={<PhoneMenuFooter clubId={clubId} />}
+    />
+  );
 }

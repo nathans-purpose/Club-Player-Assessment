@@ -52,7 +52,7 @@ export function HomeTile({
 
   return (
     <section data-testid="home-tile" className="card card-glow flex min-w-0 flex-col gap-2 p-3 sm:gap-3 sm:p-4">
-      <div className="relative flex flex-col gap-1.5 sm:gap-0">
+      <div className="relative flex flex-col gap-1.5 max-sm:flex-1 sm:gap-0">
         <div className="flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
             <span className="icon-tile size-5 sm:size-6 [&_svg]:size-4 sm:[&_svg]:size-5" aria-hidden="true">
@@ -82,7 +82,8 @@ export function HomeTile({
             ›
           </span>
         </div>
-        <div className="sm:hidden">{compact}</div>
+        {/* At the bottom of the tile, which grows with the phone's screen. */}
+        <div className="my-auto pt-2 sm:hidden">{compact}</div>
         {/* On a phone the whole tile is one button that opens the details. */}
         <button
           type="button"
@@ -149,7 +150,7 @@ export function TileValue({ value, label, children }: { value: ReactNode; label:
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex min-w-0 items-baseline gap-1.5">
-        <span className="num text-xl leading-none">{value}</span>
+        <span className="num text-2xl leading-none">{value}</span>
         <span className="truncate text-xs text-muted">{label}</span>
       </div>
       {children}

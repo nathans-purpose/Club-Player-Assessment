@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInHere, uniqueEmail } from "./helpers";
+import { openClubMenu, signInHere, uniqueEmail } from "./helpers";
 
 // Every season is its own chapter: an autumn-to-spring club starts its next
 // season, and the closed one can still be opened, read-only.
@@ -33,7 +33,9 @@ test("a club starts the next season and looks back at the closed one", async ({ 
   await expect(page.getByTestId("season-chip")).not.toHaveText(new RegExp(first.replace("/", "\\/")));
 
   // The closed season opens read-only, and the way back is one press.
-  await page.getByTestId("season-chip").click();
+  // On a phone the season picker sits at the top of the menu drawer.
+  await openClubMenu(page);
+  await page.getByTestId("season-chip").locator("visible=true").click();
   await page.getByRole("button", { name: new RegExp(`^${first.replace("/", "\\/")}`) }).click();
   await expect(page.getByTestId("past-season-banner")).toContainText(`säsong ${first}`);
   await page.getByRole("button", { name: /Tillbaka till/ }).click();
