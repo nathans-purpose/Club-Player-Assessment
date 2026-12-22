@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSquadList, type SquadListInput } from "./list";
+import { activeFilterCount, buildSquadList, EMPTY_FILTER, filterSquad, type SquadListInput } from "./list";
 
 const base: SquadListInput = {
   players: [
@@ -65,5 +65,33 @@ describe("buildSquadList", () => {
     const list = buildSquadList({ ...base, reported: null, sessions: null });
     expect(list).toMatchObject({ matchesFrom: null, trainingFrom: null });
     expect(list.rows.every((r) => r.matches === null && r.training === null)).toBe(true);
+  });
+});
+
+describe("filterSquad", () => {
+  const rows = buildSquadList(base).rows;
+  const ids = (f: Partial<typeof EMPTY_FILTER>) => filterSquad(rows, { ...EMPTY_FILTER, ...f }).map((r) => r.id);
+
+  it("finds a name without accents or a shirt number", () => {
+    expect(ids({ text: "maja malv" })).toEqual(["m"]);
+    expect(ids({ text: "9" })).toEqual(["a"]);
+  });
+
+  it("filters by line, using the squad group while a player has no positions, or by one position", () => {
+    expect(ids({ position: "FÖ" })).toEqual(["b"]);
+    expect(ids({ position: "AN" })).toEqual(["a"]);
+    expect(ids({ position: "HB" })).toEqual(["b"]);
+    expect(ids({ position: "HMB" })).toEqual([]);
+  });
+
+  it("keeps players within the age span, matches and training, and drops those without a value", () => {
+    expect(ids({ ageMin: 23, ageMax: 25 })).toEqual(["b"]);
+    expect(ids({ matchesMin: 3 })).toEqual(["a"]);
+    expect(ids({ trainingMin: 75 })).toEqual(["m", "b", "x"]);
+  });
+
+  it("counts the parts in use", () => {
+    expect(activeFilterCount(EMPTY_FILTER)).toBe(0);
+    expect(activeFilterCount({ ...EMPTY_FILTER, ageMin: 20, ageMax: 30, position: "MV" })).toBe(2);
   });
 });
