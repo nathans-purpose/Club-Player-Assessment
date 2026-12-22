@@ -140,7 +140,7 @@ test("Trupp opens on Lagbild, with Bedöm spelare and Ålder och kontrakt beside
   await goToClubPage(page, "Trupp");
   await expect(page).toHaveURL(/\/oversikt$/);
   const tabs = page.getByRole("navigation", { name: "Trupp" });
-  await expect(tabs.getByRole("link")).toHaveText(["Lagbild", "Bedöm spelare", "Ålder och kontrakt"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Lagbild", "Bedöm spelare", "Fastställ truppen", "Ålder och kontrakt"]);
   await tabs.getByRole("link", { name: "Ålder och kontrakt" }).click();
   await expect(page.getByRole("heading", { name: "Ålder och kontrakt", level: 1 })).toBeVisible();
   await expectNoHorizontalScroll(page);
