@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { TextEditBar, TextEditProvider, TextEditToggle } from "@/components/text-edit";
+import { PhoneIntroToggle } from "@/components/phone-intro";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
@@ -54,7 +55,8 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
               </Suspense>
             </div>
           </aside>
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="club-page flex min-w-0 flex-1 flex-col">
+            <PhoneIntroToggle />
             <Suspense fallback={null}>
               <PastSeasonBanner params={params} />
             </Suspense>
