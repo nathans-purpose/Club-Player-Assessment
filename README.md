@@ -328,3 +328,9 @@ max 2 MB; no SVG since the bucket is public).
 4. In Vercel, import the repository and set `NEXT_PUBLIC_SUPABASE_URL`,
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` and
    `ANTHROPIC_API_KEY` (server-side only, never `NEXT_PUBLIC_`).
+5. Keep the server functions next to the database. `vercel.json` pins them to
+   `dub1` (Dublin), the same place as the production Supabase project
+   (`eu-west-1`). Vercel's default is `iad1` (Virginia), where every database
+   query crossed the Atlantic (about 110 ms, 300 ms on a new connection) and a
+   page took 1–4 seconds on the server. If the database ever moves, move this
+   region with it.
