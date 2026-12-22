@@ -50,8 +50,8 @@ export function ScoutedEditor({ clubId, player, years }: { clubId: string; playe
         setState("error");
         return;
       }
-      setState("saved");
-      router.refresh();
+      setState("idle");
+      router.push(`/klubb/${clubId}/scouting?sparad=${player.id}`);
     });
   }
 

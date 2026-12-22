@@ -39,7 +39,12 @@ async function Scouted({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
   const attrs = profileAttributes(profile[player.group]);
   const averages = averageRatings(player.reports.map((r) => r.ratings));
   const fit = fitPercent(averages, profile[player.group]);
-  const editing = typeof rapport === "string" ? player.reports.find((r) => r.id === rapport && r.authorId === context.userId) : undefined;
+  // Opening a player shows your own latest report, ready to change. Reports
+  // are sorted newest first; "?rapport=ny" starts a report from another match.
+  // Only your own reports can be opened for editing (RLS agrees).
+  const own = player.reports.filter((r) => r.authorId === context.userId);
+  const editing =
+    rapport === "ny" ? undefined : typeof rapport === "string" ? own.find((r) => r.id === rapport) ?? own[0] : own[0];
   const age = player.birthYear ? new Date().getFullYear() - player.birthYear : null;
 
   return (
@@ -73,6 +78,7 @@ async function Scouted({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
             positionLabel={POSITION_GROUP_LABELS[player.group].toLowerCase()}
             attributes={attrs.map((a) => ({ key: a.key, name: ATTRIBUTES[a.key].name, question: ATTRIBUTES[a.key].question, important: a.importance === 3 }))}
             initial={editing ?? null}
+            hasOwnReports={own.length > 0}
           />
           <section aria-labelledby="reports" className={card}>
             <h2 id="reports" className="text-lg font-semibold">
@@ -98,7 +104,7 @@ async function Scouted({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
                     {r.summary && <p className="mt-1">”{r.summary}”</p>}
                     {(r.authorId === context.userId || context.role === "admin") && (
                       <div className="mt-1 flex gap-3">
-                        {r.authorId === context.userId && (
+                        {r.authorId === context.userId && r.id !== editing?.id && (
                           <Link href={`?rapport=${r.id}`} className="inline-flex min-h-11 items-center font-medium text-primary-ink underline">
                             {t("common.edit", "Ändra")}
                           </Link>

@@ -15,6 +15,14 @@ export function NewScoutedForm({ clubId }: { clubId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  // Pages stay mounted in the background (cacheComponents), so the form is
+  // emptied by hand: after a save and after Avbryt it starts blank again.
+  function reset() {
+    setOpen(false);
+    setValue(EMPTY);
+    setError(null);
+  }
+
   if (!open) {
     return (
       <button type="button" className={buttonPrimary} onClick={() => setOpen(true)}>
@@ -45,6 +53,7 @@ export function NewScoutedForm({ clubId }: { clubId: string }) {
         setError(result.message);
         return;
       }
+      reset();
       router.push(`/klubb/${clubId}/scouting/${result.id}`);
     });
   }
@@ -62,7 +71,7 @@ export function NewScoutedForm({ clubId }: { clubId: string }) {
         <button type="submit" className={buttonPrimary} disabled={pending}>
           Lägg till
         </button>
-        <button type="button" className={buttonSecondary} onClick={() => setOpen(false)}>
+        <button type="button" className={buttonSecondary} onClick={reset}>
           Avbryt
         </button>
       </div>

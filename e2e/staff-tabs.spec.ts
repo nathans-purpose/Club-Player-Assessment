@@ -116,16 +116,36 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await page.getByRole("group", { name: "Huvudspel" }).getByRole("button", { name: "8", exact: true }).click();
   await page.getByLabel("Kort omdöme").fill("Stark i luften.");
   await page.getByRole("button", { name: "Spara rapporten" }).click();
-  await expect(visible(page, "Rapporten är sparad")).toBeVisible();
-  await expect(visible(page, "”Stark i luften.”")).toBeVisible();
+  // Saving closes the player and goes back to the board, with the comment on the card.
+  await expect(page.getByTestId("scouting-saved")).toContainText("Påhittad Mittback");
+  await expect(page.getByRole("link", { name: /Påhittad Mittback/ })).toContainText("”Stark i luften.”");
+  // The new-player form starts empty again, also after Avbryt.
+  const newForm = page.getByRole("form", { name: "Ny spelare" });
+  await page.getByRole("button", { name: "+ Ny spelare" }).click();
+  await expect(newForm.getByLabel("Namn")).toHaveValue("");
+  await newForm.getByLabel("Namn").fill("Ska försvinna");
+  await newForm.getByRole("button", { name: "Avbryt" }).click();
+  await page.getByRole("button", { name: "+ Ny spelare" }).click();
+  await expect(newForm.getByLabel("Namn")).toHaveValue("");
+  await newForm.getByRole("button", { name: "Avbryt" }).click();
+
+  // Opening the card shows your own ratings and comment, ready to change.
+  await page.getByRole("link", { name: /Påhittad Mittback/ }).click();
+  await expect(page.getByRole("heading", { name: "Din rapport" })).toBeVisible();
+  await expect(page.getByLabel("Kort omdöme")).toHaveValue("Stark i luften.");
+  await expect(page.getByRole("group", { name: "Huvudspel" }).getByRole("button", { name: "8", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Kort omdöme").fill("Stark i luften, bra passningar.");
+  await page.getByRole("button", { name: "Spara ändringen" }).click();
+  await expect(page.getByRole("link", { name: /Påhittad Mittback/ })).toContainText("bra passningar");
+
+  await page.getByRole("link", { name: /Påhittad Mittback/ }).click();
   await expect(page.getByRole("region", { name: "Passar spelidén" })).toContainText("%");
   await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Aktuell för värvning" }).click();
   await page.getByLabel("Aktuell inför säsong").selectOption(String(year + 1));
   await page.getByRole("button", { name: "Spara", exact: true }).click();
-  await expect(visible(page, "Sparat")).toBeVisible();
+  await expect(page.getByTestId("scouting-saved")).toBeVisible();
   await expectNoHorizontalScroll(page);
 
-  await page.goto(`/klubb/${clubId}/scouting`);
   await expect(page.getByRole("region", { name: /Aktuell för värvning/ })).toContainText("Påhittad Mittback");
   await expect(page.getByRole("region", { name: /Aktuell för värvning/ })).toContainText("U18");
 

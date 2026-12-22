@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { AttributeKey } from "@/lib/playing-idea/attributes";
@@ -17,12 +18,15 @@ export function ReportForm({
   positionLabel,
   attributes,
   initial,
+  hasOwnReports,
 }: {
   clubId: string;
   scoutedId: string;
   positionLabel: string;
   attributes: Attr[];
   initial: ScoutReport | null;
+  /** The signed-in scout already has reports on this player. */
+  hasOwnReports: boolean;
 }) {
   const router = useRouter();
   const [watchedOn, setWatchedOn] = useState(initial?.watchedOn ?? new Date().toISOString().slice(0, 10));
@@ -50,25 +54,40 @@ export function ReportForm({
         setState("error");
         return;
       }
-      setState("saved");
-      if (initial) router.replace("?");
-      else {
+      // Done with the player: back to the board, which confirms the save.
+      // The page stays mounted in the background, so a new report starts blank next time.
+      if (!initial) {
         setRatings({});
         setSummary("");
         setMatchLabel("");
       }
-      router.refresh();
+      setState("idle");
+      router.push(`/klubb/${clubId}/scouting?sparad=${scoutedId}`);
     });
   }
 
   return (
     <section aria-labelledby="report" className={card}>
-      <h2 id="report" className="text-lg font-semibold">
-        {initial ? "Ändra din rapport" : "Ny scoutrapport"}
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="report" className="text-lg font-semibold">
+          {initial ? "Din rapport" : "Ny scoutrapport"}
+        </h2>
+        {initial ? (
+          <Link href="?rapport=ny" className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline">
+            + Ny rapport från en annan match
+          </Link>
+        ) : (
+          hasOwnReports && (
+            <Link href="?" className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline">
+              Visa din senaste rapport
+            </Link>
+          )
+        )}
+      </div>
       <p className="mb-3 text-sm text-muted">
-        Du bedömer bara det som kravprofilen för {positionLabel} tar upp, på samma skala 1–10 som den egna truppen. Lämna tomt det du
-        inte såg.
+        {initial
+          ? "Här är dina betyg och ditt omdöme. Ändra det du vill och spara."
+          : `Du bedömer bara det som kravprofilen för ${positionLabel} tar upp, på samma skala 1–10 som den egna truppen. Lämna tomt det du inte såg.`}
       </p>
       <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
         <label className="flex flex-col gap-1 text-sm font-medium">
@@ -125,11 +144,9 @@ export function ReportForm({
         <button type="button" className={buttonPrimary} onClick={save} disabled={pending}>
           {initial ? "Spara ändringen" : "Spara rapporten"}
         </button>
-        {initial && (
-          <button type="button" className={buttonSecondary} onClick={() => router.replace("?")}>
-            Avbryt
-          </button>
-        )}
+        <Link href={`/klubb/${clubId}/scouting`} className={buttonSecondary}>
+          Avbryt
+        </Link>
         <Status state={state} saved="Rapporten är sparad" error={error} />
       </div>
     </section>
