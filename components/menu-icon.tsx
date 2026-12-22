@@ -1,49 +1,81 @@
 import type { ReactNode } from "react";
 import type { MenuItem } from "@/lib/navigation/menu";
 
-// Line icons for the side menu and the cards on Hem.
+// Icons for the side menu and the cards on Hem: a line drawing with a soft
+// fill of the same colour on its main shape, so every icon reads as one family.
+// Each depicts the thing itself (a chart board, a tactics board, a ball).
+
+/** The soft fill on an icon's main shape. */
+const soft = { fill: "currentColor", fillOpacity: 0.16 } as const;
 
 const ICONS: Record<MenuItem, ReactNode> = {
-  home: <path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10" />,
-  notices: <path d="M6 16V11a6 6 0 1112 0v5l2 2H4l2-2zM10 20a2 2 0 004 0" />,
-  squad: (
+  home: (
     <>
-      <circle cx="9" cy="8" r="3" />
-      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 010 6M18 14c2 .6 3 2.8 3 6" />
+      <path d="M5 10v10h5v-6h4v6h5V10l-7-5.5z" {...soft} stroke="none" />
+      <path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10" />
     </>
   ),
-  // Bars of a chart.
-  datahub: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
+  notices: (
+    <>
+      <path d="M6 16V11a6 6 0 1112 0v5l2 2H4l2-2z" {...soft} />
+      <path d="M10 20a2 2 0 004 0" />
+    </>
+  ),
+  squad: (
+    <>
+      <circle cx="9" cy="8" r="3" {...soft} />
+      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6z" {...soft} />
+      <path d="M16 5a3 3 0 010 6M18 14c2 .6 3 2.8 3 6" />
+    </>
+  ),
+  // A board with a rising line: the team's data over time.
+  datahub: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" {...soft} />
+      <path d="M7 15l3.5-4 3 2.5L17 9" />
+      <circle cx="17" cy="9" r="1.2" fill="currentColor" />
+    </>
+  ),
+  // A tactics clipboard: a player (O), an opponent (X) and a run between them.
   tactics: (
     <>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M12 4v16" />
-      <path d="M6 9l3 3M9 9l-3 3M15 15c1.5-3 3-4 4.5-4.5M17.5 9.5l2 1-1 2" />
+      <rect x="4" y="4.5" width="16" height="16.5" rx="2.5" {...soft} />
+      <path d="M9 3h6v3H9z" fill="currentColor" />
+      <circle cx="8.5" cy="16.5" r="1.6" />
+      <path d="M14.5 9.5l3 3M17.5 9.5l-3 3" />
+      <path d="M10 15c2-.5 3.5-2 4.5-4" strokeDasharray="1.6 1.8" />
     </>
   ),
   scouting: (
     <>
-      <circle cx="11" cy="11" r="6" />
+      <circle cx="11" cy="11" r="6" {...soft} />
       <path d="M20 20l-4.5-4.5" />
     </>
   ),
   training: <path d="M3 12h3M18 12h3M6 8v8M18 8v8M9 6v12M15 6v12M9 12h6" />,
+  // A football: the centre panel filled, seams out to the edge.
   match: (
     <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7l4 3-1.5 4.5h-5L8 10z" />
+      <circle cx="12" cy="12" r="9" {...soft} />
+      <path d="M12 8.2l3.4 2.5-1.3 4h-4.2l-1.3-4z" fill="currentColor" />
+      <path d="M12 3v5.2M15.4 10.7l5-1.6M14.1 14.7l3.1 4.3M9.9 14.7l-3.1 4.3M8.6 10.7l-5-1.6" />
     </>
   ),
-  playingIdea: <path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z" />,
+  playingIdea: (
+    <>
+      <path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z" {...soft} />
+      <path d="M9 18h6M10 21h4" />
+    </>
+  ),
   season: (
     <>
-      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <rect x="3" y="5" width="18" height="16" rx="2" {...soft} />
       <path d="M3 10h18M8 3v4M16 3v4" />
     </>
   ),
 };
 
-/** A menu item's line icon, in the current text colour. */
+/** A menu item's icon, in the current text colour. */
 export function MenuIcon({ item, className = "h-[1.125rem] w-[1.125rem]" }: { item: MenuItem; className?: string }) {
   return (
     <svg

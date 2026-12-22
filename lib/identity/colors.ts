@@ -106,6 +106,25 @@ export function lightTextVariant(hex: string, backgrounds: string[]): string {
   return "#F2F4F7";
 }
 
+/**
+ * The colour for a soft background glow: the same hue, made clear and fairly
+ * light, so a dark club colour gives a fresh tint instead of a grey shadow
+ * over white (e.g. #1F5C3A → about #3DB873). Null for colours with almost no
+ * hue (black, white, grey), which would only make the glow look dirty.
+ */
+export function glowColor(hex: string): string | null {
+  const [h, s, l] = toHsl(toRgb(hex));
+  // Too little colour to tint with: black, white, greys.
+  if (s < 0.18 || l < 0.06 || l > 0.97) return null;
+  return toHex(fromHsl([h, Math.min(0.85, Math.max(s, 0.5)), Math.min(0.62, Math.max(l, 0.5))]));
+}
+
+/** The glow colour turned round the colour wheel: a second tint when a club has only one colour. */
+export function shiftedGlow(hex: string, degrees: number): string {
+  const [h, s, l] = toHsl(toRgb(hex));
+  return toHex(fromHsl([(h + degrees / 360 + 1) % 1, s, l]));
+}
+
 /** White text on the colour when that reads well enough, otherwise dark text. */
 export function textOn(hex: string): string {
   if (contrastRatio(WHITE, hex) >= TEXT_CONTRAST) return WHITE;
