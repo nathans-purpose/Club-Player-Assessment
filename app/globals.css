@@ -122,7 +122,10 @@ body {
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  /* As tall as the screen with the browser bars hidden (lvh), so no edge shows when Safari's bars shrink on scroll. */
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
   z-index: -1;
   pointer-events: none;
   background:
@@ -248,7 +251,7 @@ h3 {
   }
   /* The menu button sits at the top left (no top bar), so the first row makes room for it. */
   /* Some pages wrap everything in one centred box: then its first row moves. */
-  .club-page > main > :first-child:not(.mx-auto),
+  .club-page > main > :first-child:not(.mx-auto, [data-phone-full]),
   .club-page > main > .mx-auto:first-child > :first-child {
     margin-left: 3.25rem;
     max-width: calc(100% - 3.25rem);

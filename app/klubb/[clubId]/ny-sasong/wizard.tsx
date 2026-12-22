@@ -28,7 +28,7 @@ const CARRIES_OVER = [
   ["Ledare, roller och inställningar", null],
 ] as const;
 
-const box = "rounded-2xl border border-border p-4";
+const box = "rounded-2xl border border-border p-4 max-sm:p-3";
 const primary =
   "inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 font-semibold text-on-primary hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
 const secondary =
@@ -73,8 +73,14 @@ export function StartSeasonWizard({
   };
 
   return (
-    <div className="card flex flex-col gap-5 p-6" data-testid="start-season">
-      <div className="flex gap-2" aria-hidden>
+    // On a phone the steps fill the screen without the card around them (no box in a box in a box), and the
+    // progress bar sits beside the menu button.
+    <div
+      className="card flex flex-col gap-5 p-6 max-sm:gap-4 max-sm:rounded-none max-sm:border-0 max-sm:bg-none max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none"
+      data-testid="start-season"
+      data-phone-full
+    >
+      <div className="flex gap-2 max-sm:ml-13 max-sm:min-h-11 max-sm:items-center" aria-hidden>
         {[1, 2, 3].map((s) => (
           <span key={s} className={`h-1.5 flex-1 rounded-full ${s <= step ? "bg-primary" : "bg-surface-muted"}`} />
         ))}
@@ -107,8 +113,11 @@ export function StartSeasonWizard({
                     <span className={`grid size-6 shrink-0 place-items-center rounded-md text-xs font-bold ${tone as string}`} aria-hidden>
                       {title === "Följer med" ? "→" : "↺"}
                     </span>
-                    <span className="flex-1">{name}</span>
-                    {note && <span className="text-right text-xs text-muted">{note}</span>}
+                    {/* The note stands under the name on a phone, so every row keeps the same shape. */}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+                      <span>{name}</span>
+                      {note && <span className="text-xs text-muted max-sm:basis-full sm:text-right">{note}</span>}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -126,7 +135,7 @@ export function StartSeasonWizard({
                 {players.length - leaving.size} av {players.length} följer med
               </span>
             </h2>
-            <ul className="max-h-[26rem] divide-y divide-border overflow-y-auto">
+            <ul className="divide-y divide-border sm:max-h-[26rem] sm:overflow-y-auto">
               {players.map((p) => (
                 <li key={p.id}>
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
@@ -190,15 +199,15 @@ export function StartSeasonWizard({
 
       {step === 3 && (
         <ul className={`${box} divide-y divide-border text-sm`}>
-          <li className="flex min-h-11 items-center justify-between py-1.5">
+          <li className="flex min-h-11 items-center justify-between gap-3 py-1.5">
             <span>Spelare som följer med</span>
             <b>{players.length - leaving.size}</b>
           </li>
-          <li className="flex min-h-11 items-center justify-between py-1.5">
+          <li className="flex min-h-11 items-center justify-between gap-3 py-1.5">
             <span>Spelare som slutar (finns kvar i {current})</span>
             <b>{leaving.size}</b>
           </li>
-          <li className="flex min-h-11 items-center justify-between py-1.5">
+          <li className="flex min-h-11 items-center justify-between gap-3 py-1.5">
             <span>Scoutade spelare som tas bort</span>
             <b>{remove.size}</b>
           </li>
@@ -218,7 +227,7 @@ export function StartSeasonWizard({
         </p>
       )}
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2 max-sm:grid max-sm:grid-cols-2">
         {step === 1 ? (
           <Link href={`/klubb/${clubId}/hem`} className={secondary}>
             Avbryt
