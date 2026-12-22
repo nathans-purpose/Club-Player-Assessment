@@ -80,7 +80,10 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await expect(visible(page, /1 av 3 närvarande/)).toBeVisible();
 
   await page.goto(`/klubb/${clubId}/alder`);
-  await page.getByLabel("Test Backsson: födelseår").fill("1990");
+  // By role, not by label: Next.js can keep a hidden copy of a page it has
+  // just rendered (for instant back and forward), and a label search counts
+  // hidden fields too. People only ever see the one list.
+  await page.getByRole("textbox", { name: "Test Backsson: födelseår" }).fill("1990");
   await page.getByRole("button", { name: /^Spara/ }).click();
   await expect(visible(page, "Sparat")).toBeVisible();
 
