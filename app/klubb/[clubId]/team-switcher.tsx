@@ -107,7 +107,7 @@ export function TeamSwitcher({
       <div
         id={panelId}
         hidden={!open}
-        className="absolute left-1/2 top-full z-50 mt-1 w-72 -translate-x-1/2 rounded-2xl border border-border bg-surface p-1.5 shadow-xl"
+        className="absolute left-0 top-full z-50 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-surface p-1.5 shadow-xl"
       >
         <div role="tablist" aria-label={copy.button} className="mb-1.5 flex gap-1 rounded-xl bg-surface-muted p-1">
           <button type="button" role="tab" aria-selected={tab === "teams"} onClick={() => setTab("teams")} className={tabClass}>

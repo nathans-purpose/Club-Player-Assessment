@@ -12,7 +12,19 @@ export type SeasonPickerCopy = {
   current: string;
   closed: string;
   hint: string;
+  /** Shown while the team has only its first season. */
+  onlyOne: string;
 };
+
+/** A calendar: the season picker goes back in time. */
+function CalendarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  );
+}
 
 /**
  * The top bar's season chip: always says which season is on screen. Opens a
@@ -50,16 +62,8 @@ export function SeasonPicker({
 
   if (!viewed) return null;
   const chip = `${copy.season} ${viewed.label}`;
-  // In the top bar beside the team's name the year is enough; the full words are for screen readers.
-  // With only one season there is nothing to pick: the chip just says where you are.
-  if (seasons.length < 2) {
-    return (
-      <span className="inline-flex min-h-9 items-center px-1 text-sm text-muted" data-testid="season-chip">
-        <span className="sr-only">{copy.season} </span>
-        {viewed.label}
-      </span>
-    );
-  }
+  // A calendar and the year: always a button, so it is clear that earlier
+  // seasons open here, even before there are any.
   return (
     <div ref={wrap} className="relative">
       <button
@@ -67,18 +71,18 @@ export function SeasonPicker({
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={`${copy.label}: ${chip}`}
+        title={copy.label}
         onClick={() => setOpen((o) => !o)}
         data-testid="season-chip"
-        className={`inline-flex min-h-11 items-center gap-1 rounded-full border px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-primary-ink ${
+        className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary-ink ${
           past
             ? "border-amber-300 bg-amber-50 font-semibold text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
             : "border-transparent text-muted hover:border-border hover:bg-surface-muted"
         }`}
       >
+        <CalendarIcon />
+        <span className="sr-only">{copy.season} </span>
         {viewed.label}
-        <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4" fill="currentColor">
-          <path d="M5.3 7.3a1 1 0 011.4 0L10 10.6l3.3-3.3a1 1 0 111.4 1.4l-4 4a1 1 0 01-1.4 0l-4-4a1 1 0 010-1.4z" />
-        </svg>
       </button>
       <div
         id={panelId}
@@ -103,7 +107,7 @@ export function SeasonPicker({
             </li>
           ))}
         </ul>
-        <p className="px-3 py-2 text-xs text-muted">{copy.hint}</p>
+        <p className="px-3 py-2 text-xs text-muted">{seasons.length < 2 ? copy.onlyOne : copy.hint}</p>
       </div>
     </div>
   );

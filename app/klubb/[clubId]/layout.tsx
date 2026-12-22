@@ -103,6 +103,24 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
     .sort((a, b) => a.name.localeCompare(b.name, "sv"));
   return (
     <div className="flex min-w-0 items-center justify-center gap-1" data-testid="club-badge">
+      {/* Switch team (Herr A, U19 …) or club: left of the name, away from the year. */}
+      <TeamSwitcher
+        clubId={clubId}
+        teamId={context.team?.id ?? null}
+        teams={context.teams.map((team) => ({ id: team.id, name: team.name, viewOnly: team.access === "viewer" }))}
+        clubs={clubs}
+        isAdmin={context.role === "admin"}
+        copy={{
+          button: t("switcher.button", "Byt lag eller förening"),
+          teams: t("switcher.teams", "Lag"),
+          clubs: t("switcher.clubs", "Förening"),
+          viewOnly: t("switcher.viewOnly", "Bara titta"),
+          current: t("switcher.current", "(visas nu)"),
+          manageTeams: t("switcher.manage", "Lägg till och ordna lag"),
+          newClub: t("switcher.newClub", "Skapa en ny förening"),
+          noOtherTeams: t("switcher.noOtherTeams", "Föreningen har bara ett lag än."),
+        }}
+      />
       <Link
         href={`/klubb/${clubId}/hem`}
         className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
@@ -121,25 +139,7 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
           </span>
         )}
       </Link>
-      {/* Switch team (Herr A, U19 …) or club. */}
-      <TeamSwitcher
-        clubId={clubId}
-        teamId={context.team?.id ?? null}
-        teams={context.teams.map((team) => ({ id: team.id, name: team.name, viewOnly: team.access === "viewer" }))}
-        clubs={clubs}
-        isAdmin={context.role === "admin"}
-        copy={{
-          button: t("switcher.button", "Byt lag eller förening"),
-          teams: t("switcher.teams", "Lag"),
-          clubs: t("switcher.clubs", "Förening"),
-          viewOnly: t("switcher.viewOnly", "Bara titta"),
-          current: t("switcher.current", "(visas nu)"),
-          manageTeams: t("switcher.manage", "Lägg till och ordna lag"),
-          newClub: t("switcher.newClub", "Skapa en ny förening"),
-          noOtherTeams: t("switcher.noOtherTeams", "Föreningen har bara ett lag än."),
-        }}
-      />
-      {/* The year is the season picker: always says which season is on screen and opens earlier ones. */}
+      {/* The year, with a calendar, is the season picker: says which season is on screen and opens earlier ones. */}
       {context.season && (
         <SeasonPicker
           clubId={clubId}
@@ -151,6 +151,7 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
             current: t("chapter.current", "pågår"),
             closed: t("chapter.closed", "avslutad"),
             hint: t("chapter.hint", "Avslutade säsonger går att läsa men inte ändra."),
+            onlyOne: t("chapter.onlyOne", "Här kan ni gå tillbaka till tidigare säsonger, när ni har startat nästa."),
           }}
         />
       )}
