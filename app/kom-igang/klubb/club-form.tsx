@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { GAME_FORMATS } from "@/lib/onboarding/defaults";
 import { CREST_MAX_BYTES, CREST_TYPES } from "@/lib/onboarding/crest";
+import { MONTHS, type SeasonFormat } from "@/lib/season/chapter";
 import { createClub, type ClubFormState } from "./actions";
 
 export type ClubFormCopy = Record<
@@ -15,6 +16,13 @@ export type ClubFormCopy = Record<
   | "gameFormatOption"
   | "hasMinors"
   | "hasMinorsHint"
+  | "seasonFormat"
+  | "seasonFormatHint"
+  | "seasonCalendar"
+  | "seasonCalendarHint"
+  | "seasonSplit"
+  | "seasonSplitHint"
+  | "seasonStartMonth"
   | "yes"
   | "no"
   | "crest"
@@ -39,6 +47,8 @@ export function ClubForm({ copy }: { copy: ClubFormCopy }) {
   const [teamName, setTeamName] = useState("");
   const [gameFormat, setGameFormat] = useState<number>(11);
   const [hasMinors, setHasMinors] = useState<"ja" | "nej" | "">("");
+  const [seasonFormat, setSeasonFormat] = useState<SeasonFormat>("calendar");
+  const [startMonth, setStartMonth] = useState(7);
   const [crestUrl, setCrestUrl] = useState<string | null>(null);
   const [crestError, setCrestError] = useState<string | null>(null);
   const crestInput = useRef<HTMLInputElement>(null);
@@ -140,6 +150,55 @@ export function ClubForm({ copy }: { copy: ClubFormCopy }) {
             ))}
           </div>
           {errors.gameFormat && <FieldError id="gameFormat-error">{errors.gameFormat}</FieldError>}
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-2" aria-describedby="seasonFormat-hint">
+          <legend className="font-medium">{copy.seasonFormat}</legend>
+          <p id="seasonFormat-hint" className="-mt-1 text-sm text-muted">
+            {copy.seasonFormatHint}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(["calendar", "split"] as const).map((value) => (
+              <label
+                key={value}
+                className="flex cursor-pointer flex-col gap-1 rounded-xl border-2 border-border bg-surface p-3 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-2 has-focus-visible:outline-primary-ink"
+              >
+                <input
+                  type="radio"
+                  name="seasonFormat"
+                  value={value}
+                  checked={seasonFormat === value}
+                  onChange={() => setSeasonFormat(value)}
+                  className="sr-only"
+                />
+                <span className="font-semibold">{value === "calendar" ? copy.seasonCalendar : copy.seasonSplit}</span>
+                <span className="text-xl font-bold">
+                  {/* An example: the page is built ahead of time, so it can't know today's date. */}
+                  {value === "calendar" ? "2027" : "2026/27"}
+                </span>
+                <span className="text-sm text-muted">{value === "calendar" ? copy.seasonCalendarHint : copy.seasonSplitHint}</span>
+              </label>
+            ))}
+          </div>
+          {seasonFormat === "split" && (
+            <label className="flex flex-wrap items-center gap-2 text-sm">
+              {copy.seasonStartMonth}
+              <select
+                name="seasonStartMonth"
+                value={startMonth}
+                onChange={(e) => setStartMonth(Number(e.target.value))}
+                className="min-h-11 rounded-lg border border-border bg-surface px-3"
+              >
+                {MONTHS.map((m, i) =>
+                  i === 0 ? null : (
+                    <option key={m} value={i + 1}>
+                      {m}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+          )}
         </fieldset>
 
         <fieldset className="flex flex-col gap-2" aria-describedby="hasMinors-hint">

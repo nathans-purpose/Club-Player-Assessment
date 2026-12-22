@@ -109,6 +109,9 @@ begin
 
   insert into public.seasons (id, team_id, label, match_count, is_active)
   values (v_season_id, v_team_id, '2026', 22, true);
+  -- No start and end dates, so the demo season never ends and the app never
+  -- starts the next season by itself: the tests work whatever the date is.
+  update public.seasons set starts_on = null, ends_on = null where id = v_season_id;
 
   for ph in 1..4 loop
     insert into public.season_phases (season_id, name, starts_on, ends_on, sort_order)

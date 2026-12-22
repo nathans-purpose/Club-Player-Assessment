@@ -81,4 +81,9 @@ describe("season notices", () => {
     expect(buildNotices(facts({ isAdmin: true, seasonDatesMissing: true })).map((n) => n.key)).toContain("season");
     expect(buildNotices(facts({ seasonDatesMissing: true })).map((n) => n.key)).not.toContain("season");
   });
+
+  it("asks to start the next season first, linking to the start steps", () => {
+    const notices = buildNotices(facts({ playersLeft: 2, seasonToStart: { current: "2026", next: "2027" } }));
+    expect(notices[0]).toMatchObject({ key: "new-season", href: "/klubb/c1/ny-sasong", action: "Starta säsong 2027" });
+  });
 });

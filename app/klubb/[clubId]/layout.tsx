@@ -12,6 +12,8 @@ import { t } from "@/lib/i18n";
 import { signOut } from "../../logga-in/actions";
 import { AccountMenu } from "./account-menu";
 import { MobileMenu, SideMenu, type NavCopy, type NavGroups, type NavLink } from "./club-nav";
+import { SeasonPicker } from "./season-picker";
+import { viewSeason } from "./season-actions";
 
 export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[clubId]">) {
   return (
@@ -36,6 +38,9 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
               <Link href="/" className="hidden min-h-11 items-center font-semibold sm:inline-flex">
                 {APP_NAME}
               </Link>
+              <Suspense fallback={null}>
+                <SeasonChip params={params} />
+              </Suspense>
             </div>
             <div className="flex items-center gap-1">
               <Suspense fallback={null}>
@@ -52,7 +57,12 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
               </Suspense>
             </div>
           </aside>
-          <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Suspense fallback={null}>
+              <PastSeasonBanner params={params} />
+            </Suspense>
+            {children}
+          </div>
         </div>
       </div>
     </TextEditProvider>
@@ -78,6 +88,53 @@ async function ClubLogo({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a club's own file from Storage, any size
     <img src={src} alt={context.club.name} className="h-9 w-auto max-w-32 object-contain" />
+  );
+}
+
+/** Which season is on screen, always visible; opens earlier seasons. */
+async function SeasonChip({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
+  const { clubId } = await params;
+  const context = await loadClubContext(clubId);
+  if (!context?.season) return null;
+  return (
+    <SeasonPicker
+      clubId={clubId}
+      seasons={context.seasons.map((s) => ({ id: s.id, label: s.label, isActive: s.isActive }))}
+      viewedId={context.season.id}
+      copy={{
+        season: t("chapter.season", "Säsong"),
+        label: t("chapter.pick", "Välj säsong"),
+        current: t("chapter.current", "pågår"),
+        closed: t("chapter.closed", "avslutad"),
+        hint: t("chapter.hint", "Avslutade säsonger går att läsa men inte ändra."),
+      }}
+    />
+  );
+}
+
+/** Shown on every page while a closed season is open. */
+async function PastSeasonBanner({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
+  const { clubId } = await params;
+  const context = await loadClubContext(clubId);
+  if (!context?.viewingPast || !context.season) return null;
+  return (
+    <div
+      role="status"
+      data-testid="past-season-banner"
+      className="mx-4 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-950 lg:mx-6 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-100"
+    >
+      <span className="flex-1">
+        {t("chapter.viewing", "Du tittar på säsong {label}, ett avslutat kapitel. Här går det bara att läsa.").replace(
+          "{label}",
+          context.season.label,
+        )}
+      </span>
+      <form action={viewSeason.bind(null, clubId, null, `/klubb/${clubId}/hem`)}>
+        <button type="submit" className="min-h-11 font-semibold text-primary-ink underline-offset-2 hover:underline">
+          {t("chapter.back", "Tillbaka till {label}").replace("{label}", context.activeSeason?.label ?? "")} ›
+        </button>
+      </form>
+    </div>
   );
 }
 

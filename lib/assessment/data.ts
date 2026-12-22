@@ -1,4 +1,5 @@
 import "server-only";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { setRequestTexts } from "@/lib/i18n";
@@ -7,6 +8,7 @@ import type { SquadGroup } from "@/lib/players/squad-groups";
 import type { PositionCode, PositionLevel } from "@/lib/positions";
 import { createClient } from "@/lib/supabase/server";
 import { parseFeatures, type ClubFeature } from "@/lib/settings/features";
+import { type ChapterSeason, isSeasonFormat, type SeasonFormat, startState } from "@/lib/season/chapter";
 import { isAttributeKey, isPositionGroup } from "@/lib/playing-idea/attributes";
 import type { Profile } from "@/lib/playing-idea/fit";
 import { hasProfile, ideaCategories, ideaScoreRows } from "@/lib/playing-idea/rating";
@@ -33,6 +35,9 @@ export type ClubContext = {
     screenFriendly: boolean;
     /** The optional parts of the app the club uses (lib/settings/features.ts). */
     features: ClubFeature[];
+    /** Calendar year (2027) or autumn to spring (2026/27). */
+    seasonFormat: SeasonFormat;
+    seasonStartMonth: number;
   };
   team: {
     id: string;
@@ -41,8 +46,27 @@ export type ClubContext = {
     hasMinors: boolean;
     guardianInfoConfirmedAt: string | null;
   } | null;
-  season: { id: string; label: string } | null;
+  /**
+   * The season on screen: the active one, or a closed one the member chose to
+   * look back at (read-only). Writes for the current season use activeSeason.
+   */
+  season: ContextSeason | null;
+  /** The team's active season. */
+  activeSeason: ContextSeason | null;
+  /**
+   * True while a closed season is on screen. In a server action `season` is
+   * still the active one; actions that save from a season's pages refuse
+   * while this is set, so nothing from an old page lands in the new season.
+   */
+  viewingPast: boolean;
+  /** The team's seasons, newest first: the active one and the closed ones. */
+  seasons: ChapterSeason[];
 };
+
+export type ContextSeason = { id: string; label: string; startsOn: string | null; endsOn: string | null; closed: boolean };
+
+/** Cookie holding the closed season a member is looking at. */
+export const VIEW_SEASON_COOKIE = "cpa-view-season";
 
 /**
  * The signed-in user's view of a club: their role, the club's first team and
@@ -61,7 +85,7 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
     supabase.from("club_members").select("role").eq("club_id", clubId).eq("user_id", userId).maybeSingle(),
     supabase
       .from("clubs")
-      .select("id, name, crest_url, anonymous_leader_view, screen_friendly, features")
+      .select("id, name, crest_url, anonymous_leader_view, screen_friendly, features, season_format, season_start_month")
       .eq("id", clubId)
       .maybeSingle(),
     supabase
@@ -76,9 +100,38 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
   if (!membership || !club) return null;
   setRequestTexts(Object.fromEntries((texts ?? []).map((row) => [row.key as string, row.value as string])));
 
-  const { data: season } = team
-    ? await supabase.from("seasons").select("id, label").eq("team_id", team.id).eq("is_active", true).maybeSingle()
-    : { data: null };
+  const loadSeasonRows = () =>
+    team
+      ? supabase.from("seasons").select("id, label, is_active, starts_on, ends_on, closed_at").eq("team_id", team.id)
+      : Promise.resolve({ data: [] as never[] });
+  const [first, cookieStore, headerStore] = await Promise.all([loadSeasonRows(), cookies(), headers()]);
+  // Server actions always work on the current season: an open old season is
+  // only for reading (the database also refuses writes to a closed one).
+  const isAction = headerStore.has("next-action");
+  let seasonRows = first.data;
+  // Once the season is over and nobody started the next, the first visit
+  // starts it with everything carried over (start_new_season checks the date).
+  const ended = (seasonRows ?? []).find((s) => s.is_active && s.ends_on && startState({ endsOn: s.ends_on }, new Date()) === "over");
+  if (team && ended) {
+    const { error } = await supabase.rpc("start_new_season", { p_team_id: team.id, p_auto: true });
+    if (!error) seasonRows = (await loadSeasonRows()).data;
+  }
+  const seasons: ChapterSeason[] = (seasonRows ?? [])
+    .map((s) => ({
+      id: s.id as string,
+      label: s.label as string,
+      isActive: s.is_active as boolean,
+      startsOn: s.starts_on as string | null,
+      endsOn: s.ends_on as string | null,
+      closed: s.closed_at !== null,
+    }))
+    // Seasons made for planning ahead are not chapters yet.
+    .filter((s) => s.isActive || s.closed)
+    .sort((a, b) => (b.startsOn ?? "").localeCompare(a.startsOn ?? "") || b.label.localeCompare(a.label, "sv"));
+  const toContext = (s: ChapterSeason | undefined): ContextSeason | null =>
+    s ? { id: s.id, label: s.label, startsOn: s.startsOn, endsOn: s.endsOn, closed: s.closed } : null;
+  const activeSeason = toContext(seasons.find((s) => s.isActive));
+  const viewed = toContext(seasons.find((s) => s.closed && s.id === cookieStore.get(VIEW_SEASON_COOKIE)?.value));
 
   return {
     supabase,
@@ -91,6 +144,8 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
       anonymousLeaderView: club.anonymous_leader_view,
       screenFriendly: club.screen_friendly,
       features: parseFeatures(club.features as unknown[] | null),
+      seasonFormat: isSeasonFormat(club.season_format) ? club.season_format : "calendar",
+      seasonStartMonth: (club.season_start_month as number | null) ?? 1,
     },
     team: team
       ? {
@@ -101,7 +156,10 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
           guardianInfoConfirmedAt: team.guardian_info_confirmed_at,
         }
       : null,
-    season,
+    season: (isAction ? null : viewed) ?? activeSeason,
+    activeSeason,
+    viewingPast: viewed !== null,
+    seasons,
   };
 });
 
@@ -132,13 +190,23 @@ export type Player = {
   squadGroup: SquadGroup | null;
 };
 
-/** Active players in list order: by shirt number, then name. */
-export async function loadPlayers(supabase: Supabase, teamId: string): Promise<Player[]> {
-  const { data } = await supabase
-    .from("players")
-    .select("id, shirt_number, full_name, squad_group")
-    .eq("team_id", teamId)
-    .eq("is_active", true);
+/**
+ * Active players in list order: by shirt number, then name. With a closed
+ * season, the players who were in the squad when that season closed.
+ */
+export async function loadPlayers(
+  supabase: Supabase,
+  teamId: string,
+  season?: Pick<ContextSeason, "id" | "closed"> | null,
+): Promise<Player[]> {
+  const query = supabase.from("players").select("id, shirt_number, full_name, squad_group").eq("team_id", teamId);
+  let data;
+  if (season?.closed) {
+    const { data: roster } = await supabase.from("season_rosters").select("player_id").eq("season_id", season.id);
+    ({ data } = await query.in("id", (roster ?? []).map((r) => r.player_id as string)));
+  } else {
+    ({ data } = await query.eq("is_active", true));
+  }
   const number = (n: string | null) => (n && /^\d+$/.test(n) ? Number(n) : Number.POSITIVE_INFINITY);
   return (data ?? [])
     .map((p) => ({

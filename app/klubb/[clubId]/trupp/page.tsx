@@ -134,7 +134,7 @@ async function Squad({ params }: Pick<PageProps<"/klubb/[clubId]/trupp">, "param
               players={list.rows.map((r) => ({ id: r.id, shirtNumber: r.shirtNumber, fullName: r.fullName, status: r.status }))}
               done={progress.done}
               total={progress.total}
-              addHref={role === "admin" ? `/kom-igang/${clubId}/spelare` : null}
+              addHref={role === "admin" && !context.viewingPast ? `/kom-igang/${clubId}/spelare` : null}
               copy={{
                 label: t("overview.assess.label", "Bedöm en spelare"),
                 placeholder: t("overview.assess.placeholder", "Bedöm spelare: sök namn eller nr"),

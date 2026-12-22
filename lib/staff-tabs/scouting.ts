@@ -17,6 +17,39 @@ export function isScoutStatus(value: unknown): value is ScoutStatus {
   return typeof value === "string" && (SCOUT_STATUSES as readonly string[]).includes(value);
 }
 
+/**
+ * How long a closed scouted player is kept. It stays on the board for
+ * ARCHIVE_AFTER months, then moves to the archive (trialists and others the
+ * club may want to look up again), and is deleted KEEP months after it was
+ * closed. The keep time is per club in the database (clubs.scout_keep_months),
+ * so longer history can be offered later; this is the default.
+ */
+export const SCOUT_ARCHIVE_AFTER_MONTHS = 12;
+export const SCOUT_KEEP_MONTHS = 24;
+
+/** True when a closed player belongs in the archive rather than on the board. */
+export function isArchived(player: { status: ScoutStatus; closedAt: string | null }, now: Date): boolean {
+  if (player.status !== "closed" || !player.closedAt) return false;
+  const limit = new Date(now);
+  limit.setMonth(limit.getMonth() - SCOUT_ARCHIVE_AFTER_MONTHS);
+  return new Date(player.closedAt) < limit;
+}
+
+/**
+ * Open players nobody has touched for a year: offered for a look when the
+ * next season starts (keep or remove).
+ */
+export function isStale(
+  player: { status: ScoutStatus; updatedAt: string; reports: { createdAt: string }[] },
+  now: Date,
+): boolean {
+  if (player.status === "closed") return false;
+  const latest = [player.updatedAt, ...player.reports.map((r) => r.createdAt)].sort().at(-1) ?? "";
+  const limit = new Date(now);
+  limit.setFullYear(limit.getFullYear() - 1);
+  return latest !== "" && new Date(latest) < limit;
+}
+
 export const FEET = ["left", "right", "both"] as const;
 export type Foot = (typeof FEET)[number];
 export const FOOT_LABELS: Record<Foot, string> = { left: "Vänsterfot", right: "Högerfot", both: "Båda fötterna" };
