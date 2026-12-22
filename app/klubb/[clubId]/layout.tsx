@@ -12,6 +12,8 @@ import { t } from "@/lib/i18n";
 import { signOut } from "../../logga-in/actions";
 import { AccountMenu } from "./account-menu";
 import { MobileMenu, SideMenu, type NavCopy, type NavGroups, type NavLink } from "./club-nav";
+import { SeasonPicker } from "./season-picker";
+import { viewSeason } from "./season-actions";
 
 export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[clubId]">) {
   return (
@@ -52,7 +54,12 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
               </Suspense>
             </div>
           </aside>
-          <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Suspense fallback={null}>
+              <PastSeasonBanner params={params} />
+            </Suspense>
+            {children}
+          </div>
         </div>
       </div>
     </TextEditProvider>
@@ -78,26 +85,61 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
   if (!context) return null;
   const theme = await loadAppliedTheme(context.supabase, clubId);
   const src = theme?.logoUrl ?? context.club.crestUrl;
-  const detail = [context.team?.name, context.season?.label].filter(Boolean);
   return (
-    <Link
-      href={`/klubb/${clubId}/hem`}
-      className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
-      data-testid="club-badge"
+    <div className="flex min-w-0 items-center justify-center gap-1" data-testid="club-badge">
+      <Link
+        href={`/klubb/${clubId}/hem`}
+        className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+      >
+        {src && (
+          // eslint-disable-next-line @next/next/no-img-element -- a club's own file from Storage, any size
+          <img src={src} alt="" className="h-8 w-auto max-w-24 shrink-0 object-contain" />
+        )}
+        <span className="min-w-0 truncate text-[15px] font-semibold">{context.club.name}</span>
+        {context.team?.name && <span className="hidden shrink-0 text-sm text-muted md:inline">{context.team.name}</span>}
+      </Link>
+      {/* The year is the season picker: always says which season is on screen and opens earlier ones. */}
+      {context.season && (
+        <SeasonPicker
+          clubId={clubId}
+          seasons={context.seasons.map((s) => ({ id: s.id, label: s.label, isActive: s.isActive }))}
+          viewedId={context.season.id}
+          copy={{
+            season: t("chapter.season", "Säsong"),
+            label: t("chapter.pick", "Välj säsong"),
+            current: t("chapter.current", "pågår"),
+            closed: t("chapter.closed", "avslutad"),
+            hint: t("chapter.hint", "Avslutade säsonger går att läsa men inte ändra."),
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Shown on every page while a closed season is open. */
+async function PastSeasonBanner({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
+  const { clubId } = await params;
+  const context = await loadClubContext(clubId);
+  if (!context?.viewingPast || !context.season) return null;
+  return (
+    <div
+      role="status"
+      data-testid="past-season-banner"
+      className="mx-4 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-950 lg:mx-6 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-100"
     >
-      {src && (
-        // eslint-disable-next-line @next/next/no-img-element -- a club's own file from Storage, any size
-        <img src={src} alt="" className="h-8 w-auto max-w-24 shrink-0 object-contain" />
-      )}
-      <span className="min-w-0 truncate text-[15px] font-semibold">{context.club.name}</span>
-      {detail.length > 0 && (
-        <span className="hidden shrink-0 text-sm text-muted md:inline">
-          {context.team?.name}
-          {context.team?.name && context.season ? <span aria-hidden="true"> · </span> : null}
-          {context.season && <span data-testid="club-badge-season">{context.season.label}</span>}
-        </span>
-      )}
-    </Link>
+      <span className="flex-1">
+        {t("chapter.viewing", "Du tittar på säsong {label}, ett avslutat kapitel. Här går det bara att läsa.").replace(
+          "{label}",
+          context.season.label,
+        )}
+      </span>
+      <form action={viewSeason.bind(null, clubId, null, `/klubb/${clubId}/hem`)}>
+        <button type="submit" className="min-h-11 font-semibold text-primary-ink underline-offset-2 hover:underline">
+          {t("chapter.back", "Tillbaka till {label}").replace("{label}", context.activeSeason?.label ?? "")} ›
+        </button>
+      </form>
+    </div>
   );
 }
 

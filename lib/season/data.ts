@@ -20,7 +20,7 @@ type Supabase = ClubContext["supabase"];
 
 export type Season = { id: string; label: string; isActive: boolean };
 
-export type SeasonContext = ClubContext & {
+export type SeasonContext = Omit<ClubContext, "seasons"> & {
   team: NonNullable<ClubContext["team"]>;
   /** The season on the page. `season` stays the team's active season. */
   current: Season;
@@ -153,7 +153,7 @@ export async function loadOwnEvaluation(
 }
 
 /** Display names for leaders, unless the club shows leaders anonymously. */
-export async function leaderNames(context: ClubContext, leaderIds: string[], you: string, fallback: string) {
+export async function leaderNames(context: Pick<ClubContext, "supabase" | "club" | "userId">, leaderIds: string[], you: string, fallback: string) {
   const anonymous = context.club.anonymousLeaderView;
   const { data: profiles } =
     anonymous || leaderIds.length === 0

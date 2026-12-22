@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { loadClubContext } from "@/lib/assessment/data";
 import { parseCalendarInput } from "@/lib/season/calendar";
+import { isSeasonFormat } from "@/lib/season/chapter";
 
 export type CalendarState = { status: "idle" | "saved" | "error"; message?: string };
 
@@ -58,5 +59,27 @@ export async function saveSeasonCalendar(
   revalidatePath(`/klubb/${clubId}`, "layout");
   // Only our own onboarding paths, never a URL from the form.
   if (next !== null && next.startsWith(`/kom-igang/${clubId}/`)) redirect(next);
+  return { status: "saved" };
+}
+
+export type FormatState = { status: "idle" | "saved" | "error"; message?: string };
+
+/** How the club's seasons run. Applies from the next season on. */
+export async function saveSeasonFormat(clubId: string, _prev: FormatState, formData: FormData): Promise<FormatState> {
+  const context = await loadClubContext(clubId);
+  if (!context) return { status: "error", message: "Du är inte inloggad längre. Logga in och försök igen." };
+  if (context.role !== "admin") return { status: "error", message: "Bara klubbens admins kan ändra säsongstyp." };
+  const format = formData.get("seasonFormat");
+  if (!isSeasonFormat(format)) return { status: "error", message: "Välj hur er säsong går." };
+  const month = format === "split" ? Number(formData.get("seasonStartMonth")) : 1;
+  if (!Number.isInteger(month) || month < (format === "split" ? 2 : 1) || month > 12) {
+    return { status: "error", message: "Välj vilken månad säsongen börjar." };
+  }
+  const { error } = await context.supabase
+    .from("clubs")
+    .update({ season_format: format, season_start_month: month })
+    .eq("id", clubId);
+  if (error) return { status: "error", message: "Det gick inte att spara. Försök igen." };
+  revalidatePath(`/klubb/${clubId}`, "layout");
   return { status: "saved" };
 }

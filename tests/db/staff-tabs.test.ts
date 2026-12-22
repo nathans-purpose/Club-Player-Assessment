@@ -211,10 +211,12 @@ describe("Scouting", () => {
     expect(rowCount).toBe(0);
   });
 
-  it("closed players older than 12 months are purged", async () => {
+  it("closed players are archived, not purged, until two years after closing", async () => {
     await db.query("update scouted_players set status = 'closed', closed_at = now() - interval '13 months' where id = $1", [scoutedId]);
-    const { rows } = await asUser(db, u.scout, (q) => q<{ n: number }>("select purge_closed_scouted_players($1) as n", [teamId]));
-    expect(rows[0].n).toBe(1);
+    const purge = () => asUser(db, u.scout, (q) => q<{ n: number }>("select purge_closed_scouted_players($1) as n", [teamId]));
+    expect((await purge()).rows[0].n).toBe(0);
+    await db.query("update scouted_players set closed_at = now() - interval '25 months' where id = $1", [scoutedId]);
+    expect((await purge()).rows[0].n).toBe(1);
   });
 
   it("the sporting director sets needs; the scout only reads them", async () => {
