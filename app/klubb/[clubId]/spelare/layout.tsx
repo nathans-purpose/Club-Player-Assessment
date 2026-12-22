@@ -1,3 +1,4 @@
+// Each page sets its own width: the player profile uses the whole screen.
 export default function PlayersLayout({ children }: LayoutProps<"/klubb/[clubId]/spelare">) {
-  return <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">{children}</main>;
+  return <main className="flex w-full flex-col">{children}</main>;
 }
