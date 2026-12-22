@@ -17,8 +17,14 @@ async function expectNoHorizontalScroll(page: Page) {
 test("a leader explores the squad overview", async ({ page }, testInfo) => {
   await signIn(page, EMAIL_BY_PROJECT[testInfo.project.name]);
   await page.getByRole("link", { name: "Hem" }).click();
-  // Hem links to Datahub from its Truppen card.
-  await page.getByRole("main").getByRole("link", { name: "Datahub" }).click();
+  // Hem links to Datahub from its Truppen card. On a phone the card is a small
+  // tile, and the link sits in the sheet that opens when it is pressed.
+  if (testInfo.project.name === "mobile") {
+    await page.getByRole("button", { name: "Truppen: visa mer" }).click();
+    await page.getByRole("dialog", { name: "Truppen" }).getByRole("link", { name: "Datahub" }).click();
+  } else {
+    await page.getByRole("main").getByRole("link", { name: "Datahub" }).click();
+  }
 
   await expect(page.getByRole("heading", { name: "Datahub", level: 1 })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Planen och laget" })).toHaveAttribute("aria-selected", "true");
