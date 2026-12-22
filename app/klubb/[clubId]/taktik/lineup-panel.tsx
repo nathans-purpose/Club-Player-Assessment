@@ -249,9 +249,7 @@ export function LineupPanel({
                 <th scope="col" className="hidden px-1.5 py-1 sm:table-cell">{copy.colFits}</th>
                 <th scope="col" className="hidden px-1.5 py-1 md:table-cell">{copy.colPositions}</th>
                 <th scope="col" className="hidden px-1.5 py-1 md:table-cell">{copy.colStatus}</th>
-                <th scope="col" className="hidden px-1.5 py-1 text-right md:table-cell">{copy.colAverage}</th>
                 <th scope="col" className="hidden px-1.5 py-1 text-right md:table-cell">{copy.colMatches}</th>
-                <th scope="col" className="hidden px-1.5 py-1 text-right md:table-cell">{copy.colGoals}</th>
               </tr>
             </thead>
             <tbody>
@@ -364,7 +362,7 @@ const GROUP_STYLE: Record<Slot["group"], string> = {
 };
 
 function PlayerCells({ player, copy }: { player: TacticPlayer | undefined; copy: TacticsCopy }) {
-  if (!player) return <td colSpan={5} className="hidden md:table-cell" />;
+  if (!player) return <td colSpan={3} className="hidden md:table-cell" />;
   const positions = [...player.positions].sort((a, b) => b.level - a.level).slice(0, 3);
   const status = player.availability;
   const dot = status === "available" ? "bg-scale-high" : status === "limited" ? "bg-scale-mid" : status === "unavailable" ? "bg-scale-low" : "bg-border";
@@ -389,9 +387,7 @@ function PlayerCells({ player, copy }: { player: TacticPlayer | undefined; copy:
           )}
         </span>
       </td>
-      <td className="hidden px-1.5 py-0.5 text-right tabular-nums md:table-cell">{formatScore(player.total)}</td>
       <td className="hidden px-1.5 py-0.5 text-right tabular-nums md:table-cell">{player.matches ?? "–"}</td>
-      <td className="hidden px-1.5 py-0.5 text-right tabular-nums md:table-cell">{player.goals ?? "–"}</td>
     </>
   );
 }
