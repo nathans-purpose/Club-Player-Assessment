@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
+import { signInHere, skipPlayingIdea, uniqueEmail, goToClubPage } from "./helpers";
 
 // Säsong on a club of its own: log a match, evaluate the season, read the
 // summary, plan the next season with a priority from the evaluation and
@@ -40,7 +40,7 @@ test("leaders evaluate a season and plan the next one", async ({ page }, testInf
   const clubId = await createClub(page, testInfo.project.name);
 
   await page.goto(`/klubb/${clubId}/spelare`);
-  await page.getByRole("link", { name: "Säsong", exact: true }).click();
+  await goToClubPage(page, "Säsong");
   await expect(page.getByRole("heading", { name: "Säsong", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: `Säsong ${year}` })).toBeVisible();
   await expectNoHorizontalScroll(page);

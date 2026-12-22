@@ -53,3 +53,24 @@ export async function skipPlayingIdea(page: Page) {
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelide(\?|$)/);
   await page.getByRole("link", { name: "Gör det senare och fortsätt med spelarna →" }).click();
 }
+
+/** On small screens the club's menu sits behind the Meny button; on large screens it is always open. */
+export async function openClubMenu(page: Page) {
+  // Tailwind's lg breakpoint: from 1024 px the menu is a column on the left.
+  if ((page.viewportSize()?.width ?? 0) >= 1024) return;
+  const button = page.getByRole("button", { name: /^Meny/ });
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+}
+
+/** Follows a link in the side menu (Hem, Notiser, Trupp, …), opening the menu first on small screens. */
+export async function goToClubPage(page: Page, name: string) {
+  await openClubMenu(page);
+  await page.getByRole("navigation", { name: "Klubbens sidor" }).getByRole("link", { name, exact: true }).click();
+}
+
+/** Inställningar and Så räknas det: in the top bar, or inside the menu on small screens. */
+export async function clickAccountLink(page: Page, name: string) {
+  // From 640 px they are in the top bar; below that, inside the menu.
+  if ((page.viewportSize()?.width ?? 0) < 640) await openClubMenu(page);
+  await page.getByRole("link", { name, exact: true }).click();
+}

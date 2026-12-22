@@ -1,0 +1,62 @@
+import { expect, test, type Page } from "@playwright/test";
+import { goToClubPage, openClubMenu, signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
+
+const visible = (page: Page, text: string) => page.getByText(text).filter({ visible: true }).first();
+
+// The side menu follows the member's staff role. The creator of a club is
+// admin and head coach: every page is in the menu. As Styrelse / ägare the
+// menu shows the board's pages, and the rest moves to Fler sidor.
+test("the menu follows the role and Notiser lists what is waiting", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.goto("/kom-igang");
+  await signInHere(page, uniqueEmail("meny", testInfo.project.name));
+  await page.getByLabel("Klubbens namn").fill(`Menyklubben ${testInfo.project.name} ${Date.now()}`);
+  await page.getByLabel("Lagets namn").fill("Herr A");
+  await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
+  await page.getByRole("button", { name: "Skapa klubben" }).click();
+  await skipPlayingIdea(page);
+  const clubId = page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1];
+  await page.getByLabel("Spelarlista").fill("1 Test Målvaktsson MV\n9 Test Anfallsson anfall");
+  await page.getByRole("button", { name: "Lägg till i listan" }).click();
+  await page.getByRole("button", { name: "Spara 2 spelare" }).click();
+  await expect(page).not.toHaveURL(/\/spelare$/);
+
+  // The club's front door is Hem.
+  await page.goto(`/klubb/${clubId}`);
+  await expect(page).toHaveURL(/\/oversikt$/);
+  await expect(page.getByRole("heading", { name: "Väntar på dig" })).toBeVisible();
+
+  await openClubMenu(page);
+  const nav = page.getByRole("navigation", { name: "Klubbens sidor" });
+  await expect(nav.getByText("Du är Huvudtränare")).toBeVisible();
+  const links = nav.getByRole("link");
+  await expect(links.first()).toHaveText("Hem");
+  for (const name of ["Notiser", "Trupp", "Scouting", "Träning", "Match", "Spelidé", "Säsong"]) {
+    await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+  }
+  await expect(nav.getByText("Fler sidor")).toHaveCount(0);
+
+  await nav.getByRole("link", { name: /^Notiser/ }).click();
+  await expect(page.getByRole("heading", { name: "Notiser", level: 1 })).toBeVisible();
+  // The previous page stays in the DOM, hidden, after a client-side navigation.
+  await expect(visible(page, "Du har 2 spelare kvar att bedöma den här säsongen.")).toBeVisible();
+  await page.getByRole("link", { name: "Bedöm spelare" }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/spelare$/);
+
+  // Switch to Styrelse / ägare: Träning and Match leave the menu for Fler sidor.
+  await page.goto(`/klubb/${clubId}/installningar/roller`);
+  await page
+    .getByRole("combobox", { name: /^Roll för/ })
+    .first()
+    .selectOption({ label: "Styrelse / ägare" });
+  await page.reload();
+  await openClubMenu(page);
+  await expect(nav.getByText("Du är Styrelse / ägare")).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Träning" })).toBeHidden();
+  await nav.getByText("Fler sidor").click();
+  await expect(nav.getByRole("link", { name: "Träning" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Scouting" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await goToClubPage(page, "Hem");
+  await expect(page.getByRole("heading", { name: "Översikt", level: 1 })).toBeVisible();
+});

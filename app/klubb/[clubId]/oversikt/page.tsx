@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import {
   ASSESSMENT_SELECT,
@@ -14,11 +15,13 @@ import {
 import { APP_NAME } from "@/lib/config";
 import { EditableText } from "@/components/text-edit";
 import { t, te } from "@/lib/i18n";
+import { loadClubNav } from "@/lib/navigation/data";
 import { buildOverview } from "@/lib/overview";
+import { NoticeList } from "../notiser/notice-list";
 import { overviewCopy } from "./copy";
 import { OverviewView } from "./overview-view";
 
-export const metadata: Metadata = { title: `Översikt – ${APP_NAME}` };
+export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 
 // The squad overview: KPIs, the team pitch, radar, Fakta and
 // "Lag, bäst och svagast" on the first tab, and a sortable table on "Data".
@@ -26,10 +29,41 @@ export const metadata: Metadata = { title: `Översikt – ${APP_NAME}` };
 export default function OverviewPage({ params, searchParams }: PageProps<"/klubb/[clubId]/oversikt">) {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
+      {/* Hem: what is waiting for this member, above the overview. */}
+      <Suspense fallback={null}>
+        <HomeNotices params={params} />
+      </Suspense>
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Overview params={params} searchParams={searchParams} />
       </Suspense>
     </main>
+  );
+}
+
+/** The member's to-dos from Notiser, at most three, with a link to the rest. */
+async function HomeNotices({ params }: Pick<PageProps<"/klubb/[clubId]/oversikt">, "params">) {
+  const { clubId } = await params;
+  const nav = await loadClubNav(clubId);
+  const todos = (nav?.notices ?? []).filter((n) => n.kind === "todo");
+  if (todos.length === 0) return null;
+  return (
+    <section aria-labelledby="home-todo" className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="home-todo" className="text-lg font-semibold">
+          {t("home.todo", "Väntar på dig")}
+        </h2>
+        {(nav?.notices.length ?? 0) > 3 && (
+          <Link href={`/klubb/${clubId}/notiser`} className="inline-flex min-h-11 items-center text-sm font-semibold underline">
+            {t("home.allNotices", "Alla notiser")}
+          </Link>
+        )}
+      </div>
+      <NoticeList
+        notices={todos.slice(0, 3)}
+        todoLabel={t("notices.todo", "Att göra")}
+        infoLabel={t("notices.info", "Bra att veta")}
+      />
+    </section>
   );
 }
 

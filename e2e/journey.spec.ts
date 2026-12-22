@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
+import { signInHere, skipPlayingIdea, uniqueEmail, goToClubPage } from "./helpers";
 
 // The whole way through, as a new club would use the app (spec §11, step 8):
 // sign up → create the club → import the squad from a file → invite a leader
@@ -93,7 +93,7 @@ test("a new club signs up, imports its squad, invites a leader, assesses and see
   await assess(page, "6");
 
   // 6. Översikt: the KPIs count both assessments and flag the disagreement.
-  await page.getByRole("link", { name: "Översikt" }).click();
+  await goToClubPage(page, "Hem");
   await expect(page.getByRole("heading", { name: "Översikt", level: 1 })).toBeVisible();
   const kpis = page.getByRole("region", { name: "Nyckeltal" });
   await expect(kpis).toContainText(/Lagets snitt\s*7,5/);
