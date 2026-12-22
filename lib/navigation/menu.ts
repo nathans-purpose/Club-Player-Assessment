@@ -4,6 +4,7 @@
 // database; this only decides what the menu shows.
 
 import type { StaffArea } from "@/lib/playing-idea/staff";
+import { ALL_FEATURES, isMenuItemOff, type ClubFeature } from "@/lib/settings/features";
 
 export const MENU_ITEMS = [
   "home",
@@ -68,16 +69,20 @@ export function clubMenu({
   isAdmin,
   hasTeam,
   canScout,
+  features = ALL_FEATURES,
 }: {
   area: StaffArea | null;
   isAdmin: boolean;
   hasTeam: boolean;
   /** staffAccess().scouting: scouted players are closed to everyone else in the database. */
   canScout: boolean;
+  /** The parts the club has chosen to use (Inställningar › Funktioner). A part that is off is gone for everyone. */
+  features?: readonly ClubFeature[];
 }): Menu {
   // Scouting, Träning and Match need a team; Scouting also needs the right to scout.
   const exists = (item: MenuItem) =>
-    item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" ? hasTeam : true;
+    !isMenuItemOff(item, features) &&
+    (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" ? hasTeam : true);
   const mine = new Set(area ? BY_AREA[area] : MENU_ITEMS);
   const main = MENU_ITEMS.filter((item) => exists(item) && mine.has(item));
   const more = isAdmin ? MENU_ITEMS.filter((item) => exists(item) && !mine.has(item)) : [];

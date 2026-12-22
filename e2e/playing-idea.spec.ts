@@ -36,7 +36,11 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
   await page.getByRole("button", { name: "Skapa klubben" }).click();
 
-  // Kom igång 3: the playing idea comes first; a ready-made style fills it in.
+  // Kom igång 3: which parts the club uses, decided later here.
+  await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/funktioner$/);
+  await page.getByRole("link", { name: "Bestäm senare →" }).click();
+
+  // Kom igång 4: the playing idea comes first; a ready-made style fills it in.
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelide$/);
   const clubId = page.url().match(/kom-igang\/([0-9a-f-]+)\//)![1];
   await expect(page.getByRole("heading", { name: "Börja med er spelidé" })).toBeVisible();

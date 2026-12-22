@@ -4,6 +4,7 @@ import { loadClubContext, loadPlayers } from "@/lib/assessment/data";
 import { loadStoredProfile } from "@/lib/playing-idea/data";
 import { staffAccess } from "@/lib/staff-tabs/access";
 import { loadMyStaffRole } from "@/lib/staff-tabs/data";
+import { isMenuItemOff } from "@/lib/settings/features";
 import { clubMenu, type Menu } from "./menu";
 import { buildNotices, type Notice } from "./notices";
 
@@ -75,16 +76,18 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     return Array.isArray(r) ? r.length === 0 : !r;
   });
 
+  // Parts the club has turned off give no notices either.
+  const on = (item: Parameters<typeof isMenuItemOff>[0]) => !isMenuItemOff(item, context.club.features);
   const notices = buildNotices({
     clubId,
     area,
     isAdmin,
     access: work,
     playersLeft: season ? playerIds.filter((id) => !done.has(id)).length : null,
-    unavailable: statuses.filter((s) => s === "unavailable").length,
-    limited: statuses.filter((s) => s === "limited").length,
-    matchesWithoutReport: withoutReport.length,
-    signingTargets: targets.count ?? 0,
+    unavailable: on("training") ? statuses.filter((s) => s === "unavailable").length : 0,
+    limited: on("training") ? statuses.filter((s) => s === "limited").length : 0,
+    matchesWithoutReport: on("match") ? withoutReport.length : 0,
+    signingTargets: on("scouting") ? (targets.count ?? 0) : 0,
     hasProfile: Boolean(profile),
     guardianInfoPending: Boolean(team?.hasMinors && !team.guardianInfoConfirmedAt),
     openInvites: invites.count ?? 0,
@@ -93,7 +96,13 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   return {
     isAdmin,
     roleName: role?.name ?? null,
-    menu: clubMenu({ area, isAdmin, hasTeam: Boolean(team), canScout: access.scouting }),
+    menu: clubMenu({
+      area,
+      isAdmin,
+      hasTeam: Boolean(team),
+      canScout: access.scouting,
+      features: context.club.features,
+    }),
     notices,
   };
 });

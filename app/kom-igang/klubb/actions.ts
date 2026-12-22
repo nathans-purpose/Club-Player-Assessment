@@ -65,5 +65,5 @@ export async function createClub(_prev: ClubFormState, formData: FormData): Prom
     }
   }
 
-  redirect(`/kom-igang/${clubId}/spelide${crestFailed ? "?klubbmarke=fel" : ""}`);
+  redirect(`/kom-igang/${clubId}/funktioner${crestFailed ? "?klubbmarke=fel" : ""}`);
 }

@@ -6,6 +6,7 @@ import type { Assessment, AssessmentStatus, AttendanceValue, Category } from "@/
 import type { SquadGroup } from "@/lib/players/squad-groups";
 import type { PositionCode, PositionLevel } from "@/lib/positions";
 import { createClient } from "@/lib/supabase/server";
+import { parseFeatures, type ClubFeature } from "@/lib/settings/features";
 import { isAttributeKey, isPositionGroup } from "@/lib/playing-idea/attributes";
 import type { Profile } from "@/lib/playing-idea/fit";
 import { hasProfile, ideaCategories, ideaScoreRows } from "@/lib/playing-idea/rating";
@@ -24,7 +25,15 @@ export type ClubContext = {
   supabase: Supabase;
   userId: string;
   role: "admin" | "leader";
-  club: { id: string; name: string; crestUrl: string | null; anonymousLeaderView: boolean; screenFriendly: boolean };
+  club: {
+    id: string;
+    name: string;
+    crestUrl: string | null;
+    anonymousLeaderView: boolean;
+    screenFriendly: boolean;
+    /** The optional parts of the app the club uses (lib/settings/features.ts). */
+    features: ClubFeature[];
+  };
   team: {
     id: string;
     name: string;
@@ -52,7 +61,7 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
     supabase.from("club_members").select("role").eq("club_id", clubId).eq("user_id", userId).maybeSingle(),
     supabase
       .from("clubs")
-      .select("id, name, crest_url, anonymous_leader_view, screen_friendly")
+      .select("id, name, crest_url, anonymous_leader_view, screen_friendly, features")
       .eq("id", clubId)
       .maybeSingle(),
     supabase
@@ -81,6 +90,7 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
       crestUrl: club.crest_url,
       anonymousLeaderView: club.anonymous_leader_view,
       screenFriendly: club.screen_friendly,
+      features: parseFeatures(club.features as unknown[] | null),
     },
     team: team
       ? {

@@ -10,12 +10,12 @@ import { Stepper } from "../../stepper";
 
 export const metadata: Metadata = { title: `Spelidé – ${APP_NAME}` };
 
-// Kom igång 3: the playing idea comes first, before the players, so the
+// Kom igång 4: the playing idea comes first, before the players, so the
 // assessment knows what the club is looking for. It can be skipped.
 export default function PlayingIdeaStepPage({ params, searchParams }: PageProps<"/kom-igang/[clubId]/spelide">) {
   return (
     <>
-      <Stepper current={3} />
+      <Stepper current={4} />
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <PlayingIdeaStep params={params} searchParams={searchParams} />
       </Suspense>
