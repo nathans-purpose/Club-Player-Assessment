@@ -212,6 +212,8 @@ const ICONS: Record<MenuItem, ReactNode> = {
       <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 010 6M18 14c2 .6 3 2.8 3 6" />
     </>
   ),
+  // Bars of a chart.
+  datahub: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
   tactics: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />

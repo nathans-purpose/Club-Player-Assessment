@@ -13,7 +13,7 @@ import { buildOverview, type Overview } from "@/lib/overview";
 
 /**
  * The squad overview for the team's active season, from submitted
- * assessments only. Used by Lagbild (the full overview) and by Hem.
+ * assessments only. Used by Datahub (the full overview) and by Hem.
  */
 export async function loadOverview(
   context: Pick<ClubContext, "supabase" | "club"> & {

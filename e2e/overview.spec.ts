@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { goToClubPage, signIn } from "./helpers";
 
-// A leader opens Trupp › Lagbild on the demo club: KPIs, the pitch tooltip, radar,
+// A leader opens Datahub on the demo club: KPIs, the pitch tooltip, radar,
 // "Lag, bäst och svagast" with the quick view, and the sortable Data tab.
 
 const EMAIL_BY_PROJECT: Record<string, string> = {
@@ -17,10 +17,10 @@ async function expectNoHorizontalScroll(page: Page) {
 test("a leader explores the squad overview", async ({ page }, testInfo) => {
   await signIn(page, EMAIL_BY_PROJECT[testInfo.project.name]);
   await page.getByRole("link", { name: "Hem" }).click();
-  // Hem links to Lagbild from its Truppen card.
-  await page.getByRole("link", { name: "Lagbild ›" }).click();
+  // Hem links to Datahub from its Truppen card.
+  await page.getByRole("link", { name: "Datahub ›" }).click();
 
-  await expect(page.getByRole("heading", { name: "Lagbild", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Datahub", level: 1 })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Planen och laget" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Lagets snitt", { exact: true })).toBeVisible();
   await expect(page.getByText("Väntar på bedömningar")).toHaveCount(0);
@@ -82,7 +82,7 @@ test("a leader explores the squad overview", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "Visa siffrorna" }).click();
   await expect(page.getByRole("columnheader", { name: "Försvar" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("heading", { name: "Lagbild", level: 1 }).click();
+  await page.getByRole("heading", { name: "Datahub", level: 1 }).click();
 
   // Bäst opens the quick view with the metric highlighted; Esc closes it.
   // The match stats sit behind "Visa alla".
@@ -125,22 +125,34 @@ test("a leader explores the squad overview", async ({ page }, testInfo) => {
     await expect(page.getByRole("tab", { name: "Planen och laget" })).toBeFocused({ timeout: 1000 });
   }).toPass({ timeout: 10_000 });
   await expect(page.getByRole("tab", { name: "Planen och laget" })).toHaveAttribute("aria-selected", "true");
+});
 
-  // Assess straight from Lagbild: the search box opens the player card.
+test("Trupp opens on the squad list, with Bedöm spelare and Ålder och kontrakt beside it", async ({ page }, testInfo) => {
+  await signIn(page, EMAIL_BY_PROJECT[testInfo.project.name]);
+  await page.getByRole("link", { name: "Hem" }).click();
+  await goToClubPage(page, "Trupp");
+  await expect(page).toHaveURL(/\/trupp$/);
+  await expect(page.getByRole("heading", { name: "Truppen", level: 1 })).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Trupp" });
+  await expect(tabs.getByRole("link")).toHaveText(["Truppen", "Bedöm spelare", "Fastställ truppen", "Ålder och kontrakt"]);
+
+  // One list, goalkeepers at the top.
+  const list = page.getByRole("table", { name: "Hela truppen, från målvakter till anfallare" });
+  const rows = list.locator("tbody tr");
+  await expect(rows.first()).toContainText("MV");
+  await expect(list.getByRole("columnheader", { name: "Matcher" })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await list.getByRole("button", { name: "Namn" }).click();
+  await expect(list.getByRole("columnheader", { name: /Namn/ })).toHaveAttribute("aria-sort", "ascending");
+
+  // Assess straight from the list: the search box opens the player card.
   const search = page.getByRole("combobox", { name: "Bedöm en spelare" });
   await search.fill("melvin");
   await expect(page.getByRole("option", { name: /Melvin Strand/ })).toBeVisible();
   await search.press("Enter");
   await expect(page).toHaveURL(/\/spelare\/[0-9a-f-]{36}$/);
-});
 
-test("Trupp opens on Lagbild, with Bedöm spelare and Ålder och kontrakt beside it", async ({ page }, testInfo) => {
-  await signIn(page, EMAIL_BY_PROJECT[testInfo.project.name]);
-  await page.getByRole("link", { name: "Hem" }).click();
-  await goToClubPage(page, "Trupp");
-  await expect(page).toHaveURL(/\/oversikt$/);
-  const tabs = page.getByRole("navigation", { name: "Trupp" });
-  await expect(tabs.getByRole("link")).toHaveText(["Lagbild", "Bedöm spelare", "Fastställ truppen", "Ålder och kontrakt"]);
+  await page.goBack();
   await tabs.getByRole("link", { name: "Ålder och kontrakt" }).click();
   await expect(page.getByRole("heading", { name: "Ålder och kontrakt", level: 1 })).toBeVisible();
   await expectNoHorizontalScroll(page);
@@ -148,4 +160,7 @@ test("Trupp opens on Lagbild, with Bedöm spelare and Ålder och kontrakt beside
   await page.goto(page.url().replace(/\/alder$/, "/fys/alder"));
   await expect(page).toHaveURL(/\/alder$/);
   await expect(page).not.toHaveURL(/\/fys\//);
+  // So does the old Lagbild address, now Datahub.
+  await page.goto(page.url().replace(/\/alder$/, "/oversikt?flik=data"));
+  await expect(page).toHaveURL(/\/datahub\?flik=data$/);
 });

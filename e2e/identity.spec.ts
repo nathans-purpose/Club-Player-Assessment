@@ -143,7 +143,7 @@ test("colours and fonts can be entered by hand and wrong values are pointed out"
 
   await page.getByRole("button", { name: "Spara och använd för hela klubben" }).click();
   await expect(page.getByText("Sparat. Klubbens tema används nu på alla klubbens sidor.")).toBeVisible();
-  await page.goto(`/klubb/${clubId}/oversikt`);
+  await page.goto(`/klubb/${clubId}/datahub`);
   expect(await rootVar(page, "--primary")).toBe("#0B1F3A");
   expect(await rootVar(page, "--on-primary")).toBe("#FFFFFF");
   expect(await rootVar(page, "--font-heading")).toContain("Georgia");

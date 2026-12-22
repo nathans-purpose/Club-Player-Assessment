@@ -4,7 +4,7 @@ import { signInHere, skipPlayingIdea, uniqueEmail, goToClubPage } from "./helper
 
 // The whole way through, as a new club would use the app (spec §11, step 8):
 // sign up → create the club → import the squad from a file → invite a leader
-// → the leader assesses a player → both see it in Lagbild. The file import
+// → the leader assesses a player → both see it in Datahub. The file import
 // talks to e2e/mock-anthropic.mjs instead of the Claude API.
 
 async function expectNoHorizontalScroll(page: Page) {
@@ -92,11 +92,10 @@ test("a new club signs up, imports its squad, invites a leader, assesses and see
   await page.getByRole("link", { name: /Test Anfallsson/ }).click();
   await assess(page, "6");
 
-  // 6. Trupp › Lagbild: the KPIs count both assessments and flag the disagreement.
-  // Trupp opens on Lagbild.
-  await goToClubPage(page, "Trupp");
-  await expect(page).toHaveURL(/\/oversikt$/);
-  await expect(page.getByRole("heading", { name: "Lagbild", level: 1 })).toBeVisible();
+  // 6. Datahub: the KPIs count both assessments and flag the disagreement.
+  await goToClubPage(page, "Datahub");
+  await expect(page).toHaveURL(/\/datahub$/);
+  await expect(page.getByRole("heading", { name: "Datahub", level: 1 })).toBeVisible();
   const kpis = page.getByRole("region", { name: "Nyckeltal" });
   await expect(kpis).toContainText(/Lagets snitt\s*7,5/);
   await expect(kpis).toContainText(/2\s*av 8 möjliga/);

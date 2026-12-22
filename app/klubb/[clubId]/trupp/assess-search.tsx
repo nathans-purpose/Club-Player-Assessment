@@ -4,13 +4,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import type { AssessmentStatus } from "@/lib/calc";
-import type { OverviewCopy } from "./copy";
 
 export type AssessPlayer = {
   id: string;
   shirtNumber: string | null;
   fullName: string;
   status: "none" | AssessmentStatus;
+};
+
+export type AssessCopy = {
+  label: string;
+  placeholder: string;
+  left: string;
+  noMatch: string;
+  allDone: string;
+  progress: string;
+  add: string;
+  status: Record<AssessPlayer["status"], string>;
 };
 
 const MAX_SHOWN = 8;
@@ -27,7 +37,7 @@ function normalize(text: string) {
 }
 
 /**
- * Bedöm spelare straight from Lagbild: a search box that, empty, lists the
+ * Bedöm spelare straight from Trupp's squad list: a search box that, empty, lists the
  * players the leader has left to assess, and opens the player card on a
  * pick. Follows the ARIA combobox pattern (arrows, Enter, Esc).
  */
@@ -46,7 +56,7 @@ export function AssessSearch({
   total: number;
   /** Only admins add players; null hides the button. */
   addHref: string | null;
-  copy: OverviewCopy["assess"];
+  copy: AssessCopy;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");

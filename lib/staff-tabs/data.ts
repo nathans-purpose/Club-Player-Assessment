@@ -97,6 +97,28 @@ export async function loadAvailability(supabase: Supabase, playerIds: string[]):
   return new Map((data ?? []).flatMap((r) => (isAvailability(r.status) ? [[r.player_id as string, r.status]] : [])));
 }
 
+/**
+ * Matches each player took part in this season, counted from the match reports
+ * (started, or got minutes). `reported` is false while the season has no report
+ * with players, so Taktik and Trupp fall back on any imported season stats.
+ */
+export async function loadMatchesPlayed(
+  supabase: Supabase,
+  seasonId: string,
+): Promise<{ reported: boolean; counts: Map<string, number> }> {
+  const { data } = await supabase
+    .from("match_report_players")
+    .select("player_id, started, minutes, match_reports!inner(season_matches!inner(season_id))")
+    .eq("match_reports.season_matches.season_id", seasonId)
+    .returns<{ player_id: string; started: boolean; minutes: number }[]>();
+  const counts = new Map<string, number>();
+  for (const row of data ?? []) {
+    if (!row.started && row.minutes <= 0) continue;
+    counts.set(row.player_id, (counts.get(row.player_id) ?? 0) + 1);
+  }
+  return { reported: (data ?? []).length > 0, counts };
+}
+
 // ---------------------------------------------------------------------------
 // Matcher
 // ---------------------------------------------------------------------------

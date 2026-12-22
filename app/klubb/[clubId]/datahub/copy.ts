@@ -182,21 +182,6 @@ export function overviewCopy({ screenFriendly = false }: { screenFriendly?: bool
       tied: t("overview.player.tied", "{n} spelare delar platsen"),
       close: t("common.close", "Stäng"),
     },
-    assess: {
-      label: t("overview.assess.label", "Bedöm en spelare"),
-      placeholder: t("overview.assess.placeholder", "Bedöm spelare: sök namn eller nr"),
-      left: t("overview.assess.left", "Kvar att bedöma"),
-      noMatch: t("overview.assess.noMatch", "Ingen spelare matchar."),
-      allDone: t("overview.assess.allDone", "Du har bedömt alla spelare."),
-      progress: t("overview.assess.progress", "{done} av {total} bedömda"),
-      add: t("overview.assess.add", "Lägg till spelare"),
-      status: {
-        none: t("players.status.none", "Ej påbörjad"),
-        draft: t("players.status.draft", "Utkast"),
-        submitted: t("players.status.submitted", "Inskickad"),
-        skipped: t("players.status.skipped", "Överhoppad"),
-      },
-    },
     groups: Object.fromEntries(
       Object.entries(SQUAD_GROUP_LABELS).map(([k, v]) => [k, t(`squadGroup.${k}`, v)]),
     ) as Record<SquadGroup, string>,
