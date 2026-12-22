@@ -39,10 +39,17 @@
   --glass-edge: rgba(20, 23, 26, 0.07);
   --glass-highlight: rgba(255, 255, 255, 0.9);
   --card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 12px 32px -16px rgba(16, 24, 40, 0.14);
-  /* How strongly the club colours show in the background glows. Low, so text always reads. */
+  /*
+   * The two glow colours: clear, light versions of the club's colours
+   * (lib/identity/theme.ts glowTokens), so a dark or black colour never greys
+   * the page. These are the app's own green and a teal beside it.
+   */
+  --glow-1: #40bf78;
+  --glow-2: #40bfb8;
+  /* How strongly they show. Low, so text always reads. */
   --glow-strength: 22%;
-  --glow-a: color-mix(in srgb, var(--primary) var(--glow-strength), transparent);
-  --glow-b: color-mix(in srgb, var(--accent) calc(var(--glow-strength) * 0.8), transparent);
+  --glow-a: color-mix(in srgb, var(--glow-1) var(--glow-strength), transparent);
+  --glow-b: color-mix(in srgb, var(--glow-2) var(--glow-strength), transparent);
   /* Small rounded squares behind icons. */
   --tile: color-mix(in srgb, var(--primary) 11%, var(--surface));
   /* Fonts: a club's own (uploaded) fonts, or a bundled fallback with a width. */
@@ -69,7 +76,7 @@ html[data-theme="dark"] {
   --glass-edge: rgba(255, 255, 255, 0.08);
   --glass-highlight: rgba(255, 255, 255, 0.06);
   --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -20px rgba(0, 0, 0, 0.7);
-  --glow-strength: 30%;
+  --glow-strength: 26%;
   --tile: color-mix(in srgb, var(--primary) 22%, var(--surface));
 }
 
@@ -119,9 +126,10 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(48rem 32rem at 8% -6%, var(--glow-a), transparent 70%),
-    radial-gradient(40rem 30rem at 96% 4%, var(--glow-b), transparent 70%),
-    radial-gradient(56rem 30rem at 60% 108%, color-mix(in srgb, var(--primary) calc(var(--glow-strength) * 0.6), transparent), transparent 70%);
+    radial-gradient(44rem 30rem at 6% -8%, var(--glow-a), transparent 70%),
+    radial-gradient(34rem 40rem at 104% 38%, var(--glow-b), transparent 70%),
+    radial-gradient(40rem 26rem at 30% 112%, color-mix(in srgb, var(--glow-2) calc(var(--glow-strength) * 0.7), transparent), transparent 70%),
+    radial-gradient(30rem 22rem at 88% 104%, color-mix(in srgb, var(--glow-1) calc(var(--glow-strength) * 0.6), transparent), transparent 70%);
 }
 
 h1,
@@ -151,13 +159,29 @@ h3 {
 }
 
 /*
- * A soft glow of the club colour in a card's top corner, behind the heading
- * and icon only: it fades out before the content, so numbers stay on a plain card.
+ * A soft glow of the club's colours in a card, placed differently from card to
+ * card (by its place among its neighbours), in the first or the second colour,
+ * so the page doesn't repeat the same corner everywhere. Each glow fades out
+ * before the middle of the card, so numbers stay on a plain card.
  */
 @utility card-glow {
   background-image:
-    radial-gradient(14rem 8rem at 100% 0%, color-mix(in srgb, var(--accent) calc(var(--glow-strength) * 0.7), transparent), transparent 70%),
-    radial-gradient(12rem 7rem at 0% 0%, color-mix(in srgb, var(--primary) calc(var(--glow-strength) * 0.6), transparent), transparent 70%);
+    radial-gradient(14rem 8rem at 100% 0%, color-mix(in srgb, var(--glow-2) var(--glow-strength), transparent), transparent 70%),
+    radial-gradient(10rem 6rem at 0% 0%, color-mix(in srgb, var(--glow-1) calc(var(--glow-strength) * 0.7), transparent), transparent 70%);
+  &:nth-child(4n + 2) {
+    background-image:
+      radial-gradient(16rem 9rem at 0% 0%, color-mix(in srgb, var(--glow-1) var(--glow-strength), transparent), transparent 70%);
+  }
+  &:nth-child(4n + 3) {
+    background-image:
+      radial-gradient(14rem 9rem at 100% 100%, color-mix(in srgb, var(--glow-1) calc(var(--glow-strength) * 0.8), transparent), transparent 70%),
+      radial-gradient(9rem 6rem at 100% 0%, color-mix(in srgb, var(--glow-2) calc(var(--glow-strength) * 0.6), transparent), transparent 70%);
+  }
+  &:nth-child(4n) {
+    background-image:
+      radial-gradient(18rem 8rem at 50% -10%, color-mix(in srgb, var(--glow-2) calc(var(--glow-strength) * 0.8), transparent), transparent 70%),
+      radial-gradient(10rem 8rem at 0% 100%, color-mix(in srgb, var(--glow-1) calc(var(--glow-strength) * 0.5), transparent), transparent 70%);
+  }
 }
 
 /* A smaller inner box (rows, list items, inputs grouped in a card). */
