@@ -22,7 +22,7 @@ async function setMyRole(page: Page, clubId: string, roleName: string) {
 }
 
 const pressed = (page: Page, group: string, option: string) =>
-  expect(page.getByRole("group", { name: group }).getByRole("button", { name: option, exact: true })).toHaveAttribute(
+  expect(page.getByRole("group", { name: group, exact: true }).getByRole("button", { name: option, exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -92,6 +92,19 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await page.getByRole("radio", { name: /Bollskicklig mittback/ }).click();
   await expect(page.getByRole("button", { name: "Vänster mittback: Bollskicklig mittback" })).toBeVisible();
   await expectNoHorizontalScroll(page);
+  // A different shape without the ball shows that shape on its own, with the same
+  // eleven players; Sammanlagt blends the two and Båda puts them side by side.
+  await page.getByRole("group", { name: "Utan boll", exact: true }).getByRole("button", { name: "4-3-3", exact: true }).click();
+  await expect(page.getByRole("group", { name: /^Utan boll:/ }).getByRole("button")).toHaveCount(11);
+  const view = page.getByRole("group", { name: "Visa planen" });
+  await view.getByRole("button", { name: "Sammanlagt" }).click();
+  await expect(page.getByRole("group", { name: /^Sammanlagt:/ }).getByRole("button")).toHaveCount(11);
+  await expect(page.getByRole("button", { name: /^Vänstermittfältare med boll, vänsterytter utan boll/ })).toBeVisible();
+  await view.getByRole("button", { name: "Båda" }).click();
+  await expect(page.getByRole("group", { name: /^Med boll:/ }).getByRole("button")).toHaveCount(11);
+  await expect(page.getByRole("group", { name: /^Utan boll:/ }).getByRole("button")).toHaveCount(11);
+  await expectNoHorizontalScroll(page);
+  await view.getByRole("button", { name: "Med boll" }).click();
 
   // The requirement profile, saved on the way through Kom igång: a long-ball team
   // needs heading in its centre-backs. Spara och stäng leads back to Spelidé.

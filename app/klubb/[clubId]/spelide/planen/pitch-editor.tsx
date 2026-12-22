@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import { Pitch } from "@/components/pitch";
 import { ATTRIBUTES, IMPORTANCE_LABELS, type AttributeKey, type Importance } from "@/lib/playing-idea/attributes";
-import { DEFAULT_FORMATION, FORMATION_NAMES, isFormation, SLOT_SHORT, TACTICAL_ROLES, type Formation } from "@/lib/playing-idea/formations";
+import { PitchViewToggle } from "@/components/pitch-view-toggle";
+import { PITCH_VIEW_HINTS, PITCH_VIEW_LABELS, phasePairs, type PitchView } from "@/lib/tactics/phases";
+import { DEFAULT_FORMATION, FORMATIONS, FORMATION_NAMES, isFormation, SLOT_SHORT, TACTICAL_ROLES, type Formation } from "@/lib/playing-idea/formations";
 import { slotRoles } from "@/lib/playing-idea/profile";
 import { FORMATION_IN, FORMATION_OUT, roleKey, type Answers } from "@/lib/playing-idea/questions";
 import { canWriteAnswer, type StaffArea } from "@/lib/playing-idea/staff";
@@ -12,14 +14,15 @@ import { card, segment, segments } from "../ui";
 
 export function PitchEditor({ clubId, answers: initial, area }: { clubId: string; answers: Answers; area: StaffArea | null }) {
   const [answers, setAnswers] = useState(initial);
-  const [selected, setSelected] = useState<string>("gk");
+  const [picked, setSelected] = useState<string>("gk");
+  const [view, setView] = useState<PitchView>("in");
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   const formationIn: Formation = isFormation(answers[FORMATION_IN]) ? answers[FORMATION_IN] : DEFAULT_FORMATION;
   const formationOut: Formation = isFormation(answers[FORMATION_OUT]) ? answers[FORMATION_OUT] : formationIn;
+  // Every slot of both formations, each with its role (the requirement profile uses them all).
   const slots = slotRoles(answers);
-  const current = slots.find((s) => s.slot.key === selected) ?? slots[0];
 
   function save(key: string, value: string) {
     const previous = answers;
@@ -34,7 +37,7 @@ export function PitchEditor({ clubId, answers: initial, area }: { clubId: string
     });
   }
 
-  const formationPicker = (key: string, value: Formation, label: string) => (
+  const formationPicker = (key: string, value: Formation, label: string, phase: "in" | "out") => (
     <div className="flex flex-col gap-1">
       <span id={`f-${key}`} className="text-sm font-medium">
         {label}
@@ -46,7 +49,11 @@ export function PitchEditor({ clubId, answers: initial, area }: { clubId: string
             type="button"
             aria-pressed={value === name}
             disabled={!canWriteAnswer(area, key)}
-            onClick={() => save(key, name)}
+            onClick={() => {
+              save(key, name);
+              // Choosing a shape shows that shape, on its own.
+              if (view !== "both") changeView(phase);
+            }}
             className={segment}
           >
             {name}
@@ -54,6 +61,84 @@ export function PitchEditor({ clubId, answers: initial, area }: { clubId: string
         ))}
       </div>
     </div>
+  );
+
+  const byKey = new Map<string, (typeof slots)[number]>(slots.map((s) => [s.slot.key, s]));
+  // A slot that left with a formation change falls back to the keeper.
+  const selected = byKey.has(picked) ? picked : "gk";
+  const pairs = phasePairs(formationIn, formationOut);
+  // Which slots the selection stands for in this view: in Sammanlagt one dot is
+  // both the place with the ball and the place without it.
+  const pairOf = (key: string) => pairs.find((p) => p.inSlot.key === key || p.outSlot.key === key);
+  const shown =
+    view === "mix"
+      ? [...new Set([pairOf(selected)?.inSlot.key ?? selected, pairOf(selected)?.outSlot.key ?? selected])]
+      : [selected];
+  const panelSlots = shown.map((key) => byKey.get(key)).filter((s) => s !== undefined);
+  const compact = view === "both";
+
+  function changeView(next: PitchView) {
+    setView(next);
+    // Keep the selection on a dot that is on the pitch in the new view.
+    const keys = next === "out" ? FORMATIONS[formationOut].map((s): string => s.key) : FORMATIONS[formationIn].map((s): string => s.key);
+    if (next === "both" || keys.includes(selected)) return;
+    const pair = pairOf(selected);
+    setSelected((next === "out" ? pair?.outSlot.key : pair?.inSlot.key) ?? keys[0]!);
+  }
+
+  const dot = (key: string, short: string, roleName: string, x: number, y: number, label: string, small: boolean) => (
+    <button
+      key={key}
+      type="button"
+      onClick={() => setSelected(key)}
+      aria-pressed={selected === key}
+      aria-label={label}
+      style={{ left: `${x}%`, top: `${y}%`, transform: "translate(-50%, -50%)" }}
+      className={`absolute flex flex-col items-center gap-0.5 transition-[left,top] duration-500 focus-visible:outline-2 focus-visible:outline-white ${small ? "w-14" : "w-24"}`}
+    >
+      <span
+        className={`flex items-center justify-center rounded-full font-bold ${small ? "h-6 min-w-6 px-0.5 text-[0.55rem]" : "h-8 min-w-8 px-1 text-[0.65rem]"} ${
+          selected === key ? "bg-scale-high text-foreground" : "bg-surface text-primary-ink"
+        }`}
+      >
+        {short}
+      </span>
+      <span
+        className={`max-w-full truncate rounded px-1 text-center leading-tight ${small ? "text-[0.55rem]" : "text-[0.65rem]"} ${
+          selected === key ? "bg-surface font-semibold text-foreground" : "bg-black/50 text-white"
+        }`}
+      >
+        {roleName}
+      </span>
+    </button>
+  );
+
+  const phasePitch = (phase: "in" | "out", small: boolean) => {
+    const formation = phase === "in" ? formationIn : formationOut;
+    return (
+      <Pitch
+        label={`${PITCH_VIEW_LABELS[phase]}: positionerna och deras roller. Välj en position för att byta roll.`}
+        className="w-full"
+      >
+        {FORMATIONS[formation].map((slot) => {
+          const role = byKey.get(slot.key)?.role;
+          const short = SLOT_SHORT[slot.key] ?? slot.key;
+          return dot(slot.key, short, role?.name ?? "", slot.x, slot.y, `${slot.label}: ${role?.name ?? ""}`, small);
+        })}
+      </Pitch>
+    );
+  };
+
+  const mixPitch = (
+    <Pitch label="Sammanlagt: varje spelare mitt emellan sin plats med och utan boll. Välj en position för att byta roll." className="w-full">
+      {pairs.map(({ inSlot, outSlot, mix }) => {
+        const role = byKey.get(inSlot.key)?.role;
+        const same = inSlot.key === outSlot.key;
+        const short = same ? (SLOT_SHORT[inSlot.key] ?? inSlot.key) : `${SLOT_SHORT[inSlot.key] ?? inSlot.key}/${SLOT_SHORT[outSlot.key] ?? outSlot.key}`;
+        const label = same ? `${inSlot.label}: ${role?.name ?? ""}` : `${inSlot.label} med boll, ${outSlot.label.toLowerCase()} utan boll: ${role?.name ?? ""}`;
+        return dot(inSlot.key, short, role?.name ?? "", mix.x, mix.y, label, false);
+      })}
+    </Pitch>
   );
 
   return (
@@ -64,77 +149,81 @@ export function PitchEditor({ clubId, answers: initial, area }: { clubId: string
         </p>
       )}
       <div className="flex flex-col gap-3">
-        {formationPicker(FORMATION_IN, formationIn, "Med boll")}
-        {formationPicker(FORMATION_OUT, formationOut, "Utan boll")}
+        {formationPicker(FORMATION_IN, formationIn, "Med boll", "in")}
+        {formationPicker(FORMATION_OUT, formationOut, "Utan boll", "out")}
       </div>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,24rem)_1fr]">
-        <Pitch label="Positionerna och deras roller. Välj en position för att byta roll.">
-          {slots.map(({ slot, role }) => (
-            <button
-              key={slot.key}
-              type="button"
-              onClick={() => setSelected(slot.key)}
-              aria-pressed={selected === slot.key}
-              aria-label={`${slot.label}: ${role.name}`}
-              style={{ left: `${slot.x}%`, top: `${slot.y}%`, transform: "translate(-50%, -50%)" }}
-              className="absolute flex w-24 flex-col items-center gap-0.5 focus-visible:outline-2 focus-visible:outline-white"
-            >
-              <span
-                className={`flex h-8 w-8 items-center justify-center rounded-full text-[0.65rem] font-bold ${
-                  selected === slot.key ? "bg-scale-high text-foreground" : "bg-surface text-primary-ink"
-                }`}
-              >
-                {SLOT_SHORT[slot.key] ?? slot.key}
-              </span>
-              <span
-                className={`rounded px-1 text-center text-[0.65rem] leading-tight ${
-                  selected === slot.key ? "bg-surface font-semibold text-foreground" : "bg-black/50 text-white"
-                }`}
-              >
-                {role.name}
-              </span>
-            </button>
-          ))}
-        </Pitch>
-        {current && (
+      <div className="flex flex-col gap-1">
+        <PitchViewToggle value={view} onChange={changeView} />
+        <p className="text-sm text-muted">{PITCH_VIEW_HINTS[view]}</p>
+      </div>
+      <div className={`grid gap-4 ${compact ? "md:grid-cols-[minmax(0,40rem)_minmax(14rem,1fr)]" : "md:grid-cols-[minmax(0,24rem)_1fr]"}`}>
+        {view === "both" ? (
+          <div className="grid grid-cols-2 gap-2" data-testid="pitch-both">
+            {(["in", "out"] as const).map((phase) => (
+              <div key={phase} className="flex flex-col gap-1">
+                <h2 className="text-center text-sm font-semibold">{PITCH_VIEW_LABELS[phase]}</h2>
+                {phasePitch(phase, true)}
+              </div>
+            ))}
+          </div>
+        ) : view === "mix" ? (
+          mixPitch
+        ) : (
+          phasePitch(view, false)
+        )}
+        {panelSlots.length > 0 && (
           <section className={card} aria-labelledby="slot-title">
-            <h2 id="slot-title" className="text-lg font-semibold">
-              {current.slot.label}
+            <h2 id="slot-title" className={compact ? "text-base font-semibold" : "text-lg font-semibold"}>
+              {panelSlots.map((s) => s.slot.label).join(" / ")}
             </h2>
-            <div role="radiogroup" aria-labelledby="slot-title" className="mt-3 flex flex-col gap-2">
-              {TACTICAL_ROLES[current.slot.group].map((role) => {
-                const chosen = current.role.key === role.key;
-                const writable = canWriteAnswer(area, roleKey(current.slot.key));
-                return (
-                  <button
-                    key={role.key}
-                    type="button"
-                    role="radio"
-                    aria-checked={chosen}
-                    disabled={!writable}
-                    onClick={() => save(roleKey(current.slot.key), role.key)}
-                    className={`flex min-h-11 flex-col items-start rounded-lg border p-3 text-left disabled:cursor-not-allowed ${
-                      chosen ? "border-2 border-primary bg-[color-mix(in_srgb,var(--primary)_8%,var(--surface))]" : "border-border hover:bg-surface-muted"
-                    }`}
-                  >
-                    <span className="font-semibold">{role.name}</span>
-                    <span className="text-sm text-muted">{role.description}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <h3 className="mt-4 text-sm font-semibold">Viktigast för rollen</h3>
-            <ul className="mt-1 flex flex-wrap gap-1">
-              {(Object.entries(current.role.attributes) as [AttributeKey, Importance][]).map(([key, importance]) => (
-                <li
-                  key={key}
-                  className={`rounded-md px-2 py-1 text-sm ${importance === 3 ? "bg-[color-mix(in_srgb,var(--primary)_15%,var(--surface))] font-semibold" : "bg-surface-muted"}`}
-                >
-                  {ATTRIBUTES[key].name}
-                  <span className="sr-only"> ({IMPORTANCE_LABELS[importance]})</span>
-                </li>
-              ))}
-            </ul>
+            {panelSlots.map(({ slot, role: current }) => (
+              <div key={slot.key} className="mt-3">
+                {panelSlots.length > 1 && (
+                  <h3 className="mb-1 text-sm font-semibold text-muted">
+                    {slot.key === panelSlots[0]!.slot.key ? "Med boll" : "Utan boll"}: {slot.label}
+                  </h3>
+                )}
+                <div role="radiogroup" aria-label={`Roll för ${slot.label}`} className={compact ? "flex flex-wrap gap-1" : "flex flex-col gap-2"}>
+                  {TACTICAL_ROLES[slot.group].map((role) => {
+                    const chosen = current.key === role.key;
+                    const writable = canWriteAnswer(area, roleKey(slot.key));
+                    return (
+                      <button
+                        key={role.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={chosen}
+                        disabled={!writable}
+                        onClick={() => save(roleKey(slot.key), role.key)}
+                        title={compact ? role.description : undefined}
+                        className={`flex flex-col items-start rounded-lg border text-left disabled:cursor-not-allowed ${compact ? "min-h-9 px-2 py-1 text-sm" : "min-h-11 p-3"} ${
+                          chosen ? "border-2 border-primary bg-[color-mix(in_srgb,var(--primary)_8%,var(--surface))]" : "border-border hover:bg-surface-muted"
+                        }`}
+                      >
+                        <span className="font-semibold">{role.name}</span>
+                        {!compact && <span className="text-sm text-muted">{role.description}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                {!compact && (
+                  <>
+                    <h3 className="mt-4 text-sm font-semibold">Viktigast för rollen</h3>
+                    <ul className="mt-1 flex flex-wrap gap-1">
+                      {(Object.entries(current.attributes) as [AttributeKey, Importance][]).map(([key, importance]) => (
+                        <li
+                          key={key}
+                          className={`rounded-md px-2 py-1 text-sm ${importance === 3 ? "bg-[color-mix(in_srgb,var(--primary)_15%,var(--surface))] font-semibold" : "bg-surface-muted"}`}
+                        >
+                          {ATTRIBUTES[key].name}
+                          <span className="sr-only"> ({IMPORTANCE_LABELS[importance]})</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            ))}
           </section>
         )}
       </div>

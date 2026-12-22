@@ -15,6 +15,7 @@ import { monthOf, periodForMonth, seasonStatusLine, weekLabel } from "@/lib/seas
 import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
 import { loadAvailability, loadMatchesWithReports, loadSessions, seasonWindow } from "@/lib/staff-tabs/data";
+import { loadHomeShape } from "@/lib/tactics/home-shape";
 import { ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
 import { TodoStrip } from "./tile";
 
@@ -43,7 +44,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   const todos = (nav?.notices ?? []).filter((n) => n.kind === "todo");
 
   // Only what the member's cards need; the database decides what they may read.
-  const [overview, matches, training, scouted, idea, profile, staff, calendar] = await Promise.all([
+  const [overview, matches, training, scouted, idea, profile, staff, calendar, shape] = await Promise.all([
     (cards.has("squad") || cards.has("pitch")) && team && season ? loadOverview({ ...context, team, season }) : null,
     cards.has("match") && season ? loadMatchesWithReports(supabase, season.id) : null,
     cards.has("training") && team ? loadTraining(context.supabase, team.id, season) : null,
@@ -54,6 +55,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     cards.has("club") && team ? loadStoredProfile(supabase, team.id) : null,
     cards.has("club") && team ? loadStaff(context) : null,
     loadSeasonCalendar(supabase, season?.id),
+    cards.has("pitch") && team ? loadHomeShape(supabase, team.id) : null,
   ]);
   // Where in the season we are and this month's training days, on one line under the heading.
   const today = new Date().toISOString().slice(0, 10);
@@ -139,7 +141,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
             />
           )}
           {cards.has("training") && <TrainingCard base={base} summary={training} />}
-          {cards.has("pitch") && <PitchCard base={base} overview={overview} />}
+          {cards.has("pitch") && <PitchCard base={base} overview={overview} shape={shape} />}
           {cards.has("scouting") && (
             <ScoutingCard base={base} summary={scoutingSummary((scouted?.data ?? []).map((r) => r.status as string))} />
           )}

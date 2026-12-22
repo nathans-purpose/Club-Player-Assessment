@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArcMeter } from "@/components/arc-meter";
 import { MenuIcon } from "@/components/menu-icon";
-import { Pitch, pitchSpotStyle } from "@/components/pitch";
+import { Pitch, pitchPoint } from "@/components/pitch";
 import { attributeT, scaleColor } from "@/lib/calc";
 import { formatPercent, formatScore } from "@/lib/format";
 import type { MatchSummary, Outcome, ScoutingSummary, TrainingSummary } from "@/lib/home/summary";
@@ -10,6 +10,7 @@ import { t } from "@/lib/i18n";
 import type { MenuItem } from "@/lib/navigation/menu";
 import type { Overview } from "@/lib/overview";
 import { POSITION_LABELS } from "@/lib/positions";
+import type { BlendedSpot } from "@/lib/tactics/phases";
 import { HomeTile, TileValue } from "./tile";
 
 // The cards on Hem. Each one is a few numbers and at most one small chart,
@@ -176,7 +177,7 @@ export function SquadCard({ base, overview, hasSeason }: { base: string; overvie
 // Planen
 // ---------------------------------------------------------------------------
 
-export function PitchCard({ base, overview }: { base: string; overview: Overview | null }) {
+export function PitchCard({ base, overview, shape }: { base: string; overview: Overview | null; shape?: BlendedSpot[] | null }) {
   const title = t("home.pitch.title", "Planen");
   const link = t("home.pitch.link", "Se planen");
   if (!overview || overview.waiting) {
@@ -192,8 +193,22 @@ export function PitchCard({ base, overview }: { base: string; overview: Overview
     );
   }
   // Like Datahub's default: everyone who can play a position counts.
-  const spots = overview.pitch;
   const thin = overview.facts.thinPositions;
+  // With a formation (Taktik or Spelidé) the dots stand where the players do,
+  // halfway between their place with and without the ball (Sammanlagt).
+  // Without one, every marked position at its usual place.
+  const coverage = new Map(overview.pitch.map((s) => [s.code as string, s.coverage]));
+  const spots = (
+    shape?.length
+      ? shape.map((s) => {
+          // Every player gets a dot. A position the club doesn't count (Inställningar ›
+          // Positioner) borrows the other phase's, else it is drawn without a colour.
+          const code = s.codes.find((c) => coverage.has(c));
+          return { key: s.key, code: code ?? s.codes[0]!, title: s.label, t: code ? coverage.get(code)!.t : null, x: s.x, y: s.y };
+        })
+      : overview.pitch.map((s) => ({ key: s.code, code: s.code as string, title: POSITION_LABELS[s.code], t: s.coverage.t as number | null, ...pitchPoint(s.code) }))
+  ).map((s) => ({ ...s, style: { left: `${s.x}%`, top: `${s.y}%`, transform: "translate(-50%, -50%)" } as const }));
+  const flat = (s: { x: number; y: number }) => ({ left: `${100 - s.y}%`, top: `${s.x}%`, transform: "translate(-50%, -50%)" }) as const;
   return (
     <Card
       title={title}
@@ -205,9 +220,9 @@ export function PitchCard({ base, overview }: { base: string; overview: Overview
           <Pitch label="" orientation="horizontal" className="w-full max-w-40">
             {spots.map((s) => (
               <span
-                key={s.code}
+                key={s.key}
                 className="absolute size-2.5 rounded-full ring-1 ring-white/70"
-                style={{ ...pitchSpotStyle(s.code, "horizontal"), background: scaleColor(s.coverage.t) }}
+                style={{ ...flat(s), background: s.t === null ? "var(--surface-muted)" : scaleColor(s.t) }}
               />
             ))}
           </Pitch>
@@ -219,10 +234,11 @@ export function PitchCard({ base, overview }: { base: string; overview: Overview
           <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")}>
             {spots.map((s) => (
               <span
-                key={s.code}
+                key={s.key}
+                data-spot={s.code}
                 className="absolute flex h-5 min-w-7 items-center justify-center rounded-full px-1 text-[10px] font-bold text-on-scale shadow"
-                style={{ ...pitchSpotStyle(s.code), background: scaleColor(s.coverage.t) }}
-                title={POSITION_LABELS[s.code]}
+                style={{ ...s.style, background: s.t === null ? "var(--surface-muted)" : scaleColor(s.t) }}
+                title={s.title}
               >
                 {s.code}
               </span>

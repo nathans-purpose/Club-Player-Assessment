@@ -3,6 +3,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { InfoTip } from "@/components/info-tip";
 import { Pitch } from "@/components/pitch";
+import { PitchViewToggle } from "@/components/pitch-view-toggle";
 import { scaleColor } from "@/lib/calc";
 import { formatScore } from "@/lib/format";
 import { SLOT_SHORT, TACTICAL_ROLES, type Slot } from "@/lib/playing-idea/formations";
@@ -28,10 +29,16 @@ import {
   type TacticSlot,
 } from "@/lib/tactics/model";
 import type { PositionLevel } from "@/lib/positions";
+import { midpoint, PITCH_VIEW_LABELS, type PitchView } from "@/lib/tactics/phases";
 import type { TacticsCopy } from "./copy";
 
 /** What is being dragged: a player (from the bench, the list or the table) or a place on the pitch. */
-type DragItem = { playerId?: string; slotKey?: string; label: string };
+type DragItem = { playerId?: string; slotKey?: string; label: string; phase?: PitchPhase };
+/** One pitch: with the ball, without it, or the two blended. */
+type PitchPhase = "in" | "out" | "mix";
+
+/** In Båda the side columns shrink to position and name: these cells hide. */
+const WIDE = "group-data-[compact=true]/lineup:!hidden";
 type Drag = { item: DragItem; x: number; y: number; target: string | null };
 
 /** "slot:lw", "bench:2", "out" → a place; anything else → null. */
@@ -76,11 +83,11 @@ export function LineupPanel({
   update: (change: (t: Tactic) => Tactic) => void;
   copy: TacticsCopy;
 }) {
-  const [phase, setPhase] = useState<"in" | "out">("in");
+  const [view, setView] = useState<PitchView>("in");
   const [selected, setSelected] = useState<string | null>(null);
   const [editSlot, setEditSlot] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  const pitchRef = useRef<HTMLDivElement>(null);
+  const pitchRefs = useRef<Partial<Record<PitchPhase, HTMLDivElement | null>>>({});
   // A drag ends with a click on the same element; that click must not also select.
   const dragged = useRef(false);
   const slots = placedSlots(tactic);
@@ -103,8 +110,8 @@ export function LineupPanel({
   }
 
   /** Where on the pitch a screen point is, in percent, or null outside it. */
-  function pitchPoint(x: number, y: number): { x: number; y: number } | null {
-    const box = pitchRef.current?.getBoundingClientRect();
+  function pitchPoint(phase: PitchPhase, x: number, y: number): { x: number; y: number } | null {
+    const box = pitchRefs.current[phase]?.getBoundingClientRect();
     if (!box || x < box.left || x > box.right || y < box.top || y > box.bottom) return null;
     return { x: ((x - box.left) / box.width) * 100, y: ((y - box.top) / box.height) * 100 };
   }
@@ -121,9 +128,11 @@ export function LineupPanel({
       }
       return;
     }
-    // A place dropped on open grass (or on itself): it moves there.
-    const point = item.slotKey ? pitchPoint(x, y) : null;
-    if (item.slotKey && point) {
+    // A place dropped on open grass (or on itself): it moves there. The blended
+    // shape follows from the other two, so it is not moved by hand.
+    const phase = item.phase;
+    const point = item.slotKey && phase && phase !== "mix" ? pitchPoint(phase, x, y) : null;
+    if (item.slotKey && phase && phase !== "mix" && point) {
       const key = item.slotKey;
       update((t) => moveSpot(t, key, phase, point));
       setEditSlot(key);
@@ -176,24 +185,74 @@ export function LineupPanel({
   const { layout } = tactic;
   const hasLayout = Object.keys(layout.in).length + Object.keys(layout.out).length + Object.keys(layout.kinds).length > 0;
 
+  function renderPitch(phase: PitchPhase, small: boolean) {
+    return (
+      <div
+        ref={(el) => {
+          pitchRefs.current[phase] = el;
+        }}
+        className="mx-auto w-full max-w-[280px]"
+      >
+        <Pitch label={`${PITCH_VIEW_LABELS[phase]}: ${copy.pitchLabel}`} className="w-full">
+          {slots.map((slot) => {
+            const outSlot = outSlots.get(slot.key) ?? slot;
+            const at = phase === "in" ? slot : phase === "out" ? outSlot : midpoint(slot, outSlot);
+            const inShort = SLOT_SHORT[slot.kind] ?? slot.kind.toUpperCase();
+            const outShort = SLOT_SHORT[outSlot.key] ?? outSlot.key.toUpperCase();
+            const short = phase === "in" ? inShort : phase === "out" ? outShort : inShort === outShort ? inShort : `${inShort}/${outShort}`;
+            const player = playerById.get(tactic.lineup[slot.key] ?? "");
+            const ability = player ? abilityOf(player, slot) : null;
+            const isSelected = Boolean(player && player.id === selected) || (!player && editSlot === slot.key && !selected);
+            const place: Place = { kind: "slot", key: slot.key };
+            const lifted = drag?.item.slotKey === slot.key;
+            return (
+              <button
+                key={slot.key}
+                type="button"
+                disabled={!canWrite}
+                onClick={tap(() => {
+                  tapPlace(place, player?.id);
+                  setEditSlot(selected && selected !== player?.id ? null : slot.key);
+                })}
+                {...handle({ slotKey: slot.key, playerId: player?.id, phase, label: player ? shortName(player.fullName) : short })}
+                {...dropAt(place)}
+                aria-label={`${slot.label}: ${player?.fullName ?? copy.noPlayer}`}
+                aria-pressed={isSelected}
+                className={`absolute flex -translate-x-1/2 -translate-y-1/2 select-none flex-col items-center disabled:cursor-default ${
+                  small ? "w-12 gap-px" : "w-16 gap-0.5"
+                } ${drag ? "" : "transition-[left,top] duration-500"} ${lifted ? "opacity-40" : ""}`}
+                style={{ left: `${at.x}%`, top: `${at.y}%`, ...(canWrite ? { touchAction: "none", cursor: "grab" } : {}) }}
+              >
+                <span className={`rounded bg-foreground/75 px-1 font-bold leading-tight text-white ${small ? "text-[8px]" : "text-[9px]"}`}>{short}</span>
+                <span
+                  className={`flex items-center justify-center rounded-full font-bold shadow ${small ? "size-6 border-2 text-[10px]" : "size-8 border-[3px] text-xs"} ${
+                    player ? "bg-surface text-foreground" : "border-dashed border-white/80 bg-white/15 text-white"
+                  } ${isSelected ? "ring-4 ring-primary-ink ring-offset-1" : ""} ${isTarget(place) && !lifted ? "scale-125 ring-4 ring-white" : ""}`}
+                  style={player ? { borderColor: ability !== null ? scaleColor((ability - 1) / 9) : "var(--border)" } : undefined}
+                >
+                  {player ? (player.shirtNumber ?? "–") : "+"}
+                </span>
+                <span className={`max-w-full truncate rounded bg-surface/95 px-1 font-semibold leading-tight text-foreground ${small ? "text-[9px]" : "text-[10px]"}`}>
+                  {player ? shortName(player.fullName) : copy.emptySlot}
+                </span>
+              </button>
+            );
+          })}
+        </Pitch>
+      </div>
+    );
+  }
+
+  const compact = view === "both";
+
   return (
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[296px_minmax(0,1fr)]">
+    <div
+      className={`grid grid-cols-1 gap-3 ${compact ? "lg:grid-cols-[minmax(0,1fr)_280px]" : "lg:grid-cols-[296px_minmax(0,1fr)]"}`}
+    >
       {/* The pitch, the bench and who is left out. */}
       <section aria-label={copy.pitchLabel} className="flex flex-col gap-2 card p-2">
-        <div className="flex items-center gap-1">
-          <div className="flex gap-0.5 rounded-lg bg-surface-muted p-0.5" role="group" aria-label={copy.formation}>
-            {(["in", "out"] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={phase === p}
-                onClick={() => setPhase(p)}
-                className={`min-h-7 rounded px-1.5 text-[11px] font-semibold ${phase === p ? "bg-surface text-primary-ink shadow-sm" : "text-muted"}`}
-              >
-                {p === "in" ? copy.showIn : copy.showOut}
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-wrap items-center gap-1">
+          <PitchViewToggle value={view} onChange={setView} small label={copy.formation} />
           {canWrite && (
             <div className="ml-auto flex items-center gap-1">
               <button
@@ -218,52 +277,18 @@ export function LineupPanel({
           )}
         </div>
 
-        <div ref={pitchRef} className="mx-auto w-full max-w-[280px]">
-          <Pitch label={copy.pitchLabel} className="w-full">
-            {slots.map((slot) => {
-              const at = phase === "in" ? slot : (outSlots.get(slot.key) ?? slot);
-              const player = playerById.get(tactic.lineup[slot.key] ?? "");
-              const ability = player ? abilityOf(player, slot) : null;
-              const isSelected = Boolean(player && player.id === selected) || (!player && editSlot === slot.key && !selected);
-              const place: Place = { kind: "slot", key: slot.key };
-              const lifted = drag?.item.slotKey === slot.key;
-              return (
-                <button
-                  key={slot.key}
-                  type="button"
-                  disabled={!canWrite}
-                  onClick={tap(() => {
-                    tapPlace(place, player?.id);
-                    setEditSlot(selected && selected !== player?.id ? null : slot.key);
-                  })}
-                  {...handle({ slotKey: slot.key, playerId: player?.id, label: player ? shortName(player.fullName) : (SLOT_SHORT[slot.kind] ?? slot.kind) })}
-                  {...dropAt(place)}
-                  aria-label={`${slot.label}: ${player?.fullName ?? copy.noPlayer}`}
-                  aria-pressed={isSelected}
-                  className={`absolute flex w-16 -translate-x-1/2 -translate-y-1/2 select-none flex-col items-center gap-0.5 disabled:cursor-default ${
-                    drag ? "" : "transition-[left,top] duration-500"
-                  } ${lifted ? "opacity-40" : ""}`}
-                  style={{ left: `${at.x}%`, top: `${at.y}%`, ...(canWrite ? { touchAction: "none", cursor: "grab" } : {}) }}
-                >
-                  <span className="rounded bg-foreground/75 px-1 text-[9px] font-bold leading-tight text-white">
-                    {SLOT_SHORT[phase === "in" ? slot.kind : at.key] ?? slot.kind.toUpperCase()}
-                  </span>
-                  <span
-                    className={`flex size-8 items-center justify-center rounded-full border-[3px] text-xs font-bold shadow ${
-                      player ? "bg-surface text-foreground" : "border-dashed border-white/80 bg-white/15 text-white"
-                    } ${isSelected ? "ring-4 ring-primary-ink ring-offset-1" : ""} ${isTarget(place) && !lifted ? "scale-125 ring-4 ring-white" : ""}`}
-                    style={player ? { borderColor: ability !== null ? scaleColor((ability - 1) / 9) : "var(--border)" } : undefined}
-                  >
-                    {player ? (player.shirtNumber ?? "–") : "+"}
-                  </span>
-                  <span className="max-w-full truncate rounded bg-surface/95 px-1 text-[10px] font-semibold leading-tight text-foreground">
-                    {player ? shortName(player.fullName) : copy.emptySlot}
-                  </span>
-                </button>
-              );
-            })}
-          </Pitch>
-        </div>
+        {view === "both" ? (
+          <div className="grid grid-cols-2 gap-1.5" data-testid="pitch-both">
+            {(["in", "out"] as const).map((p) => (
+              <div key={p} className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-center text-[11px] font-semibold text-muted">{PITCH_VIEW_LABELS[p]}</span>
+                {renderPitch(p, true)}
+              </div>
+            ))}
+          </div>
+        ) : (
+          renderPitch(view, false)
+        )}
 
         {canWrite && (
           <SpotEditor
@@ -324,24 +349,24 @@ export function LineupPanel({
       </section>
 
       {/* The table: one row per place, then the bench. */}
-      <section aria-label={copy.tabLineup} className="min-w-0 overflow-hidden card-inset">
+      <section aria-label={copy.tabLineup} data-compact={compact} className="group/lineup min-w-0 overflow-hidden card-inset">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm md:min-w-[720px]">
+          <table className={`w-full border-collapse text-sm ${compact ? "" : "md:min-w-[720px]"}`}>
             <thead>
               <tr className="border-b border-border text-left text-[11px] font-semibold text-muted">
                 <th scope="col" className="px-1.5 py-1">{copy.colPos}</th>
-                <th scope="col" className="hidden px-1.5 py-1 sm:table-cell">{copy.colRole}</th>
-                <th scope="col" className="px-1.5 py-1">
+                <th scope="col" className={`hidden px-1.5 py-1 sm:table-cell ${WIDE}`}>{copy.colRole}</th>
+                <th scope="col" className={`px-1.5 py-1 ${WIDE}`}>
                   <span className="inline-flex items-center gap-1">
                     {copy.colAbility}
                     <InfoTip label={copy.colAbility}>{copy.abilityInfo}</InfoTip>
                   </span>
                 </th>
                 <th scope="col" className="px-1.5 py-1">{copy.colPlayer}</th>
-                <th scope="col" className="hidden px-1.5 py-1 sm:table-cell">{copy.colFits}</th>
-                <th scope="col" className="hidden px-1.5 py-1 md:table-cell">{copy.colPositions}</th>
-                <th scope="col" className="hidden px-1.5 py-1 md:table-cell">{copy.colStatus}</th>
-                <th scope="col" className="hidden px-1.5 py-1 text-right md:table-cell">{copy.colMatches}</th>
+                <th scope="col" className={`hidden px-1.5 py-1 sm:table-cell ${WIDE}`}>{copy.colFits}</th>
+                <th scope="col" className={`hidden px-1.5 py-1 md:table-cell ${WIDE}`}>{copy.colPositions}</th>
+                <th scope="col" className={`hidden px-1.5 py-1 md:table-cell ${WIDE}`}>{copy.colStatus}</th>
+                <th scope="col" className={`hidden px-1.5 py-1 text-right md:table-cell ${WIDE}`}>{copy.colMatches}</th>
               </tr>
             </thead>
             <tbody>
@@ -369,10 +394,10 @@ export function LineupPanel({
                         {short}
                       </span>
                     </td>
-                    <td className="hidden px-1.5 py-0.5 sm:table-cell">
+                    <td className={`hidden px-1.5 py-0.5 sm:table-cell ${WIDE}`}>
                       <RoleSelect slot={slot} value={role.key} disabled={!canWrite} copy={copy} onChange={(key) => update((t) => ({ ...t, roles: { ...t.roles, [slot.key]: key } }))} />
                     </td>
-                    <td className="px-1.5 py-0.5">
+                    <td className={`px-1.5 py-0.5 ${WIDE}`}>
                       <Ability value={ability} />
                     </td>
                     <td className="px-1.5 py-0.5">
@@ -394,12 +419,12 @@ export function LineupPanel({
                               })
                         }
                       />
-                      <span className="sm:hidden">
+                      <span className={`sm:hidden ${WIDE}`}>
                         <RoleSelect slot={slot} value={role.key} disabled={!canWrite} copy={copy} onChange={(key) => update((t) => ({ ...t, roles: { ...t.roles, [slot.key]: key } }))} />
                       </span>
                       </div>
                     </td>
-                    <td className="hidden px-1.5 py-0.5 sm:table-cell">{player && <LevelBadge level={level} copy={copy} />}</td>
+                    <td className={`hidden px-1.5 py-0.5 sm:table-cell ${WIDE}`}>{player && <LevelBadge level={level} copy={copy} />}</td>
                     <PlayerCells player={player} copy={copy} />
                   </tr>
                 );
@@ -421,8 +446,8 @@ export function LineupPanel({
                         {copy.benchShort.replace("{n}", String(index + 1))}
                       </span>
                     </td>
-                    <td className="hidden px-1.5 py-0.5 text-xs text-muted sm:table-cell">{index === 0 ? copy.bench : ""}</td>
-                    <td className="px-1.5 py-0.5" />
+                    <td className={`hidden px-1.5 py-0.5 text-xs text-muted sm:table-cell ${WIDE}`}>{index === 0 ? copy.bench : ""}</td>
+                    <td className={`px-1.5 py-0.5 ${WIDE}`} />
                     <td className="px-1.5 py-0.5">
                       <PlayerSelect
                         label={`${copy.bench} ${index + 1}`}
@@ -438,7 +463,7 @@ export function LineupPanel({
                         }
                       />
                     </td>
-                    <td className="hidden px-1.5 py-0.5 sm:table-cell" />
+                    <td className={`hidden px-1.5 py-0.5 sm:table-cell ${WIDE}`} />
                     <PlayerCells player={player} copy={copy} />
                   </tr>
                 );
@@ -546,14 +571,14 @@ const GROUP_STYLE: Record<Slot["group"], string> = {
 };
 
 function PlayerCells({ player, copy }: { player: TacticPlayer | undefined; copy: TacticsCopy }) {
-  if (!player) return <td colSpan={3} className="hidden md:table-cell" />;
+  if (!player) return <td colSpan={3} className={`hidden md:table-cell ${WIDE}`} />;
   const positions = [...player.positions].sort((a, b) => b.level - a.level).slice(0, 3);
   const status = player.availability;
   const dot = status === "available" ? "bg-scale-high" : status === "limited" ? "bg-scale-mid" : status === "unavailable" ? "bg-scale-low" : "bg-border";
   const statusText = status ? copy[status] : copy.unknown;
   return (
     <>
-      <td className="hidden whitespace-nowrap px-1.5 py-0.5 text-xs md:table-cell">
+      <td className={`hidden whitespace-nowrap px-1.5 py-0.5 text-xs md:table-cell ${WIDE}`}>
         {positions.map((p, i) => (
           <span key={p.code} className={p.level === 3 ? "font-bold" : "text-muted"}>
             {i > 0 && ", "}
@@ -561,7 +586,7 @@ function PlayerCells({ player, copy }: { player: TacticPlayer | undefined; copy:
           </span>
         ))}
       </td>
-      <td className="hidden px-1.5 py-0.5 md:table-cell">
+      <td className={`hidden px-1.5 py-0.5 md:table-cell ${WIDE}`}>
         <span className="inline-flex items-center gap-1.5 text-xs" title={statusText}>
           <span className={`size-2.5 rounded-full ${dot}`} aria-hidden="true" />
           {status && status !== "available" ? (
@@ -571,7 +596,7 @@ function PlayerCells({ player, copy }: { player: TacticPlayer | undefined; copy:
           )}
         </span>
       </td>
-      <td className="hidden px-1.5 py-0.5 text-right tabular-nums md:table-cell">{player.matches ?? "–"}</td>
+      <td className={`hidden px-1.5 py-0.5 text-right tabular-nums md:table-cell ${WIDE}`}>{player.matches ?? "–"}</td>
     </>
   );
 }
