@@ -133,10 +133,10 @@ h3 {
 }
 
 /*
- * Cards: large rounded corners, a thin light edge and frosted glass. The blur
- * only runs on larger screens with a mouse, so older phones get the same look
- * as a plain, nearly opaque card. Lists and ratings sit on solid surfaces
- * inside cards, so numbers never sit on glass.
+ * Cards: large rounded corners, a thin light edge and a frosted, slightly
+ * see-through white over the page's glows. No backdrop-filter: the glows are
+ * already smooth gradients, so a blur would look the same, cost speed on
+ * older phones, and would trap fixed elements inside (menus, the text bar).
  */
 @utility card {
   border-radius: 1.25rem;
@@ -144,17 +144,9 @@ h3 {
   background: var(--glass);
   box-shadow: inset 0 1px 0 var(--glass-highlight), var(--card-shadow);
 }
-@media (min-width: 768px) and (hover: hover) {
-  @supports (backdrop-filter: blur(1px)) {
-    .card {
-      backdrop-filter: blur(18px) saturate(1.4);
-    }
-  }
-}
 @media (prefers-reduced-transparency: reduce) {
   .card {
     background: var(--surface);
-    backdrop-filter: none;
   }
 }
 

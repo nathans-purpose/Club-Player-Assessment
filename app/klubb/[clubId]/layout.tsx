@@ -21,7 +21,7 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
         <Suspense fallback={null}>
           <ClubTheme params={params} />
         </Suspense>
-        <header className="sticky top-0 z-40 border-t-4 border-b border-t-brand-stripe border-b-[var(--glass-edge)] bg-[var(--glass)] backdrop-blur-md">
+        <header className="sticky top-0 z-40 border-t-4 border-b border-t-brand-stripe border-b-[var(--glass-edge)] bg-surface/95">
           <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 py-2">
             <div className="flex min-w-0 items-center gap-3">
               {/* Reads the URL and the user's role, so it streams in after the static shell. */}
