@@ -7,7 +7,15 @@ import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { POSITION_GROUP_LABELS, POSITION_GROUPS, isPositionGroup } from "@/lib/playing-idea/attributes";
 import { loadProfileOrDefault, loadScouted, requireStaffTab } from "@/lib/staff-tabs/data";
-import { averageRatings, fitPercent, FOOT_LABELS, SCOUT_STATUS_LABELS, SCOUT_STATUSES } from "@/lib/staff-tabs/scouting";
+import {
+  averageRatings,
+  fitPercent,
+  FOOT_LABELS,
+  isArchived,
+  SCOUT_ARCHIVE_AFTER_MONTHS,
+  SCOUT_STATUS_LABELS,
+  SCOUT_STATUSES,
+} from "@/lib/staff-tabs/scouting";
 import { NewScoutedForm } from "./new-scouted-form";
 
 export const metadata: Metadata = { title: `Scouting – ${APP_NAME}` };
@@ -28,13 +36,20 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
   const context = await requireStaffTab(clubId);
   if (!context?.access.scouting) notFound();
   await context.supabase.rpc("purge_closed_scouted_players", { p_team_id: context.team.id });
-  const [all, profile] = await Promise.all([
+  const [all, profile, { data: club }] = await Promise.all([
     loadScouted(context.supabase, context.team.id),
     loadProfileOrDefault(context.supabase, context.team.id),
+    context.supabase.from("clubs").select("scout_keep_months").eq("id", clubId).maybeSingle(),
   ]);
+  const scoutKeepMonths = (club?.scout_keep_months as number | null) ?? 24;
   const filter = isPositionGroup(position) ? position : null;
-  const players = filter ? all.filter((p) => p.group === filter) : all;
-  const year = new Date().getFullYear();
+  const now = new Date();
+  const shown = filter ? all.filter((p) => p.group === filter) : all;
+  // Closed a year ago or more: kept in the archive, off the board.
+  const archived = shown.filter((p) => isArchived(p, now));
+  const players = shown.filter((p) => !isArchived(p, now));
+  const year = now.getFullYear();
+  const keepYears = (scoutKeepMonths / 12).toLocaleString("sv-SE", { maximumFractionDigits: 1 });
 
   return (
     <>
@@ -122,13 +137,51 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
               </ul>
               {status === "closed" && (
                 <p className="px-2 py-2 text-xs text-muted">
-                  {t("scouting.purge", "Avslutade spelare tas bort automatiskt efter 12 månader.")}
+                  {t(
+                    "scouting.archiveNote",
+                    "Efter {months} månader flyttas avslutade spelare till arkivet.",
+                  ).replace("{months}", String(SCOUT_ARCHIVE_AFTER_MONTHS))}
                 </p>
               )}
             </section>
           );
         })}
       </div>
+
+      {archived.length > 0 && (
+        <details className="card p-3 text-sm" data-testid="scouting-archive">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold">
+            <span>
+              {t("scouting.archive", "Arkiv")} <span className="font-normal text-muted">{archived.length}</span>
+            </span>
+            <span className="text-xs font-normal text-muted">
+              {t("scouting.archiveKeep", "Sparas i {years} år efter att spelaren avslutades").replace("{years}", keepYears)}
+            </span>
+          </summary>
+          <ul className="mt-2 divide-y divide-border">
+            {archived.map((p) => (
+              <li key={p.id}>
+                <Link
+                  href={`/klubb/${clubId}/scouting/${p.id}`}
+                  className="flex min-h-11 flex-wrap items-center gap-x-3 py-1 hover:text-primary-ink"
+                >
+                  <span className="font-medium">{p.fullName}</span>
+                  <span className="text-muted">
+                    {[
+                      POSITION_GROUP_LABELS[p.group],
+                      p.currentClub,
+                      p.closedAt && `${t("scouting.closedOn", "avslutad")} ${p.closedAt.slice(0, 7)}`,
+                      p.closedReason,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <p className="card p-3 text-sm text-muted">
         {t(

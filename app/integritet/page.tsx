@@ -44,7 +44,7 @@ export default function PrivacyPage() {
           <li>
             {t(
               "privacy.what.scouting",
-              "Scouting: namn, födelseår, klubb, position och fot på spelare i andra klubbar, och scouternas bedömningar. Inga kontaktuppgifter. Avslutade spelare raderas efter 12 månader.",
+              "Scouting: namn, födelseår, klubb, position och fot på spelare i andra klubbar, och scouternas bedömningar. Inga kontaktuppgifter. Avslutade spelare flyttas till ett arkiv efter 12 månader och raderas två år efter att de avslutades.",
             )}
           </li>
           <li>

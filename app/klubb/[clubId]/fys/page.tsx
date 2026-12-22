@@ -12,6 +12,7 @@ import {
   loadSessions,
   loadSquad,
   requireStaffTab,
+  seasonWindow,
 } from "@/lib/staff-tabs/data";
 import {
   ageIn,
@@ -43,11 +44,13 @@ async function Fitness({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
   const recent = period !== "alla";
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
-  const since = recent ? daysAgo(28) : null;
+  const seasonStart = context.season?.startsOn ?? null;
+  const range = seasonWindow(context.season, recent ? daysAgo(28) : null);
+  const since = range.since;
   const squad = await loadSquad(context.supabase, context.team.id, context.season?.id ?? null);
   const ids = squad.map((p) => p.id);
   const [sessions, ratings, availability, matches] = await Promise.all([
-    loadSessions(context.supabase, context.team.id, since),
+    loadSessions(context.supabase, context.team.id, since, range.until),
     loadFitnessRatings(context.supabase, ids),
     loadAvailability(context.supabase, ids),
     context.season ? loadMatchesWithReports(context.supabase, context.season.id) : Promise.resolve([]),
@@ -173,7 +176,15 @@ async function Fitness({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
                     </td>
                     {QUALITIES.map((q) => (
                       <td key={q} className="p-2 text-right tabular-nums" title={r[q]?.testResult ?? undefined}>
-                        {r[q]?.rating ?? "–"}
+                        {/* A test from before this season is shown greyed until the player is tested again. */}
+                        {r[q] && seasonStart && r[q].ratedOn < seasonStart ? (
+                          <span className="text-muted" title={`Från ${r[q].ratedOn.slice(0, 4)}`}>
+                            {r[q].rating}
+                            <span className="sr-only"> (från {r[q].ratedOn.slice(0, 4)})</span>
+                          </span>
+                        ) : (
+                          (r[q]?.rating ?? "–")
+                        )}
                       </td>
                     ))}
                   </tr>

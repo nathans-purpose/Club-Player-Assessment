@@ -24,7 +24,7 @@ export async function loadOverview(
   const { supabase, club, team, season } = context;
   const [players, categories, phases, targets, { data: rows }, { data: stats }, { count: leaderCount }] =
     await Promise.all([
-      loadPlayers(supabase, team.id),
+      loadPlayers(supabase, team.id, season),
       loadCategories(supabase, team.id),
       loadPhases(supabase, season.id),
       loadPositionTargets(supabase, team.id),

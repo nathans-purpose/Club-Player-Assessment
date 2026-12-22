@@ -59,9 +59,29 @@ export type SquadPlayer = Player & {
   groupGuessed: boolean;
 };
 
-/** Active players with birth year, contract year and position group. */
-export async function loadSquad(supabase: Supabase, teamId: string, seasonId: string | null): Promise<SquadPlayer[]> {
-  const players = await loadPlayers(supabase, teamId);
+/**
+ * Training sessions belong to the season they were held in: from the
+ * season's first date (or the first day of the season) to its end.
+ */
+export function seasonWindow(
+  season: { startsOn: string | null; endsOn: string | null; closed: boolean } | null | undefined,
+  firstDate: string | null,
+): { since: string | null; until: string | null } {
+  const since = [firstDate, season?.startsOn].filter((d): d is string => Boolean(d)).sort().at(-1) ?? null;
+  return { since, until: season?.closed ? season.endsOn : null };
+}
+
+/**
+ * Active players with birth year, contract year and position group. With a
+ * closed season, the squad as it was then.
+ */
+export async function loadSquad(
+  supabase: Supabase,
+  teamId: string,
+  seasonId: string | null,
+  rosterOf?: { id: string; closed: boolean } | null,
+): Promise<SquadPlayer[]> {
+  const players = await loadPlayers(supabase, teamId, rosterOf);
   const ids = players.map((p) => p.id);
   if (ids.length === 0) return [];
   const [{ data: details }, { data: positions }] = await Promise.all([
@@ -211,13 +231,19 @@ export async function loadMatchesWithReports(
 
 export type Session = { id: string; heldOn: string; kind: "training" | "gym"; absent: string[] };
 
-export async function loadSessions(supabase: Supabase, teamId: string, since: string | null): Promise<Session[]> {
+export async function loadSessions(
+  supabase: Supabase,
+  teamId: string,
+  since: string | null,
+  until: string | null = null,
+): Promise<Session[]> {
   let query = supabase
     .from("training_sessions")
     .select("id, held_on, kind, training_absences(player_id)")
     .eq("team_id", teamId)
     .order("held_on", { ascending: false });
   if (since) query = query.gte("held_on", since);
+  if (until) query = query.lte("held_on", until);
   const { data } = await query;
   return (data ?? []).map((s) => ({
     id: s.id as string,
@@ -274,6 +300,8 @@ export type ScoutedPlayer = {
   status: ScoutStatus;
   targetYear: number | null;
   closedReason: string | null;
+  closedAt: string | null;
+  updatedAt: string;
   reports: ScoutReport[];
 };
 
@@ -288,7 +316,7 @@ export async function loadScouted(supabase: Supabase, teamId: string, id?: strin
   let query = supabase
     .from("scouted_players")
     .select(
-      "id, full_name, birth_year, current_club, position_group, foot, status, target_year, closed_reason, scout_reports(id, watched_on, match_label, method, ratings, summary, author_id, created_at)",
+      "id, full_name, birth_year, current_club, position_group, foot, status, target_year, closed_reason, closed_at, updated_at, scout_reports(id, watched_on, match_label, method, ratings, summary, author_id, created_at)",
     )
     .eq("team_id", teamId)
     .order("updated_at", { ascending: false });
@@ -316,6 +344,8 @@ export async function loadScouted(supabase: Supabase, teamId: string, id?: strin
             status: p.status,
             targetYear: p.target_year as number | null,
             closedReason: p.closed_reason as string | null,
+            closedAt: p.closed_at as string | null,
+            updatedAt: p.updated_at as string,
             reports: ((p.scout_reports ?? []) as {
               id: string;
               watched_on: string | null;

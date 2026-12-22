@@ -14,7 +14,7 @@ import { canReadPart, PART_LABELS, PARTS } from "@/lib/playing-idea/staff";
 import { monthOf, periodForMonth, seasonStatusLine, weekLabel } from "@/lib/season/calendar";
 import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
-import { loadAvailability, loadMatchesWithReports, loadSessions } from "@/lib/staff-tabs/data";
+import { loadAvailability, loadMatchesWithReports, loadSessions, seasonWindow } from "@/lib/staff-tabs/data";
 import { ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
 
 export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
@@ -45,7 +45,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   const [overview, matches, training, scouted, idea, profile, staff, calendar] = await Promise.all([
     (cards.has("squad") || cards.has("pitch")) && team && season ? loadOverview({ ...context, team, season }) : null,
     cards.has("match") && season ? loadMatchesWithReports(supabase, season.id) : null,
-    cards.has("training") && team ? loadTraining(context.supabase, team.id) : null,
+    cards.has("training") && team ? loadTraining(context.supabase, team.id, season) : null,
     cards.has("scouting") && team
       ? supabase.from("scouted_players").select("status").eq("team_id", team.id).neq("status", "closed")
       : null,
@@ -153,10 +153,16 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   );
 }
 
-async function loadTraining(supabase: Parameters<typeof loadSessions>[0], teamId: string) {
-  const ids = (await loadPlayers(supabase, teamId)).map((p) => p.id);
+async function loadTraining(
+  supabase: Parameters<typeof loadSessions>[0],
+  teamId: string,
+  season: { id: string; startsOn: string | null; endsOn: string | null; closed: boolean } | null,
+) {
+  const ids = (await loadPlayers(supabase, teamId, season)).map((p) => p.id);
+  // The last half year, but only this season's sessions.
+  const { since, until } = seasonWindow(season, daysAgo(180));
   const [sessions, availability] = await Promise.all([
-    loadSessions(supabase, teamId, daysAgo(180)),
+    loadSessions(supabase, teamId, since, until),
     loadAvailability(supabase, ids),
   ]);
   return trainingSummary(sessions, ids, [...availability.values()]);
