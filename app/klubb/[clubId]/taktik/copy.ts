@@ -57,9 +57,7 @@ const DEFAULTS = {
   colPositions: "Positioner",
   colFits: "Position",
   colStatus: "Status",
-  colAverage: "Snitt",
-  colMatches: "M",
-  colGoals: "Mål",
+  colMatches: "Matcher",
   abilityInfo:
     "Hur väl spelaren passar rollen, 1–10: ledarnas betyg på de egenskaper rollen kräver. Visas när spelaren är bedömd mot kravprofilen.",
   noPlayer: "Ingen vald",

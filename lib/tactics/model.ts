@@ -219,7 +219,6 @@ export type TacticPlayer = {
   attributes: Partial<Record<AttributeKey, number>>;
   availability: "available" | "limited" | "unavailable" | null;
   matches: number | null;
-  goals: number | null;
 };
 
 /** How well a player fits a position: the level marked for the slot's position (or the other centre back for "ccb"). */

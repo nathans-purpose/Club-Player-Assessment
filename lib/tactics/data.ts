@@ -31,6 +31,28 @@ export type TacticsPage = {
   format: Format;
 };
 
+/**
+ * Matches each player took part in this season, counted from the match reports
+ * (started, or got minutes). `reported` is false while the season has no report
+ * with players, so the column falls back on any imported season stats.
+ */
+async function loadMatchesPlayed(
+  supabase: ClubContext["supabase"],
+  seasonId: string,
+): Promise<{ reported: boolean; counts: Map<string, number> }> {
+  const { data } = await supabase
+    .from("match_report_players")
+    .select("player_id, started, minutes, match_reports!inner(season_matches!inner(season_id))")
+    .eq("match_reports.season_matches.season_id", seasonId)
+    .returns<{ player_id: string; started: boolean; minutes: number }[]>();
+  const counts = new Map<string, number>();
+  for (const row of data ?? []) {
+    if (!row.started && row.minutes <= 0) continue;
+    counts.set(row.player_id, (counts.get(row.player_id) ?? 0) + 1);
+  }
+  return { reported: (data ?? []).length > 0, counts };
+}
+
 function defaultFormation(format: Format, idea: string): string {
   if (format === 11) return idea;
   return formationsOf(format)[0]!;
@@ -54,7 +76,10 @@ export async function loadTacticsPage(
   ]);
 
   const playerIds = overview.players.map((p) => p.id);
-  const availability = await loadAvailability(supabase, playerIds);
+  const [availability, played] = await Promise.all([
+    loadAvailability(supabase, playerIds),
+    loadMatchesPlayed(supabase, season.id),
+  ]);
   const scoresByPlayer = new Map<string, { attribute_key: string; score: number }[]>();
   for (const row of attributeRows ?? []) {
     const list = scoresByPlayer.get(row.player_id) ?? [];
@@ -70,8 +95,7 @@ export async function loadTacticsPage(
     positions: p.positions.map(({ code, level }) => ({ code, level })),
     attributes: averageScores(scoresByPlayer.get(p.id) ?? []),
     availability: availability.get(p.id) ?? null,
-    matches: p.stats.matches ?? null,
-    goals: p.stats.goals ?? null,
+    matches: played.reported ? (played.counts.get(p.id) ?? 0) : (p.stats.matches ?? null),
   }));
 
   const ideaIn = isFormation(answers[FORMATION_IN]) ? answers[FORMATION_IN] : DEFAULT_FORMATION;

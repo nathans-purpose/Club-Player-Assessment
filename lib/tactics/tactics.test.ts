@@ -45,7 +45,6 @@ function player(n: number, code: TacticPlayer["positions"][number]["code"], tota
     attributes: {},
     availability: null,
     matches: null,
-    goals: null,
     ...over,
   };
 }
