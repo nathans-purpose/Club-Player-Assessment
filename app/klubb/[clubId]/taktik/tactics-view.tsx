@@ -272,7 +272,7 @@ export function TacticsView({
 
           <span className="mx-1 hidden h-7 w-px bg-border md:block" />
 
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-muted max-sm:w-[calc((100%-1rem)/3)] max-sm:flex-col max-sm:items-stretch max-sm:gap-0.5 max-sm:text-[11px] max-sm:[&>select]:w-full max-sm:[&>select]:px-1 max-sm:[&>select]:text-[13px]">
             {copy.formationIn}
             <select
               value={tactic.formationIn}
@@ -291,7 +291,7 @@ export function TacticsView({
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-muted max-sm:w-[calc((100%-1rem)/3)] max-sm:flex-col max-sm:items-stretch max-sm:gap-0.5 max-sm:text-[11px] max-sm:[&>select]:w-full max-sm:[&>select]:px-1 max-sm:[&>select]:text-[13px]">
             {copy.formationOut}
             <select
               value={tactic.formationOut}
@@ -306,7 +306,7 @@ export function TacticsView({
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-muted max-sm:w-[calc((100%-1rem)/3)] max-sm:flex-col max-sm:items-stretch max-sm:gap-0.5 max-sm:text-[11px] max-sm:[&>select]:w-full max-sm:[&>select]:px-1 max-sm:[&>select]:text-[13px]">
             {copy.mentality}
             <select
               value={tactic.mentality}
@@ -323,7 +323,7 @@ export function TacticsView({
           </label>
           <Link
             href={`/klubb/${clubId}/spelide`}
-            className="inline-flex min-h-11 flex-col justify-center rounded-lg px-2 text-xs leading-tight hover:bg-surface-muted lg:min-h-9"
+            className="inline-flex min-h-11 flex-col justify-center rounded-lg px-2 text-xs leading-tight hover:bg-surface-muted lg:min-h-9 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:justify-start max-sm:gap-1.5 max-sm:px-1"
           >
             <span className="font-semibold text-muted">{copy.style}</span>
             <span className="font-semibold">{idea.style ?? copy.styleMissing}</span>

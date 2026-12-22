@@ -24,12 +24,18 @@ test("a coach picks the lineup and draws a situation", async ({ page }, testInfo
   await expect(page.getByRole("status").filter({ hasText: "Sparat" })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole("combobox", { name: /^Med boll/ })).toHaveValue("4-4-2");
 
-  // A role is changed in the table and is still there after a reload.
+  // A role is changed in the table and is still there after a reload. On a
+  // phone the table starts closed under the pitch.
+  const openList = async () => {
+    if (testInfo.project.name === "mobile") await page.getByRole("button", { name: /^Spelare och roller/ }).click();
+  };
+  await openList();
   const role = page.getByLabel("Roll för Målvakt").filter({ visible: true });
   await role.selectOption("sweeper_gk");
   await expect(page.getByRole("status").filter({ hasText: "Inte sparat" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: /^Sparat$/ })).toBeVisible({ timeout: 10_000 });
   await page.reload();
+  await openList();
   await expect(page.getByLabel("Roll för Målvakt").filter({ visible: true })).toHaveValue("sweeper_gk");
 
   // The tactics board: a new step and its title are kept.

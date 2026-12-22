@@ -55,7 +55,7 @@ export function HomeTile({
       <div className="relative flex flex-col gap-1.5 sm:gap-0">
         <div className="flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
-            <span className="icon-tile size-6 rounded-md sm:size-8 sm:rounded-[0.625rem] [&_svg]:size-3.5 sm:[&_svg]:size-auto" aria-hidden="true">
+            <span className="icon-tile size-5 sm:size-6 [&_svg]:size-4 sm:[&_svg]:size-5" aria-hidden="true">
               {icon}
             </span>
             <h2 className="truncate text-[13px] font-medium sm:text-sm">
@@ -110,7 +110,7 @@ export function HomeTile({
             <span className="mx-auto h-1 w-10 rounded-full bg-border" aria-hidden="true" />
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="icon-tile size-8 rounded-[0.625rem]" aria-hidden="true">
+                <span className="icon-tile size-6 [&_svg]:size-5" aria-hidden="true">
                   {icon}
                 </span>
                 <p id={sheetTitleId} className="truncate font-semibold">

@@ -85,6 +85,8 @@ export function LineupPanel({
 }) {
   const [view, setView] = useState<PitchView>("in");
   const [selected, setSelected] = useState<string | null>(null);
+  // On a phone the table starts closed: the pitch above already shows the lineup.
+  const [listOpen, setListOpen] = useState(false);
   const [editSlot, setEditSlot] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const pitchRefs = useRef<Partial<Record<PitchPhase, HTMLDivElement | null>>>({});
@@ -350,7 +352,24 @@ export function LineupPanel({
 
       {/* The table: one row per place, then the bench. */}
       <section aria-label={copy.tabLineup} data-compact={compact} className="group/lineup min-w-0 overflow-hidden card-inset">
-        <div className="overflow-x-auto">
+        <button
+          type="button"
+          aria-expanded={listOpen}
+          aria-controls="lineup-table"
+          onClick={() => setListOpen((o) => !o)}
+          className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm sm:hidden"
+        >
+          <span className="font-semibold">{copy.listToggle}</span>
+          <span className="flex-1 truncate text-xs text-muted">
+            {copy.listHint
+              .replace("{n}", String(slots.filter((slot) => tactic.lineup[slot.key]).length))
+              .replace("{bench}", String(tactic.bench.length))}
+          </span>
+          <svg viewBox="0 0 24 24" className={`size-4 shrink-0 text-muted transition-transform ${listOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+        <div id="lineup-table" className={`overflow-x-auto ${listOpen ? "max-sm:border-t max-sm:border-border" : "max-sm:hidden"}`}>
           <table className={`w-full border-collapse text-sm ${compact ? "" : "md:min-w-[720px]"}`}>
             <thead>
               <tr className="border-b border-border text-left text-[11px] font-semibold text-muted">
@@ -358,7 +377,8 @@ export function LineupPanel({
                 <th scope="col" className={`hidden px-1.5 py-1 sm:table-cell ${WIDE}`}>{copy.colRole}</th>
                 <th scope="col" className={`px-1.5 py-1 ${WIDE}`}>
                   <span className="inline-flex items-center gap-1">
-                    {copy.colAbility}
+                    {/* A narrow column on a phone: the "i" still explains it. */}
+                    <span className="max-sm:sr-only">{copy.colAbility}</span>
                     <InfoTip label={copy.colAbility}>{copy.abilityInfo}</InfoTip>
                   </span>
                 </th>
@@ -401,7 +421,7 @@ export function LineupPanel({
                       <Ability value={ability} />
                     </td>
                     <td className="px-1.5 py-0.5">
-                      <div className="flex flex-col gap-1 py-1 sm:py-0">
+                      <div className={`gap-1 py-1 sm:flex sm:flex-col sm:py-0 ${compact ? "flex" : "grid grid-cols-2"}`}>
                       <PlayerSelect
                         label={copy.playerFor.replace("{pos}", slot.label)}
                         value={player?.id ?? ""}
@@ -419,7 +439,7 @@ export function LineupPanel({
                               })
                         }
                       />
-                      <span className={`sm:hidden ${WIDE}`}>
+                      <span className={`min-w-0 sm:hidden ${WIDE}`}>
                         <RoleSelect slot={slot} value={role.key} disabled={!canWrite} copy={copy} onChange={(key) => update((t) => ({ ...t, roles: { ...t.roles, [slot.key]: key } }))} />
                       </span>
                       </div>

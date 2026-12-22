@@ -28,12 +28,12 @@ const ICONS: Record<MenuItem, ReactNode> = {
       <path d="M16 5a3 3 0 010 6M18 14c2 .6 3 2.8 3 6" />
     </>
   ),
-  // A board with a rising line: the team's data over time.
+  // A chart: a rising line over a soft area, on two axes. No frame around it.
   datahub: (
     <>
-      <rect x="3" y="4" width="18" height="16" rx="3" {...soft} />
-      <path d="M7 15l3.5-4 3 2.5L17 9" />
-      <circle cx="17" cy="9" r="1.2" fill="currentColor" />
+      <path d="M4.5 14l4-4.5 3.5 3 4-6.5 3.5 3.5V20h-15z" {...soft} stroke="none" />
+      <path d="M4 4v16h16M4.5 14l4-4.5 3.5 3 4-6.5 3.5 3.5" />
+      <circle cx="19.5" cy="9.5" r="1.2" fill="currentColor" />
     </>
   ),
   // A tactics clipboard: a player (O), an opponent (X) and a run between them.

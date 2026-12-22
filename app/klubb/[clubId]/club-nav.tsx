@@ -49,12 +49,8 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
               : "border-transparent hover:bg-surface-muted"
           }`}
         >
-          {/* The icon in a small rounded square; filled with the club colour on the current page. */}
-          <span
-            className={`icon-tile size-9 ${
-              current ? "!border-transparent !bg-primary !text-on-primary shadow-[0_6px_18px_-6px_var(--primary)]" : "!bg-surface text-muted"
-            }`}
-          >
+          {/* Just the icon; in the club colour on the current page. */}
+          <span className={`icon-tile size-9 ${current ? "" : "!text-muted"}`}>
             <Icon item={l.item} />
           </span>
           <span className="flex-1">{l.label}</span>

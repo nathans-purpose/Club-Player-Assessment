@@ -191,7 +191,10 @@ h3 {
   background: var(--surface);
 }
 
-/* A small rounded square behind an icon, tinted with the club colour. */
+/*
+ * The place an icon sits in: just the icon, with nothing drawn around it
+ * (TJ: an icon should stand on its own). Keeps the size so rows line up.
+ */
 @utility icon-tile {
   display: inline-flex;
   flex-shrink: 0;
@@ -200,9 +203,7 @@ h3 {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 0.75rem;
-  background: var(--tile);
   color: var(--primary-ink);
-  border: 1px solid var(--glass-edge);
 }
 
 /* Figures in lists and tables use the number font too (Barlow, chosen by TJ). */
