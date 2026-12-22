@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import {
   ATTRIBUTE_GROUP_LABELS,
   ATTRIBUTE_GROUPS,
@@ -14,7 +14,8 @@ import {
   type PositionGroup,
 } from "@/lib/playing-idea/attributes";
 import type { Profile, Reasons } from "@/lib/playing-idea/profile";
-import { rebuildProfile, setProfileEntry } from "../actions";
+import { saveProfile } from "../actions";
+import { FlowFooter } from "../flow-footer";
 import { buttonPrimary, buttonSecondary, card, segment, segments } from "../ui";
 
 type Props = {
@@ -23,38 +24,102 @@ type Props = {
   suggestion: Profile;
   reasons: Reasons;
   canEdit: boolean;
+  onboardingNext: string | null;
 };
 
-export function ProfileEditor({ clubId, stored, suggestion, reasons, canEdit }: Props) {
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-  const profile = stored ?? suggestion;
+const LEAVE_WARNING = "Du har ändringar i kravprofilen som inte är sparade. Vill du lämna sidan utan att spara?";
 
-  function run(action: () => Promise<{ ok: true } | { ok: false; message: string }>) {
+function sameProfile(a: Profile, b: Profile) {
+  return POSITION_GROUPS.every((g) => {
+    const ka = Object.keys(a[g]);
+    return ka.length === Object.keys(b[g]).length && ka.every((k) => a[g][k as AttributeKey] === b[g][k as AttributeKey]);
+  });
+}
+
+/**
+ * The whole profile is edited on the page, with nothing saved per click, and
+ * saved in one go: "Spara" here or the flow's buttons at the bottom.
+ */
+export function ProfileEditor({ clubId, stored, suggestion, reasons, canEdit, onboardingNext }: Props) {
+  const saved = stored ?? suggestion;
+  const [draft, setDraft] = useState<Profile>(saved);
+  const [savedVersion, setSavedVersion] = useState<Profile | null>(stored);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  // A profile nobody has saved yet is still only a suggestion.
+  const dirty = canEdit && (savedVersion === null || !sameProfile(draft, savedVersion));
+  const changed = canEdit && !sameProfile(draft, savedVersion ?? suggestion);
+
+  // Warn before the page is left with changes that are not saved.
+  useEffect(() => {
+    if (!changed) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.("a[href]");
+      if (!link || link.getAttribute("target") === "_blank") return;
+      if (!window.confirm(LEAVE_WARNING)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [changed]);
+
+  async function save() {
+    const result = await saveProfile(clubId, draft);
+    if (result.ok) setSavedVersion(draft);
+    return result;
+  }
+
+  function saveHere() {
     setError(null);
+    setNotice(null);
     startTransition(async () => {
-      const result = await action();
-      if (!result.ok) setError(result.message);
+      const result = await save();
+      if (result.ok) setNotice("Kravprofilen är sparad.");
+      else setError(result.message);
+    });
+  }
+
+  function set(group: PositionGroup, attribute: AttributeKey, importance: Importance | null) {
+    setNotice(null);
+    setDraft((d) => {
+      const entries = { ...d[group] };
+      if (importance === null) delete entries[attribute];
+      else entries[attribute] = importance;
+      return { ...d, [group]: entries };
     });
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        {stored ? (
-          <p className="text-sm text-muted">Sparad kravprofil. Ändras spelidén uppdateras den inte av sig själv.</p>
-        ) : (
-          <p className="text-sm text-muted">Förslag från spelidén, inte sparat ännu.</p>
-        )}
+        <p className="text-sm text-muted" aria-live="polite">
+          {changed
+            ? "Ändringar som inte är sparade ännu."
+            : savedVersion
+              ? notice ?? "Sparad kravprofil. Ändras spelidén uppdateras den inte av sig själv."
+              : "Förslag från spelidén, inte sparat ännu."}
+        </p>
         {canEdit && (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => run(() => rebuildProfile(clubId))}
-            className={stored ? buttonSecondary : buttonPrimary}
-          >
-            {stored ? "Bygg om från spelidén" : "Spara förslaget"}
-          </button>
+          <>
+            <button type="button" disabled={pending || !dirty} onClick={saveHere} className={buttonPrimary}>
+              {savedVersion || changed ? "Spara ändringar" : "Spara förslaget"}
+            </button>
+            {!sameProfile(draft, suggestion) && (
+              <button type="button" disabled={pending} onClick={() => setDraft(suggestion)} className={buttonSecondary}>
+                Bygg om från spelidén
+              </button>
+            )}
+          </>
         )}
       </div>
       {error && (
@@ -67,14 +132,21 @@ export function ProfileEditor({ clubId, stored, suggestion, reasons, canEdit }: 
           <GroupCard
             key={group}
             group={group}
-            entries={profile[group]}
+            entries={draft[group]}
             reasons={reasons[group]}
             canEdit={canEdit}
             pending={pending}
-            onSet={(attribute, importance) => run(() => setProfileEntry(clubId, group, attribute, importance))}
+            onSet={(attribute, importance) => set(group, attribute, importance)}
           />
         ))}
       </ul>
+      <FlowFooter
+        clubId={clubId}
+        current="kravprofil"
+        onboardingNext={onboardingNext}
+        onSave={dirty ? save : undefined}
+        note={changed ? "Ändringarna sparas när du trycker Spara eller går vidare." : savedVersion ? "Kravprofilen är sparad." : "Förslaget sparas när du går vidare."}
+      />
     </div>
   );
 }
@@ -94,7 +166,8 @@ function GroupCard({
   pending: boolean;
   onSet: (attribute: AttributeKey, importance: Importance | null) => void;
 }) {
-  const keys = (Object.keys(entries) as AttributeKey[]).sort((a, b) => (entries[b] ?? 0) - (entries[a] ?? 0));
+  // Alphabetical by name (Swedish order), so a row stays put when its importance changes.
+  const keys = (Object.keys(entries) as AttributeKey[]).sort((a, b) => ATTRIBUTES[a].name.localeCompare(ATTRIBUTES[b].name, "sv"));
   const free = ATTRIBUTE_KEYS.filter((k) => !entries[k]);
   const headingId = `group-${group}`;
   return (

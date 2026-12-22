@@ -104,7 +104,10 @@ export function StartMethods({
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => run(() => applyPreset(clubId, preset.key), onboardingNext ?? `${base}/spelet`)}
+                  onClick={() => run(
+                      () => applyPreset(clubId, preset.key),
+                      `${base}/spelet${onboardingNext ? `?next=${encodeURIComponent(onboardingNext)}` : ""}`,
+                    )}
                   className="flex min-h-11 w-full flex-col items-start rounded-lg border border-border p-3 text-left hover:bg-surface-muted disabled:opacity-60"
                 >
                   <span className="font-semibold">{preset.name}</span>

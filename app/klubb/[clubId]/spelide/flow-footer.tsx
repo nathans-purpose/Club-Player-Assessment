@@ -1,0 +1,104 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import type { ActionResult } from "./actions";
+import { flowHref, GAME_FLOW, type FlowStep } from "./flow";
+import { buttonPrimary, buttonSecondary } from "./ui";
+
+/**
+ * The bar at the end of a page in the flow. Answers are already saved, so the
+ * buttons only move on; on the requirement profile, which is saved in one go,
+ * they save it first.
+ */
+export function FlowFooter({
+  clubId,
+  current,
+  onboardingNext,
+  onSave,
+  note,
+}: {
+  clubId: string;
+  /** null: a Spelidé part outside the coach's flow, which only closes. */
+  current: FlowStep | null;
+  onboardingNext: string | null;
+  /** Saves what the page holds before leaving (the requirement profile). */
+  onSave?: () => Promise<ActionResult>;
+  /** Replaces "Allt sparas medan du fyller i." */
+  note?: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const overview = `/klubb/${clubId}/spelide`;
+  const at = current ? GAME_FLOW.findIndex((s) => s.key === current) : -1;
+  const following = at >= 0 ? GAME_FLOW[at + 1] : undefined;
+
+  function go(href: string) {
+    setError(null);
+    startTransition(async () => {
+      if (onSave) {
+        const result = await onSave();
+        if (!result.ok) {
+          setError(result.message);
+          return;
+        }
+      }
+      router.push(href);
+      // Answers save without reloading the page, so the next page reads them fresh.
+      router.refresh();
+    });
+  }
+
+  // `short` is what a phone shows; it is always part of the full label, which
+  // is the button's name.
+  type Action = { label: string; short: string; href: string };
+  let primary: Action;
+  let secondary: Action | null = null;
+  if (following) {
+    primary = {
+      label: `Spara och fortsätt: ${following.label} →`,
+      short: "Spara och fortsätt",
+      href: flowHref(clubId, following.key, onboardingNext),
+    };
+    secondary = onboardingNext
+      ? { label: "Spara och gå till spelarna", short: "Gå till spelarna", href: onboardingNext }
+      : { label: "Spara och stäng", short: "Stäng", href: overview };
+  } else if (onboardingNext) {
+    primary = { label: "Spara och fortsätt med spelarna →", short: "Spara och fortsätt", href: onboardingNext };
+  } else {
+    primary = { label: "Spara och stäng", short: "Spara och stäng", href: overview };
+  }
+
+  const button = (action: Action, className: string) => (
+    <button
+      type="button"
+      disabled={pending}
+      onClick={() => go(action.href)}
+      aria-label={action.label}
+      className={`${className} flex-1 sm:flex-none`}
+    >
+      <span className="sm:hidden">{action.short}</span>
+      <span className="hidden sm:inline">{action.label}</span>
+    </button>
+  );
+
+  return (
+    <div className="sticky bottom-0 z-30 -mx-4 mt-2 border-t border-[var(--glass-edge)] bg-surface/95 px-4 py-3 backdrop-blur">
+      {error && (
+        <p role="alert" className="mb-2 rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="hidden text-sm text-muted sm:block">
+          {note ?? "Allt sparas medan du fyller i."}
+        </p>
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          {secondary && button(secondary, buttonSecondary)}
+          {button(primary, buttonPrimary)}
+        </div>
+      </div>
+    </div>
+  );
+}
