@@ -30,6 +30,10 @@ export type NoticeFacts = {
   hasProfile: boolean;
   guardianInfoPending: boolean;
   openInvites: number;
+  /** In the weeks before the league starts, for those who confirm the squad: players not yet marked. */
+  squadToConfirm: { left: number; total: number; leagueStart: string } | null;
+  /** The season has no dates yet (admins fill them in). */
+  seasonDatesMissing: boolean;
 };
 
 // The board and medical staff don't rate players (lib/playing-idea).
@@ -42,6 +46,25 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function buildNotices(f: NoticeFacts): Notice[] {
   const club = `/klubb/${f.clubId}`;
   const notices: Notice[] = [];
+  if (f.squadToConfirm && f.squadToConfirm.left > 0) {
+    const { left, total, leagueStart } = f.squadToConfirm;
+    notices.push({
+      key: "squad",
+      kind: "todo",
+      text: `Serien börjar ${leagueStart}. Markera vilka spelare som är kvar i truppen: ${left} av ${total} återstår.`,
+      href: `${club}/faststall`,
+      action: "Fastställ truppen",
+    });
+  }
+  if (f.isAdmin && f.seasonDatesMissing) {
+    notices.push({
+      key: "season",
+      kind: "todo",
+      text: "Fyll i hur säsongen ser ut: när försäsong, cup och serie börjar och vilka dagar ni tränar.",
+      href: `${club}/installningar/sasong`,
+      action: "Fyll i säsongen",
+    });
+  }
   if (ASSESSES(f.area) && f.playersLeft) {
     notices.push({
       key: "assess",

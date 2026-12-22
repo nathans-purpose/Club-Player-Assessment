@@ -27,6 +27,8 @@ test("the club chooses its parts when it is created and can change them later", 
   await page.screenshot({ path: testInfo.outputPath("utan-scouting-och-matcher.png"), fullPage: true });
   await page.getByRole("button", { name: "Spara och fortsätt" }).click();
 
+  await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/sasong$/);
+  await page.getByRole("link", { name: "Fyll i senare →" }).click();
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelide$/);
   await page.getByRole("link", { name: "Gör det senare och fortsätt med spelarna →" }).click();
   await page.getByLabel("Spelarlista").fill("1 Test Målvaktsson MV\n9 Test Anfallsson anfall");

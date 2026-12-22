@@ -73,6 +73,13 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
       seasonRows("squad_plan_players"),
       seasonRows("recruitment_targets"),
     ]);
+  // How the season looks and the confirmed squad.
+  const [seasonDates, trainingPeriods, squadDecisions, permissions] = await Promise.all([
+    seasonRows("season_dates"),
+    seasonRows("training_periods"),
+    seasonRows("squad_decisions"),
+    rows(supabase.from("club_permissions").select("*").eq("club_id", clubId)),
+  ]);
   const evaluationRatings = none(ids(evaluations))
     ? []
     : await rows(supabase.from("season_evaluation_ratings").select("*").in("evaluation_id", ids(evaluations)));
@@ -176,6 +183,10 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
       opponent_reports: opponentReports,
       opponent_report_events: opponentEvents,
       opponent_buttons: opponentButtons,
+      season_dates: seasonDates,
+      training_periods: trainingPeriods,
+      squad_decisions: squadDecisions,
+      club_permissions: permissions,
     },
   };
 }

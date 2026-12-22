@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { EditableText } from "@/components/text-edit";
+import { SeasonCalendarForm } from "@/components/season-calendar-form";
+import { requireClubAdmin } from "@/lib/assessment/data";
+import { APP_NAME } from "@/lib/config";
+import { t, te } from "@/lib/i18n";
+import { loadSeasonCalendar } from "@/lib/season/calendar-data";
+
+export const metadata: Metadata = { title: `Säsong och träning – ${APP_NAME}` };
+
+// Inställningar › Säsong och träning: the same as Kom igång's season step, any time later.
+export default function SeasonSettingsPage({ params }: PageProps<"/klubb/[clubId]/installningar/sasong">) {
+  return (
+    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <SeasonSettings params={params} />
+    </Suspense>
+  );
+}
+
+async function SeasonSettings({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/sasong">, "params">) {
+  const { clubId } = await params;
+  const context = await requireClubAdmin(clubId);
+  const calendar = await loadSeasonCalendar(context.supabase, context.season?.id);
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <>
+      <div>
+        <Link href={`/klubb/${clubId}/installningar`} className="inline-flex min-h-11 items-center text-sm underline">
+          {t("settings.back", "← Inställningar")}
+        </Link>
+        <p className="text-sm text-muted">{[context.club.name, context.team?.name].filter(Boolean).join(" · ")}</p>
+        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...te("settings.season", "Säsong och träning")} />
+      </div>
+      {calendar ? (
+        <SeasonCalendarForm clubId={clubId} calendar={calendar} today={today} />
+      ) : (
+        <p className="text-muted">{t("settings.season.none", "Laget har ingen aktiv säsong.")}</p>
+      )}
+    </>
+  );
+}

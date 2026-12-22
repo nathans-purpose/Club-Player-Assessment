@@ -73,6 +73,25 @@ export async function setRule(clubId: string, part: string, roleId: string, allo
   return { ok: true };
 }
 
+/** Who may do what outside the playing idea, per role. Only "confirm_squad" so far. */
+export async function setPermission(clubId: string, permission: string, roleId: string, allowed: boolean): Promise<ActionResult> {
+  const context = await admin(clubId);
+  if (!context || permission !== "confirm_squad") return { ok: false, message: ADMINS_ONLY };
+  const { error } = allowed
+    ? await context.supabase
+        .from("club_permissions")
+        .upsert({ club_id: clubId, permission, staff_role_id: roleId }, { onConflict: "club_id,permission,staff_role_id" })
+    : await context.supabase
+        .from("club_permissions")
+        .delete()
+        .eq("club_id", clubId)
+        .eq("permission", permission)
+        .eq("staff_role_id", roleId);
+  if (error) return { ok: false, message: FAILED };
+  refresh();
+  return { ok: true };
+}
+
 export async function setMayRestrict(clubId: string, part: string, allowed: boolean): Promise<ActionResult> {
   const context = await admin(clubId);
   if (!context || !isPart(part)) return { ok: false, message: ADMINS_ONLY };

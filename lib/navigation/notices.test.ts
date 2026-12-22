@@ -15,6 +15,8 @@ const facts = (over: Partial<NoticeFacts> = {}): NoticeFacts => ({
   hasProfile: true,
   guardianInfoPending: false,
   openInvites: 0,
+  squadToConfirm: null,
+  seasonDatesMissing: false,
   ...over,
 });
 
@@ -59,5 +61,24 @@ describe("buildNotices for an admin without a role", () => {
   it("asks for the kravprofil as a to-do", () => {
     const [notice] = buildNotices(facts({ area: null, isAdmin: true, hasProfile: false }));
     expect(notice).toMatchObject({ key: "profile", kind: "todo" });
+  });
+});
+
+describe("season notices", () => {
+  it("asks those who confirm the squad to mark the players left", () => {
+    const notices = buildNotices(facts({ squadToConfirm: { left: 6, total: 24, leagueStart: "11 april 2027" } }));
+    expect(notices).toContainEqual(
+      expect.objectContaining({
+        key: "squad",
+        kind: "todo",
+        text: "Serien börjar 11 april 2027. Markera vilka spelare som är kvar i truppen: 6 av 24 återstår.",
+      }),
+    );
+    expect(buildNotices(facts({ squadToConfirm: { left: 0, total: 24, leagueStart: "11 april 2027" } }))).toEqual([]);
+  });
+
+  it("asks admins to fill in the season's dates", () => {
+    expect(buildNotices(facts({ isAdmin: true, seasonDatesMissing: true })).map((n) => n.key)).toContain("season");
+    expect(buildNotices(facts({ seasonDatesMissing: true })).map((n) => n.key)).not.toContain("season");
   });
 });

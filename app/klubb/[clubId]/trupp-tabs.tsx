@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { t } from "@/lib/i18n";
 import { SectionTabs } from "./section-tabs";
 
-/** Trupp's pages as compact icon tabs: Lagbild first, assessing players, and ages and contracts. */
+/** Trupp's pages as compact icon tabs: Lagbild first, assessing players, confirming the squad before the league starts, and ages and contracts. */
 export function TruppTabs() {
   return (
     // Reads the URL, so it streams in after the static shell.
@@ -31,6 +31,16 @@ export function TruppTabs() {
               <>
                 <rect x="5" y="4" width="14" height="17" rx="2" />
                 <path d="M9 4h6v3H9zM9 13l2 2 4-4" />
+              </>
+            ),
+          },
+          {
+            path: "faststall",
+            label: t("squad.tab.confirm", "Fastställ truppen"),
+            // A list with ticks and a cross.
+            icon: (
+              <>
+                <path d="M4 6.5l1.5 1.5L8 5.5M4 12.5l1.5 1.5L8 11.5M4.5 17.5l3 3M7.5 17.5l-3 3M11 7h9M11 13h9M11 19h9" />
               </>
             ),
           },

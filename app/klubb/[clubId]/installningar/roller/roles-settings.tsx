@@ -13,7 +13,7 @@ import {
   STAFF_ROLE_DESCRIPTIONS,
   type StaffRole,
 } from "@/lib/playing-idea/staff";
-import { deleteRole, saveRole, setMayRestrict, setMemberRole, setRule } from "./actions";
+import { deleteRole, saveRole, setMayRestrict, setMemberRole, setPermission, setRule } from "./actions";
 
 const card = "rounded-xl border border-border bg-surface p-4";
 const input =
@@ -21,7 +21,7 @@ const input =
 
 type Result = { ok: true } | { ok: false; message: string };
 
-export function RolesSettings({ clubId, staff }: { clubId: string; staff: Staff }) {
+export function RolesSettings({ clubId, staff, confirmers }: { clubId: string; staff: Staff; confirmers: string[] }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const run = (action: () => Promise<Result>) => {
@@ -132,6 +132,51 @@ export function RolesSettings({ clubId, staff }: { clubId: string; staff: Staff 
                   </td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className={card} aria-labelledby="permissions">
+        <h2 id="permissions" className="text-lg font-semibold">
+          Vem får göra vad
+        </h2>
+        <p className="mt-1 max-w-prose text-sm text-muted">
+          Bocka i vilka roller som får göra det. Admins får alltid. Att fastställa truppen är att markera vilka spelare som är kvar
+          inför seriestarten.
+        </p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr>
+                <th scope="col" className="p-2 text-left">
+                  Uppgift
+                </th>
+                {staff.roles.map((r) => (
+                  <th key={r.id} scope="col" className="p-2 text-center font-semibold">
+                    {r.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-t border-border">
+                <th scope="row" className="min-w-44 p-2 text-left font-medium">
+                  Fastställa truppen
+                </th>
+                {staff.roles.map((r) => (
+                  <td key={r.id} className="p-1 text-center">
+                    <input
+                      type="checkbox"
+                      checked={confirmers.includes(r.id)}
+                      disabled={pending}
+                      aria-label={`${r.name} får fastställa truppen`}
+                      onChange={(e) => run(() => setPermission(clubId, "confirm_squad", r.id, e.target.checked))}
+                      className="h-5 w-5 accent-[var(--primary)]"
+                    />
+                  </td>
+                ))}
+              </tr>
             </tbody>
           </table>
         </div>
