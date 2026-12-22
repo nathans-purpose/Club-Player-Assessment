@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: `Fastställ truppen – ${APP_NAME}` 
 // squad without being deleted. Everyone else sees where it stands.
 export default function ConfirmSquadPage({ params }: PageProps<"/klubb/[clubId]/faststall">) {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4">
+    <main className="mx-auto flex w-full flex-col gap-4 px-4 py-4">
       <TruppTabs />
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <ConfirmSquad params={params} />

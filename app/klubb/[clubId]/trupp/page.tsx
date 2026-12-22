@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: `Trupp – ${APP_NAME}` };
 // box assesses (and, for admins, adds) players straight from here.
 export default function SquadPage({ params }: PageProps<"/klubb/[clubId]/trupp">) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3">
+    <main className="mx-auto flex w-full flex-col gap-3 px-4 py-3">
       <TruppTabs />
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Squad params={params} />

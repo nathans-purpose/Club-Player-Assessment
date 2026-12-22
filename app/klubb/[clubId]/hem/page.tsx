@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 // with the details. The cards follow the member's role, like the menu.
 export default function HomePage({ params }: PageProps<"/klubb/[clubId]/hem">) {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4">
+    <main className="mx-auto flex w-full flex-col gap-3 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4">
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Home params={params} />
       </Suspense>

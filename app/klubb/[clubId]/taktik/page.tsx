@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: `Taktik – ${APP_NAME}` };
 // passes and zones are drawn step by step. Starts from the playing idea.
 export default function TacticsPage({ params }: PageProps<"/klubb/[clubId]/taktik">) {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3">
+    <main className="mx-auto flex w-full flex-col gap-3 px-4 py-3">
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <FeatureGate params={params} feature="tactics">
           <Tactics params={params} />

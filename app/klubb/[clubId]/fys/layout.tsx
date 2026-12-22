@@ -5,7 +5,7 @@ import { SectionTabs } from "../section-tabs";
 
 export default function FitnessLayout({ children, params }: LayoutProps<"/klubb/[clubId]/fys">) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
+    <main className="mx-auto flex w-full flex-col gap-6 px-4 py-6">
       <Suspense fallback={null}>
         <FeatureGate params={params} feature="training">
           {/* Reads the URL, so it streams in after the static shell. */}

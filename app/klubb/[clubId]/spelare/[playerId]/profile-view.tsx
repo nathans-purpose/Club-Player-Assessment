@@ -318,7 +318,7 @@ export function ProfileView({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-3 px-4 py-3">
+    <div className="mx-auto flex w-full flex-col gap-3 px-4 py-3">
       {/* Header: who the player is, and the headline numbers. */}
       <header className="flex flex-wrap items-center gap-x-6 gap-y-3 card card-glow px-4 py-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">

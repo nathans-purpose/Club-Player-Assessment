@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: `Datahub – ${APP_NAME}` };
 // Every leader in the club sees it; only submitted assessments count.
 export default function DatahubPage({ params, searchParams }: PageProps<"/klubb/[clubId]/datahub">) {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3">
+    <main className="mx-auto flex w-full flex-col gap-3 px-4 py-3">
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Overview params={params} searchParams={searchParams} />
       </Suspense>

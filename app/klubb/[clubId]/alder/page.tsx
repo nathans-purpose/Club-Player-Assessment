@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: `Ålder och kontrakt – ${APP_NAME}`
 // staffAccess().writeDetails, and contracts only show when the club turns them on.
 export default function DetailsPage({ params }: PageProps<"/klubb/[clubId]/alder">) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
+    <main className="mx-auto flex w-full flex-col gap-6 px-4 py-6">
       <TruppTabs />
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Details params={params} />
