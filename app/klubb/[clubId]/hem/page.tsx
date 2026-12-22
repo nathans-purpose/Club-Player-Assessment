@@ -36,7 +36,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   const { clubId } = await params;
   const context = await requireClubMember(clubId);
   const nav = await loadClubNav(clubId);
-  const { supabase, club, team, season } = context;
+  const { supabase, team, season } = context;
   const cards = new Set(homeCards(nav?.menu.main ?? []));
   const base = `/klubb/${clubId}`;
   const todos = (nav?.notices ?? []).filter((n) => n.kind === "todo");
@@ -68,7 +68,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     <>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <EditableText as="h1" className="text-xl font-semibold" {...te("home.title", "Hem")} />
-        <p className="flex-1 text-sm text-muted">{[club.name, team?.name, season?.label].filter(Boolean).join(" · ")}</p>
+        <span className="flex-1" />
         {seasonLine && (
           <p className="rounded-full bg-surface-muted px-3 py-1 text-sm font-medium" data-testid="season-line">
             {seasonLine}
