@@ -143,6 +143,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
       canScout: access.scouting,
       features: context.club.features,
     }),
-    notices,
+    // Someone who may only look at this team has nothing to do here.
+    notices: context.canEditTeam ? notices : [],
   };
 });

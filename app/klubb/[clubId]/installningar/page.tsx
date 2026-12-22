@@ -27,6 +27,14 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
   const base = `/klubb/${clubId}/installningar`;
   const pages = [
     {
+      href: `${base}/lag`,
+      title: t("settings.teams", "Lag och åtkomst"),
+      body: t(
+        "settings.teamsBody",
+        "Föreningens lag, från A-laget till de yngsta, i den ordning de visas. Vem som arbetar i vilket lag och vem som bara får titta.",
+      ),
+    },
+    {
       href: `${base}/funktioner`,
       title: t("settings.features", "Funktioner"),
       body: t(
