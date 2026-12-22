@@ -48,6 +48,19 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await expectNoHorizontalScroll(page);
   await page.getByRole("button", { name: "Välj spelstil" }).click();
   await page.getByRole("button", { name: /^Direkt spel/ }).click();
+
+  // One thread through the playing idea: Spelet, then formation and roles, then
+  // the requirement profile, and on to the players, each with Spara och fortsätt.
+  await expect(page).toHaveURL(/\/spelide\/spelet\?next=/);
+  const trail = page.getByRole("navigation", { name: "Spelidén steg för steg" });
+  await expect(trail.getByRole("link", { name: /Spelet/ })).toHaveAttribute("aria-current", "step");
+  await page.getByRole("button", { name: "Spara och fortsätt: Formation och roller →" }).click();
+  await expect(page).toHaveURL(/\/spelide\/planen\?next=/);
+  await expect(page.getByRole("heading", { name: "Formation och roller" })).toBeVisible();
+  await page.getByRole("button", { name: "Spara och fortsätt: Kravprofil →" }).click();
+  await expect(page).toHaveURL(/\/spelide\/kravprofil\?next=/);
+  await expect(page.getByText("Förslag från spelidén, inte sparat ännu.")).toBeVisible();
+  await page.getByRole("button", { name: "Spara och fortsätt med spelarna →" }).click();
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
   await page.getByRole("button", { name: "+ Lägg till spelare" }).click();
   await page.getByLabel("Nr, Spelare 1").fill("4");
@@ -72,7 +85,7 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await page.screenshot({ path: testInfo.outputPath("spelet.png"), fullPage: true });
 
   // Roles on the pitch.
-  await page.getByRole("link", { name: "Formation och roller på planen →" }).click();
+  await page.getByRole("button", { name: "Spara och fortsätt: Formation och roller →" }).click();
   await pressed(page, "Med boll", "4-4-2");
   await page.getByRole("button", { name: /^Vänster mittback:/ }).click();
   await expect(page.getByRole("radio", { name: /Rensande mittback/ })).toHaveAttribute("aria-checked", "true");
@@ -80,16 +93,27 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await expect(page.getByRole("button", { name: "Vänster mittback: Bollskicklig mittback" })).toBeVisible();
   await expectNoHorizontalScroll(page);
 
-  // The requirement profile: a long-ball team needs heading in its centre-backs.
-  await page.goto(`/klubb/${clubId}/spelide/kravprofil`);
-  await expect(page.getByText("Förslag från spelidén, inte sparat ännu.")).toBeVisible();
-  await page.getByRole("button", { name: "Spara förslaget" }).click();
+  // The requirement profile, saved on the way through Kom igång: a long-ball team
+  // needs heading in its centre-backs. Spara och stäng leads back to Spelidé.
+  await page.getByRole("button", { name: "Spara och fortsätt: Kravprofil →" }).click();
   await expect(page.getByText(/Sparad kravprofil/)).toBeVisible();
   const centreBacks = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: /^Mittback/ }) });
   // The chosen attributes each have a Viktigt/Bra group named after the attribute.
   await expect(centreBacks.getByRole("group", { name: "Huvudspel" })).toBeVisible();
   await expect(centreBacks.getByRole("group", { name: "Dribbling" })).toHaveCount(0);
   await expectNoHorizontalScroll(page);
+  // Changes stay on the page until saved, in one go.
+  await centreBacks.getByRole("group", { name: "Huvudspel" }).getByRole("button", { name: "Bra" }).click();
+  await expect(page.getByText("Ändringar som inte är sparade ännu.")).toBeVisible();
+  await page.getByRole("button", { name: "Spara ändringar" }).click();
+  await expect(page.getByText("Kravprofilen är sparad.").first()).toBeVisible();
+  await page.reload();
+  await expect(centreBacks.getByRole("group", { name: "Huvudspel" }).getByRole("button", { name: "Bra" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Spara och stäng" }).click();
+  await expect(page).toHaveURL(new RegExp(`/klubb/${clubId}/spelide$`));
 
   // The player card asks what the playing idea needs at the player's position,
   // instead of the shared categories: a defender is rated as a centre-back.

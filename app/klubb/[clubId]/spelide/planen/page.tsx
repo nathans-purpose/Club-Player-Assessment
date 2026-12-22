@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
@@ -7,21 +6,24 @@ import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { loadPlayingIdea, loadStaff } from "@/lib/playing-idea/data";
 import { canReadPart } from "@/lib/playing-idea/staff";
+import { FlowBack, FlowTrail, onboardingNextFrom } from "../flow";
+import { FlowFooter } from "../flow-footer";
 import { RoleBanner } from "../role-banner";
 import { PitchEditor } from "./pitch-editor";
 
 export const metadata: Metadata = { title: `Formation och roller – ${APP_NAME}` };
 
-export default function PitchPage({ params }: PageProps<"/klubb/[clubId]/spelide/planen">) {
+export default function PitchPage({ params, searchParams }: PageProps<"/klubb/[clubId]/spelide/planen">) {
   return (
     <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
-      <PitchRoles params={params} />
+      <PitchRoles params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function PitchRoles({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/planen">, "params">) {
+async function PitchRoles({ params, searchParams }: PageProps<"/klubb/[clubId]/spelide/planen">) {
   const { clubId } = await params;
+  const onboardingNext = onboardingNextFrom(clubId, (await searchParams).next);
   const context = await requireClubMember(clubId);
   if (!context.team) notFound();
   const [staff, idea] = await Promise.all([loadStaff(context), loadPlayingIdea(context.supabase, context.team.id)]);
@@ -30,9 +32,7 @@ async function PitchRoles({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/pl
   return (
     <>
       <div>
-        <Link href={`/klubb/${clubId}/spelide/spelet`} className="inline-flex min-h-11 items-center text-sm underline">
-          {t("idea.pitch.back", "← Spelet")}
-        </Link>
+        <FlowBack clubId={clubId} onboardingNext={onboardingNext} />
         <h1 className="text-2xl font-bold">{t("idea.pitch.title", "Formation och roller")}</h1>
         <p className="mt-2 max-w-prose text-muted">
           {t(
@@ -41,8 +41,10 @@ async function PitchRoles({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/pl
           )}
         </p>
       </div>
+      <FlowTrail clubId={clubId} current="planen" onboardingNext={onboardingNext} />
       <RoleBanner staff={staff} clubId={clubId} isAdmin={context.role === "admin"} />
       <PitchEditor clubId={clubId} answers={idea.answers} area={staff.me?.area ?? null} />
+      <FlowFooter clubId={clubId} current="planen" onboardingNext={onboardingNext} />
     </>
   );
 }
