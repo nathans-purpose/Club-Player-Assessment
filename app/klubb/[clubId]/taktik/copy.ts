@@ -116,6 +116,8 @@ const DEFAULTS = {
   legendPass: "Passning",
   legendDribble: "Dribbling",
   legendZone: "Yta",
+  listToggle: "Spelare och roller",
+  listHint: "{n} på planen · {bench} avbytare",
 } as const;
 
 export type TacticsCopy = Record<keyof typeof DEFAULTS, string>;
