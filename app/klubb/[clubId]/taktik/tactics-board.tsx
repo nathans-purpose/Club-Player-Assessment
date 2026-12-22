@@ -8,6 +8,7 @@ import {
   MAX_SITUATIONS,
   MAX_STEPS,
   newSituation,
+  placedSlots,
   startTokens,
   uid,
   type Point,
@@ -101,7 +102,7 @@ export function TacticsBoard({
   // A step past the end (after one was removed elsewhere) falls back to the last.
   const stepIndex = Math.min(rawStep, sit.steps.length - 1);
   const step = draft ?? sit.steps[stepIndex]!;
-  const slots = slotsOf(tactic.formationIn);
+  const slots = placedSlots(tactic);
   const opponentSlots = slotsOf(sit.opponentFormation);
   const defaults = startTokens(tactic, sit.phase, sit.opponentFormation);
   const tokenIds = [
