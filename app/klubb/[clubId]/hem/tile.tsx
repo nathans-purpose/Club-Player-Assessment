@@ -41,6 +41,15 @@ export function HomeTile({
     else if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  // A modal sheet left open would make the next page unusable: Next keeps a
+  // page it leaves in the document, hidden, and runs this cleanup when it does.
+  useEffect(
+    () => () => {
+      sheet.current?.close();
+    },
+    [],
+  );
+
   return (
     <section data-testid="home-tile" className="card card-glow flex min-w-0 flex-col gap-2 p-3 sm:gap-3 sm:p-4">
       <div className="relative flex flex-col gap-1.5 sm:gap-0">
@@ -122,6 +131,7 @@ export function HomeTile({
             {children}
             <Link
               href={href}
+              onClick={() => setOpen(false)}
               className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-3 text-sm font-semibold text-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
             >
               {linkLabel}
