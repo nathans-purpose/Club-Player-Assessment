@@ -32,7 +32,7 @@ export default function AccountStepPage() {
         <AccountContent />
       </Suspense>
 
-      <aside className="rounded-lg border border-border bg-surface-muted p-4 text-sm">
+      <aside className="card-muted p-4 text-sm">
         <p className="font-semibold">{t("login.invite.title", "Har du fått en inbjudan?")}</p>
         <p className="mt-1 text-muted">
           {t(

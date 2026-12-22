@@ -399,7 +399,7 @@ export function LiveReport({
       {/* The clock. */}
       <section aria-label="Matchklocka" className="flex items-center gap-3 border-b border-border bg-surface px-3 py-2">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+          <p className="text-xs font-medium text-muted">
             {HALF_LABELS[clock.half]}
             {clock.half > 0 && !clock.running && " · pausad"}
             <span className="ml-2 normal-case tabular-nums text-foreground">
@@ -699,7 +699,7 @@ function NumberPad({
           onChange={(e) => setOther(e.target.value.replace(/\D/g, ""))}
           aria-label="Annat nummer"
           placeholder="Annat nr"
-          className="min-h-12 w-28 rounded-lg border border-border bg-surface px-3"
+          className="min-h-12 w-28 card px-3"
         />
         <button type="submit" className="min-h-12 rounded-lg border border-border px-3 font-semibold">
           OK
@@ -776,7 +776,7 @@ function PlayerPanel({
           maxLength={200}
           aria-label={`Kort notering om nummer ${shirt}`}
           placeholder={`Kort om #${shirt} (valfritt)`}
-          className="min-h-12 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3"
+          className="min-h-12 min-w-0 flex-1 card px-3"
         />
         <button type="submit" className="min-h-12 rounded-lg border border-border px-3 font-semibold">
           Spara
@@ -952,7 +952,7 @@ function OverviewPanel({
   const s = summarize(events, head.halfMinutes);
   const top = s.team.slice(0, 5);
   const max = Math.max(1, ...top.map((p) => p.count));
-  const h = "mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted";
+  const h = "mb-1.5 text-xs font-medium text-muted";
   return (
     <div className="flex flex-col gap-4">
       {s.phases.length > 0 && (
@@ -1035,7 +1035,7 @@ function NotePanel({ onNote }: { onNote: (note: string) => void }) {
         maxLength={200}
         rows={3}
         placeholder="t.ex. Nian faller ner djupt och hämtar bollen"
-        className="rounded-lg border border-border bg-surface px-3 py-2"
+        className="card px-3 py-2"
       />
       <p className="text-xs text-muted">Tips: tryck på mikrofonen på tangentbordet och prata in texten. Skriv nummer, inte namn.</p>
       <button type="submit" className="min-h-12 rounded-xl bg-primary px-4 font-semibold text-on-primary">

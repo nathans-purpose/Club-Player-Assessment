@@ -51,7 +51,7 @@ async function PlayersStep({ params, searchParams }: PageProps<"/kom-igang/[club
       </div>
 
       {klubbmarke === "fel" && (
-        <p role="status" className="rounded-lg border border-border bg-surface-muted p-3 text-sm">
+        <p role="status" className="card-muted p-3 text-sm">
           {t(
             "onboarding.players.crestFailed",
             "Klubben är skapad, men klubbmärket kunde inte laddas upp. Du kan lägga till det senare.",

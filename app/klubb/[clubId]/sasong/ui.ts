@@ -1,6 +1,6 @@
 // Shared class names for Säsong's pages.
 
-export const card = "rounded-xl border border-border bg-surface p-4";
+export const card = "card p-4";
 export const input =
   "min-h-11 w-full rounded-lg border border-border bg-surface px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
 export const buttonPrimary =

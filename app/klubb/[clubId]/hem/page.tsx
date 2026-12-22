@@ -67,7 +67,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   return (
     <>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <EditableText as="h1" className="text-2xl font-bold" {...te("home.title", "Hem")} />
+        <EditableText as="h1" className="text-xl font-semibold" {...te("home.title", "Hem")} />
         <p className="flex-1 text-sm text-muted">{[club.name, team?.name, season?.label].filter(Boolean).join(" · ")}</p>
         {seasonLine && (
           <p className="rounded-full bg-surface-muted px-3 py-1 text-sm font-medium" data-testid="season-line">
@@ -75,7 +75,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
           </p>
         )}
         {(nav?.notices.length ?? 0) > 0 && (
-          <Link href={`${base}/notiser`} className="inline-flex min-h-11 items-center text-sm font-semibold underline">
+          <Link href={`${base}/notiser`} className="inline-flex min-h-11 items-center text-[13px] font-medium text-primary-ink hover:underline">
             {t("home.allNotices", "Alla notiser")}
           </Link>
         )}
@@ -91,9 +91,10 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
               <li key={n.key}>
                 <Link
                   href={n.href}
-                  className="flex h-full min-h-11 items-center gap-3 rounded-lg border border-border border-l-4 border-l-danger bg-surface px-3 py-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+                  className="flex h-full min-h-11 items-center gap-3 card rounded-2xl px-3 py-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
                 >
-                  <span className="min-w-0 flex-1">{n.text}</span>
+                  <span className="size-2 shrink-0 rounded-full bg-danger shadow-[0_0_0_4px_color-mix(in_srgb,var(--danger)_18%,transparent)]" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 leading-snug">{n.text}</span>
                   <span className="shrink-0 font-semibold text-primary-ink">{n.action} ›</span>
                 </Link>
               </li>
@@ -105,7 +106,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
       {!team ? (
         <EditableText
           as="p"
-          className="rounded-lg border border-border bg-surface p-4"
+          className="card p-4"
           {...te("settings.noTeam", "Klubben har inget lag ännu.")}
         />
       ) : (

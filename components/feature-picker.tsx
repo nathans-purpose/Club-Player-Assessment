@@ -162,7 +162,7 @@ function HomePreview({ chosen, copy }: { chosen: readonly ClubFeature[]; copy: F
               </li>
             ))}
           </ul>
-          <p className="mt-2 px-1.5 text-[9px] font-semibold tracking-wide text-muted uppercase">{copy.menu.clubGroup}</p>
+          <p className="mt-2 px-1.5 text-[9px] font-medium text-muted">{copy.menu.clubGroup}</p>
           <ul className="mt-0.5 flex flex-col gap-0.5">
             {club.map((label) => (
               <li key={label} className="feature-pop truncate rounded px-1.5 py-1">

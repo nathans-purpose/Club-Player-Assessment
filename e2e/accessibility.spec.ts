@@ -108,6 +108,19 @@ test("club pages for an admin", async ({ page }, testInfo) => {
     await check(page, name);
   }
 
+  // Dark mode (chosen in the account menu, kept on the device): the same contrast rules.
+  await page.evaluate(() => localStorage.setItem("theme", "dark"));
+  for (const [path, name] of [
+    ["/hem", "Hem, mörkt läge"],
+    ["/trupp", "Truppen, mörkt läge"],
+    ["/datahub", "Datahub, mörkt läge"],
+  ]) {
+    await page.goto(base + path);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await check(page, name);
+  }
+  await page.evaluate(() => localStorage.removeItem("theme"));
+
   for (const [path, name] of [
     ["/kom-igang/klubb", "Kom igång 2"],
     [`/kom-igang/${CLUB}/funktioner`, "Kom igång 3"],

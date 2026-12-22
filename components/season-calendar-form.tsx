@@ -159,7 +159,7 @@ export function SeasonCalendarForm({
         {/* Dates */}
         <section className={card} aria-labelledby="season-dates">
           <div className="flex flex-wrap items-end justify-between gap-2">
-            <h2 id="season-dates" className="text-sm font-semibold uppercase tracking-wide text-muted">
+            <h2 id="season-dates" className="text-sm font-medium text-muted">
               Säsongens datum
             </h2>
             <label className="flex items-center gap-2 text-sm">
@@ -259,7 +259,7 @@ export function SeasonCalendarForm({
         <div className="flex flex-col gap-4">
           {/* Training */}
           <section className={card} aria-labelledby="season-training">
-            <h2 id="season-training" className="text-sm font-semibold uppercase tracking-wide text-muted">
+            <h2 id="season-training" className="text-sm font-medium text-muted">
               Träning
             </h2>
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1" role="radiogroup" aria-label="Träningsschema">
@@ -342,7 +342,7 @@ export function SeasonCalendarForm({
 
           {/* Squad */}
           <section className={card} aria-labelledby="season-squad">
-            <h2 id="season-squad" className="text-sm font-semibold uppercase tracking-wide text-muted">
+            <h2 id="season-squad" className="text-sm font-medium text-muted">
               Trupp
             </h2>
             <label className="flex flex-wrap items-center gap-2">

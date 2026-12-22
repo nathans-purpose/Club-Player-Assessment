@@ -99,7 +99,7 @@ test("an admin reads a brand document, reviews it and applies it to the club", a
   expect(await rootVar(page, "--on-primary")).toBe("#14171A");
   expect(await rootVar(page, "--primary-ink")).not.toBe("#509BF5");
   expect(await rootVar(page, "--heading-stretch")).toBe("125%");
-  expect(await rootVar(page, "--scale-low")).toBe("#e5484d");
+  expect(await rootVar(page, "--scale-low")).toBe("#e2645c");
   await expectNoHorizontalScroll(page);
   await page.screenshot({ path: testInfo.outputPath("themed.png"), fullPage: true });
 

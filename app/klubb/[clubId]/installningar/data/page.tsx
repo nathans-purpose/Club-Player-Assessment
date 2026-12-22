@@ -64,7 +64,7 @@ async function Data({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/da
 
       <section
         aria-labelledby="export-title"
-        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+        className="flex flex-col gap-3 card p-4"
       >
         <EditableText
           as="h2"
@@ -101,7 +101,7 @@ async function Data({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/da
 
       <section
         aria-labelledby="players-title"
-        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+        className="flex flex-col gap-3 card p-4"
       >
         <EditableText
           as="h2"

@@ -1,36 +1,57 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ArcMeter } from "@/components/arc-meter";
+import { MenuIcon } from "@/components/menu-icon";
 import { Pitch, pitchSpotStyle } from "@/components/pitch";
 import { attributeT, scaleColor } from "@/lib/calc";
 import { formatPercent, formatScore } from "@/lib/format";
 import type { MatchSummary, Outcome, ScoutingSummary, TrainingSummary } from "@/lib/home/summary";
 import { t } from "@/lib/i18n";
+import type { MenuItem } from "@/lib/navigation/menu";
 import type { Overview } from "@/lib/overview";
 import { POSITION_LABELS } from "@/lib/positions";
 
 // The cards on Hem. Each one is a few numbers and at most one small chart,
 // with a link to the page that has the rest.
 
+/** Which menu icon a card shows, from the page it links to. */
+function iconFor(href: string): MenuItem {
+  if (href.endsWith("/matcher")) return "match";
+  if (href.endsWith("/fys")) return "training";
+  if (href.endsWith("/scouting")) return "scouting";
+  if (href.endsWith("/spelide") || href.endsWith("/sasong")) return "playingIdea";
+  if (href.endsWith("/datahub")) return "datahub";
+  return "squad";
+}
+
 function Card({
   title,
   href,
   linkLabel,
+  icon,
   children,
 }: {
   title: string;
   href: string;
   linkLabel: string;
+  icon?: MenuItem;
   children: ReactNode;
 }) {
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-semibold">{title}</h2>
+    <section className="card card-glow flex min-w-0 flex-col gap-3 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="icon-tile size-8 rounded-[0.625rem]" aria-hidden="true">
+            <MenuIcon item={icon ?? iconFor(href)} />
+          </span>
+          <h2 className="truncate text-sm font-medium">{title}</h2>
+        </div>
         <Link
           href={href}
-          className="-my-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
+          className="-my-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[13px] font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
         >
-          {linkLabel} ›
+          {linkLabel}
+          <span aria-hidden="true">↗</span>
         </Link>
       </div>
       {children}
@@ -41,15 +62,16 @@ function Card({
 function Big({ value, label, hint }: { value: ReactNode; label: string; hint?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className="text-2xl font-bold leading-none tabular-nums">{value}</div>
-      <div className="mt-1 text-sm text-muted">{label}</div>
-      {hint && <div className="text-sm text-muted">{hint}</div>}
+      <div className="num text-2xl leading-none">{value}</div>
+      {/* No line break inside a range such as (1–10). */}
+      <div className="mt-1 text-[13px] text-muted">{label.replaceAll("–", "–\u2060")}</div>
+      {hint && <div className="text-[13px] text-muted">{hint}</div>}
     </div>
   );
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="flex flex-1 items-center rounded-lg bg-surface-muted p-3 text-sm text-muted">{children}</p>;
+  return <p className="flex flex-1 items-center rounded-xl bg-surface-muted p-3 text-sm text-muted">{children}</p>;
 }
 
 /** A thin horizontal bar, 0–1. */
@@ -86,26 +108,26 @@ export function SquadCard({ base, overview, hasSeason }: { base: string; overvie
     .filter((r): r is { name: string; value: number } => r.value !== null);
   return (
     <Card title={title} href={`${base}/datahub`} linkLabel={link}>
-      <div className="grid grid-cols-2 gap-3">
-        <Big value={formatScore(kpis.teamAverage)} label={t("home.squad.average", "Lagets snitt (1–10)")} />
-        <Big
-          value={kpis.players}
-          label={t("home.squad.players", "spelare")}
-          hint={
-            kpis.disagreements > 0
-              ? t("home.squad.disagree", "{n} att diskutera").replace("{n}", String(kpis.disagreements))
-              : undefined
-          }
-        />
-      </div>
-      <div>
-        <div className="mb-1 flex justify-between text-sm">
-          <span className="text-muted">{t("home.squad.submitted", "Inskickade bedömningar")}</span>
-          <span className="font-semibold tabular-nums">
-            {kpis.submitted} / {kpis.expected}
-          </span>
+      <div className="grid grid-cols-[1fr_auto] items-center gap-3">
+        <div className="grid grid-cols-2 gap-3">
+          <Big value={formatScore(kpis.teamAverage)} label={t("home.squad.average", "Lagets snitt (1–10)")} />
+          <Big
+            value={kpis.players}
+            label={t("home.squad.players", "spelare")}
+            hint={
+              kpis.disagreements > 0
+                ? t("home.squad.disagree", "{n} att diskutera").replace("{n}", String(kpis.disagreements))
+                : undefined
+            }
+          />
         </div>
-        <Bar share={share} color="var(--primary)" />
+        <ArcMeter
+          share={share}
+          value={`${kpis.submitted}/${kpis.expected}`}
+          label={t("home.squad.submitted", "Inskickade bedömningar")}
+          caption={formatPercent(share * 100)}
+          size={124}
+        />
       </div>
       {overview.waiting || rows.length === 0 ? (
         <Empty>{t("home.squad.waiting", "Bilden av laget visas när fler bedömningar är inskickade.")}</Empty>
@@ -149,7 +171,7 @@ export function PitchCard({ base, overview }: { base: string; overview: Overview
             {spots.map((s) => (
               <span
                 key={s.code}
-                className="absolute flex h-5 min-w-7 items-center justify-center rounded-full px-1 text-[10px] font-bold text-foreground shadow"
+                className="absolute flex h-5 min-w-7 items-center justify-center rounded-full px-1 text-[10px] font-bold text-on-scale shadow"
                 style={{ ...pitchSpotStyle(s.code), background: scaleColor(s.coverage.t) }}
                 title={POSITION_LABELS[s.code]}
               >
@@ -463,7 +485,7 @@ export function ClubCard({
         </>
       )}
       {showSeason && (
-        <Link href={`${base}/sasong`} className="-my-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-ink underline">
+        <Link href={`${base}/sasong`} className="-my-2 inline-flex min-h-11 items-center text-[13px] font-medium text-primary-ink hover:underline">
           {t("home.club.season", "Säsongens utvärdering och planering")}
         </Link>
       )}

@@ -80,8 +80,8 @@ export function AccountMenu({ label, children }: { label: string; children: Reac
           setOpen(next);
           setPinned(next);
         }}
-        className={`flex size-11 items-center justify-center rounded-lg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink ${
-          open ? "bg-surface-muted" : ""
+        className={`icon-tile size-11 rounded-xl !bg-surface text-foreground hover:!bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink ${
+          open ? "!bg-surface-muted" : ""
         }`}
       >
         <svg
@@ -108,7 +108,7 @@ export function AccountMenu({ label, children }: { label: string; children: Reac
             setPinned(false);
           }
         }}
-        className="absolute right-0 top-full z-50 mt-1 flex w-56 flex-col gap-0.5 rounded-lg border border-border bg-surface p-1.5 shadow-lg"
+        className="absolute right-0 top-full z-50 mt-1 flex w-60 flex-col gap-0.5 rounded-2xl border border-border bg-surface p-1.5 shadow-xl"
       >
         {children}
       </div>

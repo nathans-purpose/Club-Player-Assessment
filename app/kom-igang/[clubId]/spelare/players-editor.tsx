@@ -198,7 +198,7 @@ export function PlayersEditor({
     <div className="flex flex-col gap-6">
       <FileImport clubId={clubId} hasImported={hasImported} onRows={addFromFile} copy={copy.upload} />
 
-      <section aria-labelledby="paste-title" className="rounded-xl border border-border bg-surface p-4">
+      <section aria-labelledby="paste-title" className="card p-4">
         <h2 id="paste-title" className="font-semibold">
           {copy.pasteTitle}
         </h2>
@@ -214,7 +214,7 @@ export function PlayersEditor({
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
           aria-describedby="paste-hint"
-          className="mt-3 w-full rounded-lg border border-border bg-surface p-3 font-mono text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
+          className="mt-3 w-full card p-3 font-mono text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
         />
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <button
@@ -280,7 +280,7 @@ export function PlayersEditor({
                 key={row.key}
                 data-row={row.key}
                 aria-label={label}
-                className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2 rounded-lg border border-border bg-surface p-3 sm:grid-cols-[4.5rem_minmax(0,1fr)_10rem_11rem_2.75rem] sm:items-center"
+                className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2 card p-3 sm:grid-cols-[4.5rem_minmax(0,1fr)_10rem_11rem_2.75rem] sm:items-center"
               >
                 <div>
                   <label htmlFor={`nr-${row.key}`} className="text-xs font-medium text-muted sm:sr-only">

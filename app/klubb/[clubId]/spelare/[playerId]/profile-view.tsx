@@ -226,7 +226,7 @@ export function ProfileView({
           {columns.map((column) => (
             <section key={column.id} aria-label={column.title || undefined} className="flex min-w-0 flex-col">
               <div className="flex items-end justify-between gap-2 border-b border-border pb-1 text-xs text-muted">
-                <h2 className="font-semibold uppercase tracking-wide">{column.title}</h2>
+                <h2 className="font-medium">{column.title}</h2>
                 <span className="flex shrink-0 gap-1" aria-hidden="true">
                   <span className="w-11 text-center">{copy.you}</span>
                   <span className="w-11 text-center">{copy.staff}</span>
@@ -281,7 +281,7 @@ export function ProfileView({
         </div>
         <div className="grid gap-x-5 gap-y-3 border-t border-border pt-3 md:grid-cols-2">
           <div>
-            <label htmlFor="profile-comment" className="block text-xs font-semibold uppercase tracking-wide text-muted">
+            <label htmlFor="profile-comment" className="block text-xs font-medium text-muted">
               {copy.yourComment}
             </label>
             <textarea
@@ -298,7 +298,7 @@ export function ProfileView({
             />
           </div>
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{copy.staffComments}</h2>
+            <h2 className="text-xs font-medium text-muted">{copy.staffComments}</h2>
             {comments.length === 0 ? (
               <p className="mt-1 text-sm text-muted">{copy.noComments}</p>
             ) : (
@@ -320,15 +320,15 @@ export function ProfileView({
   return (
     <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-3 px-4 py-3">
       {/* Header: who the player is, and the headline numbers. */}
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-surface px-4 py-3">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-3 card card-glow px-4 py-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {player.shirtNumber && (
-            <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-primary text-xl font-bold text-on-primary">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-xl num text-on-primary shadow-[0_8px_22px_-8px_var(--primary)]">
               {player.shirtNumber}
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-bold leading-tight">{player.name}</h1>
+            <h1 className="truncate text-xl font-semibold leading-tight">{player.name}</h1>
             <p className="text-sm text-muted">
               {[
                 positionLine || player.squadGroup,
@@ -410,7 +410,7 @@ export function ProfileView({
           />
           {fits.length > 0 && (
             <fieldset className="mt-3 min-w-0">
-              <legend className="flex w-full items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
+              <legend className="flex w-full items-center justify-between gap-2 text-xs font-medium text-muted">
                 <span className="flex items-center gap-1">
                   {copy.fitTitle}
                   <InfoTip label={copy.fitTitle}>
@@ -480,7 +480,7 @@ export function ProfileView({
                   ))}
                 </div>
                 <p className="text-sm">
-                  <span className="block text-2xl font-bold">{formatScore(tiles.matches.avgRating)}</span>
+                  <span className="num block text-2xl leading-none">{formatScore(tiles.matches.avgRating)}</span>
                   <span className="text-muted">{copy.formAvg.replace("{avg}", "").trim()}</span>
                 </p>
               </div>
@@ -493,13 +493,13 @@ export function ProfileView({
               <p className="text-sm text-muted">{copy.trainingNone}</p>
             ) : (
               <p>
-                <span className="text-2xl font-bold">{formatPercent(tiles.attendance)}</span>{" "}
+                <span className="num text-2xl leading-none">{formatPercent(tiles.attendance)}</span>{" "}
                 <span className="text-sm text-muted">{copy.trainingValue.replace("{count}", String(tiles.sessions))}</span>
               </p>
             )}
             {phases.length > 0 && (
               <details className="relative mt-1 text-sm">
-                <summary className={`flex min-h-11 cursor-pointer items-center underline ${focusRing}`}>
+                <summary className={`flex min-h-11 cursor-pointer items-center font-medium text-primary-ink hover:underline ${focusRing}`}>
                   {copy.yourEstimate}
                 </summary>
                 <div className="absolute bottom-full left-0 z-20 mb-1 flex w-60 flex-col gap-2 rounded-xl border border-border bg-surface p-3 shadow-lg">
@@ -567,7 +567,7 @@ export function ProfileView({
               ).map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-xs text-muted">{label}</dt>
-                  <dd className="text-lg font-bold tabular-nums">{value}</dd>
+                  <dd className="num text-xl leading-tight">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -590,10 +590,10 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className={`flex flex-col rounded-xl border border-border bg-surface p-3 ${className ?? ""}`}>
+    <section className={`flex flex-col card p-3 ${className ?? ""}`}>
       {title && (
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</h2>
+          <h2 className="text-xs font-medium text-muted">{title}</h2>
           {info && (
             <InfoTip label={title} align="right">
               {info}
@@ -608,9 +608,9 @@ function Panel({
 
 function Tile({ title, info, children }: { title: string; info?: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-1 rounded-xl border border-border bg-surface p-3">
+    <section className="flex flex-col gap-1 card p-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</h2>
+        <h2 className="text-xs font-medium text-muted">{title}</h2>
         {info && (
           <InfoTip label={title} align="right">
             <p>{info}</p>
@@ -638,11 +638,11 @@ function Headline({
       <span className="text-xs text-muted">{label}</span>
       <span className="flex items-baseline gap-3">
         <span>
-          <span className="text-2xl font-bold tabular-nums">{formatScore(mine)}</span>{" "}
+          <span className="num text-2xl leading-none">{formatScore(mine)}</span>{" "}
           <span className="text-xs text-muted">{copy.you}</span>
         </span>
         <span>
-          <span className="text-lg font-semibold tabular-nums text-muted">{formatScore(staff)}</span>{" "}
+          <span className="num text-lg text-muted">{formatScore(staff)}</span>{" "}
           <span className="text-xs text-muted">{copy.staff}</span>
         </span>
       </span>
@@ -721,8 +721,8 @@ function RatingRow({
             aria-expanded={open}
             aria-label={`${row.name}: ${mine ?? copy.notRated}`}
             onClick={() => setOpen(!open)}
-            className={`grid size-11 place-items-center rounded-md text-base font-bold tabular-nums ${
-              mine === undefined ? "border border-dashed border-border text-muted" : "text-foreground"
+            className={`grid size-11 place-items-center rounded-lg text-base font-semibold tabular-nums ${
+              mine === undefined ? "border border-dashed border-border text-muted" : "text-on-scale"
             } ${focusRing}`}
             style={mine !== undefined ? { background: scaleColor((mine - 1) / 9) } : undefined}
           >
@@ -731,7 +731,7 @@ function RatingRow({
         ) : (
           <span
             title={copy.notYours}
-            className="grid size-11 place-items-center text-base font-bold text-muted tabular-nums"
+            className="grid size-11 place-items-center text-base font-semibold text-muted tabular-nums"
           >
             {mine ?? "–"}
           </span>

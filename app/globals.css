@@ -6,31 +6,71 @@
  * are set by lib/identity/theme.ts; the scale and pitch colours never change).
  */
 :root {
-  --background: #f6f7f5;
+  color-scheme: light;
+  --background: #f3f5f8;
   --foreground: #14171a;
   --surface: #ffffff;
-  --surface-muted: #eef0ec;
-  --border: #d6dad3;
-  --muted: #5b6360;
+  --surface-muted: #eef1f4;
+  --border: #dde1e6;
+  --muted: #5a6169;
   --primary: #1f5c3a;
   /* Text, links and focus rings in the brand colour; darker than --primary when that is too light to read. */
   --primary-ink: #1f5c3a;
+  /* The same on dark surfaces (dark mode); set from the club's colour by lib/identity/theme.ts. */
+  --primary-ink-dark: #6cc892;
   --on-primary: #ffffff;
+  /* The club's second colour: the second background glow and small details. */
+  --accent: var(--primary);
   /* The band along the top of the club's pages. */
   --brand-stripe: var(--primary);
   --danger: #c62f34;
   /* Assessment colour scale (spec §5.9) */
-  --scale-low: #e5484d;
-  --scale-mid: #f5c524;
-  --scale-high: #a3f01a;
+  /* Calm, not neon: still red, yellow, green, and dark text reads on all three. */
+  --scale-low: #e2645c;
+  --scale-mid: #e9bd4c;
+  --scale-high: #7cc767;
+  /* Text on the scale colours: always dark, in both light and dark mode. */
+  --on-scale: #14171a;
   /* Pitch */
   --pitch: #2f7d4a;
   --pitch-line: rgba(255, 255, 255, 0.55);
+  /* Cards: frosted white over the soft club-colour glows on the page. */
+  --glass: rgba(255, 255, 255, 0.78);
+  --glass-edge: rgba(20, 23, 26, 0.07);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 12px 32px -16px rgba(16, 24, 40, 0.14);
+  /* How strongly the club colours show in the background glows. Low, so text always reads. */
+  --glow-strength: 22%;
+  --glow-a: color-mix(in srgb, var(--primary) var(--glow-strength), transparent);
+  --glow-b: color-mix(in srgb, var(--accent) calc(var(--glow-strength) * 0.8), transparent);
+  /* Small rounded squares behind icons. */
+  --tile: color-mix(in srgb, var(--primary) 11%, var(--surface));
   /* Fonts: a club's own (uploaded) fonts, or a bundled fallback with a width. */
-  --font-body: var(--font-geist-sans), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
   --body-stretch: normal;
-  --font-heading: var(--font-geist-sans), system-ui, sans-serif;
+  --font-heading: var(--font-inter), system-ui, sans-serif;
   --heading-stretch: normal;
+  /* Big key numbers: the text font with even-width digits. */
+  --font-number: var(--font-inter), system-ui, sans-serif;
+}
+
+/* Dark mode: chosen in the account menu, stored on the device (see components/theme-toggle.tsx). */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0c0e12;
+  --foreground: #eef1f4;
+  --surface: #171a20;
+  --surface-muted: #22262e;
+  --border: #2c313a;
+  --muted: #a1a9b3;
+  --primary-ink: var(--primary-ink-dark);
+  --danger: #f2555a;
+  --glass: rgba(23, 26, 32, 0.74);
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -20px rgba(0, 0, 0, 0.7);
+  --glow-strength: 30%;
+  --tile: color-mix(in srgb, var(--primary) 22%, var(--surface));
 }
 
 @theme inline {
@@ -43,20 +83,45 @@
   --color-primary: var(--primary);
   --color-primary-ink: var(--primary-ink);
   --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
   --color-danger: var(--danger);
   --color-scale-low: var(--scale-low);
   --color-scale-mid: var(--scale-mid);
   --color-scale-high: var(--scale-high);
+  --color-on-scale: var(--on-scale);
   --color-pitch: var(--pitch);
   --color-brand-stripe: var(--brand-stripe);
+  --color-tile: var(--tile);
   --font-sans: var(--font-body);
   --font-mono: var(--font-geist-mono);
+  --font-number: var(--font-number);
+  /* Inter is a variable font: slightly lighter bold and semibold read calmer and more professional. */
+  --font-weight-bold: 650;
+  --font-weight-semibold: 580;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-stretch: var(--body-stretch);
+  position: relative;
+  isolation: isolate;
+}
+
+/*
+ * The soft glows in the club's colours behind everything, fixed to the screen.
+ * Drawn once as gradients (no blur filter), so it costs nothing while scrolling.
+ */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48rem 32rem at 8% -6%, var(--glow-a), transparent 70%),
+    radial-gradient(40rem 30rem at 96% 4%, var(--glow-b), transparent 70%),
+    radial-gradient(56rem 30rem at 60% 108%, color-mix(in srgb, var(--primary) calc(var(--glow-strength) * 0.6), transparent), transparent 70%);
 }
 
 h1,
@@ -64,6 +129,64 @@ h2,
 h3 {
   font-family: var(--font-heading);
   font-stretch: var(--heading-stretch);
+  letter-spacing: -0.015em;
+}
+
+/*
+ * Cards: large rounded corners, a thin light edge and a frosted, slightly
+ * see-through white over the page's glows. No backdrop-filter: the glows are
+ * already smooth gradients, so a blur would look the same, cost speed on
+ * older phones, and would trap fixed elements inside (menus, the text bar).
+ */
+@utility card {
+  border-radius: 1.25rem;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--card-shadow);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card {
+    background: var(--surface);
+  }
+}
+
+/*
+ * A soft glow of the club colour in a card's top corner, behind the heading
+ * and icon only: it fades out before the content, so numbers stay on a plain card.
+ */
+@utility card-glow {
+  background-image:
+    radial-gradient(14rem 8rem at 100% 0%, color-mix(in srgb, var(--accent) calc(var(--glow-strength) * 0.7), transparent), transparent 70%),
+    radial-gradient(12rem 7rem at 0% 0%, color-mix(in srgb, var(--primary) calc(var(--glow-strength) * 0.6), transparent), transparent 70%);
+}
+
+/* A smaller inner box (rows, list items, inputs grouped in a card). */
+@utility card-inset {
+  border-radius: 0.875rem;
+  border: 1px solid var(--glass-edge);
+  background: var(--surface);
+}
+
+/* A small rounded square behind an icon, tinted with the club colour. */
+@utility icon-tile {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  background: var(--tile);
+  color: var(--primary-ink);
+  border: 1px solid var(--glass-edge);
+}
+
+/* Big key numbers (KPIs): semibold, tight, even-width digits. */
+@utility num {
+  font-family: var(--font-number);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
 }
 
 /* Kom igång › Funktioner: a part's card and menu item pop in on the Hem picture when ticked. */

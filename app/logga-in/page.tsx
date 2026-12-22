@@ -57,7 +57,7 @@ async function LoginContent({ searchParams }: Pick<PageProps<"/logga-in">, "sear
       <LoginForm next={next} google={google} copy={loginCopy()} />
 
       {next.startsWith("/inbjudan/") ? (
-        <aside className="rounded-lg border border-border bg-surface-muted p-4 text-sm">
+        <aside className="card-muted p-4 text-sm">
           <p className="font-semibold">{t("login.invited.title", "Logga in för att gå med i klubben")}</p>
           <p className="mt-1 text-muted">
             {t(
@@ -67,7 +67,7 @@ async function LoginContent({ searchParams }: Pick<PageProps<"/logga-in">, "sear
           </p>
         </aside>
       ) : (
-        <aside className="rounded-lg border border-border bg-surface-muted p-4 text-sm">
+        <aside className="card-muted p-4 text-sm">
           <p className="font-semibold">{t("login.invite.title", "Har du fått en inbjudan?")}</p>
           <p className="mt-1 text-muted">
             {t(

@@ -65,7 +65,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
       </h1>
 
       {raderad === "1" && (
-        <p role="status" className="rounded-lg border border-border bg-surface p-4">
+        <p role="status" className="card p-4">
           {t("home.clubDeleted", "Klubben och all dess data är raderad.")}
         </p>
       )}
@@ -126,7 +126,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
           </Link>
         </section>
       ) : (
-        <section className="rounded-lg border border-border bg-surface p-6">
+        <section className="card p-6">
           <h2 className="text-lg font-semibold">{t("home.noClub.title", "Du är inte med i någon klubb än")}</h2>
           <p className="mt-2 text-muted">
             {t(

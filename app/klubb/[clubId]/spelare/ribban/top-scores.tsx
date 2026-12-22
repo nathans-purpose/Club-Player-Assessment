@@ -64,7 +64,7 @@ export function TopScores({
 
   if (!rating) {
     return (
-      <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
+      <section className="flex flex-col gap-3 card p-5">
         <h2 className="text-lg font-semibold">{copy.doneTitle}</h2>
         <p className="text-muted">{copy.doneBody}</p>
         <div className="flex flex-wrap gap-2">
@@ -197,7 +197,7 @@ function RatingStep({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-4 sm:p-5"
+      className="flex flex-col gap-5 card p-4 sm:p-5"
     >
       <div>
         <p className="text-sm text-muted">

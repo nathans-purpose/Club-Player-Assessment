@@ -1,16 +1,21 @@
-import { textOn, textVariant, WHITE } from "./colors";
+import { lightTextVariant, textOn, textVariant, WHITE } from "./colors";
 import { FONT_SLOTS, type FontSlot, type FontStyle, type Identity, primaryColor, secondaryColor } from "./schema";
 
 // Turns a club's identity into theme tokens (the CSS variables in
 // app/globals.css). Only the brand tokens change: the assessment colour scale
 // (spec §5.9), the pitch and the page background stay the same for every club.
+// The soft glows behind the cards (--glow-a, --glow-b in app/globals.css) are
+// mixed from --primary and --accent at low strength, so any club colour,
+// light, dark or close to the rating colours, stays a faint tint.
 
 /** The surfaces text in the primary colour appears on (white cards and the page background). */
-const TEXT_BACKGROUNDS = [WHITE, "#F6F7F5"];
+const TEXT_BACKGROUNDS = [WHITE, "#F3F5F8"];
+/** The same in dark mode (cards and page background). */
+const DARK_TEXT_BACKGROUNDS = ["#171A20", "#0C0E12"];
 
 /** Bundled fallbacks for licensed fonts that have not been uploaded (spec §7.2). */
 export const FONT_FALLBACKS: Record<FontStyle, { family: string; stretch: string; label: string }> = {
-  sans: { family: "var(--font-geist-sans), system-ui, sans-serif", stretch: "normal", label: "Geist" },
+  sans: { family: "var(--font-inter), system-ui, sans-serif", stretch: "normal", label: "Inter" },
   serif: { family: 'Georgia, "Times New Roman", serif', stretch: "normal", label: "Georgia" },
   condensed: { family: "var(--font-archivo), system-ui, sans-serif", stretch: "75%", label: "Archivo Condensed" },
   extended: { family: "var(--font-archivo), system-ui, sans-serif", stretch: "125%", label: "Archivo Expanded" },
@@ -23,6 +28,8 @@ export type Contrast = {
   primary: string;
   /** Text, links and focus rings in the primary colour. Differs from `primary` when that is too light. */
   ink: string;
+  /** The same in dark mode: lighter when the colour is too dark to read on dark cards. */
+  inkDark: string;
   /** Text on buttons in the primary colour. */
   onPrimary: string;
   adjusted: boolean;
@@ -33,7 +40,8 @@ export function primaryContrast(identity: Identity): Contrast | null {
   const primary = primaryColor(identity);
   if (!primary) return null;
   const ink = textVariant(primary, TEXT_BACKGROUNDS);
-  return { primary, ink, onPrimary: textOn(primary), adjusted: ink !== primary };
+  const inkDark = lightTextVariant(primary, DARK_TEXT_BACKGROUNDS);
+  return { primary, ink, inkDark, onPrimary: textOn(primary), adjusted: ink !== primary };
 }
 
 type FontSource = { slot: FontSlot; url: string; format: string };
@@ -54,10 +62,15 @@ export function themeTokens(
   if (contrast) {
     vars["--primary"] = contrast.primary;
     vars["--primary-ink"] = contrast.ink;
+    vars["--primary-ink-dark"] = contrast.inkDark;
     vars["--on-primary"] = contrast.onPrimary;
   }
   const stripe = secondaryColor(identity) ?? contrast?.primary;
-  if (stripe) vars["--brand-stripe"] = stripe;
+  if (stripe) {
+    vars["--brand-stripe"] = stripe;
+    // The second glow and small details: the club's secondary colour.
+    vars["--accent"] = stripe;
+  }
 
   for (const slot of FONT_SLOTS) {
     const font = identity.fonts[slot];

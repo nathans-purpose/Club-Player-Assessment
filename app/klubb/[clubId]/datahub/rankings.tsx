@@ -92,7 +92,7 @@ export function Rankings({
   }
 
   return (
-    <section aria-labelledby="rankings-heading" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+    <section aria-labelledby="rankings-heading" className="flex flex-col gap-2 card p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="flex flex-wrap items-center gap-x-1.5">
           <EditableText as="h2" id="rankings-heading" className="text-sm font-semibold" {...copy.editable.rankings} />

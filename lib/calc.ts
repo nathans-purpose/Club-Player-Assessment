@@ -304,7 +304,7 @@ export function positionAttribute(
   return { average, t: attributeT(average) };
 }
 
-export const SCALE_COLORS = { low: "#E5484D", mid: "#F5C524", high: "#A3F01A" } as const;
+export const SCALE_COLORS = { low: "#E2645C", mid: "#E9BD4C", high: "#7CC767" } as const;
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);

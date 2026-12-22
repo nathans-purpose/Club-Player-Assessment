@@ -127,7 +127,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
                 return (
                   <li
                     key={invite.id}
-                    className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 card p-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-medium">{invite.email}</p>
@@ -161,7 +161,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
 
         <section
           aria-labelledby="link-invite"
-          className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
+          className="flex flex-col gap-3 card p-4"
         >
           <h2 id="link-invite" className="text-lg font-semibold">
             {t("onboarding.leaders.link.title", "Inbjudningslänk")}
@@ -241,7 +241,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
       </div>
 
       <aside aria-labelledby="next-steps" className="lg:sticky lg:top-6 lg:self-start">
-        <div className="rounded-xl border border-border bg-surface-muted p-4">
+        <div className="card-muted p-4">
           <h2 id="next-steps" className="font-semibold">
             {t("onboarding.next.title", "Nästa steg (valfritt)")}
           </h2>

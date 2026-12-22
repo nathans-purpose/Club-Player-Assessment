@@ -38,7 +38,7 @@ async function Overview({ params, searchParams }: PageProps<"/klubb/[clubId]/dat
         <EditableText as="h1" className="text-2xl font-bold" {...title} />
         <EditableText
           as="p"
-          className="rounded-lg border border-border bg-surface p-4"
+          className="card p-4"
           {...te("players.noSeason", "Laget har ingen aktiv säsong ännu.")}
         />
       </>

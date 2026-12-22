@@ -182,7 +182,7 @@ export function LeadersForm({
         </p>
       )}
       {state.status === "done" && (
-        <div role="status" className="flex flex-col gap-1 rounded-lg border border-border bg-surface-muted p-3 text-sm">
+        <div role="status" className="flex flex-col gap-1 card-muted p-3 text-sm">
           {state.created === 1 && <p>{copy.createdOne}</p>}
           {(state.created ?? 0) > 1 && <p>{copy.created.replace("{count}", String(state.created))}</p>}
           {state.skipped && state.skipped.length > 0 && (

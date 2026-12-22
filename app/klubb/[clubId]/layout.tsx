@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { TextEditBar, TextEditProvider, TextEditToggle } from "@/components/text-edit";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { loadAppliedTheme } from "@/lib/identity/data";
@@ -20,7 +21,7 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
         <Suspense fallback={null}>
           <ClubTheme params={params} />
         </Suspense>
-        <header className="border-t-4 border-b border-t-brand-stripe border-b-border bg-surface">
+        <header className="sticky top-0 z-40 border-t-4 border-b border-t-brand-stripe border-b-[var(--glass-edge)] bg-surface/95">
           <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 py-2">
             <div className="flex min-w-0 items-center gap-3">
               {/* Reads the URL and the user's role, so it streams in after the static shell. */}
@@ -44,8 +45,8 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
           </div>
         </header>
         <div className="flex flex-1">
-          <aside className="hidden w-60 shrink-0 border-r border-border bg-surface lg:block">
-            <div className="sticky top-0 flex h-[calc(100dvh-4.25rem)] flex-col overflow-y-auto px-3 py-5">
+          <aside className="hidden w-64 shrink-0 p-3 pr-0 lg:block">
+            <div className="card sticky top-[4.75rem] flex h-[calc(100dvh-5.5rem)] flex-col overflow-y-auto px-3 py-4">
               <Suspense fallback={null}>
                 <Menu params={params} />
               </Suspense>
@@ -144,6 +145,7 @@ async function TopLinks({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
         />
       )}
       {context && <SettingsLink clubId={clubId} isAdmin={isAdmin} />}
+      <ThemeToggle label={t("nav.darkMode", "Mörkt läge")} />
       <Link href="/konto" className={topLink}>
         {t("nav.account", "Mitt konto")}
       </Link>

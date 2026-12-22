@@ -6,7 +6,7 @@ import { formatScore } from "@/lib/format";
 
 export function Tile({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-3">
+    <div className="card p-3">
       <span className="block text-sm text-muted">{label}</span>
       <span className="text-2xl font-bold">{children}</span>
     </div>

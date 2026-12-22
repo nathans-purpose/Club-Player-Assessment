@@ -54,8 +54,8 @@ export function shortName(fullName: string): string {
 }
 
 const LEVEL_STYLE: Record<PositionLevel, string> = {
-  3: "bg-scale-high text-foreground",
-  2: "bg-scale-mid text-foreground",
+  3: "bg-scale-high text-on-scale",
+  2: "bg-scale-mid text-on-scale",
   1: "bg-surface-muted text-foreground",
 };
 
@@ -179,7 +179,7 @@ export function LineupPanel({
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[296px_minmax(0,1fr)]">
       {/* The pitch, the bench and who is left out. */}
-      <section aria-label={copy.pitchLabel} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-2">
+      <section aria-label={copy.pitchLabel} className="flex flex-col gap-2 card p-2">
         <div className="flex items-center gap-1">
           <div className="flex gap-0.5 rounded-lg bg-surface-muted p-0.5" role="group" aria-label={copy.formation}>
             {(["in", "out"] as const).map((p) => (
@@ -324,7 +324,7 @@ export function LineupPanel({
       </section>
 
       {/* The table: one row per place, then the bench. */}
-      <section aria-label={copy.tabLineup} className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
+      <section aria-label={copy.tabLineup} className="min-w-0 overflow-hidden card-inset">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm md:min-w-[720px]">
             <thead>
@@ -455,7 +455,7 @@ export function LineupPanel({
             disabled={!canWrite}
             placeholder={copy.notesPlaceholder}
             onChange={(e) => update((t) => ({ ...t, notes: e.target.value }))}
-            className="rounded-lg border border-border bg-surface p-2 text-sm disabled:bg-surface-muted"
+            className="card p-2 text-sm disabled:bg-surface-muted"
           />
         </label>
       </section>
@@ -537,7 +537,7 @@ function positionKindLabel(key: string | null): string {
 }
 
 const GROUP_STYLE: Record<Slot["group"], string> = {
-  GK: "bg-[#f3d36b] text-foreground",
+  GK: "bg-[#f3d36b] text-on-scale",
   CB: "bg-[#24557c] text-white",
   FB: "bg-[#356a94] text-white",
   CM: "bg-primary text-white",

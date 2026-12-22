@@ -51,7 +51,7 @@ async function Categories({ params }: Pick<PageProps<"/klubb/[clubId]/installnin
       ) : (
         <EditableText
           as="p"
-          className="rounded-lg border border-border bg-surface p-4"
+          className="card p-4"
           {...te("settings.noTeam", "Klubben har inget lag ännu.")}
         />
       )}

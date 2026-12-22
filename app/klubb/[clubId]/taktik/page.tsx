@@ -34,7 +34,7 @@ async function Tactics({ params }: Pick<PageProps<"/klubb/[clubId]/taktik">, "pa
     return (
       <>
         <h1 className="text-xl font-bold">{copy.title}</h1>
-        <p className="rounded-lg border border-border bg-surface p-4">
+        <p className="card p-4">
           {t("players.noSeason", "Laget har ingen aktiv säsong ännu.")}
         </p>
       </>

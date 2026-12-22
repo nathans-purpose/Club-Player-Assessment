@@ -284,7 +284,7 @@ async function CurrentSeason({
 
 function AreaList({ title, rows }: { title: string; rows: ReturnType<typeof summariseAreas> }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-3">
+    <div className="card p-3">
       <h4 className="text-sm text-muted">{title}</h4>
       {rows.length === 0 ? (
         <p className="mt-1 text-sm text-muted">–</p>
@@ -492,7 +492,7 @@ async function History({ supabase, clubId, seasons }: { supabase: Supabase; club
   return (
     <section aria-labelledby="history" className="flex flex-col gap-3">
       <EditableText as="h2" id="history" className="text-xl font-semibold" {...te("season.overview.history", "Säsong för säsong")} />
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <div className="overflow-x-auto card-inset">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">{t("season.overview.history", "Säsong för säsong")}</caption>
           <thead className="bg-surface-muted">

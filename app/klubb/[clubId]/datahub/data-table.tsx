@@ -129,7 +129,7 @@ export function DataTable({
       </div>
       <p className="text-sm text-muted sm:hidden">{copy.table.scrollHint}</p>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      <div className="overflow-x-auto card-inset">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{copy.table.caption}</caption>
           <thead>

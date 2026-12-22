@@ -74,7 +74,7 @@ export function FileImport({
   }
 
   return (
-    <section aria-labelledby="upload-title" className="rounded-xl border border-border bg-surface p-4">
+    <section aria-labelledby="upload-title" className="card p-4">
       <h2 id="upload-title" className="font-semibold">
         {copy.title}
       </h2>

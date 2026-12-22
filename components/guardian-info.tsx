@@ -37,7 +37,7 @@ export function GuardianInfo({
   return (
     <section
       aria-labelledby="guardian-info-title"
-      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      className="flex flex-col gap-3 card p-4"
     >
       <h2 id="guardian-info-title" className="text-lg font-semibold">
         {copy.title}

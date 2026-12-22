@@ -368,7 +368,7 @@ export function AssessmentForm({
           maxLength={MAX_COMMENT_LENGTH}
           rows={4}
           onChange={(e) => update((s) => ({ ...s, comment: e.target.value }))}
-          className="w-full rounded-lg border border-border bg-surface p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
+          className="w-full card p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
         />
       </Section>
 
@@ -476,7 +476,7 @@ const firstName = (name: string) => name.split(" ")[0];
 function ScorePill({ score }: { score: number }) {
   return (
     <span
-      className="inline-grid size-6 shrink-0 place-items-center rounded-md text-xs font-bold text-foreground"
+      className="inline-grid size-6 shrink-0 place-items-center rounded-md text-xs font-bold text-on-scale"
       style={{ background: scaleColor((score - 1) / 9) }}
     >
       {score}
@@ -626,7 +626,7 @@ export function PositionPicker({
               onClick={() => setOpen(open === code ? null : code)}
               style={{ ...pitchSpotStyle(code, orientation), background: levelBackground(level) }}
               className={`absolute flex size-11 items-center justify-center rounded-full border-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                level ? "border-white text-foreground shadow-md" : "border-white/70 bg-white/15 text-white"
+                level ? "border-white text-on-scale shadow-md" : "border-white/70 bg-white/15 text-white"
               }`}
             >
               {code}

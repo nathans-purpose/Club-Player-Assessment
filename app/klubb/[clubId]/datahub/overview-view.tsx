@@ -129,7 +129,7 @@ export function OverviewView({
         </section>
 
         {overview.waiting ? (
-          <section className="rounded-lg border border-border bg-surface p-6">
+          <section className="card p-6">
             <h2 className="text-lg font-semibold">
               {copy.waiting.title.replace("{done}", String(kpis.submitted)).replace("{total}", String(kpis.expected))}
             </h2>
@@ -190,7 +190,7 @@ export function OverviewView({
 
 function Tile({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-border bg-surface px-3 py-1.5" title={hint ? `${label}: ${hint}` : undefined}>
+    <div className="card px-3 py-1.5" title={hint ? `${label}: ${hint}` : undefined}>
       <span className="block truncate text-xs text-muted">{label}</span>
       <span className="flex items-baseline gap-1.5">
         <span className="text-xl font-bold">{children}</span>
