@@ -102,6 +102,7 @@ test("club pages for an admin", async ({ page }, testInfo) => {
     ["/installningar/data", "Data och integritet"],
     ["/installningar/funktioner", "Funktioner"],
     ["/installningar/sasong", "Säsong och träning"],
+    ["/installningar/lag", "Lag och åtkomst"],
   ]) {
     await page.goto(base + path);
     await expect(page, name).toHaveURL(new RegExp(`${path.replace("?", "\\?")}$`));

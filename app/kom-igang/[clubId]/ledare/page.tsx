@@ -34,7 +34,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
 
   const supabase = await createClient();
   const now = new Date().toISOString();
-  const [{ data: members }, { data: invites }, origin, { data: staffRoles }] = await Promise.all([
+  const [{ data: members }, { data: invites }, origin, { data: staffRoles }, { data: teamRows }] = await Promise.all([
     supabase.from("club_members").select("user_id, role, staff_role_id").eq("club_id", clubId).order("joined_at"),
     supabase
       .from("invites")
@@ -45,6 +45,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
       .order("created_at", { ascending: false }),
     siteOrigin(),
     supabase.from("staff_roles").select("id, key, name").eq("club_id", clubId).order("sort_order").order("name"),
+    supabase.from("teams").select("id, name").eq("club_id", clubId).order("sort_order").order("created_at"),
   ]);
   const roleOptions = (staffRoles ?? []).map((r) => ({ id: r.id as string, name: r.name as string }));
   const staffRoleName = (id: string | null) => roleOptions.find((r) => r.id === id)?.name;
@@ -89,6 +90,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
             clubId={clubId}
             staffRoles={roleOptions}
             defaultStaffRoleId={defaultStaffRoleId}
+            teams={(teamRows ?? []).map((team) => ({ id: team.id as string, name: team.name as string }))}
             copy={{
               email: t("onboarding.leaders.email", "E-postadress"),
               emailPlaceholder: t("onboarding.leaders.emailPlaceholder", "namn@exempel.se"),

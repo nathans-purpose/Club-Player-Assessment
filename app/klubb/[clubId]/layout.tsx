@@ -16,6 +16,7 @@ import { AccountMenu } from "./account-menu";
 import { MobileMenu, SideMenu, type NavCopy, type NavGroups, type NavLink } from "./club-nav";
 import { SeasonPicker } from "./season-picker";
 import { viewSeason } from "./season-actions";
+import { TeamSwitcher } from "./team-switcher";
 
 export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[clubId]">) {
   return (
@@ -69,6 +70,9 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
             <Suspense fallback={null}>
               <PastSeasonBanner params={params} />
             </Suspense>
+            <Suspense fallback={null}>
+              <ViewOnlyBanner params={params} />
+            </Suspense>
             {children}
           </div>
         </div>
@@ -94,10 +98,38 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
   const { clubId } = await params;
   const context = await loadClubContext(clubId);
   if (!context) return null;
-  const theme = await loadAppliedTheme(context.supabase, clubId);
+  const [theme, { data: memberships }] = await Promise.all([
+    loadAppliedTheme(context.supabase, clubId),
+    context.supabase
+      .from("club_members")
+      .select("clubs(id, name)")
+      .eq("user_id", context.userId)
+      .returns<{ clubs: { id: string; name: string } | null }[]>(),
+  ]);
   const src = theme?.logoUrl ?? context.club.crestUrl;
+  const clubs = (memberships ?? [])
+    .flatMap((m) => (m.clubs ? [m.clubs] : []))
+    .sort((a, b) => a.name.localeCompare(b.name, "sv"));
   return (
     <div className="flex min-w-0 items-center justify-center gap-1" data-testid="club-badge">
+      {/* Switch team (Herr A, U19 …) or club: left of the name, away from the year. */}
+      <TeamSwitcher
+        clubId={clubId}
+        teamId={context.team?.id ?? null}
+        teams={context.teams.map((team) => ({ id: team.id, name: team.name, viewOnly: team.access === "viewer" }))}
+        clubs={clubs}
+        isAdmin={context.role === "admin"}
+        copy={{
+          button: t("switcher.button", "Byt lag eller förening"),
+          teams: t("switcher.teams", "Lag"),
+          clubs: t("switcher.clubs", "Förening"),
+          viewOnly: t("switcher.viewOnly", "Bara titta"),
+          current: t("switcher.current", "(visas nu)"),
+          manageTeams: t("switcher.manage", "Lägg till och ordna lag"),
+          newClub: t("switcher.newClub", "Skapa en ny förening"),
+          noOtherTeams: t("switcher.noOtherTeams", "Föreningen har bara ett lag än."),
+        }}
+      />
       <Link
         href={`/klubb/${clubId}/hem`}
         className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
@@ -106,10 +138,17 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
           // eslint-disable-next-line @next/next/no-img-element -- a club's own file from Storage, any size
           <img src={src} alt="" className="h-8 w-auto max-w-24 shrink-0 object-contain" />
         )}
-        <span className="min-w-0 truncate text-[15px] font-semibold">{context.club.name}</span>
-        {context.team?.name && <span className="hidden shrink-0 text-sm text-muted md:inline">{context.team.name}</span>}
+        {/* On a phone the team is what changes, so it takes the club name's place. */}
+        <span className={`min-w-0 truncate text-[15px] font-semibold ${context.team?.name ? "hidden md:inline" : ""}`}>
+          {context.club.name}
+        </span>
+        {context.team?.name && (
+          <span className="min-w-0 truncate text-[15px] font-semibold md:shrink-0 md:text-sm md:font-normal md:text-muted">
+            {context.team.name}
+          </span>
+        )}
       </Link>
-      {/* The year is the season picker: always says which season is on screen and opens earlier ones. */}
+      {/* The year, with a calendar, is the season picker: says which season is on screen and opens earlier ones. */}
       {context.season && (
         <SeasonPicker
           clubId={clubId}
@@ -121,6 +160,7 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
             current: t("chapter.current", "pågår"),
             closed: t("chapter.closed", "avslutad"),
             hint: t("chapter.hint", "Avslutade säsonger går att läsa men inte ändra."),
+            onlyOne: t("chapter.onlyOne", "Här kan ni gå tillbaka till tidigare säsonger, när ni har startat nästa."),
           }}
         />
       )}
@@ -150,6 +190,22 @@ async function PastSeasonBanner({ params }: Pick<LayoutProps<"/klubb/[clubId]">,
           {t("chapter.back", "Tillbaka till {label}").replace("{label}", context.activeSeason?.label ?? "")} ›
         </button>
       </form>
+    </div>
+  );
+}
+
+/** Shown on every page while the member may only look at the team on screen. */
+async function ViewOnlyBanner({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
+  const { clubId } = await params;
+  const context = await loadClubContext(clubId);
+  if (!context?.team || context.canEditTeam) return null;
+  return (
+    <div
+      role="status"
+      data-testid="view-only-banner"
+      className="mx-4 mt-3 rounded-2xl border border-sky-300 bg-sky-50 px-4 py-2 text-sm text-sky-950 lg:mx-6 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-100"
+    >
+      {t("switcher.viewOnlyBanner", "Du tittar på {team}. Här kan du läsa men inte ändra något.").replace("{team}", context.team.name)}
     </div>
   );
 }

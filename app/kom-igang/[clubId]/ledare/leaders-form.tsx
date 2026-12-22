@@ -21,9 +21,10 @@ type Copy = Record<
   | "skipped"
   | "staffRole",
   string
->;
+> & { team?: string; allTeams?: string };
 
-type Row = { key: number; email: string; role: "leader" | "admin"; staffRoleId: string; touched: boolean };
+type Row = { key: number; email: string; role: "leader" | "admin"; staffRoleId: string; teamId: string; touched: boolean };
+type TeamOption = { id: string; name: string };
 type StaffRoleOption = { id: string; name: string };
 
 const inputClass =
@@ -35,13 +36,17 @@ export function LeadersForm({
   copy,
   staffRoles,
   defaultStaffRoleId,
+  teams = [],
 }: {
   clubId: string;
   copy: Copy;
   staffRoles: StaffRoleOption[];
   defaultStaffRoleId: string;
+  /** With more than one team: which team the person works in ("" = every team). */
+  teams?: TeamOption[];
 }) {
-  const emptyRow = (): Row => ({ key: nextKey++, email: "", role: "leader", staffRoleId: defaultStaffRoleId, touched: false });
+  const withTeams = teams.length > 1;
+  const emptyRow = (): Row => ({ key: nextKey++, email: "", role: "leader", staffRoleId: defaultStaffRoleId, teamId: "", touched: false });
   const [rows, setRows] = useState<Row[]>(() => [emptyRow(), emptyRow()]);
   const [state, formAction, pending] = useActionState<CreateInvitesState, FormData>(createInvites.bind(null, clubId), {
     status: "idle",
@@ -84,7 +89,7 @@ export function LeadersForm({
 
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
-      <input type="hidden" name="rows" value={JSON.stringify(rows.map(({ email, role, staffRoleId }) => ({ email, role, staffRoleId })))} />
+      <input type="hidden" name="rows" value={JSON.stringify(rows.map(({ email, role, staffRoleId, teamId }) => ({ email, role, staffRoleId, teamId })))} />
       <ol ref={listRef} className="flex flex-col gap-2">
         {rows.map((row, index) => {
           const n = index + 1;
@@ -95,7 +100,9 @@ export function LeadersForm({
               key={row.key}
               data-row={row.key}
               aria-label={copy.rowLabel.replace("{n}", String(n))}
-              className="grid grid-cols-[minmax(0,1fr)_2.75rem] gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_8rem_2.75rem]"
+              className={`grid grid-cols-[minmax(0,1fr)_2.75rem] gap-2 ${
+                withTeams ? "sm:grid-cols-[minmax(0,1fr)_11rem_9rem_7rem_2.75rem]" : "sm:grid-cols-[minmax(0,1fr)_12rem_8rem_2.75rem]"
+              }`}
             >
               <div className="flex flex-col gap-1">
                 <label htmlFor={`invite-email-${row.key}`} className="sr-only">
@@ -136,6 +143,26 @@ export function LeadersForm({
                   ))}
                 </select>
               </div>
+              {withTeams && (
+                <div className="col-start-1 sm:col-start-auto">
+                  <label htmlFor={`invite-team-${row.key}`} className="sr-only">
+                    {copy.team ?? "Lag"}, {copy.rowLabel.replace("{n}", String(n))}
+                  </label>
+                  <select
+                    id={`invite-team-${row.key}`}
+                    value={row.teamId}
+                    onChange={(e) => update(row.key, { teamId: e.target.value })}
+                    className={inputClass}
+                  >
+                    <option value="">{copy.allTeams ?? "Alla lag"}</option>
+                    {teams.map((team) => (
+                      <option key={team.id} value={team.id}>
+                        {team.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="col-start-1 sm:col-start-auto">
                 <label htmlFor={`invite-role-${row.key}`} className="sr-only">
                   {copy.role}, {copy.rowLabel.replace("{n}", String(n))}
