@@ -124,3 +124,80 @@ export function buildSquadList(input: SquadListInput): SquadList {
 function roundOrNull(value: number | null): number | null {
   return value === null ? null : Math.round(value);
 }
+
+// ---------------------------------------------------------------------------
+// Filter
+// ---------------------------------------------------------------------------
+
+/** A line on the pitch (the squad groups) or one exact position. */
+export type PositionFilter = SquadGroup | PositionCode;
+
+export type SquadFilter = {
+  /** Part of a name, or a shirt number. */
+  text: string;
+  position: PositionFilter | null;
+  ageMin: number | null;
+  ageMax: number | null;
+  matchesMin: number | null;
+  /** Lowest training attendance, in percent. */
+  trainingMin: number | null;
+};
+
+export const EMPTY_FILTER: SquadFilter = {
+  text: "",
+  position: null,
+  ageMin: null,
+  ageMax: null,
+  matchesMin: null,
+  trainingMin: null,
+};
+
+// Which line each position belongs to.
+const CODE_LINE: Record<PositionCode, SquadGroup> = {
+  MV: "MV",
+  VB: "FÖ",
+  VMB: "FÖ",
+  HMB: "FÖ",
+  HB: "FÖ",
+  DM: "MF",
+  VM: "MF",
+  CM: "MF",
+  HM: "MF",
+  OM: "MF",
+  VY: "AN",
+  HY: "AN",
+  A: "AN",
+};
+
+/** How many parts of the filter are in use, for the badge on the filter icon. */
+export function activeFilterCount(f: SquadFilter): number {
+  return [f.text.trim() !== "", f.position !== null, f.ageMin !== null || f.ageMax !== null, f.matchesMin !== null, f.trainingMin !== null].filter(Boolean).length;
+}
+
+function normalize(text: string) {
+  return text.toLocaleLowerCase("sv").normalize("NFD").replace(/\p{Diacritic}/gu, "");
+}
+
+function matchesPosition(row: SquadRow, position: PositionFilter): boolean {
+  if (position in CODE_LINE) return row.positions.includes(position as PositionCode);
+  const line = position as SquadGroup;
+  // Players without assessed positions count by the squad group from the player list.
+  return row.positions.length > 0 ? row.positions.some((c) => CODE_LINE[c] === line) : row.squadGroup === line;
+}
+
+/**
+ * The rows that pass every part of the filter. A player without a value
+ * (no birth year, no matches, no attendance) drops out when that part is used.
+ */
+export function filterSquad(rows: readonly SquadRow[], f: SquadFilter): SquadRow[] {
+  const text = normalize(f.text.trim());
+  return rows.filter(
+    (r) =>
+      (!text || normalize(r.fullName).includes(text) || (r.shirtNumber ?? "") === text) &&
+      (f.position === null || matchesPosition(r, f.position)) &&
+      (f.ageMin === null || (r.age !== null && r.age >= f.ageMin)) &&
+      (f.ageMax === null || (r.age !== null && r.age <= f.ageMax)) &&
+      (f.matchesMin === null || (r.matches !== null && r.matches >= f.matchesMin)) &&
+      (f.trainingMin === null || (r.training !== null && r.training >= f.trainingMin)),
+  );
+}

@@ -144,6 +144,20 @@ test("Trupp opens on the squad list, with Bedöm spelare and Ålder och kontrakt
   await list.getByRole("button", { name: "Namn" }).click();
   await expect(list.getByRole("columnheader", { name: /Namn/ })).toHaveAttribute("aria-sort", "ascending");
 
+  // Filter: by line, then by age; the count says how many are left.
+  await page.getByRole("button", { name: "Filtrera" }).click();
+  const filter = page.getByRole("group", { name: "Filtrera truppen" });
+  await filter.getByLabel("Position").selectOption({ label: "Målvakt" });
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByText("2 av 17 spelare")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Filtrera (1)" })).toBeVisible();
+  await filter.getByLabel("Ålder Från").fill("99");
+  await expect(page.getByText("Ingen spelare matchar filtret.")).toBeVisible();
+  await filter.getByRole("button", { name: "Rensa filter" }).click();
+  await expect(rows).toHaveCount(17);
+  await page.keyboard.press("Escape");
+  await expect(filter).toBeHidden();
+
   // Assess straight from the list: the search box opens the player card.
   // The heading is for screen readers only; search and add are icons.
   await expect(page.getByRole("heading", { name: "Truppen", level: 1 })).toBeAttached();

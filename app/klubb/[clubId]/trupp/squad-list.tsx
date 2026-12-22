@@ -1,16 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { InfoTip } from "@/components/info-tip";
-import type { SquadGroup } from "@/lib/players/squad-groups";
-import type { PositionCode } from "@/lib/positions";
-import { compareByLine, type SquadList, type SquadRow } from "@/lib/squad/list";
+import { SQUAD_GROUPS, type SquadGroup } from "@/lib/players/squad-groups";
+import { POSITION_CODES, type PositionCode } from "@/lib/positions";
+import {
+  activeFilterCount,
+  compareByLine,
+  EMPTY_FILTER,
+  filterSquad,
+  type PositionFilter,
+  type SquadFilter,
+  type SquadList,
+  type SquadRow,
+} from "@/lib/squad/list";
 
 export type SquadListCopy = {
   caption: string;
   count: string;
+  countFiltered: string;
   about: string;
+  filter: {
+    button: string;
+    title: string;
+    text: string;
+    textPlaceholder: string;
+    position: string;
+    allPositions: string;
+    lines: string;
+    exact: string;
+    age: string;
+    from: string;
+    to: string;
+    matchesMin: string;
+    trainingMin: string;
+    any: string;
+    clear: string;
+    noMatch: string;
+  };
   aboutBody: string;
   matchesFrom: Record<"reports" | "imported", string>;
   trainingFrom: Record<"sessions" | "assessed", string>;
@@ -69,7 +97,9 @@ export function SquadListView({
   actions: ReactNode;
 }) {
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: "line", descending: false });
-  const rows = sortRows(list.rows, sort.key, sort.descending);
+  const [filter, setFilter] = useState<SquadFilter>(EMPTY_FILTER);
+  const rows = sortRows(filterSquad(list.rows, filter), sort.key, sort.descending);
+  const active = activeFilterCount(filter);
   const showMatches = list.matchesFrom !== null;
   const showTraining = list.trainingFrom !== null;
 
@@ -102,7 +132,11 @@ export function SquadListView({
   const top = (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
-        <span className="font-semibold text-foreground">{copy.count.replace("{n}", String(list.rows.length))}</span>
+        <span className="font-semibold text-foreground" aria-live="polite">
+          {active > 0
+            ? copy.countFiltered.replace("{n}", String(rows.length)).replace("{total}", String(list.rows.length))
+            : copy.count.replace("{n}", String(list.rows.length))}
+        </span>
         <span>{kicker}</span>
         <InfoTip label={copy.about}>
           <span className="flex flex-col gap-2">
@@ -114,7 +148,19 @@ export function SquadListView({
           </span>
         </InfoTip>
       </div>
-      {actions}
+      <div className="flex items-center gap-1">
+        {list.rows.length > 0 && (
+          <FilterMenu
+            filter={filter}
+            onChange={setFilter}
+            active={active}
+            showMatches={showMatches}
+            showTraining={showTraining}
+            copy={copy}
+          />
+        )}
+        {actions}
+      </div>
     </div>
   );
 
@@ -149,6 +195,20 @@ export function SquadListView({
             </tr>
           </thead>
           <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-2 py-4 text-center text-muted">
+                  {copy.filter.noMatch}{" "}
+                  <button
+                    type="button"
+                    onClick={() => setFilter(EMPTY_FILTER)}
+                    className="inline-flex min-h-11 items-center px-1 font-semibold text-primary-ink underline"
+                  >
+                    {copy.filter.clear}
+                  </button>
+                </td>
+              </tr>
+            )}
             {rows.map((r) => (
               <tr key={r.id} className="border-b border-border last:border-0 hover:bg-surface-muted/60 whitespace-nowrap">
                 <td className="px-2 py-1 text-muted tabular-nums">{r.shirtNumber ?? "–"}</td>
@@ -217,5 +277,197 @@ function TrainingCell({ percent }: { percent: number | null }) {
         <span className={`block h-full ${color}`} style={{ width: `${percent}%` }} />
       </span>
     </span>
+  );
+}
+
+const FIELD =
+  "min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
+const TRAINING_STEPS = [60, 75, 90] as const;
+
+const toNumber = (value: string) => (value.trim() === "" || Number.isNaN(Number(value)) ? null : Number(value));
+
+/** The funnel icon and its pop-up: name or number, position, age, matches and training. */
+function FilterMenu({
+  filter,
+  onChange,
+  active,
+  showMatches,
+  showTraining,
+  copy,
+}: {
+  filter: SquadFilter;
+  onChange: (f: SquadFilter) => void;
+  active: number;
+  showMatches: boolean;
+  showTraining: boolean;
+  copy: SquadListCopy;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const firstRef = useRef<HTMLInputElement>(null);
+  const id = useId();
+  const set = (patch: Partial<SquadFilter>) => onChange({ ...filter, ...patch });
+
+  // Esc or a tap outside closes the pop-up.
+  useEffect(() => {
+    if (!open) return;
+    firstRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
+  const label = active > 0 ? `${copy.filter.button} (${active})` : copy.filter.button;
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label={label}
+        title={copy.filter.button}
+        onClick={() => setOpen((o) => !o)}
+        className={`relative inline-flex h-11 w-11 items-center justify-center rounded-lg border focus-visible:outline-2 focus-visible:outline-primary-ink ${
+          open || active > 0 ? "border-primary/40 bg-primary/10 text-primary-ink" : "border-border text-foreground hover:bg-surface-muted"
+        }`}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" />
+        </svg>
+        {active > 0 && (
+          <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-on-primary">
+            {active}
+          </span>
+        )}
+      </button>
+      <div
+        id={id}
+        role="group"
+        aria-label={copy.filter.title}
+        hidden={!open}
+        className="absolute left-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] sm:left-auto sm:right-0 rounded-lg border border-border bg-surface p-3 shadow-lg"
+      >
+        <div className="flex flex-col gap-3 text-sm">
+          <label className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-muted">{copy.filter.text}</span>
+            <input
+              ref={firstRef}
+              type="search"
+              value={filter.text}
+              placeholder={copy.filter.textPlaceholder}
+              onChange={(e) => set({ text: e.target.value })}
+              className={FIELD}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-muted">{copy.filter.position}</span>
+            <select
+              value={filter.position ?? ""}
+              onChange={(e) => set({ position: (e.target.value || null) as PositionFilter | null })}
+              className={FIELD}
+            >
+              <option value="">{copy.filter.allPositions}</option>
+              <optgroup label={copy.filter.lines}>
+                {SQUAD_GROUPS.map((g) => (
+                  <option key={g} value={g}>
+                    {copy.groups[g]}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={copy.filter.exact}>
+                {POSITION_CODES.map((c) => (
+                  <option key={c} value={c}>
+                    {c} · {copy.positions[c]}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </label>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-xs font-medium text-muted">{copy.filter.age}</legend>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                aria-label={`${copy.filter.age} ${copy.filter.from}`}
+                placeholder={copy.filter.from}
+                value={filter.ageMin ?? ""}
+                onChange={(e) => set({ ageMin: toNumber(e.target.value) })}
+                className={FIELD}
+              />
+              <span aria-hidden="true">–</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                aria-label={`${copy.filter.age} ${copy.filter.to}`}
+                placeholder={copy.filter.to}
+                value={filter.ageMax ?? ""}
+                onChange={(e) => set({ ageMax: toNumber(e.target.value) })}
+                className={FIELD}
+              />
+            </div>
+          </fieldset>
+          {showMatches && (
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-muted">{copy.filter.matchesMin}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                value={filter.matchesMin ?? ""}
+                onChange={(e) => set({ matchesMin: toNumber(e.target.value) })}
+                className={FIELD}
+              />
+            </label>
+          )}
+          {showTraining && (
+            <fieldset>
+              <legend className="mb-1 text-xs font-medium text-muted">{copy.filter.trainingMin}</legend>
+              <div className="flex flex-wrap gap-1">
+                {[null, ...TRAINING_STEPS].map((step) => (
+                  <button
+                    key={step ?? "any"}
+                    type="button"
+                    aria-pressed={filter.trainingMin === step}
+                    onClick={() => set({ trainingMin: step })}
+                    className={`min-h-11 rounded-full border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
+                      filter.trainingMin === step ? "border-primary bg-primary/10 text-primary-ink" : "border-border hover:bg-surface-muted"
+                    }`}
+                  >
+                    {step === null ? copy.filter.any : `${step} %`}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {active > 0 && (
+            <button
+              type="button"
+              onClick={() => onChange(EMPTY_FILTER)}
+              className="min-h-11 self-start rounded-lg px-2 font-semibold text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
+            >
+              {copy.filter.clear}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
