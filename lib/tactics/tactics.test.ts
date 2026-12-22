@@ -9,6 +9,7 @@ import {
   movePlayer,
   nameSpot,
   placedSlots,
+  SLOT_POSITION,
   startTokens,
   newSituation,
   outOfPossession,
@@ -18,6 +19,7 @@ import {
   type Tactic,
   type TacticPlayer,
 } from "./model";
+import { blendedSpots, midpoint, phasePairs } from "./phases";
 import { tacticFromRow, tacticInput } from "./parse";
 import { findTacticalRole } from "@/lib/playing-idea/formations";
 
@@ -222,5 +224,31 @@ describe("positions moved by hand", () => {
       layout: { in: { lw: { x: 14, y: 47 }, zz: { x: 1, y: 1 } }, out: "bad", kinds: { lw: "lm", st: "gk" } },
     });
     expect(row.layout).toEqual({ in: { lw: { x: 14, y: 47 } }, out: {}, kinds: { lw: "lm" } });
+  });
+});
+
+describe("phases", () => {
+  it("pairs every player once, so a changed shape adds nobody", () => {
+    const pairs = phasePairs("4-3-3", "4-4-2");
+    expect(pairs).toHaveLength(11);
+    expect(new Set(pairs.map((p) => p.outSlot.key)).size).toBe(11);
+  });
+
+  it("puts a winger who drops back halfway between the two places", () => {
+    const lw = phasePairs("4-3-3", "4-4-2").find((p) => p.inSlot.key === "lw")!;
+    expect(lw.outSlot.key).toBe("lm");
+    expect(lw.mix).toEqual(midpoint(lw.inSlot, lw.outSlot));
+    expect(lw.mix.y).toBeGreaterThan(lw.inSlot.y);
+    expect(lw.mix.y).toBeLessThan(lw.outSlot.y);
+  });
+
+  it("blends a tactic's own moves and names each dot by its position with the ball", () => {
+    const tactic = { formationIn: "4-3-3", formationOut: "4-4-2", layout: { in: { lw: { x: 20, y: 20 } }, out: { lw: { x: 10, y: 50 } }, kinds: {} } };
+    const out = outOfPossession(tactic);
+    const spots = blendedSpots(placedSlots(tactic), (k) => out.get(k), (kind) => SLOT_POSITION[kind]);
+    expect(spots).toHaveLength(11);
+    const lw = spots.find((s) => s.key === "lw")!;
+    expect(lw).toMatchObject({ codes: ["VY", "VM"], x: 15, y: 35 });
+    expect(lw.label).toContain("utan boll");
   });
 });
