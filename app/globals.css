@@ -233,3 +233,31 @@ h3 {
     animation: none;
   }
 }
+
+/*
+ * Phones: tighter pages. Outside any layer, so these win over the page's own
+ * utility classes. The introduction under a heading shows one line until it
+ * is pressed (components/phone-intro.tsx).
+ */
+@media (max-width: 639.98px) {
+  /* Only top and bottom: bars and tabs reach the edges with -mx-4 and px-4. */
+  .club-page > main.mx-auto {
+    padding-block: 0.75rem;
+    gap: 0.75rem;
+  }
+  .club-page main h1.text-2xl {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+  .club-page main h1 + p.max-w-prose {
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .club-page main h1 + p.max-w-prose:not([data-open]) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+  }
+}
