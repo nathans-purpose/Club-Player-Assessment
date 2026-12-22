@@ -18,7 +18,7 @@ test("a leader explores the squad overview", async ({ page }, testInfo) => {
   await signIn(page, EMAIL_BY_PROJECT[testInfo.project.name]);
   await page.getByRole("link", { name: "Hem" }).click();
   // Hem links to Datahub from its Truppen card.
-  await page.getByRole("link", { name: "Datahub" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Datahub" }).click();
 
   await expect(page.getByRole("heading", { name: "Datahub", level: 1 })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Planen och laget" })).toHaveAttribute("aria-selected", "true");
