@@ -32,7 +32,7 @@ const U18_AGE = 18;
 
 async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/scouting">, "params" | "searchParams">) {
   const { clubId } = await params;
-  const { position } = await searchParams;
+  const { position, sparad } = await searchParams;
   const context = await requireStaffTab(clubId);
   if (!context?.access.scouting) notFound();
   await context.supabase.rpc("purge_closed_scouted_players", { p_team_id: context.team.id });
@@ -49,6 +49,7 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
   const archived = shown.filter((p) => isArchived(p, now));
   const players = shown.filter((p) => !isArchived(p, now));
   const year = now.getFullYear();
+  const saved = typeof sparad === "string" ? all.find((p) => p.id === sparad) : undefined;
   const keepYears = (scoutKeepMonths / 12).toLocaleString("sv-SE", { maximumFractionDigits: 1 });
 
   return (
@@ -64,6 +65,12 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
           )}
         />
       </div>
+
+      {saved && (
+        <p role="status" className="card border-primary p-3 text-sm font-medium" data-testid="scouting-saved">
+          {t("scouting.saved", "Sparat: {name}").replace("{name}", saved.fullName)}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-start justify-between gap-3 max-sm:gap-2">
         {/* One row that scrolls sideways on a phone, instead of three rows of chips. */}
@@ -98,11 +105,13 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
                 {column.map((p) => {
                   const fit = fitPercent(averageRatings(p.reports.map((r) => r.ratings)), profile[p.group]);
                   const age = p.birthYear ? year - p.birthYear : null;
+                  // Newest report with a comment: shown on the card itself.
+                  const comment = p.reports.find((r) => r.summary);
                   return (
                     <li key={p.id}>
                       <Link
                         href={`/klubb/${clubId}/scouting/${p.id}`}
-                        className="block card p-3 text-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-primary-ink"
+                        className={`block card p-3 text-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-primary-ink ${p.id === saved?.id ? "border-primary" : ""}`}
                       >
                         <span className="flex items-center gap-2 font-semibold">
                           {p.fullName}
@@ -134,6 +143,12 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
                           {p.targetYear && ` · ${t("scouting.targetFor", "mål")} ${p.targetYear}`}
                           {p.status === "closed" && p.closedReason && ` · ${p.closedReason}`}
                         </span>
+                        {comment && (
+                          <span className="mt-2 block border-t border-border pt-2 text-xs">
+                            <span className="line-clamp-3">”{comment.summary}”</span>
+                            <span className="mt-0.5 block text-muted">{comment.authorName}</span>
+                          </span>
+                        )}
                       </Link>
                     </li>
                   );
