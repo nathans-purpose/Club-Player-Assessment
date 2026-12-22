@@ -19,6 +19,7 @@ describe("isMenuItemOff", () => {
   it("turns off parts the club didn't choose", () => {
     expect(isMenuItemOff("scouting", ["match"])).toBe(true);
     expect(isMenuItemOff("match", ["match"])).toBe(false);
+    expect(isMenuItemOff("tactics", ["match"])).toBe(true);
   });
 });
 
@@ -29,6 +30,7 @@ describe("clubMenu with the club's parts", () => {
       "home",
       "notices",
       "squad",
+      "tactics",
       "scouting",
       "training",
       "match",

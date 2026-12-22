@@ -5,7 +5,7 @@
 
 import type { MenuItem } from "@/lib/navigation/menu";
 
-export const CLUB_FEATURES = ["scouting", "training", "match", "season"] as const;
+export const CLUB_FEATURES = ["tactics", "scouting", "training", "match", "season"] as const;
 export type ClubFeature = (typeof CLUB_FEATURES)[number];
 
 /** Every part on: what existing clubs have, and new clubs until they choose. */
@@ -13,6 +13,7 @@ export const ALL_FEATURES: readonly ClubFeature[] = CLUB_FEATURES;
 
 /** The menu item each part adds. */
 export const FEATURE_MENU_ITEM: Record<ClubFeature, MenuItem> = {
+  tactics: "tactics",
   scouting: "scouting",
   training: "training",
   match: "match",
@@ -37,6 +38,12 @@ export function isMenuItemOff(item: MenuItem, features: readonly ClubFeature[]):
 
 /** How each part is presented when the club chooses: who it suits and what it gives. */
 export const FEATURE_COPY: Record<ClubFeature, { title: string; who: string; body: string; menuLabel: string }> = {
+  tactics: {
+    title: "Taktik",
+    who: "För tränare som vill ta ut laget och visa hur ni spelar",
+    body: "Laguppställning med roller och avbytare utifrån spelidén, och en taktiktavla där ni ritar löpningar, passningar och ytor steg för steg.",
+    menuLabel: "Taktik",
+  },
   scouting: {
     title: "Scouting",
     who: "För klubbar med någon som letar spelare",

@@ -6,7 +6,7 @@ const base = { isAdmin: false, hasTeam: true, canScout: true };
 describe("clubMenu", () => {
   it("starts with Hem and Notiser and gives a coach every page", () => {
     const { main, more } = clubMenu({ ...base, area: "coaching" });
-    expect(main).toEqual(["home", "notices", "squad", "scouting", "training", "match", "playingIdea", "season"]);
+    expect(main).toEqual(["home", "notices", "squad", "tactics", "scouting", "training", "match", "playingIdea", "season"]);
     expect(more).toEqual([]);
   });
 
@@ -20,6 +20,7 @@ describe("clubMenu", () => {
       "season",
     ]);
     expect(clubMenu({ ...base, area: "medical", canScout: false }).main).toEqual(["home", "notices", "training"]);
+    expect(clubMenu({ ...base, area: "analysis" }).main).toEqual(["home", "notices", "squad", "tactics", "match", "playingIdea"]);
     // Scouts also watch coming opponents, under Match.
     expect(clubMenu({ ...base, area: "scouting" }).main).toEqual(["home", "notices", "squad", "scouting", "match", "playingIdea"]);
   });
@@ -27,7 +28,7 @@ describe("clubMenu", () => {
   it("moves an admin's other pages to Fler sidor instead of hiding them", () => {
     const { main, more } = clubMenu({ ...base, area: "board", isAdmin: true });
     expect(main).toContain("scouting");
-    expect(more).toEqual(["training", "match"]);
+    expect(more).toEqual(["tactics", "training", "match"]);
   });
 
   it("leaves out the team pages when the club has no team, and Scouting without the right to scout", () => {

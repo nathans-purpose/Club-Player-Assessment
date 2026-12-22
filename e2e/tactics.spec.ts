@@ -1,0 +1,46 @@
+import { expect, test } from "@playwright/test";
+import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
+
+// Taktik: the lineup starts from the playing idea and "Snabbval", every change
+// is saved by itself, and the tactics board keeps drawings step by step.
+test("a coach picks the lineup and draws a situation", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.goto("/kom-igang");
+  await signInHere(page, uniqueEmail("taktik", testInfo.project.name));
+  await page.getByLabel("Klubbens namn").fill(`Taktikklubben ${testInfo.project.name} ${Date.now()}`);
+  await page.getByLabel("Lagets namn").fill("Herr A");
+  await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
+  await page.getByRole("button", { name: "Skapa klubben" }).click();
+  await skipPlayingIdea(page);
+  const clubId = page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1];
+  await page.getByLabel("Spelarlista").fill("1 Test Målvaktsson MV\n9 Test Anfallsson anfall\n5 Test Backsson försvar");
+  await page.getByRole("button", { name: "Lägg till i listan" }).click();
+  await page.getByRole("button", { name: "Spara 3 spelare" }).click();
+  await expect(page).not.toHaveURL(/\/spelare$/);
+
+  await page.goto(`/klubb/${clubId}/taktik`);
+  await expect(page.getByRole("heading", { name: "Taktik", level: 1 })).toBeVisible();
+  // The first tactic is made from the playing idea (4-4-2 when it has none) and saved.
+  await expect(page.getByRole("status").filter({ hasText: "Sparat" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("combobox", { name: /^Med boll/ })).toHaveValue("4-4-2");
+
+  // A role is changed in the table and is still there after a reload.
+  const role = page.getByLabel("Roll för Målvakt").filter({ visible: true });
+  await role.selectOption("sweeper_gk");
+  await expect(page.getByRole("status").filter({ hasText: "Inte sparat" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Sparat$/ })).toBeVisible({ timeout: 10_000 });
+  await page.reload();
+  await expect(page.getByLabel("Roll för Målvakt").filter({ visible: true })).toHaveValue("sweeper_gk");
+
+  // The tactics board: a new step and its title are kept.
+  await page.getByRole("tab", { name: "Taktiktavla" }).click();
+  await page.getByRole("button", { name: "+ Nytt steg" }).click();
+  await page.getByLabel("Vad händer i steget?").fill("Backen går upp");
+  await page.getByLabel("Vad händer i steget?").press("Tab");
+  await expect(page.getByRole("status").filter({ hasText: "Inte sparat" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Sparat$/ })).toBeVisible({ timeout: 10_000 });
+  await page.reload();
+  await page.getByRole("tab", { name: "Taktiktavla" }).click();
+  await page.getByRole("button", { name: "2", exact: true }).click();
+  await expect(page.getByLabel("Vad händer i steget?")).toHaveValue("Backen går upp");
+});

@@ -1,0 +1,173 @@
+import { describe, expect, it } from "vitest";
+import { formationLabel, formatOf, formationsOf, matchSlots, slotsOf } from "./formations";
+import {
+  autoPick,
+  changeFormation,
+  cleanTactic,
+  movePlayer,
+  newSituation,
+  outOfPossession,
+  positionLevel,
+  roleAbility,
+  slotRole,
+  type Tactic,
+  type TacticPlayer,
+} from "./model";
+import { tacticFromRow, tacticInput } from "./parse";
+import { findTacticalRole } from "@/lib/playing-idea/formations";
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+function tactic(over: Partial<Tactic> = {}): Tactic {
+  const base: Tactic = {
+    id: id(999),
+    name: "Taktik 1",
+    formationIn: "4-3-3",
+    formationOut: "4-4-2",
+    mentality: "balanced",
+    lineup: {},
+    roles: {},
+    bench: [],
+    situations: [],
+    notes: "",
+    ...over,
+  };
+  return { ...base, situations: base.situations.length ? base.situations : [newSituation(base, "Uppspel")] };
+}
+
+function player(n: number, code: TacticPlayer["positions"][number]["code"], total: number, over: Partial<TacticPlayer> = {}): TacticPlayer {
+  return {
+    id: id(n),
+    shirtNumber: String(n),
+    fullName: `Spelare ${n}`,
+    total,
+    positions: [{ code, level: 3 }],
+    attributes: {},
+    availability: null,
+    matches: null,
+    goals: null,
+    ...over,
+  };
+}
+
+describe("formations", () => {
+  it("knows the format of a formation", () => {
+    expect(formatOf("4-3-3")).toBe(11);
+    expect(formatOf("7:2-3-1")).toBe(7);
+    expect(formationLabel("9:3-3-2")).toBe("3-3-2");
+    expect(formationsOf(5)).toEqual(["5:1-2-1", "5:2-2"]);
+    for (const f of formationsOf(7)) expect(slotsOf(f)).toHaveLength(7);
+    for (const f of formationsOf(9)) expect(slotsOf(f)).toHaveLength(9);
+  });
+
+  it("pairs slots by key first, then by the nearest of the same group", () => {
+    const pairs = matchSlots(slotsOf("4-3-3"), slotsOf("4-4-2"));
+    expect(pairs.get("gk")).toBe("gk");
+    expect(pairs.get("lw")).toBe("lm");
+    expect(pairs.get("rw")).toBe("rm");
+    expect(pairs.size).toBe(11);
+  });
+});
+
+describe("lineup", () => {
+  it("keeps players when the formation changes, and benches those without a place", () => {
+    const t = tactic({ lineup: { gk: id(1), lw: id(2), st: id(3), dm: id(4) }, roles: { lw: "inside_forward" } });
+    const next = changeFormation(t, "4-4-2");
+    expect(next.lineup.gk).toBe(id(1));
+    expect(next.lineup.lm).toBe(id(2));
+    expect(Object.values(next.lineup)).toContain(id(3));
+    // A winger's role still fits a wide midfielder.
+    expect(next.roles.lm).toBe("inside_forward");
+    const small = changeFormation(t, "7:2-3-1");
+    expect(small.formationOut).toBe("7:2-3-1");
+    expect(Object.keys(small.lineup).length + small.bench.length).toBe(4);
+  });
+
+  it("swaps two players, and moves a bench player into the eleven", () => {
+    let t = tactic({ lineup: { gk: id(1), st: id(2) }, bench: [id(3)] });
+    t = movePlayer(t, id(2), { kind: "slot", key: "gk" });
+    expect(t.lineup).toEqual({ gk: id(2), st: id(1) });
+    t = movePlayer(t, id(3), { kind: "slot", key: "st" });
+    expect(t.lineup.st).toBe(id(3));
+    expect(t.bench).toEqual([id(1)]);
+    t = movePlayer(t, id(1), { kind: "out" });
+    expect(t.bench).toEqual([]);
+  });
+
+  it("picks a keeper in goal and leaves out players who can't play", () => {
+    const players = [
+      player(1, "MV", 6),
+      player(2, "MV", 5),
+      player(3, "A", 9, { availability: "unavailable" }),
+      player(4, "A", 6),
+      ...[5, 6, 7, 8, 9, 10, 11, 12, 13].map((n) => player(n, "CM", 5)),
+    ];
+    const { lineup, bench } = autoPick(tactic(), players, {});
+    expect(lineup.gk).toBe(id(1));
+    expect(lineup.st).toBe(id(4));
+    expect(Object.values(lineup)).not.toContain(id(3));
+    expect(bench[0]).toBe(id(2));
+  });
+
+  it("drops players who left the squad", () => {
+    const t = cleanTactic(tactic({ lineup: { gk: id(1), st: id(2) }, bench: [id(3), id(1)] }), new Set([id(1), id(3)]));
+    expect(t.lineup).toEqual({ gk: id(1) });
+    expect(t.bench).toEqual([id(3)]);
+  });
+
+  it("shows the eleven in the shape without the ball", () => {
+    const out = outOfPossession(tactic());
+    expect(out.get("lw")?.key).toBe("lm");
+  });
+});
+
+describe("roles", () => {
+  it("uses the tactic's role, then the playing idea's, then the default", () => {
+    const slot = slotsOf("4-3-3").find((s) => s.key === "st")!;
+    expect(slotRole(slot, { roles: {} }, {}).key).toBe("runner");
+    expect(slotRole(slot, { roles: {} }, { st: "target" }).key).toBe("target");
+    expect(slotRole(slot, { roles: { st: "poacher" } }, { st: "target" }).key).toBe("poacher");
+  });
+
+  it("rates a player against the role's attributes, when there are scores", () => {
+    const role = findTacticalRole("ST", "target")!;
+    expect(roleAbility({ attributes: {} }, role)).toBeNull();
+    expect(roleAbility({ attributes: { heading: 8, strength: 8, ball_retention: 8 } }, role)).toBe(8);
+  });
+
+  it("reads the position level of a slot, either centre back for the middle one", () => {
+    const p = { positions: [{ code: "HMB" as const, level: 2 as const }] };
+    expect(positionLevel(p, { key: "ccb" })).toBe(2);
+    expect(positionLevel(p, { key: "lcb" })).toBeNull();
+  });
+});
+
+describe("parse", () => {
+  it("accepts a whole tactic and refuses an unknown formation", () => {
+    const t = tactic({ lineup: { gk: id(1) } });
+    expect(tacticInput.safeParse(t).success).toBe(true);
+    expect(tacticInput.safeParse({ ...t, formationIn: "2-2-6" }).success).toBe(false);
+  });
+
+  it("drops bad parts of a stored row", () => {
+    const t = tacticFromRow({
+      id: id(1),
+      name: "A",
+      formation_in: "nope",
+      formation_out: "4-4-2",
+      mentality: "wild",
+      lineup: { gk: id(2), xx: id(3) },
+      roles: { gk: "target", st: "poacher" },
+      bench: "not a list",
+      situations: [{ bad: true }],
+      notes: null,
+    });
+    expect(t.formationIn).toBe("4-4-2");
+    expect(t.mentality).toBe("balanced");
+    expect(t.lineup).toEqual({ gk: id(2) });
+    // A forward's role on the keeper is dropped.
+    expect(t.roles).toEqual({});
+    expect(t.bench).toEqual([]);
+    expect(t.situations).toHaveLength(1);
+  });
+});

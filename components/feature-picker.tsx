@@ -137,7 +137,7 @@ function HomePreview({ chosen, copy }: { chosen: readonly ClubFeature[]; copy: F
     copy.menu.home,
     copy.menu.notices,
     copy.menu.squad,
-    ...(["scouting", "training", "match"] as const).filter(on).map((f) => copy.features[f].menuLabel),
+    ...(["tactics", "scouting", "training", "match"] as const).filter(on).map((f) => copy.features[f].menuLabel),
   ];
   const club = [copy.menu.playingIdea, ...(on("season") ? [copy.features.season.menuLabel] : [])];
   // Same order as the real Hem (lib/home/summary.ts).
@@ -201,6 +201,35 @@ const BAR = "h-1.5 rounded-full";
 
 function MiniCard({ kind, copy }: { kind: CardKind; copy: FeaturePickerCopy }) {
   switch (kind) {
+    case "tactics":
+      // Taktik has no card on Hem; the picture shows the lineup with arrows.
+      return (
+        <MiniFrame title={copy.features.tactics.title}>
+          <svg viewBox="0 0 100 60" className="flex-1 rounded-sm bg-pitch">
+            <g fill="none" stroke="var(--pitch-line)" strokeWidth="1">
+              <rect x="2" y="2" width="96" height="56" />
+              <line x1="50" y1="2" x2="50" y2="58" />
+            </g>
+            {[
+              [10, 30],
+              [26, 12],
+              [24, 25],
+              [24, 35],
+              [26, 48],
+              [46, 20],
+              [44, 30],
+              [46, 40],
+              [70, 14],
+              [74, 30],
+              [70, 46],
+            ].map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r="3" fill="var(--scale-high)" />
+            ))}
+            <path d="M46 40 L66 50" stroke="var(--primary)" strokeWidth="1.6" strokeDasharray="3 2" fill="none" />
+            <path d="M44 30 L70 16" stroke="#fff" strokeWidth="1.4" fill="none" />
+          </svg>
+        </MiniFrame>
+      );
     case "squad":
       return (
         <MiniFrame title={copy.cards.squad}>

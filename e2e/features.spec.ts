@@ -18,12 +18,12 @@ test("the club chooses its parts when it is created and can change them later", 
   await expect(page.getByRole("heading", { name: "Vad vill ni använda?" })).toBeVisible();
   const preview = page.getByRole("img", { name: /^Så kan er Hem se ut/ });
   // Every part is on until the club chooses.
-  await expect(preview).toHaveAccessibleName(/Scouting, Träning, Match, Spelidé, Säsong$/);
+  await expect(preview).toHaveAccessibleName(/Taktik, Scouting, Träning, Match, Spelidé, Säsong$/);
   await page.screenshot({ path: testInfo.outputPath("alla.png"), fullPage: true });
 
   await page.getByRole("checkbox", { name: /^Scouting/ }).uncheck();
   await page.getByRole("checkbox", { name: /^Matcher/ }).uncheck();
-  await expect(preview).toHaveAccessibleName("Så kan er Hem se ut: Hem, Notiser, Trupp, Träning, Spelidé, Säsong");
+  await expect(preview).toHaveAccessibleName("Så kan er Hem se ut: Hem, Notiser, Trupp, Taktik, Träning, Spelidé, Säsong");
   await page.screenshot({ path: testInfo.outputPath("utan-scouting-och-matcher.png"), fullPage: true });
   await page.getByRole("button", { name: "Spara och fortsätt" }).click();
 

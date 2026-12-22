@@ -208,6 +208,7 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
   await db.query("insert into season_dates (season_id, kind, on_date) values ($1, 'league_start', '2027-04-01')", [seasonId]);
   await db.query("insert into training_periods (season_id, name, weekdays) values ($1, 'Hela året', '{2,4}')", [seasonId]);
   await db.query("insert into squad_decisions (season_id, player_id, status) values ($1, $2, 'staying')", [seasonId, playerIds[0]]);
+  await db.query("insert into team_tactics (team_id, name, formation_in, formation_out) values ($1, 'Taktik 1', '4-3-3', '4-4-2')", [teamId]);
 
   return {
     clubId,
@@ -322,6 +323,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   training_periods: (c) => ["select count(*) from training_periods where season_id = $1", [c.seasonId]],
   club_permissions: (c) => ["select count(*) from club_permissions where club_id = $1", [c.clubId]],
   squad_decisions: (c) => ["select count(*) from squad_decisions where season_id = $1", [c.seasonId]],
+  team_tactics: (c) => ["select count(*) from team_tactics where team_id = $1", [c.teamId]],
 };
 
 async function countAs(userId: string | null, table: string, club: Club) {

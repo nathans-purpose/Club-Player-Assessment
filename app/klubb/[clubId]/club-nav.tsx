@@ -212,6 +212,13 @@ const ICONS: Record<MenuItem, ReactNode> = {
       <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 010 6M18 14c2 .6 3 2.8 3 6" />
     </>
   ),
+  tactics: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M12 4v16" />
+      <path d="M6 9l3 3M9 9l-3 3M15 15c1.5-3 3-4 4.5-4.5M17.5 9.5l2 1-1 2" />
+    </>
+  ),
   scouting: (
     <>
       <circle cx="11" cy="11" r="6" />
