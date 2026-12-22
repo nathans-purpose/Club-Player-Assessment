@@ -16,7 +16,7 @@ async function expectNoHorizontalScroll(page: Page) {
 
 test("a leader explores the squad overview", async ({ page }, testInfo) => {
   await signIn(page, EMAIL_BY_PROJECT[testInfo.project.name]);
-  await page.getByRole("link", { name: "Översikt" }).click();
+  await page.getByRole("link", { name: "Hem" }).click();
 
   await expect(page.getByRole("heading", { name: "Översikt", level: 1 })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Översikt" })).toHaveAttribute("aria-selected", "true");

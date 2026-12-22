@@ -1,0 +1,127 @@
+// Notiser: what needs doing or is worth knowing right now, for the signed-in
+// member's role. Built from what the app already stores; nothing is saved,
+// so a notice goes away by itself once the thing is done.
+
+import type { StaffArea } from "@/lib/playing-idea/staff";
+import type { StaffAccess } from "@/lib/staff-tabs/access";
+
+export type Notice = {
+  key: string;
+  /** "todo" is something this member can do; "info" is worth knowing. */
+  kind: "todo" | "info";
+  text: string;
+  href: string;
+  action: string;
+};
+
+export type NoticeFacts = {
+  clubId: string;
+  area: StaffArea | null;
+  isAdmin: boolean;
+  access: StaffAccess;
+  /** Players this member has neither sent in nor skipped this season; null without a season. */
+  playersLeft: number | null;
+  unavailable: number;
+  limited: number;
+  /** Played matches without a match evaluation. */
+  matchesWithoutReport: number;
+  /** Scouted players marked "Aktuell för värvning". */
+  signingTargets: number;
+  hasProfile: boolean;
+  guardianInfoPending: boolean;
+  openInvites: number;
+};
+
+// The board and medical staff don't rate players (lib/playing-idea).
+const ASSESSES = (area: StaffArea | null) => area !== "board" && area !== "medical";
+// Those who plan the squad or the matches care who can play.
+const CARES_ABOUT_AVAILABILITY = (area: StaffArea | null) => area !== "board" && area !== "scouting";
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export function buildNotices(f: NoticeFacts): Notice[] {
+  const club = `/klubb/${f.clubId}`;
+  const notices: Notice[] = [];
+  if (ASSESSES(f.area) && f.playersLeft) {
+    notices.push({
+      key: "assess",
+      kind: "todo",
+      text: `Du har ${plural(f.playersLeft, "spelare", "spelare")} kvar att bedöma den här säsongen.`,
+      href: `${club}/spelare`,
+      action: "Bedöm spelare",
+    });
+  }
+  if (f.access.writeMatches && f.matchesWithoutReport) {
+    notices.push({
+      key: "matches",
+      kind: "todo",
+      text: `${plural(f.matchesWithoutReport, "spelad match saknar", "spelade matcher saknar")} utvärdering.`,
+      href: `${club}/matcher`,
+      action: "Utvärdera",
+    });
+  }
+  // The coaches write the kravprofil; an admin in another role is told about it.
+  if ((f.area === "coaching" || (f.isAdmin && f.area === null)) && !f.hasProfile) {
+    notices.push({
+      key: "profile",
+      kind: "todo",
+      text: "Laget har ingen kravprofil än. Med en kravprofil frågar spelarkortet varje positions egna egenskaper.",
+      href: `${club}/spelide/kravprofil`,
+      action: "Gör kravprofilen",
+    });
+  } else if (f.isAdmin && !f.hasProfile) {
+    notices.push({
+      key: "profile",
+      kind: "info",
+      text: "Laget har ingen kravprofil än. Tränarna gör den under Spelidé.",
+      href: `${club}/spelide/kravprofil`,
+      action: "Se kravprofilen",
+    });
+  }
+  if (f.isAdmin && f.guardianInfoPending) {
+    notices.push({
+      key: "guardian",
+      kind: "todo",
+      text: "Laget har spelare under 18. Skicka informationen till vårdnadshavarna och bekräfta det.",
+      href: `${club}/spelare`,
+      action: "Visa texten",
+    });
+  }
+  if (CARES_ABOUT_AVAILABILITY(f.area) && (f.unavailable || f.limited)) {
+    const parts = [
+      f.unavailable ? `${plural(f.unavailable, "spelare är", "spelare är")} inte spelbara` : null,
+      f.limited ? `${plural(f.limited, "spelare är", "spelare är")} begränsade` : null,
+    ].filter(Boolean);
+    notices.push({
+      key: "availability",
+      kind: "info",
+      text: `${parts.join(" och ")}.`.replace(/^./, (c) => c.toUpperCase()),
+      href: `${club}/fys/tillganglighet`,
+      action: "Se tillgänglighet",
+    });
+  }
+  if (f.access.scouting && f.signingTargets) {
+    notices.push({
+      key: "targets",
+      kind: "info",
+      text: `${plural(f.signingTargets, "spelare är", "spelare är")} aktuella för värvning.`,
+      href: `${club}/scouting`,
+      action: "Öppna Scouting",
+    });
+  }
+  if (f.isAdmin && f.openInvites) {
+    notices.push({
+      key: "invites",
+      kind: "info",
+      text: `${plural(f.openInvites, "inbjudan", "inbjudningar")} väntar på svar.`,
+      href: `/kom-igang/${f.clubId}/ledare`,
+      action: "Se inbjudningar",
+    });
+  }
+  return notices;
+}
+
+/** The number on Notiser in the menu: only things to do. */
+export function todoCount(notices: Notice[]): number {
+  return notices.filter((n) => n.kind === "todo").length;
+}

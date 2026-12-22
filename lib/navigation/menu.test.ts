@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { clubMenu } from "./menu";
+
+const base = { isAdmin: false, hasTeam: true, canScout: true };
+
+describe("clubMenu", () => {
+  it("starts with Hem and Notiser and gives a coach every page", () => {
+    const { main, more } = clubMenu({ ...base, area: "coaching" });
+    expect(main).toEqual(["home", "notices", "squad", "scouting", "training", "match", "playingIdea", "season"]);
+    expect(more).toEqual([]);
+  });
+
+  it("follows the role: the board sees the squad, scouting and the club pages", () => {
+    expect(clubMenu({ ...base, area: "board" }).main).toEqual([
+      "home",
+      "notices",
+      "squad",
+      "scouting",
+      "playingIdea",
+      "season",
+    ]);
+    expect(clubMenu({ ...base, area: "medical", canScout: false }).main).toEqual(["home", "notices", "training"]);
+  });
+
+  it("moves an admin's other pages to Fler sidor instead of hiding them", () => {
+    const { main, more } = clubMenu({ ...base, area: "board", isAdmin: true });
+    expect(main).toContain("scouting");
+    expect(more).toEqual(["training", "match"]);
+  });
+
+  it("leaves out the team pages when the club has no team, and Scouting without the right to scout", () => {
+    expect(clubMenu({ ...base, area: "coaching", hasTeam: false }).main).toEqual([
+      "home",
+      "notices",
+      "squad",
+      "playingIdea",
+      "season",
+    ]);
+    expect(clubMenu({ ...base, area: "analysis", canScout: false, isAdmin: false }).more).toEqual([]);
+    expect(clubMenu({ ...base, area: null, canScout: false }).main).not.toContain("scouting");
+  });
+});

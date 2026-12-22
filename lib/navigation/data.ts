@@ -1,0 +1,99 @@
+import "server-only";
+import { cache } from "react";
+import { loadClubContext, loadPlayers } from "@/lib/assessment/data";
+import { loadStoredProfile } from "@/lib/playing-idea/data";
+import { staffAccess } from "@/lib/staff-tabs/access";
+import { loadMyStaffRole } from "@/lib/staff-tabs/data";
+import { clubMenu, type Menu } from "./menu";
+import { buildNotices, type Notice } from "./notices";
+
+export type ClubNavData = {
+  isAdmin: boolean;
+  roleName: string | null;
+  menu: Menu;
+  notices: Notice[];
+};
+
+/**
+ * The signed-in member's menu and notices for a club. Cached per request: the
+ * side menu, Notiser and Hem all use it. Null when not a member.
+ */
+export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | null> => {
+  const context = await loadClubContext(clubId);
+  if (!context) return null;
+  const { supabase, userId, team, season } = context;
+  const isAdmin = context.role === "admin";
+  const role = await loadMyStaffRole(context);
+  const area = role?.area ?? null;
+  const access = staffAccess(area, isAdmin);
+  // Notices about the daily work follow the role, not the admin rights: an
+  // admin who is on the board isn't asked to evaluate matches.
+  const work = area ? staffAccess(area, false) : access;
+  const today = new Date().toISOString().slice(0, 10);
+
+  const players = team ? await loadPlayers(supabase, team.id) : [];
+  const playerIds = players.map((p) => p.id);
+  const [mine, availability, matches, targets, profile, invites] = await Promise.all([
+    season
+      ? supabase.from("assessments").select("player_id, status").eq("season_id", season.id).eq("leader_id", userId)
+      : Promise.resolve({ data: null }),
+    playerIds.length
+      ? supabase.from("player_availability").select("status").in("player_id", playerIds)
+      : Promise.resolve({ data: null }),
+    season && work.writeMatches
+      ? supabase.from("season_matches").select("id, played_on, goals_for, match_reports(id)").eq("season_id", season.id)
+      : Promise.resolve({ data: null }),
+    team && work.scouting
+      ? supabase
+          .from("scouted_players")
+          .select("id", { count: "exact", head: true })
+          .eq("team_id", team.id)
+          .eq("status", "target")
+      : Promise.resolve({ count: 0 }),
+    team ? loadStoredProfile(supabase, team.id) : Promise.resolve(null),
+    isAdmin
+      ? supabase
+          .from("invites")
+          .select("id", { count: "exact", head: true })
+          .eq("club_id", clubId)
+          .is("accepted_at", null)
+          .gt("expires_at", new Date().toISOString())
+      : Promise.resolve({ count: 0 }),
+  ]);
+
+  const done = new Set(
+    (mine.data ?? [])
+      .filter((a) => a.status === "submitted" || a.status === "skipped")
+      .map((a) => a.player_id as string),
+  );
+  const statuses = (availability.data ?? []).map((r) => r.status as string);
+  const played = (matches.data ?? []).filter(
+    (m) => m.goals_for !== null || (m.played_on !== null && (m.played_on as string) <= today),
+  );
+  const withoutReport = played.filter((m) => {
+    const r = m.match_reports as unknown;
+    return Array.isArray(r) ? r.length === 0 : !r;
+  });
+
+  const notices = buildNotices({
+    clubId,
+    area,
+    isAdmin,
+    access: work,
+    playersLeft: season ? playerIds.filter((id) => !done.has(id)).length : null,
+    unavailable: statuses.filter((s) => s === "unavailable").length,
+    limited: statuses.filter((s) => s === "limited").length,
+    matchesWithoutReport: withoutReport.length,
+    signingTargets: targets.count ?? 0,
+    hasProfile: Boolean(profile),
+    guardianInfoPending: Boolean(team?.hasMinors && !team.guardianInfoConfirmedAt),
+    openInvites: invites.count ?? 0,
+  });
+
+  return {
+    isAdmin,
+    roleName: role?.name ?? null,
+    menu: clubMenu({ area, isAdmin, hasTeam: Boolean(team), canScout: access.scouting }),
+    notices,
+  };
+});

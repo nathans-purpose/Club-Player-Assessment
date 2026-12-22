@@ -91,6 +91,7 @@ test("club pages for an admin", async ({ page }, testInfo) => {
     ["/spelare/ribban", "Sätt ribban"],
     ["/oversikt", "Översikt"],
     ["/oversikt?flik=data", "Data"],
+    ["/notiser", "Notiser"],
     ["/installningar", "Inställningar"],
     ["/installningar/kategorier", "Bedömningskategorier"],
     ["/installningar/positioner", "Positioner på planen"],

@@ -50,7 +50,7 @@ test("a leader assesses a player, sees the combined view and resubmits", async (
   await page.getByLabel("Sök spelare").fill(playerName.split(" ")[0].toLowerCase());
   const row = page.getByRole("link", { name: new RegExp(playerName) });
   await expect(row).toContainText("Ej påbörjad");
-  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
   await expectNoHorizontalScroll(page);
   const playerHref = await row.getAttribute("href");
 

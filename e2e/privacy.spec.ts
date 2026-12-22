@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { Client } from "pg";
-import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
+import { signInHere, skipPlayingIdea, uniqueEmail, clickAccountLink } from "./helpers";
 
 // Step 8: an admin rewrites texts in place, sends the guardian information,
 // exports the club's data and deletes a player and then the whole club. Each
@@ -92,7 +92,7 @@ test("an admin edits texts, informs guardians, exports and deletes data", async 
   await expect(page.getByRole("button", { name: /Redigera rubrik/ })).toHaveCount(0);
 
   // Data och integritet
-  await page.getByRole("link", { name: "Inställningar" }).click();
+  await clickAccountLink(page, "Inställningar");
   await page.getByRole("link", { name: /Data och integritet/ }).click();
   await expect(page.getByRole("heading", { name: "Data och integritet", level: 1 })).toBeVisible();
   await expect(page.getByText("Vårdnadshavarna informerades")).toBeVisible();
