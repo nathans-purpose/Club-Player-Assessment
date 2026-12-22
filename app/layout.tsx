@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Archivo, Geist_Mono, Source_Sans_3 } from "next/font/google";
+import { Archivo, Barlow, Geist_Mono, Source_Sans_3 } from "next/font/google";
 import { THEME_SCRIPT } from "@/components/theme-toggle";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config";
@@ -7,10 +7,18 @@ import { t } from "@/lib/i18n";
 import "./globals.css";
 
 // Source Sans 3 (Adobe, SIL Open Font License, free on the web, full Swedish
-// å ä ö): a calm, humanist sans for all text and numbers. Chosen by TJ.
+// å ä ö): a calm, humanist sans for all text. Chosen by TJ.
 const sourceSans = Source_Sans_3({
   variable: "--font-sans-text",
   subsets: ["latin"],
+});
+
+// Barlow (SIL Open Font License): numbers, i.e. key figures and figures in
+// lists. Tight digits with a small decimal comma. Chosen by TJ.
+const barlow = Barlow({
+  variable: "--font-barlow",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 // Big key numbers (condensed, heavy), and the fallback for a club's licensed
@@ -34,7 +42,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="sv" suppressHydrationWarning className={`${sourceSans.variable} ${geistMono.variable} ${archivo.variable} h-full antialiased`}>
+    <html lang="sv" suppressHydrationWarning className={`${sourceSans.variable} ${barlow.variable} ${geistMono.variable} ${archivo.variable} h-full antialiased`}>
       <head>
         {/* Light or dark before the first paint, from the choice stored on this device. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

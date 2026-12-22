@@ -194,20 +194,24 @@ export function PitchCard({ base, overview }: { base: string; overview: Overview
   // Like Datahub's default: everyone who can play a position counts.
   const spots = overview.pitch;
   const thin = overview.facts.thinPositions;
-  const strong = spots.filter((s) => !thin.some((p) => p.code === s.code)).length;
   return (
     <Card
       title={title}
       href={`${base}/datahub`}
       linkLabel={link}
       compact={
-        <TileValue value={`${strong}/${spots.length}`} label={t("home.pitch.tileStrong", "väl besatta")}>
-          <div className="flex flex-wrap gap-1" aria-hidden="true">
+        // Only a small pitch with a dot per position: the place says which position it is.
+        <div aria-hidden="true">
+          <Pitch label="" orientation="horizontal" className="w-full max-w-40">
             {spots.map((s) => (
-              <span key={s.code} className="size-2 rounded-full" style={{ background: scaleColor(s.coverage.t) }} />
+              <span
+                key={s.code}
+                className="absolute size-2.5 rounded-full ring-1 ring-white/70"
+                style={{ ...pitchSpotStyle(s.code, "horizontal"), background: scaleColor(s.coverage.t) }}
+              />
             ))}
-          </div>
-        </TileValue>
+          </Pitch>
+        </div>
       }
     >
       <div className="flex flex-1 items-center gap-4">
