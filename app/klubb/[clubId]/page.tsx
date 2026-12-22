@@ -12,6 +12,6 @@ export default function ClubPage({ params }: PageProps<"/klubb/[clubId]">) {
 
 async function ToHome({ params }: Pick<PageProps<"/klubb/[clubId]">, "params">): Promise<null> {
   const { clubId } = await params;
-  redirect(`/klubb/${clubId}/oversikt`);
+  redirect(`/klubb/${clubId}/hem`);
   return null;
 }

@@ -5,7 +5,7 @@ import { useParams, usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MenuItem } from "@/lib/navigation/menu";
 
-export type NavLink = { item: MenuItem; path: string; label: string; badge?: number };
+export type NavLink = { item: MenuItem; path: string; also?: readonly string[]; label: string; badge?: number };
 export type NavGroups = { main: NavLink[]; club: NavLink[]; more: NavLink[] };
 export type NavCopy = {
   label: string;
@@ -22,10 +22,11 @@ function useCurrent() {
   const { clubId } = useParams<{ clubId: string }>();
   return {
     clubId,
-    isCurrent: (path: string) => {
-      const href = `/klubb/${clubId}/${path}`;
-      return pathname === href || pathname.startsWith(`${href}/`);
-    },
+    isCurrent: (path: string, also: readonly string[] = []) =>
+      [path, ...also].some((p) => {
+        const href = `/klubb/${clubId}/${p}`;
+        return pathname === href || pathname.startsWith(`${href}/`);
+      }),
   };
 }
 
@@ -33,7 +34,7 @@ function useCurrent() {
 export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: NavCopy; footer?: ReactNode }) {
   const { clubId, isCurrent } = useCurrent();
   const link = (l: NavLink) => {
-    const current = isCurrent(l.path);
+    const current = isCurrent(l.path, l.also);
     return (
       <li key={l.item}>
         <Link
@@ -62,7 +63,7 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
   const heading = (text: string) => (
     <p className="mt-5 mb-1 px-3 text-xs font-semibold tracking-wide text-muted uppercase">{text}</p>
   );
-  const moreOpen = groups.more.some((l) => isCurrent(l.path));
+  const moreOpen = groups.more.some((l) => isCurrent(l.path, l.also));
 
   return (
     <nav aria-label={copy.label} className="flex flex-col">

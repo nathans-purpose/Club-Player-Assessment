@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signIn } from "./helpers";
 
-// A leader opens Översikt on the demo club: KPIs, the pitch tooltip, radar,
+// A leader opens Trupp › Lagbild on the demo club: KPIs, the pitch tooltip, radar,
 // "Lag, bäst och svagast" with the quick view, and the sortable Data tab.
 
 const EMAIL_BY_PROJECT: Record<string, string> = {
@@ -17,10 +17,12 @@ async function expectNoHorizontalScroll(page: Page) {
 test("a leader explores the squad overview", async ({ page }, testInfo) => {
   await signIn(page, EMAIL_BY_PROJECT[testInfo.project.name]);
   await page.getByRole("link", { name: "Hem" }).click();
+  // Hem links to Lagbild from its Truppen card.
+  await page.getByRole("link", { name: "Lagbild ›" }).click();
 
-  await expect(page.getByRole("heading", { name: "Översikt", level: 1 })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Översikt" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("Lagets snitt")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lagbild", level: 1 })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Planen och laget" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("Lagets snitt", { exact: true })).toBeVisible();
   await expect(page.getByText("Väntar på bedömningar")).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 
@@ -95,8 +97,10 @@ test("a leader explores the squad overview", async ({ page }, testInfo) => {
   await expect(page.getByRole("dialog")).toBeHidden();
 
   // Arrow keys move between the tabs.
-  await page.getByRole("tab", { name: "Data" }).focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect(page.getByRole("tab", { name: "Översikt" })).toBeFocused();
-  await expect(page.getByRole("tab", { name: "Översikt" })).toHaveAttribute("aria-selected", "true");
+  await expect(async () => {
+    await page.getByRole("tab", { name: "Data" }).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("tab", { name: "Planen och laget" })).toBeFocused({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await expect(page.getByRole("tab", { name: "Planen och laget" })).toHaveAttribute("aria-selected", "true");
 });

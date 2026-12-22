@@ -1,0 +1,145 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { EditableText } from "@/components/text-edit";
+import { loadPlayers, requireClubMember } from "@/lib/assessment/data";
+import { APP_NAME } from "@/lib/config";
+import { homeCards, matchSummary, scoutingSummary, trainingSummary } from "@/lib/home/summary";
+import { t, te } from "@/lib/i18n";
+import { loadClubNav } from "@/lib/navigation/data";
+import { loadOverview } from "@/lib/overview-data";
+import { loadPlayingIdea, loadStaff, loadStoredProfile } from "@/lib/playing-idea/data";
+import { partProgress } from "@/lib/playing-idea/questions";
+import { canReadPart, PART_LABELS, PARTS } from "@/lib/playing-idea/staff";
+import { daysAgo } from "@/lib/staff-tabs/fitness";
+import { loadAvailability, loadMatchesWithReports, loadSessions } from "@/lib/staff-tabs/data";
+import { ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
+
+export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
+
+// Hem: a short summary of everything in the app, meant to fit one computer
+// screen. Each card shows a number or a small chart and links to the page
+// with the details. The cards follow the member's role, like the menu.
+export default function HomePage({ params }: PageProps<"/klubb/[clubId]/hem">) {
+  return (
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4">
+      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+        <Home params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">) {
+  const { clubId } = await params;
+  const context = await requireClubMember(clubId);
+  const nav = await loadClubNav(clubId);
+  const { supabase, club, team, season } = context;
+  const cards = new Set(homeCards(nav?.menu.main ?? []));
+  const base = `/klubb/${clubId}`;
+  const todos = (nav?.notices ?? []).filter((n) => n.kind === "todo");
+
+  // Only what the member's cards need; the database decides what they may read.
+  const [overview, matches, training, scouted, idea, profile, staff] = await Promise.all([
+    (cards.has("squad") || cards.has("pitch")) && team && season ? loadOverview({ ...context, team, season }) : null,
+    cards.has("match") && season ? loadMatchesWithReports(supabase, season.id) : null,
+    cards.has("training") && team ? loadTraining(context.supabase, team.id) : null,
+    cards.has("scouting") && team
+      ? supabase.from("scouted_players").select("status").eq("team_id", team.id).neq("status", "closed")
+      : null,
+    cards.has("club") && team ? loadPlayingIdea(supabase, team.id) : null,
+    cards.has("club") && team ? loadStoredProfile(supabase, team.id) : null,
+    cards.has("club") && team ? loadStaff(context) : null,
+  ]);
+
+  return (
+    <>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <EditableText as="h1" className="text-2xl font-bold" {...te("home.title", "Hem")} />
+        <p className="flex-1 text-sm text-muted">{[club.name, team?.name, season?.label].filter(Boolean).join(" · ")}</p>
+        {(nav?.notices.length ?? 0) > 0 && (
+          <Link href={`${base}/notiser`} className="inline-flex min-h-11 items-center text-sm font-semibold underline">
+            {t("home.allNotices", "Alla notiser")}
+          </Link>
+        )}
+      </div>
+
+      {todos.length > 0 && (
+        <section aria-labelledby="home-todo" className="flex flex-col">
+          <h2 id="home-todo" className="sr-only">
+            {t("home.todo", "Väntar på dig")}
+          </h2>
+          <ul className="grid gap-2 md:grid-cols-3">
+            {todos.slice(0, 3).map((n) => (
+              <li key={n.key}>
+                <Link
+                  href={n.href}
+                  className="flex h-full min-h-11 items-center gap-3 rounded-lg border border-border border-l-4 border-l-danger bg-surface px-3 py-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+                >
+                  <span className="min-w-0 flex-1">{n.text}</span>
+                  <span className="shrink-0 font-semibold text-primary-ink">{n.action} ›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!team ? (
+        <EditableText
+          as="p"
+          className="rounded-lg border border-border bg-surface p-4"
+          {...te("settings.noTeam", "Klubben har inget lag ännu.")}
+        />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {cards.has("squad") && <SquadCard base={base} overview={overview} hasSeason={Boolean(season)} />}
+          {cards.has("match") && (
+            <MatchCard
+              base={base}
+              summary={
+                matches
+                  ? matchSummary(
+                      matches.map(({ match, report }) => ({
+                        opponent: match.opponentName,
+                        playedOn: match.playedOn,
+                        goalsFor: match.goalsFor,
+                        goalsAgainst: match.goalsAgainst,
+                        hasReport: report !== null,
+                      })),
+                    )
+                  : null
+              }
+            />
+          )}
+          {cards.has("training") && <TrainingCard base={base} summary={training} />}
+          {cards.has("pitch") && <PitchCard base={base} overview={overview} />}
+          {cards.has("scouting") && (
+            <ScoutingCard base={base} summary={scoutingSummary((scouted?.data ?? []).map((r) => r.status as string))} />
+          )}
+          {cards.has("club") && (
+            <ClubCard
+              base={base}
+              showIdea={nav?.menu.main.includes("playingIdea") ?? false}
+              showSeason={nav?.menu.main.includes("season") ?? false}
+              parts={PARTS.filter((part) => staff && canReadPart(staff.me, part, staff.rules))
+                .map((part) => ({ label: PART_LABELS[part], ...partProgress(part, idea?.answers ?? {}) }))
+                // Parts written as free text (goals, finance) have no questions to count.
+                .filter((p) => p.total > 0)}
+              hasProfile={Boolean(profile)}
+            />
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+async function loadTraining(supabase: Parameters<typeof loadSessions>[0], teamId: string) {
+  const ids = (await loadPlayers(supabase, teamId)).map((p) => p.id);
+  const [sessions, availability] = await Promise.all([
+    loadSessions(supabase, teamId, daysAgo(180)),
+    loadAvailability(supabase, ids),
+  ]);
+  return trainingSummary(sessions, ids, [...availability.values()]);
+}

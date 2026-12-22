@@ -4,7 +4,7 @@ import { TextEditProvider, TextEditToggle } from "@/components/text-edit";
 import { loadClubContext } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { loadAppliedTheme } from "@/lib/identity/data";
-import { CLUB_ITEMS, MENU_LABELS, MENU_PATHS, type MenuItem } from "@/lib/navigation/menu";
+import { CLUB_ITEMS, MENU_ALSO, MENU_LABELS, MENU_PATHS, type MenuItem } from "@/lib/navigation/menu";
 import { loadClubNav } from "@/lib/navigation/data";
 import { todoCount } from "@/lib/navigation/notices";
 import { t } from "@/lib/i18n";
@@ -164,6 +164,7 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
   const toLink = (item: MenuItem): NavLink => ({
     item,
     path: MENU_PATHS[item],
+    also: MENU_ALSO[item],
     label: t(`nav.menu.${item}`, MENU_LABELS[item]),
     badge: item === "notices" && todo ? todo : undefined,
   });

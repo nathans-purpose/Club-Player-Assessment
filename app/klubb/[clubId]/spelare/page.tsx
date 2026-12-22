@@ -9,6 +9,7 @@ import { EditableText } from "@/components/text-edit";
 import { t, te } from "@/lib/i18n";
 import { SQUAD_GROUP_LABELS } from "@/lib/players/squad-groups";
 import { guardianInfoCopy } from "@/lib/privacy/guardian";
+import { TruppTabs } from "../trupp-tabs";
 import { PlayerList, type PlayerListItem } from "./player-list";
 import { ProgressBar, progressLabel } from "./progress-bar";
 
@@ -49,6 +50,7 @@ async function Players({ params }: Pick<PageProps<"/klubb/[clubId]/spelare">, "p
 
   return (
     <>
+      <TruppTabs />
       <div>
         <p className="text-sm text-muted">
           {club.name}
