@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assetsBelongTo, EMPTY_IDENTITY, fromRow, type Identity, toRow } from "./schema";
-import { primaryContrast, themeCss, themeTokens } from "./theme";
+import { glowTokens, primaryContrast, themeCss, themeTokens } from "./theme";
 
 const CLUB = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -109,5 +109,23 @@ describe("dark mode ink", () => {
     expect(c.inkDark).not.toBe("#0B1F3A");
     expect(contrastRatio(c.inkDark, "#171A20")).toBeGreaterThanOrEqual(4.5);
     expect(themeTokens(navy, () => null).vars["--primary-ink-dark"]).toBe(c.inkDark);
+  });
+});
+
+describe("glowTokens", () => {
+  it("lightens a dark club colour into a clear tint instead of a grey shadow", () => {
+    const vars = glowTokens("#1F5C3A", "#C8102E");
+    expect(vars["--glow-1"]).toBe("#40BF78");
+    expect(vars["--glow-2"]).toBe("#EC1336");
+  });
+
+  it("uses a turned version of the other colour when one has no hue (black, white)", () => {
+    const vars = glowTokens("#C8102E", "#111111");
+    expect(vars["--glow-1"]).toBe("#EC1336");
+    expect(vars["--glow-2"]).not.toBe(vars["--glow-1"]);
+  });
+
+  it("keeps the app's own glows for a black and white club", () => {
+    expect(glowTokens("#111111", "#FFFFFF")).toEqual({});
   });
 });

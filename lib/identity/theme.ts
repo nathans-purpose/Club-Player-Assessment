@@ -1,12 +1,12 @@
-import { lightTextVariant, textOn, textVariant, WHITE } from "./colors";
+import { glowColor, lightTextVariant, shiftedGlow, textOn, textVariant, WHITE } from "./colors";
 import { FONT_SLOTS, type FontSlot, type FontStyle, type Identity, primaryColor, secondaryColor } from "./schema";
 
 // Turns a club's identity into theme tokens (the CSS variables in
 // app/globals.css). Only the brand tokens change: the assessment colour scale
 // (spec §5.9), the pitch and the page background stay the same for every club.
-// The soft glows behind the cards (--glow-a, --glow-b in app/globals.css) are
-// mixed from --primary and --accent at low strength, so any club colour,
-// light, dark or close to the rating colours, stays a faint tint.
+// The soft glows behind the cards (--glow-1, --glow-2 in app/globals.css) are
+// clear, light versions of the club's two colours (glowTokens), mixed in at
+// low strength, so a dark or black club colour never greys the page.
 
 /** The surfaces text in the primary colour appears on (white cards and the page background). */
 const TEXT_BACKGROUNDS = [WHITE, "#F3F5F8"];
@@ -44,6 +44,22 @@ export function primaryContrast(identity: Identity): Contrast | null {
   return { primary, ink, inkDark, onPrimary: textOn(primary), adjusted: ink !== primary };
 }
 
+/**
+ * The two glow colours from the club's colours. A colour with no real hue
+ * (black, white, grey) gives no glow of its own: the other colour is used, and
+ * the second glow is then that colour turned a little round the colour wheel,
+ * so the page still has two tints. Nothing when neither colour has a hue: the
+ * app's own glows stay.
+ */
+export function glowTokens(primary: string | null, secondary: string | null): Record<string, string> {
+  const first = primary ? glowColor(primary) : null;
+  const second = secondary ? glowColor(secondary) : null;
+  const one = first ?? second;
+  if (!one) return {};
+  const two = first && second && second !== first ? second : shiftedGlow(one, 30);
+  return { "--glow-1": one, "--glow-2": two };
+}
+
 type FontSource = { slot: FontSlot; url: string; format: string };
 
 /**
@@ -71,6 +87,8 @@ export function themeTokens(
     // The second glow and small details: the club's secondary colour.
     vars["--accent"] = stripe;
   }
+
+  Object.assign(vars, glowTokens(contrast?.primary ?? null, secondaryColor(identity) ?? null));
 
   for (const slot of FONT_SLOTS) {
     const font = identity.fonts[slot];
