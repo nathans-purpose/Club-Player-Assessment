@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { InfoTip } from "@/components/info-tip";
 import type { SquadGroup } from "@/lib/players/squad-groups";
 import type { PositionCode } from "@/lib/positions";
@@ -56,11 +56,17 @@ export function SquadListView({
   list,
   canAssess,
   copy,
+  kicker,
+  actions,
 }: {
   clubId: string;
   list: SquadList;
   canAssess: boolean;
   copy: SquadListCopy;
+  /** Club, team and season, in small print beside the count. */
+  kicker: string;
+  /** Search and add, as icons at the right of the count. */
+  actions: ReactNode;
 }) {
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: "line", descending: false });
   const rows = sortRows(list.rows, sort.key, sort.descending);
@@ -93,14 +99,11 @@ export function SquadListView({
     );
   };
 
-  if (list.rows.length === 0) {
-    return <p className="rounded-lg border border-border bg-surface p-4">{copy.empty}</p>;
-  }
-
-  return (
-    <section aria-label={copy.caption} className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 text-sm text-muted">
-        <span>{copy.count.replace("{n}", String(list.rows.length))}</span>
+  const top = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+        <span className="font-semibold text-foreground">{copy.count.replace("{n}", String(list.rows.length))}</span>
+        <span>{kicker}</span>
         <InfoTip label={copy.about}>
           <span className="flex flex-col gap-2">
             <span>{copy.aboutBody}</span>
@@ -111,8 +114,24 @@ export function SquadListView({
           </span>
         </InfoTip>
       </div>
+      {actions}
+    </div>
+  );
+
+  if (list.rows.length === 0) {
+    return (
+      <>
+        {top}
+        <p className="rounded-lg border border-border bg-surface p-4">{copy.empty}</p>
+      </>
+    );
+  }
+
+  return (
+    <section aria-label={copy.caption} className="flex flex-col gap-2">
+      {top}
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-        <table className="w-full border-collapse text-base">
+        <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{copy.caption}</caption>
           <thead>
             <tr className="border-b border-border">
@@ -131,13 +150,13 @@ export function SquadListView({
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-b border-border last:border-0 hover:bg-surface-muted/60">
-                <td className="px-2 py-0.5 text-sm text-muted tabular-nums">{r.shirtNumber ?? "–"}</td>
-                <td className="px-2 py-0.5">
+              <tr key={r.id} className="border-b border-border last:border-0 hover:bg-surface-muted/60 whitespace-nowrap">
+                <td className="px-2 py-1 text-muted tabular-nums">{r.shirtNumber ?? "–"}</td>
+                <td className="px-2 py-1">
                   {canAssess ? (
                     <Link
                       href={`/klubb/${clubId}/spelare/${r.id}`}
-                      className="inline-flex min-h-11 items-center font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
+                      className="font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
                     >
                       {r.fullName}
                     </Link>
@@ -145,35 +164,35 @@ export function SquadListView({
                     <span className="font-semibold">{r.fullName}</span>
                   )}
                 </td>
-                <td className="px-2 py-0.5">
+                <td className="px-2 py-1">
                   {r.positions.length > 0 ? (
                     <span className="flex flex-wrap gap-1">
                       {r.positions.map((code) => (
                         <abbr
                           key={code}
                           title={copy.positions[code]}
-                          className="rounded bg-primary/10 px-1.5 py-0.5 text-sm font-semibold text-primary-ink no-underline"
+                          className="rounded bg-primary/10 px-1.5 text-xs font-semibold leading-5 text-primary-ink no-underline"
                         >
                           {code}
                         </abbr>
                       ))}
                     </span>
                   ) : r.squadGroup ? (
-                    <span className="text-sm">{copy.groups[r.squadGroup]}</span>
+                    <span className="text-xs">{copy.groups[r.squadGroup]}</span>
                   ) : (
-                    <span className="text-sm text-muted">{copy.noPosition}</span>
+                    <span className="text-xs text-muted">{copy.noPosition}</span>
                   )}
                 </td>
-                <td className="hidden px-2 py-0.5 tabular-nums sm:table-cell">{r.age ?? "–"}</td>
-                {showMatches && <td className="px-2 py-0.5 font-semibold tabular-nums">{r.matches ?? "–"}</td>}
+                <td className="hidden px-2 py-1 tabular-nums sm:table-cell">{r.age ?? "–"}</td>
+                {showMatches && <td className="px-2 py-1 font-semibold tabular-nums">{r.matches ?? "–"}</td>}
                 {showTraining && (
-                  <td className="px-2 py-0.5">
+                  <td className="px-2 py-1">
                     <TrainingCell percent={r.training} />
                   </td>
                 )}
                 {canAssess && (
-                  <td className="hidden px-2 py-0.5 md:table-cell">
-                    <span className={`inline-block rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[r.status]}`}>
+                  <td className="hidden px-2 py-1 md:table-cell">
+                    <span className={`inline-block rounded-full border px-2 text-xs font-medium leading-5 ${STATUS_CLASS[r.status]}`}>
                       {copy.status[r.status]}
                     </span>
                   </td>
@@ -193,8 +212,8 @@ function TrainingCell({ percent }: { percent: number | null }) {
   const color = percent >= 80 ? "bg-scale-high" : percent >= 60 ? "bg-scale-mid" : "bg-scale-low";
   return (
     <span className="flex items-center gap-2">
-      <span className="w-12 text-right font-semibold tabular-nums">{percent} %</span>
-      <span className="hidden h-2 w-16 overflow-hidden rounded-full bg-surface-muted sm:block" aria-hidden="true">
+      <span className="w-11 text-right font-semibold tabular-nums">{percent} %</span>
+      <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-surface-muted sm:block" aria-hidden="true">
         <span className={`block h-full ${color}`} style={{ width: `${percent}%` }} />
       </span>
     </span>

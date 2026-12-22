@@ -132,7 +132,6 @@ test("Trupp opens on the squad list, with Bedöm spelare and Ålder och kontrakt
   await page.getByRole("link", { name: "Hem" }).click();
   await goToClubPage(page, "Trupp");
   await expect(page).toHaveURL(/\/trupp$/);
-  await expect(page.getByRole("heading", { name: "Truppen", level: 1 })).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Trupp" });
   await expect(tabs.getByRole("link")).toHaveText(["Truppen", "Bedöm spelare", "Fastställ truppen", "Ålder och kontrakt"]);
 
@@ -146,7 +145,13 @@ test("Trupp opens on the squad list, with Bedöm spelare and Ålder och kontrakt
   await expect(list.getByRole("columnheader", { name: /Namn/ })).toHaveAttribute("aria-sort", "ascending");
 
   // Assess straight from the list: the search box opens the player card.
+  // The heading is for screen readers only; search and add are icons.
+  await expect(page.getByRole("heading", { name: "Truppen", level: 1 })).toBeAttached();
+  // Only admins add players (the desktop run signs in as one).
+  await expect(page.getByRole("link", { name: "Lägg till spelare" })).toHaveCount(testInfo.project.name === "desktop" ? 1 : 0);
+  await page.getByRole("button", { name: "Bedöm en spelare" }).click();
   const search = page.getByRole("combobox", { name: "Bedöm en spelare" });
+  await expect(search).toBeFocused();
   await search.fill("melvin");
   await expect(page.getByRole("option", { name: /Melvin Strand/ })).toBeVisible();
   await search.press("Enter");

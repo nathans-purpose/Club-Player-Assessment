@@ -100,32 +100,36 @@ async function Squad({ params }: Pick<PageProps<"/klubb/[clubId]/trupp">, "param
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <EditableText as="h1" className="text-xl font-bold" {...title} />
-          <p className="text-sm text-muted">{[club.name, team.name, season?.label].filter(Boolean).join(" · ")}</p>
-        </div>
-        {season && (
-          <AssessSearch
-            clubId={clubId}
-            players={list.rows.map((r) => ({ id: r.id, shirtNumber: r.shirtNumber, fullName: r.fullName, status: r.status }))}
-            done={progress.done}
-            total={progress.total}
-            addHref={role === "admin" ? `/kom-igang/${clubId}/spelare` : null}
-            copy={{
-              label: t("overview.assess.label", "Bedöm en spelare"),
-              placeholder: t("overview.assess.placeholder", "Bedöm spelare: sök namn eller nr"),
-              left: t("overview.assess.left", "Kvar att bedöma"),
-              noMatch: t("overview.assess.noMatch", "Ingen spelare matchar."),
-              allDone: t("overview.assess.allDone", "Du har bedömt alla spelare."),
-              progress: t("overview.assess.progress", "{done} av {total} bedömda"),
-              add: t("overview.assess.add", "Lägg till spelare"),
-              status,
-            }}
-          />
-        )}
-      </div>
-      <SquadListView clubId={clubId} list={list} canAssess={season !== null} copy={copy} />
+      {/* The tabs already say where you are; the heading is for screen readers. */}
+      <EditableText as="h1" className="sr-only" {...title} />
+      <SquadListView
+        clubId={clubId}
+        list={list}
+        canAssess={season !== null}
+        copy={copy}
+        kicker={[club.name, team.name, season?.label].filter(Boolean).join(" · ")}
+        actions={
+          season && (
+            <AssessSearch
+              clubId={clubId}
+              players={list.rows.map((r) => ({ id: r.id, shirtNumber: r.shirtNumber, fullName: r.fullName, status: r.status }))}
+              done={progress.done}
+              total={progress.total}
+              addHref={role === "admin" ? `/kom-igang/${clubId}/spelare` : null}
+              copy={{
+                label: t("overview.assess.label", "Bedöm en spelare"),
+                placeholder: t("overview.assess.placeholder", "Bedöm spelare: sök namn eller nr"),
+                left: t("overview.assess.left", "Kvar att bedöma"),
+                noMatch: t("overview.assess.noMatch", "Ingen spelare matchar."),
+                allDone: t("overview.assess.allDone", "Du har bedömt alla spelare."),
+                progress: t("overview.assess.progress", "{done} av {total} bedömda"),
+                add: t("overview.assess.add", "Lägg till spelare"),
+                status,
+              }}
+            />
+          )
+        }
+      />
     </>
   );
 }
