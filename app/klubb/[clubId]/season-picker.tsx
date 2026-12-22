@@ -50,11 +50,13 @@ export function SeasonPicker({
 
   if (!viewed) return null;
   const chip = `${copy.season} ${viewed.label}`;
+  // In the top bar beside the team's name the year is enough; the full words are for screen readers.
   // With only one season there is nothing to pick: the chip just says where you are.
   if (seasons.length < 2) {
     return (
-      <span className="inline-flex min-h-9 items-center rounded-full border border-primary/25 bg-primary/10 px-3 text-sm font-semibold text-primary-ink" data-testid="season-chip">
-        {chip}
+      <span className="inline-flex min-h-9 items-center px-1 text-sm text-muted" data-testid="season-chip">
+        <span className="sr-only">{copy.season} </span>
+        {viewed.label}
       </span>
     );
   }
@@ -67,13 +69,13 @@ export function SeasonPicker({
         aria-label={`${copy.label}: ${chip}`}
         onClick={() => setOpen((o) => !o)}
         data-testid="season-chip"
-        className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary-ink ${
+        className={`inline-flex min-h-11 items-center gap-1 rounded-full border px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-primary-ink ${
           past
-            ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
-            : "border-primary/25 bg-primary/10 text-primary-ink"
+            ? "border-amber-300 bg-amber-50 font-semibold text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
+            : "border-transparent text-muted hover:border-border hover:bg-surface-muted"
         }`}
       >
-        {chip}
+        {viewed.label}
         <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4" fill="currentColor">
           <path d="M5.3 7.3a1 1 0 011.4 0L10 10.6l3.3-3.3a1 1 0 111.4 1.4l-4 4a1 1 0 01-1.4 0l-4-4a1 1 0 010-1.4z" />
         </svg>
@@ -81,7 +83,7 @@ export function SeasonPicker({
       <div
         id={panelId}
         hidden={!open}
-        className="absolute left-0 top-full z-50 mt-1 w-64 rounded-2xl border border-border bg-surface p-1.5 shadow-xl"
+        className="absolute right-0 top-full z-50 mt-1 w-64 rounded-2xl border border-border bg-surface p-1.5 shadow-xl"
       >
         <ul className="flex flex-col gap-0.5">
           {seasons.map((s) => (

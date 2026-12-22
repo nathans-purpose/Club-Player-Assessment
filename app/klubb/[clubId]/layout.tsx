@@ -35,9 +35,6 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
               <Link href="/" className="hidden min-h-11 items-center font-semibold sm:inline-flex">
                 {APP_NAME}
               </Link>
-              <Suspense fallback={null}>
-                <SeasonChip params={params} />
-              </Suspense>
             </div>
             <Suspense fallback={null}>
               <ClubBadge params={params} />
@@ -88,47 +85,35 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
   if (!context) return null;
   const theme = await loadAppliedTheme(context.supabase, clubId);
   const src = theme?.logoUrl ?? context.club.crestUrl;
-  const detail = [context.team?.name, context.season?.label].filter(Boolean);
   return (
-    <Link
-      href={`/klubb/${clubId}/hem`}
-      className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
-      data-testid="club-badge"
-    >
-      {src && (
-        // eslint-disable-next-line @next/next/no-img-element -- a club's own file from Storage, any size
-        <img src={src} alt="" className="h-8 w-auto max-w-24 shrink-0 object-contain" />
+    <div className="flex min-w-0 items-center justify-center gap-1" data-testid="club-badge">
+      <Link
+        href={`/klubb/${clubId}/hem`}
+        className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+      >
+        {src && (
+          // eslint-disable-next-line @next/next/no-img-element -- a club's own file from Storage, any size
+          <img src={src} alt="" className="h-8 w-auto max-w-24 shrink-0 object-contain" />
+        )}
+        <span className="min-w-0 truncate text-[15px] font-semibold">{context.club.name}</span>
+        {context.team?.name && <span className="hidden shrink-0 text-sm text-muted md:inline">{context.team.name}</span>}
+      </Link>
+      {/* The year is the season picker: always says which season is on screen and opens earlier ones. */}
+      {context.season && (
+        <SeasonPicker
+          clubId={clubId}
+          seasons={context.seasons.map((s) => ({ id: s.id, label: s.label, isActive: s.isActive }))}
+          viewedId={context.season.id}
+          copy={{
+            season: t("chapter.season", "Säsong"),
+            label: t("chapter.pick", "Välj säsong"),
+            current: t("chapter.current", "pågår"),
+            closed: t("chapter.closed", "avslutad"),
+            hint: t("chapter.hint", "Avslutade säsonger går att läsa men inte ändra."),
+          }}
+        />
       )}
-      <span className="min-w-0 truncate text-[15px] font-semibold">{context.club.name}</span>
-      {detail.length > 0 && (
-        <span className="hidden shrink-0 text-sm text-muted md:inline">
-          {context.team?.name}
-          {context.team?.name && context.season ? <span aria-hidden="true"> · </span> : null}
-          {context.season && <span data-testid="club-badge-season">{context.season.label}</span>}
-        </span>
-      )}
-    </Link>
-  );
-}
-
-/** Which season is on screen, always visible; opens earlier seasons. */
-async function SeasonChip({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
-  const { clubId } = await params;
-  const context = await loadClubContext(clubId);
-  if (!context?.season) return null;
-  return (
-    <SeasonPicker
-      clubId={clubId}
-      seasons={context.seasons.map((s) => ({ id: s.id, label: s.label, isActive: s.isActive }))}
-      viewedId={context.season.id}
-      copy={{
-        season: t("chapter.season", "Säsong"),
-        label: t("chapter.pick", "Välj säsong"),
-        current: t("chapter.current", "pågår"),
-        closed: t("chapter.closed", "avslutad"),
-        hint: t("chapter.hint", "Avslutade säsonger går att läsa men inte ändra."),
-      }}
-    />
+    </div>
   );
 }
 
