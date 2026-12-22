@@ -1,7 +1,16 @@
 // Turns the taps from the stand into something a coach can read in a minute:
 // what the team did most and when, which numbers stood out, and the changes.
 
-import { KEY_PLAYER_TAG, matchMinute, minuteLabel, sortEvents, type ScoutEvent } from "./model";
+import {
+  KEY_PLAYER_TAG,
+  matchMinute,
+  minuteLabel,
+  PHASE_CATEGORIES,
+  phaseCategory,
+  sortEvents,
+  type PhaseCategory,
+  type ScoutEvent,
+} from "./model";
 
 /** The match in six 15-minute parts (added time counts to the part before). */
 export const PERIODS = ["0–15", "15–30", "30–45", "45–60", "60–75", "75–90"] as const;
@@ -31,7 +40,20 @@ export type PlayerNote = {
   total: number;
 };
 
+export type PhaseSegment = {
+  label: string;
+  /** Minutes since kick-off. */
+  from: number;
+  to: number;
+  /** "12'" – when the scout set it. */
+  minute: string;
+};
+
 export type ReportSummary = {
+  /** Per row (tempo, formation …): what held when, in order. Rows with nothing set are left out. */
+  phases: { category: PhaseCategory; segments: PhaseSegment[] }[];
+  /** Minutes the phase bars cover: the whole match, or longer with extra time. */
+  length: number;
   team: TeamPattern[];
   players: PlayerNote[];
   subs: { minute: string; off: number | null; on: number | null }[];
@@ -54,7 +76,7 @@ export function summarize(events: ScoutEvent[], halfMinutes: number): ReportSumm
     }
     return p;
   };
-  const summary: ReportSummary = { team: [], players: [], subs: [], goals: [], notes: [], score: { for: 0, against: 0 }, taps: sorted.length };
+  const summary: ReportSummary = { phases: [], length: 2 * halfMinutes, team: [], players: [], subs: [], goals: [], notes: [], score: { for: 0, against: 0 }, taps: sorted.length };
 
   for (const e of sorted) {
     const minute = minuteLabel(e.half, e.second, halfMinutes);
@@ -85,10 +107,36 @@ export function summarize(events: ScoutEvent[], halfMinutes: number): ReportSumm
       if (forOpponent) summary.score.for += 1;
       else summary.score.against += 1;
       if (e.note) summary.notes.push({ minute, text: e.note });
+    } else if (e.kind === "phase") {
+      // Collected below, once the match length is known.
     } else if (e.kind === "note" && e.note) {
       if (e.shirt !== null) player(e.shirt).notes.push(`${minute} ${e.note}`);
       else summary.notes.push({ minute, text: e.note });
     }
+  }
+
+  const last = sorted.length ? matchMinute(sorted[sorted.length - 1].half, sorted[sorted.length - 1].second, halfMinutes) : 0;
+  summary.length = Math.max(2 * halfMinutes, Math.ceil(last));
+  for (const category of PHASE_CATEGORIES) {
+    const rows = sorted.filter((e) => e.kind === "phase" && phaseCategory(e.tag) === category);
+    if (rows.length === 0) continue;
+    const segments = rows.map((e, i) => {
+      const next = rows[i + 1];
+      return {
+        label: e.label ?? "",
+        from: matchMinute(e.half, e.second, halfMinutes),
+        to: next ? matchMinute(next.half, next.second, halfMinutes) : summary.length,
+        minute: minuteLabel(e.half, e.second, halfMinutes),
+      };
+    });
+    // Tapping the same choice again changes nothing: merge it with the one before.
+    const merged: PhaseSegment[] = [];
+    for (const seg of segments) {
+      const prev = merged[merged.length - 1];
+      if (prev && prev.label === seg.label) prev.to = seg.to;
+      else merged.push({ ...seg });
+    }
+    summary.phases.push({ category, segments: merged });
   }
 
   summary.team = [...team.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "sv"));

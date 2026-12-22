@@ -3,6 +3,7 @@ import { t } from "@/lib/i18n";
 import { eventText, minuteLabel, sortEvents, type ReportHead, type ScoutEvent } from "@/lib/opponent-scouting/model";
 import { PERIODS, summarize } from "@/lib/opponent-scouting/summary";
 import { buttonPrimary, card } from "../../../spelide/ui";
+import { PhaseBars } from "../phase-bars";
 import { ReportSummaryForm } from "./summary-form";
 
 /** The report as the coaches read it: patterns, numbers to watch, goals and changes. */
@@ -63,6 +64,15 @@ export function ReportView({
             {t("opponents.summary", "Scoutens sammanfattning")}
           </h2>
           <p className="mt-1 whitespace-pre-line">{head.summary}</p>
+        </section>
+      )}
+
+      {s.phases.length > 0 && (
+        <section aria-labelledby="opp-phases" className={card}>
+          <h2 id="opp-phases" className="mb-3 text-lg font-semibold">
+            {t("opponents.phases", "Matchens skeden")}
+          </h2>
+          <PhaseBars phases={s.phases} length={s.length} halfMinutes={head.halfMinutes} />
         </section>
       )}
 

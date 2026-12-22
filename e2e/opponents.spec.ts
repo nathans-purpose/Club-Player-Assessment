@@ -35,6 +35,12 @@ test("a scout reports an opponent live, also without coverage", async ({ page, c
   // Kick-off: the clock starts and each tap gets a minute.
   await page.getByRole("button", { name: "Starta", exact: true }).click();
   await expect(page.getByText("1:a halvlek")).toBeVisible();
+  // How they play for a stretch: held until the next tap in the same row.
+  await page.getByRole("tab", { name: "Läge" }).click();
+  await page.getByRole("group", { name: "Tempo" }).getByRole("button", { name: "Lågt" }).click();
+  await page.getByRole("group", { name: "Formation" }).getByRole("button", { name: "4-4-2" }).click();
+  await expect(page.getByRole("group", { name: "Tempo" }).getByRole("button", { name: "Lågt" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("tab", { name: "Laget" }).click();
   await page.getByRole("button", { name: "Långbollar" }).click();
   await page.getByRole("button", { name: "Kort hörna" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Kort hörna" })).toContainText("1'");
@@ -47,10 +53,9 @@ test("a scout reports an opponent live, also without coverage", async ({ page, c
 
   // Coverage gone: taps stay on the phone, and go when it comes back.
   await context.setOffline(true);
-  await page.getByRole("tab", { name: "Byte" }).click();
-  await page.getByRole("group", { name: "Vem går ut?" }).getByRole("button", { name: "7", exact: true }).click();
+  await page.getByRole("tab", { name: "Byte/mål" }).click();
+  await page.getByRole("group", { name: "Byte: vem går ut?" }).getByRole("button", { name: "7", exact: true }).click();
   await page.getByRole("button", { name: "Nummer 17", exact: true }).click();
-  await page.getByRole("tab", { name: "Mål" }).click();
   await page.getByRole("button", { name: "⚽ Mål IK Påhittad" }).click();
   await page.getByRole("button", { name: "Nummer 9", exact: true }).click();
   await expect(page.getByTestId("sync")).toContainText("Ingen täckning");
@@ -65,11 +70,20 @@ test("a scout reports an opponent live, also without coverage", async ({ page, c
   await page.getByRole("button", { name: "Starta 2:a" }).click();
   await expect(page.getByText("2:a halvlek")).toBeVisible();
   await expect(page.getByTestId("clock")).toHaveText(/^4[56]:/);
+  await page.getByRole("tab", { name: "Läge" }).click();
+  await page.getByLabel("Annan formation").fill("5-4-1");
+  await page.getByLabel("Annan formation").press("Enter");
+  await expect(page.getByText("Just nu: 5-4-1")).toBeVisible();
+  await page.getByRole("tab", { name: "Översikt" }).click();
+  await expect(page.getByRole("region", { name: "Mest noterat om laget" }).getByText("Långbollar")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Matchens skeden" })).toContainText("5-4-1");
   await page.getByRole("button", { name: "Slutsignal" }).click();
   await page.getByRole("button", { name: "Klar" }).click();
 
   // The report the coaches read.
   await expect(page.getByRole("heading", { name: /IK Påhittad/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Matchens skeden" })).toContainText("4-4-2");
+  await expect(page.getByRole("region", { name: "Matchens skeden" })).toContainText("5-4-1");
   const team = page.getByRole("region", { name: "Så spelar de" });
   await expect(team.getByText("Långbollar")).toBeVisible();
   await expect(team.getByText("Hög press")).toHaveCount(0);

@@ -2,7 +2,7 @@
 // ready-made buttons. Shared by the phone (live page) and the server (report
 // page, actions). Mirrors supabase/migrations/20261224000000_opponent_scouting.sql.
 
-export const EVENT_KINDS = ["team", "player", "sub", "goal_for", "goal_against", "note"] as const;
+export const EVENT_KINDS = ["team", "player", "sub", "goal_for", "goal_against", "note", "phase"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 export type ButtonKind = "team" | "player";
@@ -61,6 +61,55 @@ export const PLAYER_BUTTONS: ScoutButton[] = [
 ];
 
 export const KEY_PLAYER_TAG = "key_player";
+
+// ---------------------------------------------------------------------------
+// Phases: how they play for a stretch of the match. One tap sets the state
+// from this minute until the scout taps something else in the same row.
+// ---------------------------------------------------------------------------
+
+export const PHASE_CATEGORIES = ["tempo", "buildup", "defending", "formation"] as const;
+export type PhaseCategory = (typeof PHASE_CATEGORIES)[number];
+
+export const PHASE_LABELS: Record<PhaseCategory, string> = {
+  tempo: "Tempo",
+  buildup: "Uppspel",
+  defending: "Försvar",
+  formation: "Formation",
+};
+
+/** Choices per row. Formation also takes any other shape typed by the scout. */
+export const PHASE_OPTIONS: Record<PhaseCategory, { value: string; label: string }[]> = {
+  tempo: [
+    { value: "low", label: "Lågt" },
+    { value: "medium", label: "Medel" },
+    { value: "high", label: "Högt" },
+  ],
+  buildup: [
+    { value: "from_back", label: "Från backlinjen" },
+    { value: "mixed", label: "Blandat" },
+    { value: "direct", label: "Långt direkt" },
+  ],
+  defending: [
+    { value: "high_press", label: "Hög press" },
+    { value: "mid_block", label: "Mittblock" },
+    { value: "low_block", label: "Lågt block" },
+  ],
+  formation: ["4-4-2", "4-3-3", "4-2-3-1", "4-5-1", "3-5-2", "5-3-2", "3-4-3"].map((f) => ({ value: f, label: f })),
+};
+
+export function phaseTag(category: PhaseCategory, value: string): string {
+  return `${category}:${value}`;
+}
+
+export function phaseCategory(tag: string | null): PhaseCategory | null {
+  const category = tag?.split(":")[0];
+  return (PHASE_CATEGORIES as readonly string[]).includes(category ?? "") ? (category as PhaseCategory) : null;
+}
+
+/** "4-3-3" or "1-2-3-4-1": a formation the scout types in. */
+export function isFormation(value: string): boolean {
+  return /^\d(-\d){1,4}$/.test(value.trim());
+}
 
 /** The club's own buttons as button rows. */
 export function ownButtons(rows: { id: string; kind: ButtonKind; label: string }[]): ScoutButton[] {
@@ -219,5 +268,9 @@ export function eventText(e: ScoutEvent, head: Pick<ReportHead, "opponent" | "ag
       return `Mål ${head.against ?? "motståndaren"}`;
     case "note":
       return `${e.shirt !== null ? `#${e.shirt}: ` : ""}${e.note ?? ""}`;
+    case "phase": {
+      const category = phaseCategory(e.tag);
+      return `${category ? PHASE_LABELS[category] : ""}: ${e.label ?? ""}`;
+    }
   }
 }

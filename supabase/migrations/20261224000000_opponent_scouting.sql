@@ -58,7 +58,9 @@ create table public.opponent_report_events (
   half smallint not null check (half between 1 and 4),
   -- Seconds since that half started (past the half's length = added time).
   second integer not null check (second between 0 and 7200),
-  kind text not null check (kind in ('team', 'player', 'sub', 'goal_for', 'goal_against', 'note')),
+  -- phase = how they play from this minute until the next phase of the same
+  -- kind (tempo, build-up, defending, formation).
+  kind text not null check (kind in ('team', 'player', 'sub', 'goal_for', 'goal_against', 'note', 'phase')),
   -- The button: a built-in key or one of the club's own (opponent_buttons).
   tag text check (length(tag) <= 60),
   -- The button's text when it was pressed, so the report reads the same if the button changes.
@@ -71,7 +73,7 @@ create table public.opponent_report_events (
   created_at timestamptz not null default now(),
   check (kind <> 'sub' or (shirt is not null or shirt_in is not null)),
   check (kind <> 'player' or shirt is not null),
-  check (kind not in ('team', 'player') or tag is not null)
+  check (kind not in ('team', 'player', 'phase') or tag is not null)
 );
 create index opponent_report_events_report_id_idx on public.opponent_report_events (report_id, half, second);
 

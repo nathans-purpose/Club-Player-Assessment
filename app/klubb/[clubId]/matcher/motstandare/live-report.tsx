@@ -18,20 +18,30 @@ import {
   eventText,
   HALF_LABELS,
   KEY_PLAYER_TAG,
+  isFormation,
+  matchMinute,
   minuteLabel,
   NEW_CLOCK,
+  PHASE_CATEGORIES,
+  PHASE_LABELS,
+  PHASE_OPTIONS,
+  phaseCategory,
+  phaseTag,
   pauseClock,
   resumeClock,
   seenShirts,
   sortEvents,
   startNextHalf,
   type Clock,
+  type PhaseCategory,
   type ReportHead,
   type ScoutButton,
   type ScoutEvent,
 } from "@/lib/opponent-scouting/model";
 import type { UpcomingMatch } from "@/lib/opponent-scouting/data";
+import { summarize } from "@/lib/opponent-scouting/summary";
 import { syncOpponentReport } from "./actions";
+import { PhaseBars } from "./phase-bars";
 
 type Stored = {
   head: ReportHead;
@@ -67,13 +77,13 @@ const big =
 const tabButton =
   "min-h-12 flex-1 border-b-4 border-transparent px-1 text-sm font-semibold aria-selected:border-primary aria-selected:text-primary-ink focus-visible:outline-2 focus-visible:outline-primary-ink";
 
-type Tab = "team" | "player" | "sub" | "goal" | "note";
+type Tab = "phase" | "team" | "player" | "event" | "overview";
 const TABS: { id: Tab; label: string }[] = [
+  { id: "phase", label: "Läge" },
   { id: "team", label: "Laget" },
   { id: "player", label: "Spelare" },
-  { id: "sub", label: "Byte" },
-  { id: "goal", label: "Mål" },
-  { id: "note", label: "Text" },
+  { id: "event", label: "Byte/mål" },
+  { id: "overview", label: "Översikt" },
 ];
 
 export function LiveReport({
@@ -121,7 +131,7 @@ export function LiveReport({
   const [now, setNow] = useState(() => Date.now());
   const [sync, setSync] = useState<SyncState>({ kind: "sent" });
   const [tab, setTab] = useState<Tab>("team");
-  const [showAll, setShowAll] = useState(false);
+  const [showNote, setShowNote] = useState(false);
   const stateRef = useRef(state);
   const inFlight = useRef(false);
   const again = useRef(false);
@@ -412,22 +422,32 @@ export function LiveReport({
             onNote={(shirt, note) => add({ kind: "note", tag: null, label: null, shirt, shirtIn: null, note })}
           />
         )}
-        {tab === "sub" && (
-          <SubPanel
-            shirts={shirts}
-            onSub={(off, on) => add({ kind: "sub", tag: null, label: null, shirt: off, shirtIn: on, note: null })}
-          />
-        )}
-        {tab === "goal" && (
-          <GoalPanel
+        {tab === "event" && (
+          <EventPanel
             opponent={head.opponent}
             against={head.against}
             shirts={shirts}
             onGoal={(kind) => add({ kind, tag: null, label: null, shirt: null, shirtIn: null, note: null })}
             onScorer={(id, shirt) => change(id, { shirt })}
+            onSub={(off, on) => add({ kind: "sub", tag: null, label: null, shirt: off, shirtIn: on, note: null })}
           />
         )}
-        {tab === "note" && <NotePanel onNote={(note) => add({ kind: "note", tag: null, label: null, shirt: null, shirtIn: null, note })} />}
+        {tab === "phase" && (
+          <PhasePanel
+            current={currentPhases(events, head.halfMinutes)}
+            onSet={(category, value, label) =>
+              add({ kind: "phase", tag: phaseTag(category, value), label, shirt: null, shirtIn: null, note: null })
+            }
+          />
+        )}
+        {tab === "overview" && (
+          <OverviewPanel
+            head={head}
+            events={sorted}
+            nowMinute={clock.half === 0 ? 0 : matchMinute(clock.half, seconds, head.halfMinutes)}
+            onRemove={remove}
+          />
+        )}
       </div>
 
       {/* The last tap, with undo, and the whole list. */}
@@ -446,18 +466,28 @@ export function LiveReport({
             Ångra
           </button>
         )}
-        <button type="button" className="min-h-11 rounded-lg border border-border px-3 text-sm font-semibold" onClick={() => setShowAll(true)}>
-          Alla ({events.length})
+        <button type="button" className="min-h-11 rounded-lg border border-border px-3 text-sm font-semibold" onClick={() => setShowNote(true)}>
+          ✎ Text
         </button>
       </footer>
 
-      {showAll && (
-        <AllEvents
-          events={sorted}
-          head={head}
-          onRemove={remove}
-          onClose={() => setShowAll(false)}
-        />
+      {showNote && (
+        <div role="dialog" aria-modal="true" aria-label="Skriv en kort text" className="fixed inset-0 z-50 flex flex-col bg-background">
+          <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-2">
+            <p className="font-semibold">Kort text</p>
+            <button type="button" className="min-h-11 rounded-lg border border-border px-3 font-semibold" onClick={() => setShowNote(false)}>
+              Stäng
+            </button>
+          </div>
+          <div className="px-3 py-3">
+            <NotePanel
+              onNote={(note) => {
+                add({ kind: "note", tag: null, label: null, shirt: null, shirtIn: null, note });
+                setShowNote(false);
+              }}
+            />
+          </div>
+        </div>
       )}
     </div>
   );
@@ -697,7 +727,7 @@ function PlayerPanel({
 function SubPanel({ shirts, onSub }: { shirts: number[]; onSub: (off: number | null, on: number | null) => void }) {
   const [off, setOff] = useState<number | null | undefined>(undefined);
   if (off === undefined) {
-    return <NumberPad shirts={shirts} label="Vem går ut?" skip="Vet inte" onPick={(n) => setOff(n)} />;
+    return <NumberPad shirts={shirts} label="Byte: vem går ut?" skip="Vet inte" onPick={(n) => setOff(n)} />;
   }
   return (
     <div className="flex flex-col gap-2">
@@ -720,18 +750,20 @@ function SubPanel({ shirts, onSub }: { shirts: number[]; onSub: (off: number | n
   );
 }
 
-function GoalPanel({
+function EventPanel({
   opponent,
   against,
   shirts,
   onGoal,
   onScorer,
+  onSub,
 }: {
   opponent: string;
   against: string | null;
   shirts: number[];
   onGoal: (kind: "goal_for" | "goal_against") => string;
   onScorer: (id: string, shirt: number | null) => void;
+  onSub: (off: number | null, on: number | null) => void;
 }) {
   const [scorerFor, setScorerFor] = useState<string | null>(null);
   if (scorerFor) {
@@ -748,13 +780,173 @@ function GoalPanel({
     );
   }
   return (
-    <div className="grid grid-cols-1 gap-3">
-      <button type="button" className={`${big} min-h-20 text-lg`} onClick={() => setScorerFor(onGoal("goal_for"))}>
-        ⚽ Mål {opponent}
-      </button>
-      <button type="button" className={`${big} min-h-20 text-lg`} onClick={() => onGoal("goal_against")}>
-        ⚽ Mål {against ?? "motståndaren"}
-      </button>
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className={`${big} min-h-14`} onClick={() => setScorerFor(onGoal("goal_for"))}>
+          ⚽ Mål {opponent}
+        </button>
+        <button type="button" className={`${big} min-h-14`} onClick={() => onGoal("goal_against")}>
+          ⚽ Mål {against ?? "motståndaren"}
+        </button>
+      </div>
+      <SubPanel shirts={shirts} onSub={onSub} />
+    </div>
+  );
+}
+
+/** The latest choice per row, and from when. */
+function currentPhases(events: ScoutEvent[], halfMinutes: number): Partial<Record<PhaseCategory, { label: string; minute: string }>> {
+  const current: Partial<Record<PhaseCategory, { label: string; minute: string }>> = {};
+  for (const e of sortEvents(events)) {
+    const category = e.kind === "phase" ? phaseCategory(e.tag) : null;
+    if (category && current[category]?.label !== e.label) {
+      current[category] = { label: e.label ?? "", minute: minuteLabel(e.half, e.second, halfMinutes) };
+    }
+  }
+  return current;
+}
+
+/** How they play right now: one tap per row, held until the next tap in that row. */
+function PhasePanel({
+  current,
+  onSet,
+}: {
+  current: Partial<Record<PhaseCategory, { label: string; minute: string }>>;
+  onSet: (category: PhaseCategory, value: string, label: string) => void;
+}) {
+  const [formation, setFormation] = useState("");
+  const option =
+    "min-h-12 rounded-lg border border-border bg-surface px-1 text-sm font-semibold leading-tight active:bg-surface-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary focus-visible:outline-2 focus-visible:outline-primary-ink";
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted">Tryck när något ändras. Det gäller från nu tills du trycker på något annat i samma rad.</p>
+      {PHASE_CATEGORIES.map((category) => {
+        const now = current[category];
+        const options = PHASE_OPTIONS[category];
+        return (
+          <div key={category} role="group" aria-label={PHASE_LABELS[category]} className="flex flex-col gap-1">
+            <p className="flex items-baseline justify-between text-sm">
+              <span className="font-semibold">{PHASE_LABELS[category]}</span>
+              {now && <span className="text-xs text-muted">sedan {now.minute}</span>}
+            </p>
+            <div className={`grid gap-1.5 ${category === "formation" ? "grid-cols-4" : "grid-cols-3"}`}>
+              {options.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  aria-pressed={now?.label === o.label}
+                  className={option}
+                  onClick={() => now?.label !== o.label && onSet(category, o.value, o.label)}
+                >
+                  {o.label}
+                </button>
+              ))}
+              {category === "formation" && (
+                <form
+                  className="contents"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!isFormation(formation)) return;
+                    onSet("formation", "custom", formation.trim());
+                    setFormation("");
+                  }}
+                >
+                  <input
+                    value={formation}
+                    onChange={(e) => setFormation(e.target.value.replace(/[^0-9-]/g, ""))}
+                    inputMode="numeric"
+                    maxLength={11}
+                    aria-label="Annan formation"
+                    placeholder="Annan"
+                    className={`min-h-12 min-w-0 rounded-lg border bg-surface px-2 text-center text-sm font-semibold ${
+                      now && !options.some((o) => o.label === now.label) ? "border-primary" : "border-border"
+                    }`}
+                  />
+                </form>
+              )}
+            </div>
+            {category === "formation" && now && !options.some((o) => o.label === now.label) && (
+              <p className="text-xs font-semibold text-primary-ink">Just nu: {now.label}</p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** What has been noted so far, at a glance, and the whole list. */
+function OverviewPanel({
+  head,
+  events,
+  nowMinute,
+  onRemove,
+}: {
+  head: ReportHead;
+  events: ScoutEvent[];
+  nowMinute: number;
+  onRemove: (id: string) => void;
+}) {
+  const s = summarize(events, head.halfMinutes);
+  const top = s.team.slice(0, 5);
+  const max = Math.max(1, ...top.map((p) => p.count));
+  const h = "mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted";
+  return (
+    <div className="flex flex-col gap-4">
+      {s.phases.length > 0 && (
+        <section aria-label="Matchens skeden">
+          <p className={h}>Matchens skeden</p>
+          <PhaseBars phases={s.phases} length={s.length} halfMinutes={head.halfMinutes} now={nowMinute} />
+        </section>
+      )}
+      <section aria-label="Mest noterat om laget">
+        <p className={h}>Mest noterat om laget</p>
+        {top.length === 0 ? (
+          <p className="text-sm text-muted">Inget än.</p>
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {top.map((p) => (
+              <li key={p.tag} className="flex items-center gap-2 text-sm">
+                <span className="w-36 shrink-0 truncate font-medium">{p.label}</span>
+                <span className="h-2.5 flex-1 rounded-full bg-surface-muted">
+                  <span className="block h-2.5 rounded-full bg-primary" style={{ width: `${(p.count / max) * 100}%` }} />
+                </span>
+                <span className="w-7 text-right tabular-nums text-muted">×{p.count}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {s.players.length > 0 && (
+        <section aria-label="Nummer du noterat">
+          <p className={h}>Nummer du noterat</p>
+          <ul className="flex flex-wrap gap-1.5">
+            {s.players.map((p) => (
+              <li
+                key={p.shirt}
+                className={`rounded-full px-2.5 py-1 text-sm font-semibold ${p.isKey ? "bg-primary text-on-primary" : "bg-surface-muted"}`}
+                title={p.tags.map((t) => t.label).join(", ")}
+              >
+                {p.isKey && "★ "}#{p.shirt} <span className="font-normal">{p.tags[0]?.label ?? ""}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section aria-label="Allt du noterat">
+        <p className={h}>Allt du noterat ({events.length})</p>
+        <ol className="divide-y divide-border">
+          {[...events].reverse().map((e) => (
+            <li key={e.id} className="flex items-center gap-3 py-1">
+              <span className="w-12 shrink-0 text-sm font-semibold tabular-nums">{minuteLabel(e.half, e.second, head.halfMinutes)}</span>
+              <span className="min-w-0 flex-1 text-sm">{eventText(e, head)}</span>
+              <button type="button" className="min-h-11 px-2 text-sm font-semibold text-danger underline" onClick={() => onRemove(e.id)}>
+                Ta bort
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }
@@ -780,7 +972,7 @@ function NotePanel({ onNote }: { onNote: (note: string) => void }) {
         onChange={(e) => setNote(e.target.value)}
         maxLength={200}
         rows={3}
-        placeholder="t.ex. Byter till 4-4-2"
+        placeholder="t.ex. Nian faller ner djupt och hämtar bollen"
         className="rounded-lg border border-border bg-surface px-3 py-2"
       />
       <p className="text-xs text-muted">Tips: tryck på mikrofonen på tangentbordet och prata in texten. Skriv nummer, inte namn.</p>
@@ -788,40 +980,6 @@ function NotePanel({ onNote }: { onNote: (note: string) => void }) {
         Spara texten
       </button>
     </form>
-  );
-}
-
-function AllEvents({
-  events,
-  head,
-  onRemove,
-  onClose,
-}: {
-  events: ScoutEvent[];
-  head: ReportHead;
-  onRemove: (id: string) => void;
-  onClose: () => void;
-}) {
-  return (
-    <div role="dialog" aria-modal="true" aria-label="Allt du noterat" className="fixed inset-0 z-50 flex flex-col bg-background">
-      <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-2">
-        <p className="font-semibold">Allt du noterat ({events.length})</p>
-        <button type="button" className="min-h-11 rounded-lg border border-border px-3 font-semibold" onClick={onClose} autoFocus>
-          Stäng
-        </button>
-      </div>
-      <ol className="min-h-0 flex-1 divide-y divide-border overflow-y-auto px-3">
-        {[...events].reverse().map((e) => (
-          <li key={e.id} className="flex items-center gap-3 py-2">
-            <span className="w-12 shrink-0 font-semibold tabular-nums">{minuteLabel(e.half, e.second, head.halfMinutes)}</span>
-            <span className="min-w-0 flex-1">{eventText(e, head)}</span>
-            <button type="button" className="min-h-11 px-2 text-sm font-semibold text-danger underline" onClick={() => onRemove(e.id)}>
-              Ta bort
-            </button>
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }
 

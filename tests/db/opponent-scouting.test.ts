@@ -152,6 +152,17 @@ describe("live reports", () => {
     });
   });
 
+  it("keeps phases (tempo, formation …) and asks for their value", async () => {
+    await asUser(db, u.analyst, async (q) => {
+      await q(SYNC, sync(head(), [{ id: randomUUID(), half: 1, second: 0, kind: "phase", tag: "formation:custom", label: "5-4-1" }]));
+      const { rows } = await q("select label from opponent_report_events where kind = 'phase'");
+      expect(rows).toEqual([{ label: "5-4-1" }]);
+    });
+    await expect(
+      asUser(db, u.analyst, (q) => q(SYNC, sync(head(), [{ id: randomUUID(), half: 1, second: 0, kind: "phase" }]))),
+    ).rejects.toThrow(/check constraint/);
+  });
+
   it("asks for a shirt number on player taps", async () => {
     await expect(
       asUser(db, u.scout, (q) => q(SYNC, sync(head(), [{ id: randomUUID(), half: 1, second: 1, kind: "player", tag: "fast" }]))),

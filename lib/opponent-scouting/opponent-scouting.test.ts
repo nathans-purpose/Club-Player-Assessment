@@ -106,3 +106,28 @@ describe("report summary", () => {
     expect(seenShirts(events)).toEqual([7, 10, 17]);
   });
 });
+
+describe("phases", () => {
+  it("holds each state until the next one in the same row, and merges repeats", () => {
+    const s = summarize(
+      [
+        ev({ kind: "phase", half: 1, second: 0, tag: "tempo:low", label: "Lågt" }),
+        ev({ kind: "phase", half: 1, second: 0, tag: "formation:4-4-2", label: "4-4-2" }),
+        ev({ kind: "phase", half: 1, second: 20 * 60, tag: "tempo:low", label: "Lågt" }),
+        ev({ kind: "phase", half: 1, second: 30 * 60, tag: "tempo:high", label: "Högt" }),
+        ev({ kind: "phase", half: 2, second: 15 * 60, tag: "formation:custom", label: "5-4-1" }),
+      ],
+      45,
+    );
+    expect(s.length).toBe(90);
+    expect(s.phases.map((p) => p.category)).toEqual(["tempo", "formation"]);
+    expect(s.phases[0].segments).toEqual([
+      { label: "Lågt", from: 0, to: 30, minute: "1'" },
+      { label: "Högt", from: 30, to: 90, minute: "31'" },
+    ]);
+    expect(s.phases[1].segments.map((x) => [x.label, x.from, x.to])).toEqual([
+      ["4-4-2", 0, 60],
+      ["5-4-1", 60, 90],
+    ]);
+  });
+});
