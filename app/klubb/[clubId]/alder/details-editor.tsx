@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Status } from "../../staff-ui";
-import { buttonPrimary, card, input } from "../../spelide/ui";
-import { savePlayerDetails, setTrackContracts } from "../actions";
+import { Status } from "../staff-ui";
+import { buttonPrimary, card, input } from "../spelide/ui";
+import { savePlayerDetails, setTrackContracts } from "../fys/actions";
 
 type Row = { id: string; name: string; birthYear: number | null; contractUntil: number | null };
 const str = (n: number | null) => (n === null ? "" : String(n));

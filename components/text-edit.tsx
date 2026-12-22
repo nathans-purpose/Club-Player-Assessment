@@ -72,18 +72,41 @@ export function TextEditProvider({ children }: { children: ReactNode }) {
   return <TextEditContext.Provider value={value}>{children}</TextEditContext.Provider>;
 }
 
-/** The header button (admins only) and the Spara / Ångra bar while there are unsaved edits. */
-export function TextEditToggle({ copy }: { copy: TextEditCopy }) {
+/** The header button (admins only); it also hands the copy to the bar and the edit buttons. */
+export function TextEditToggle({ copy, className }: { copy: TextEditCopy; className?: string }) {
   const state = useContext(TextEditContext);
-  const router = useRouter();
-  const { clubId } = useParams<{ clubId: string }>();
-  const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState<{ kind: "saved" | "error"; text: string } | null>(null);
   const setCopy = state?.setCopy;
 
   useEffect(() => setCopy?.(copy), [setCopy, copy]);
 
   if (!state) return null;
+  return (
+    <button
+      type="button"
+      aria-pressed={state.editing}
+      onClick={() => state.setEditing(!state.editing)}
+      className={`min-h-11 rounded-lg px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink ${
+        state.editing ? "bg-surface-muted text-primary-ink ring-2 ring-primary-ink" : ""
+      } ${className ?? ""}`}
+    >
+      {copy.toggle}
+    </button>
+  );
+}
+
+/**
+ * The Spara / Ångra bar along the bottom while there are unsaved edits. Kept
+ * apart from the toggle so it shows even when the toggle sits in a closed menu.
+ */
+export function TextEditBar() {
+  const state = useContext(TextEditContext);
+  const router = useRouter();
+  const { clubId } = useParams<{ clubId: string }>();
+  const [pending, startTransition] = useTransition();
+  const [message, setMessage] = useState<{ kind: "saved" | "error"; text: string } | null>(null);
+
+  const copy = state?.copy;
+  if (!state || !copy) return null;
   const changes = Object.entries(state.drafts);
 
   function save() {
@@ -95,26 +118,16 @@ export function TextEditToggle({ copy }: { copy: TextEditCopy }) {
       );
       if (result.ok) {
         state?.clearDrafts();
-        setMessage({ kind: "saved", text: copy.saved });
+        setMessage({ kind: "saved", text: copy!.saved });
         router.refresh();
       } else {
-        setMessage({ kind: "error", text: result.message ?? copy.error });
+        setMessage({ kind: "error", text: result.message ?? copy!.error });
       }
     });
   }
 
   return (
     <>
-      <button
-        type="button"
-        aria-pressed={state.editing}
-        onClick={() => state.setEditing(!state.editing)}
-        className={`min-h-11 rounded-lg px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink ${
-          state.editing ? "bg-surface-muted text-primary-ink ring-2 ring-primary-ink" : ""
-        }`}
-      >
-        {copy.toggle}
-      </button>
       {(changes.length > 0 || message) && (
         <div
           role="region"

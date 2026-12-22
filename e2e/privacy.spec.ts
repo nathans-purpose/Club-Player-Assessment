@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { Client } from "pg";
-import { signInHere, skipPlayingIdea, uniqueEmail, clickAccountLink } from "./helpers";
+import { signInHere, skipPlayingIdea, uniqueEmail, clickAccountLink, openAccountMenu } from "./helpers";
 
 // Step 8: an admin rewrites texts in place, sends the guardian information,
 // exports the club's data and deletes a player and then the whole club. Each
@@ -61,8 +61,9 @@ test("an admin edits texts, informs guardians, exports and deletes data", async 
   await expect(guardian).toHaveCount(0);
 
   // Redigera texter: drafts can be dropped with Ångra or saved with Spara.
+  await openAccountMenu(page);
   await page.getByRole("button", { name: "Redigera texter" }).click();
-  await expect(page.getByRole("button", { name: "Redigera texter" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Redigera texter", includeHidden: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Redigera rubrik: Bedöm spelare" }).click();
   await page.getByRole("textbox", { name: "Redigera rubrik" }).fill("Ångrad rubrik");
   await page.getByRole("button", { name: "Klar" }).click();
@@ -83,6 +84,7 @@ test("an admin edits texts, informs guardians, exports and deletes data", async 
   await page.screenshot({ path: testInfo.outputPath("edit-texts.png"), fullPage: true });
   await bar.getByRole("button", { name: "Spara" }).click();
   await expect(bar).toContainText("Texterna är sparade");
+  await openAccountMenu(page);
   await page.getByRole("button", { name: "Redigera texter" }).click();
 
   // Saved texts apply for everyone, after a reload too.

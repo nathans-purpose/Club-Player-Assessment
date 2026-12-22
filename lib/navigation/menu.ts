@@ -22,7 +22,8 @@ export type MenuItem = (typeof MENU_ITEMS)[number];
 export const MENU_PATHS: Record<MenuItem, string> = {
   home: "hem",
   notices: "notiser",
-  squad: "spelare",
+  // Lagbild is Trupp's first page.
+  squad: "oversikt",
   scouting: "scouting",
   training: "fys",
   match: "matcher",
@@ -30,9 +31,9 @@ export const MENU_PATHS: Record<MenuItem, string> = {
   season: "sasong",
 };
 
-/** Other pages that belong to an item, so the item stays marked there: Lagbild is part of Trupp. */
+/** Other pages that belong to an item, so the item stays marked there: Bedöm spelare and Ålder och kontrakt are part of Trupp. */
 export const MENU_ALSO: Partial<Record<MenuItem, readonly string[]>> = {
-  squad: ["oversikt"],
+  squad: ["spelare", "alder"],
 };
 
 export const MENU_LABELS: Record<MenuItem, string> = {

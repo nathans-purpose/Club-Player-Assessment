@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { TextEditProvider, TextEditToggle } from "@/components/text-edit";
+import { TextEditBar, TextEditProvider, TextEditToggle } from "@/components/text-edit";
 import { loadClubContext } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { loadAppliedTheme } from "@/lib/identity/data";
@@ -9,6 +9,7 @@ import { loadClubNav } from "@/lib/navigation/data";
 import { todoCount } from "@/lib/navigation/notices";
 import { t } from "@/lib/i18n";
 import { signOut } from "../../logga-in/actions";
+import { AccountMenu } from "./account-menu";
 import { MobileMenu, SideMenu, type NavCopy, type NavGroups, type NavLink } from "./club-nav";
 
 export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[clubId]">) {
@@ -43,8 +44,8 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
           </div>
         </header>
         <div className="flex flex-1">
-          <aside className="hidden w-60 shrink-0 border-r border-border bg-surface px-3 py-5 lg:block">
-            <div className="sticky top-4">
+          <aside className="hidden w-60 shrink-0 border-r border-border bg-surface lg:block">
+            <div className="sticky top-0 flex h-[calc(100dvh-4.25rem)] flex-col overflow-y-auto px-3 py-5">
               <Suspense fallback={null}>
                 <Menu params={params} />
               </Suspense>
@@ -80,7 +81,7 @@ async function ClubLogo({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
 }
 
 const topLink =
-  "flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink";
+  "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink";
 
 /** Admins get Inställningar; leaders only Så räknas det, the one settings page open to them. */
 function SettingsLink({
@@ -113,15 +114,17 @@ function SignOut({ className = topLink }: { className?: string }) {
   );
 }
 
-/** The top bar holds only the account: Inställningar, Mitt konto and Logga ut (and Redigera texter for admins). */
+/** The top bar holds one gear button that opens Redigera texter (admins), Inställningar, Mitt konto and Logga ut. */
 async function TopLinks({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
   const { clubId } = await params;
   const context = await loadClubContext(clubId);
   const isAdmin = context?.role === "admin";
   return (
     <>
+      <AccountMenu label={t("nav.accountMenu", "Konto och inställningar")}>
       {isAdmin && (
         <TextEditToggle
+          className="w-full text-left"
           copy={{
             toggle: t("textEdit.toggle", "Redigera texter"),
             label: t("textEdit.label", "Ändrade texter"),
@@ -140,17 +143,14 @@ async function TopLinks({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
           }}
         />
       )}
-      {context && (
-        <span className="hidden sm:contents">
-          <SettingsLink clubId={clubId} isAdmin={isAdmin} />
-        </span>
-      )}
+      {context && <SettingsLink clubId={clubId} isAdmin={isAdmin} />}
       <Link href="/konto" className={topLink}>
         {t("nav.account", "Mitt konto")}
       </Link>
-      <span className="hidden sm:contents">
-        <SignOut />
-      </span>
+      <SignOut />
+      </AccountMenu>
+      {/* Outside the menu so the Spara / Ångra bar shows while the menu is closed. */}
+      {isAdmin && <TextEditBar />}
     </>
   );
 }
@@ -177,24 +177,12 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
     label: t("nav.club", "Klubbens sidor"),
     club: t("nav.clubGroup", "Klubben"),
     more: t("nav.more", "Fler sidor"),
-    role: nav.roleName ? t("nav.role", "Du är {role}").replace("{role}", nav.roleName) : null,
+    role: nav.roleName,
+    person: nav.personName,
     open: t("nav.open", "Meny"),
     close: t("nav.close", "Stäng"),
     badge: t("nav.badge", "att göra"),
   };
   if (!mobile) return <SideMenu groups={groups} copy={copy} />;
-  const item =
-    "flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink";
-  return (
-    <MobileMenu
-      groups={groups}
-      copy={copy}
-      footer={
-        <div className="flex flex-col gap-0.5 sm:hidden">
-          <SettingsLink clubId={clubId} isAdmin={nav.isAdmin} className={item} />
-          <SignOut className={item} />
-        </div>
-      }
-    />
-  );
+  return <MobileMenu groups={groups} copy={copy} />;
 }

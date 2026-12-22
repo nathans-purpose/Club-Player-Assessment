@@ -6,6 +6,7 @@ import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "rea
 import { formatCount, formatPercent, formatScore } from "@/lib/format";
 import { higherIsBetter, type MetricKey, type Overview, type SortKey } from "@/lib/overview";
 import type { OverviewCopy } from "./copy";
+import { AssessSearch, type AssessPlayer } from "./assess-search";
 import { DataTable } from "./data-table";
 import { Facts } from "./facts";
 import { QuickView, type QuickViewState } from "./quick-view";
@@ -23,6 +24,7 @@ export function OverviewView({
   submittedByMe,
   initialTab,
   copy,
+  assess,
 }: {
   clubId: string;
   heading: { kicker: string; title: EditableCopy };
@@ -30,6 +32,8 @@ export function OverviewView({
   submittedByMe: string[];
   initialTab: Tab;
   copy: OverviewCopy;
+  /** The leader's own assessments, for assessing straight from Lagbild. */
+  assess: { players: AssessPlayer[]; done: number; total: number; addHref: string | null };
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: "total", descending: true });
@@ -76,33 +80,37 @@ export function OverviewView({
 
   return (
     <>
-      <div>
-        <p className="text-sm text-muted">{heading.kicker}</p>
-        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...heading.title} />
-      </div>
-
-      <div role="tablist" aria-label={copy.tabs.label} className="flex gap-1 border-b border-border">
-        {TABS.map((id) => (
-          <button
-            key={id}
-            ref={(el) => {
-              tabRefs.current[id] = el;
-            }}
-            type="button"
-            role="tab"
-            id={`${baseId}-tab-${id}`}
-            aria-selected={tab === id}
-            aria-controls={`${baseId}-panel-${id}`}
-            tabIndex={tab === id ? 0 : -1}
-            onClick={() => selectTab(id)}
-            onKeyDown={onTabKeyDown}
-            className={`-mb-px min-h-11 border-b-2 px-4 font-semibold focus-visible:outline-2 focus-visible:outline-primary-ink ${
-              tab === id ? "border-primary text-primary-ink" : "border-transparent text-muted hover:text-foreground"
-            }`}
-          >
-            {copy.tabs[id]}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <EditableText as="h1" className="text-xl font-bold" {...heading.title} />
+            <p className="text-sm text-muted">{heading.kicker}</p>
+          </div>
+          <div role="tablist" aria-label={copy.tabs.label} className="flex gap-0.5 rounded-lg bg-surface-muted p-0.5">
+            {TABS.map((id) => (
+              <button
+                key={id}
+                ref={(el) => {
+                  tabRefs.current[id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`${baseId}-tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls={`${baseId}-panel-${id}`}
+                tabIndex={tab === id ? 0 : -1}
+                onClick={() => selectTab(id)}
+                onKeyDown={onTabKeyDown}
+                className={`min-h-11 rounded-md px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary-ink ${
+                  tab === id ? "bg-surface text-primary-ink shadow-sm" : "text-muted hover:text-foreground"
+                }`}
+              >
+                {copy.tabs[id]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <AssessSearch clubId={clubId} {...assess} copy={copy.assess} />
       </div>
 
       <div
@@ -110,9 +118,9 @@ export function OverviewView({
         id={`${baseId}-panel-overview`}
         aria-labelledby={`${baseId}-tab-overview`}
         hidden={tab !== "overview"}
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-3"
       >
-        <section aria-label={copy.kpi.label} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <section aria-label={copy.kpi.label} className="grid grid-cols-3 gap-2 lg:grid-cols-6">
           <Tile label={copy.kpi.teamAverage}>{formatScore(kpis.teamAverage)}</Tile>
           <Tile label={copy.kpi.players}>{kpis.players}</Tile>
           <Tile label={copy.kpi.submitted} hint={copy.kpi.submittedOf.replace("{total}", String(kpis.expected))}>
@@ -141,10 +149,14 @@ export function OverviewView({
           </section>
         ) : (
           <>
-            <div className="grid gap-6 lg:grid-cols-2">
-              <TeamPitch overview={overview} copy={copy} onOpenPlayer={(id, metric) => openPlayers([id], metric)} />
-              <div className="flex flex-col gap-6">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-12">
+              <div className="md:col-span-2 xl:col-span-5">
+                <TeamPitch overview={overview} copy={copy} onOpenPlayer={(id, metric) => openPlayers([id], metric)} />
+              </div>
+              <div className="xl:col-span-4">
                 <RadarCard overview={overview} copy={copy} />
+              </div>
+              <div className="xl:col-span-3">
                 <Facts overview={overview} copy={copy} />
               </div>
             </div>
@@ -183,10 +195,12 @@ export function OverviewView({
 
 function Tile({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-3">
-      <span className="block text-sm text-muted">{label}</span>
-      <span className="text-2xl font-bold">{children}</span>
-      {hint && <span className="block text-sm text-muted">{hint}</span>}
+    <div className="rounded-lg border border-border bg-surface px-3 py-1.5" title={hint ? `${label}: ${hint}` : undefined}>
+      <span className="block truncate text-xs text-muted">{label}</span>
+      <span className="flex items-baseline gap-1.5">
+        <span className="text-xl font-bold">{children}</span>
+        {hint && <span className="hidden truncate text-xs text-muted sm:inline">{hint}</span>}
+      </span>
     </div>
   );
 }

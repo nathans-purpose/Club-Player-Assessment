@@ -18,7 +18,6 @@ export default function FitnessLayout({ children, params }: LayoutProps<"/klubb/
                 { path: "narvaro", label: t("fitness.tab.attendance", "Närvaro") },
                 { path: "fystest", label: t("fitness.tab.tests", "Fystest") },
                 { path: "tillganglighet", label: t("fitness.tab.availability", "Tillgänglighet") },
-                { path: "alder", label: t("fitness.tab.details", "Ålder och kontrakt") },
               ]}
             />
           </Suspense>
