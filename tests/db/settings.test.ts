@@ -268,3 +268,26 @@ describe("club features", () => {
     ).toBe(1);
   });
 });
+
+describe("club short name", () => {
+  it("is empty by default and set by the club's admins only", async () => {
+    const read = () => asUser(db, LEADER_A1, async (q) => (await q("select short_name from clubs where id = $1", [CLUB_A])).rows[0]);
+    expect(await read()).toEqual({ short_name: null });
+    const update = (userId: string) =>
+      asUser(db, userId, async (q) => (await q("update clubs set short_name = 'SFC' where id = $1", [CLUB_A])).rowCount);
+    expect(await update(LEADER_A1)).toBe(0);
+    expect(await update(B.admin)).toBe(0);
+    expect(await update(ADMIN_A)).toBe(1);
+  });
+
+  it("takes 2–5 letters or digits only", async () => {
+    for (const bad of ["S", "SOLNAF", "S FC", "S-FC"]) {
+      await expect(
+        asUser(db, ADMIN_A, (q) => q("update clubs set short_name = $2 where id = $1", [CLUB_A, bad])),
+      ).rejects.toThrow(/check/);
+    }
+    expect(
+      await asUser(db, ADMIN_A, async (q) => (await q("update clubs set short_name = 'ÅIK' where id = $1", [CLUB_A])).rowCount),
+    ).toBe(1);
+  });
+});
