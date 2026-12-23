@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { CREST_MAX_BYTES, CREST_TYPES } from "@/lib/onboarding/crest";
 import { DEFAULT_CATEGORIES, DEFAULT_FORMATIONS, DEFAULT_PHASES, isGameFormat } from "@/lib/onboarding/defaults";
 import { currentSeason, isSeasonFormat } from "@/lib/season/chapter";
+import { canCreateClub } from "@/lib/platform";
 import { slugify } from "@/lib/slug";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,6 +43,10 @@ export async function createClub(_prev: ClubFormState, formData: FormData): Prom
   }
 
   const supabase = await createClient();
+  // Clubs come in by invitation for now; the database refuses others too.
+  if (!(await canCreateClub(supabase))) {
+    return { status: "error", message: "Just nu kan bara Regia lägga till nya föreningar." };
+  }
   const { data: clubId, error } = await supabase.rpc("create_club", {
     p_name: clubName,
     p_slug: slugify(clubName),

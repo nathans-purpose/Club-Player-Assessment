@@ -93,6 +93,14 @@ export default function PrivacyPage() {
           )}
         </p>
       </LegalSection>
+      <LegalSection id="kontakt" title={t("privacy.contact", "Kontaktformuläret på startsidan")}>
+        <p>
+          {t(
+            "privacy.contact.body",
+            "Den som skriver till oss via kontaktformuläret lämnar namn, e-postadress, förening och ett meddelande. Uppgifterna används bara för att svara och för att bestämma om föreningen ska få börja använda Regia. Bara de som driver Regia kan läsa dem, och de raderas när ärendet är avslutat, senast efter 12 månader. Här är vi själva personuppgiftsansvariga, och den rättsliga grunden är berättigat intresse. Den som vill få sina uppgifter raderade tidigare kan skriva det i ett nytt meddelande.",
+          )}
+        </p>
+      </LegalSection>
       <LegalSection title={t("privacy.retention", "Hur länge")}>
         <p>
           {t(

@@ -347,7 +347,9 @@ describe("club isolation", () => {
 
   it("covers every table in the public schema", async () => {
     const { rows } = await db.query<{ tablename: string }>(
-      "select tablename from pg_tables where schemaname = 'public' and tablename <> 'profiles'",
+      "select tablename from pg_tables where schemaname = 'public' and tablename <> 'profiles'" +
+        // Platform-wide, not club data: covered by club-signup.test.ts.
+        " and tablename not in ('platform_settings', 'platform_admins', 'contact_requests')",
     );
     expect(rows.map((r) => r.tablename).sort()).toEqual([...tables].sort());
   });
