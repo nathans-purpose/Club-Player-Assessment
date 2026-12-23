@@ -12,7 +12,7 @@ export function RoleShowcase() {
   const [index, setIndex] = useState(0);
   return (
     <div className="flex flex-col gap-6">
-      <div className="py-1">
+      <div className="flex justify-center py-1">
         <div
           role="tablist"
           aria-label="Välj en roll"

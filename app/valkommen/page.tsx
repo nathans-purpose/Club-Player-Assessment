@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AmbientBackground } from "@/components/ambient-background";
 import { RoleShowcase } from "@/components/landing/role-showcase";
-import { MetalSymbol } from "@/components/metal-logo";
+import { MetalWordmark } from "@/components/metal-logo";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
@@ -25,38 +25,43 @@ export default function LandingPage() {
       <SiteHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6">
-        <section className="grid items-center gap-14 py-14 sm:py-16 lg:pt-20 lg:pb-12">
-          <div className="flex max-w-xl flex-col items-start gap-6">
-            <MetalSymbol className="-ml-2 h-24 w-24 sm:h-32 sm:w-32" />
-            <h1 className="text-4xl leading-[1.1] font-bold text-balance sm:text-5xl lg:text-[2.75rem]">
-              {t("landing.title", "Klubbens sportsliga arbete, samlat.")}
-            </h1>
-            <p className="text-lg text-muted">
-              {t(
-                "landing.lead",
-                "Spelidé, trupp, bedömningar, scouting och matcher. Var och en arbetar med sin del, och alla ser samma helhet.",
-              )}
-            </p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
-              <Link
-                href="/kom-igang"
-                className="inline-flex min-h-12 items-center rounded-lg bg-primary px-5 font-semibold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
-              >
-                {t("landing.cta.start", "Skapa en klubb")}
-              </Link>
-              <Link
-                href="/sa-fungerar-det"
-                className="inline-flex min-h-12 items-center font-semibold text-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
-              >
-                {t("landing.cta.how", "Så fungerar det")}
-              </Link>
-            </div>
-          </div>
+        {/* The first screen: only the wordmark, the heading and a soft arrow
+            down to the roles (TJ, 2026-12-23). The window's height minus the top bar. */}
+        <section className="relative flex min-h-[calc(100svh-3.85rem)] flex-col items-center justify-center gap-6 pt-10 pb-28 [&>h1]:mt-4 text-center">
+          <MetalWordmark height={150} />
+          <h1 className="max-w-2xl text-3xl leading-[1.15] font-bold text-balance sm:text-4xl lg:text-5xl">
+            {t("landing.title", "Klubbens sportsliga arbete, samlat.")}
+          </h1>
+          <p className="max-w-xl text-lg text-balance text-muted">
+            {t(
+              "landing.lead",
+              "Spelidé, trupp, bedömningar, scouting och matcher. Var och en arbetar med sin del, och alla ser samma helhet.",
+            )}
+          </p>
+          <a
+            href="#roller"
+            aria-label={t("landing.scroll", "Visa rollerna")}
+            className="scroll-hint absolute bottom-8 left-1/2 inline-flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="h-7 w-7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </a>
         </section>
 
         <section
+          id="roller"
           aria-labelledby="roles-heading"
-          className="flex flex-col gap-8 pb-20"
+          className="flex scroll-mt-6 flex-col gap-8 pt-6 pb-20"
         >
           <h2 id="roles-heading" className="sr-only">
             {t("landing.roles.title", "Vad varje roll gör i Regia")}
