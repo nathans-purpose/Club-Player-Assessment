@@ -13,14 +13,24 @@ function subscribeTheme(onChange: () => void) {
 const isDark = () => document.documentElement.dataset.theme === "dark";
 
 let webgl: boolean | undefined;
-const hasWebgl = () => (webgl ??= !!document.createElement("canvas").getContext("webgl2"));
+// A software renderer (SwiftShader, llvmpipe: no GPU) draws the shader on the
+// processor and makes every page sluggish, so it gets the still symbol too.
+function detectWebgl(): boolean {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  if (!gl) return false;
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return !/swiftshader|llvmpipe|software/i.test(renderer);
+}
+const hasWebgl = () => (webgl ??= detectWebgl());
 const never = () => () => {};
 
 /**
  * The Regia symbol in flowing metal, for the start page and the top bars (TJ's idea,
  * 2026-12-23). Chrome on dark pages; on light pages the same chrome with a
  * soft dark rim so it reads on white. It stands still with reduced motion
- * (handled inside MetallicPaint), and without WebGL 2 the plain symbol shows.
+ * (handled inside MetallicPaint), and without WebGL 2 or a GPU the plain symbol shows.
  */
 export function MetalSymbol({
   className = "",
