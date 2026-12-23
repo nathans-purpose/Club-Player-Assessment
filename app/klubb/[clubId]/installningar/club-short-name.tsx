@@ -24,7 +24,7 @@ export function ClubShortName({
   const [value, setValue] = useState(initial ?? "");
 
   return (
-    <form action={action} className="flex flex-col gap-4 card p-4">
+    <form action={action} aria-label={copy.title} className="flex flex-col gap-4 card p-4">
       <h2 className="text-lg font-semibold">{copy.title}</h2>
       <p className="text-sm">
         <span className="text-muted">{copy.nameLabel}: </span>

@@ -55,7 +55,7 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   const matchUrl = page.url();
   await page.goto(`/klubb/${clubId}/installningar`);
   await page.getByLabel("Förkortning (valfri)").fill("stb");
-  await page.getByRole("button", { name: "Spara" }).first().click();
+  await page.getByRole("form", { name: "Klubbens namn" }).getByRole("button", { name: "Spara", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Sparat" })).toBeVisible();
   await page.goto(matchUrl);
   await expect(page.getByRole("heading", { name: /STB – Långbollarna/, level: 1 })).toBeVisible();
