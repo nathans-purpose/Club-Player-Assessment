@@ -77,16 +77,7 @@ export function HomeTile({
               )}
             </h2>
           </div>
-          {bare ? (
-            <Link
-              href={href}
-              aria-label={`${title}: ${linkLabel}`}
-              title={linkLabel}
-              className="glass hidden size-11 items-center justify-center rounded-full text-base font-semibold text-primary-ink shadow-md hover:scale-105 focus-visible:outline-2 focus-visible:outline-primary-ink sm:inline-flex"
-            >
-              <span aria-hidden="true">↗</span>
-            </Link>
-          ) : (
+          {bare ? null /* The whole tile is the picture: its parts open on a press. */ : (
             <Link
               href={href}
               className="-my-2 hidden min-h-11 items-center gap-1 rounded-full px-2 text-[13px] font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink sm:inline-flex"

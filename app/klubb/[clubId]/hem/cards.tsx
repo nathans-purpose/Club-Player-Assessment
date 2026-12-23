@@ -361,7 +361,8 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
     const count = c && c.target > 0 ? ` ${t("home.pitch.of", "{n} av {target}").replace("{n}", String(c.strongCount)).replace("{target}", String(c.target))}` : "";
     return {
       ...s,
-      tip: `${s.title}: ${status ? STATUS_LABELS()[status].toLowerCase() : t("home.pitch.notCounted", "räknas inte")}${count}`,
+      // The abbreviation on the dot says which position it is, so the tip only says how it is covered.
+      tip: `${status ? STATUS_LABELS()[status] : t("home.pitch.notCounted", "Räknas inte")}${count ? ` ·${count}` : ""}`,
       color: status ? COVERAGE_COLORS[status] : "var(--surface-muted)",
       // Lying down: the goalkeeper on the left, the attack to the right.
       style: { left: `${100 - s.y}%`, top: `${s.x}%`, transform: "translate(-50%, -50%)" } as const,
@@ -391,7 +392,7 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
             {spots.map((s) => (
               <Peek
                 key={s.key}
-                label={more(s.tip)}
+                label={more(`${s.title}: ${s.tip}`)}
                 closeLabel={closeLabel()}
                 title={s.title}
                 tip={s.tip}
