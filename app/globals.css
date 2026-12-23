@@ -495,22 +495,6 @@ html[data-theme="dark"] .shot-light,
 html:not([data-theme="dark"]) .shot-dark {
   display: none;
 }
-.showcase-frame,
-.shot-frame {
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 24px 48px -24px rgb(16 24 40 / 0.25);
-}
-/* A phone shows only part of a computer screenshot, close up (ShotFrame's zoom). */
-@media (max-width: 639.98px) {
-  .shot-zoom {
-    aspect-ratio: var(--zw) / var(--zh);
-  }
-  .shot-zoom img {
-    width: calc(1440 / var(--zw) * 100%);
-    max-width: none;
-    margin-left: calc(var(--zx) / var(--zw) * -100%);
-    margin-top: calc(var(--zy) / var(--zw) * -100%);
-  }
-}
 .showcase-view {
   opacity: 0;
   transition: opacity 500ms ease;
@@ -539,14 +523,71 @@ html:not([data-theme="dark"]) .shot-dark {
 }
 
 /*
+ * Device frames around the start page's screenshots (components/landing/
+ * device-mockup.tsx). The metal is silver on the light page and graphite on
+ * the dark one. The shadow sits on the frame's SVG alone, which never
+ * changes, so the browser draws it once even while the pictures inside fade.
+ */
+.device {
+  --device-metal-hi: #eceef1;
+  --device-metal: #c9ccd1;
+  --device-metal-lo: #9a9ea6;
+  --device-shadow: #101828;
+}
+html[data-theme="dark"] .device {
+  --device-metal-hi: #6b6e74;
+  --device-metal: #3c3e43;
+  --device-metal-lo: #25262a;
+  --device-shadow: #000;
+}
+.device-ipad .device-body,
+.device-iphone .device-body {
+  filter: drop-shadow(0 1px 1px rgb(16 24 40 / 0.12)) drop-shadow(0 24px 32px rgb(16 24 40 / 0.18));
+}
+.device-macbook .device-body {
+  filter: drop-shadow(0 1px 1px rgb(16 24 40 / 0.1));
+}
+html[data-theme="dark"] .device-body {
+  filter: drop-shadow(0 24px 36px rgb(0 0 0 / 0.45));
+}
+.device-screen {
+  container-type: inline-size;
+  background: var(--surface);
+}
+/* A faint reflection on the glass, brightest at the top left. */
+.device-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(115deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.03) 30%, transparent 45%);
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.35);
+}
+/* Phones: computer and tablet pictures run off the edge, so the app is big enough to read. */
+@media (max-width: 639.98px) {
+  .device-bleed.device-macbook {
+    width: 165%;
+    max-width: none;
+  }
+  .device-bleed.device-ipad {
+    width: 135%;
+    max-width: none;
+  }
+}
+.device-status-time {
+  font-size: 4.3cqw;
+  letter-spacing: -0.01em;
+}
+
+/*
  * The start page's pictures are their own layer above the page: a deeper
  * shadow, and while the page scrolls they move a little slower than it, so
  * they seem to float above the background and settle as they pass the middle
  * of the screen. Scroll-driven CSS, no script; still with reduced motion or
  * where the browser lacks it.
  */
-.shot-parallax,
-.shot-parallax-hero .showcase-frame {
+.shot-parallax:not(.device) {
   box-shadow:
     0 2px 4px rgb(16 24 40 / 0.06),
     0 20px 40px -16px rgb(16 24 40 / 0.25),

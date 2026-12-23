@@ -16,7 +16,10 @@ export function SiteHeader() {
         >
           <MetalLogo height={32} />
         </Link>
-        <nav aria-label={t("landing.nav", "Huvudmeny")} className="flex items-center gap-2 text-sm font-medium">
+        <nav
+          aria-label={t("landing.nav", "Huvudmeny")}
+          className="flex items-center gap-2 text-sm font-medium"
+        >
           {/* The same glass as the tabs and buttons inside the app. */}
           <div className="glass flex rounded-full">
             <Link

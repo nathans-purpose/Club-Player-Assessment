@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AmbientBackground } from "@/components/ambient-background";
-import { ShotFrame } from "@/components/landing/shot";
+import { DeviceShot } from "@/components/landing/device-mockup";
 import { Showcase } from "@/components/landing/showcase";
 import { MetalSymbol } from "@/components/metal-logo";
 import { SiteHeader } from "@/components/landing/site-header";
@@ -26,7 +26,6 @@ const PARTS: { title: string; body: string }[] = [
   { title: "Match", body: "Utvärdering och motståndare." },
   { title: "Säsong", body: "Planering och utvärdering." },
 ];
-
 
 export default function LandingPage() {
   return (
@@ -63,11 +62,11 @@ export default function LandingPage() {
               </Link>
             </div>
           </div>
-          <div className="shot-parallax-hero hidden sm:block lg:-mr-16 xl:-mr-28">
+          <div className="shot-parallax-hero hidden sm:block xl:-mr-8 min-[1400px]:-mr-28">
             <Showcase />
           </div>
-          <ShotFrame
-            phone
+          <DeviceShot
+            device="iphone"
             name="hem-mobil"
             alt="Hem i telefonen: truppens snitt, matcher, träning, planen, scouting och klubben som rutor."
             width={780}
@@ -101,15 +100,15 @@ export default function LandingPage() {
               )}
             </p>
             <p className="text-muted">
-              {t(
-                "landing.why.answer",
-                "Regia visar båda sidorna.",
-              )}
+              {t("landing.why.answer", "Regia visar båda sidorna.")}
             </p>
           </div>
         </section>
 
-        <section aria-labelledby="steps-heading" className="border-t border-border py-14 sm:py-20">
+        <section
+          aria-labelledby="steps-heading"
+          className="border-t border-border py-14 sm:py-20"
+        >
           <h2 id="steps-heading" className="text-2xl font-semibold sm:text-3xl">
             {t("landing.steps.title", "Så går det till")}
           </h2>
@@ -121,13 +120,14 @@ export default function LandingPage() {
                 "Beskriv hur ni vill spela. Varje position får en kravprofil.",
               )}
             >
-              <ShotFrame
-                name="kravprofil"
-                alt="Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback."
-                width={1920}
-                height={1200}
-                zoom={{ x: 140, y: 345, w: 680, h: 410 }}
-                className="shot-parallax"
+              <DeviceShot
+                device="ipad"
+                name="kravprofil-ipad"
+                alt="Kravprofil per position i surfplattan: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback."
+                width={2388}
+                height={1668}
+                sizes="(min-width: 768px) 55vw, 130vw"
+                className="device-bleed shot-parallax"
               />
             </Step>
             <Step
@@ -138,14 +138,14 @@ export default function LandingPage() {
                 "Varje ledare bedömer spelarna mot kravprofilen, var för sig och i telefonen.",
               )}
             >
-              <ShotFrame
-                phone
+              <DeviceShot
+                device="iphone"
                 name="spelarkort"
                 alt="Spelarkortet i telefonen: betyg per egenskap, ditt betyg bredvid stabens snitt."
                 width={780}
                 height={1600}
-                sizes="17rem"
-                className="shot-parallax mx-auto w-full max-w-[17rem]"
+                sizes="16rem"
+                className="shot-parallax mx-auto w-full max-w-[16rem]"
               />
             </Step>
             <Step
@@ -155,35 +155,43 @@ export default function LandingPage() {
                 "Se var truppen och spelidén möts, och var de inte gör det.",
               )}
             >
-              <ShotFrame
+              <DeviceShot
+                device="macbook"
                 name="datahub"
                 alt="Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen."
                 width={1920}
                 height={1200}
-                zoom={{ x: 90, y: 200, w: 560, h: 380 }}
-                className="shot-parallax"
+                sizes="(min-width: 768px) 55vw, 150vw"
+                className="device-bleed shot-parallax"
               />
             </Step>
           </div>
         </section>
 
-        <section aria-labelledby="parts-heading" className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
+        <section
+          aria-labelledby="parts-heading"
+          className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12"
+        >
           <div className="flex max-w-md flex-col gap-3">
-            <h2 id="parts-heading" className="text-2xl font-semibold sm:text-3xl">
+            <h2
+              id="parts-heading"
+              className="text-2xl font-semibold sm:text-3xl"
+            >
               {t("landing.parts.title", "Fler delar när ni behöver dem")}
             </h2>
             <p className="text-muted">
-              {t(
-                "landing.parts.body",
-                "Slå på det klubben behöver.",
-              )}
+              {t("landing.parts.body", "Slå på det klubben behöver.")}
             </p>
           </div>
           <dl className="grid sm:grid-cols-2 sm:gap-x-10">
             {PARTS.map((part, i) => (
               <div key={part.title} className="border-b border-border py-4">
-                <dt className="font-semibold">{t(`landing.parts.${i}.title`, part.title)}</dt>
-                <dd className="mt-0.5 text-sm text-muted">{t(`landing.parts.${i}.body`, part.body)}</dd>
+                <dt className="font-semibold">
+                  {t(`landing.parts.${i}.title`, part.title)}
+                </dt>
+                <dd className="mt-0.5 text-sm text-muted">
+                  {t(`landing.parts.${i}.body`, part.body)}
+                </dd>
               </div>
             ))}
           </dl>
@@ -191,12 +199,11 @@ export default function LandingPage() {
 
         <section className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
           <div className="flex max-w-md flex-col gap-3">
-            <h2 className="text-2xl font-semibold sm:text-3xl">{t("landing.end.title", "Kom igång")}</h2>
+            <h2 className="text-2xl font-semibold sm:text-3xl">
+              {t("landing.end.title", "Kom igång")}
+            </h2>
             <p className="text-muted">
-              {t(
-                "landing.end.body",
-                "Skapa klubben och börja med spelidén.",
-              )}
+              {t("landing.end.body", "Skapa klubben och börja med spelidén.")}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
               <Link
@@ -214,13 +221,18 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="flex max-w-xl flex-col gap-3 lg:pt-2">
-            <h3 className="font-semibold">{t("landing.data.title", "Klubbens uppgifter är klubbens")}</h3>
+            <h3 className="font-semibold">
+              {t("landing.data.title", "Klubbens uppgifter är klubbens")}
+            </h3>
             <p className="text-muted">
               {t(
                 "landing.data.body",
                 "Exportera eller radera allt när ni vill.",
               )}{" "}
-              <Link href="/integritet" className="font-medium text-primary-ink underline">
+              <Link
+                href="/integritet"
+                className="font-medium text-primary-ink underline"
+              >
                 {t("landing.data.link", "Läs om integritet")}
               </Link>
             </p>
@@ -244,7 +256,9 @@ function Step({
 }) {
   return (
     <div className="grid items-center gap-8 md:grid-cols-[2fr_3fr] md:gap-12">
-      <div className={`flex max-w-md flex-col gap-3 ${reverse ? "md:order-2" : ""}`}>
+      <div
+        className={`flex max-w-md flex-col gap-3 ${reverse ? "md:order-2" : ""}`}
+      >
         <h3 className="text-xl font-semibold sm:text-2xl">{title}</h3>
         <p className="text-muted">{body}</p>
       </div>
