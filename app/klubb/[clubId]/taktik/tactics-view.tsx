@@ -331,7 +331,7 @@ export function TacticsView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label={copy.tabsLabel} className="flex gap-0.5 rounded-lg bg-surface-muted p-0.5">
+          <div role="tablist" aria-label={copy.tabsLabel} className="glass glass-tabs flex gap-0.5 rounded-full p-1">
             {TABS.map((id) => (
               <button
                 key={id}

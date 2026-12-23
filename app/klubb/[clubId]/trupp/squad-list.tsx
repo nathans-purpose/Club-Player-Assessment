@@ -342,8 +342,8 @@ function FilterMenu({
         aria-label={label}
         title={copy.filter.button}
         onClick={() => setOpen((o) => !o)}
-        className={`relative inline-flex h-11 w-11 items-center justify-center rounded-lg border focus-visible:outline-2 focus-visible:outline-primary-ink ${
-          open || active > 0 ? "border-primary/40 bg-primary/10 text-primary-ink" : "border-border text-foreground hover:bg-surface-muted"
+        className={`glass relative inline-flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary-ink ${
+          open || active > 0 ? "text-primary-ink" : "text-foreground"
         }`}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

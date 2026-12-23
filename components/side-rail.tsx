@@ -90,7 +90,7 @@ export function SideRail({ children, copy }: { children: ReactNode; copy: SideRa
       <div
         ref={panel}
         data-open={open ? "" : undefined}
-        className="club-rail-panel card sticky top-[4.75rem] z-30 ml-3 flex h-[calc(100dvh-5.5rem)] flex-col overflow-x-hidden overflow-y-auto px-2 py-4"
+        className="club-rail-panel glass rounded-[1.25rem] sticky top-[4.75rem] z-30 ml-3 flex h-[calc(100dvh-5.5rem)] flex-col overflow-x-hidden overflow-y-auto px-2 py-4"
         onPointerEnter={(e) => {
           if (e.pointerType !== "mouse") return;
           hovering.current = true;
