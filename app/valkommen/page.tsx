@@ -1,13 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import {
-  DeviceStage,
-  Laptop,
-  Phone,
-  Tablet,
-} from "@/components/landing/devices";
-import { Shot } from "@/components/landing/shot";
+import { ShotFrame } from "@/components/landing/shot";
 import { Showcase } from "@/components/landing/showcase";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_NAME } from "@/lib/config";
@@ -25,19 +19,10 @@ export const metadata: Metadata = {
 
 const PARTS: { title: string; body: string }[] = [
   { title: "Taktik", body: "Taktiktavla med uppställning och roller." },
-  {
-    title: "Scouting",
-    body: "Tavla och rapporter för spelare utanför truppen.",
-  },
-  {
-    title: "Träning",
-    body: "Närvaro, fysiska värden och vem som är tillgänglig.",
-  },
+  { title: "Scouting", body: "Tavla och rapporter för spelare utanför truppen." },
+  { title: "Träning", body: "Närvaro, fysiska värden och vem som är tillgänglig." },
   { title: "Match", body: "Matchutvärdering och liverapport om motståndaren." },
-  {
-    title: "Säsong",
-    body: "Säsongsplan, utvärdering och nästa säsongs trupp.",
-  },
+  { title: "Säsong", body: "Säsongsplan, utvärdering och nästa säsongs trupp." },
 ];
 
 export default function LandingPage() {
@@ -72,28 +57,22 @@ export default function LandingPage() {
               </Link>
             </div>
           </div>
-          <div className="hidden sm:block lg:-mr-16 xl:-mr-28">
+          <div className="shot-parallax-hero hidden sm:block lg:-mr-16 xl:-mr-28">
             <Showcase />
           </div>
-          <DeviceStage className="sm:hidden">
-            <Phone className="mx-auto w-full max-w-[16rem]">
-              <Shot
-                name="hem-mobil"
-                alt="Hem i telefonen: truppens snitt, matcher, träning, planen, scouting och klubben som rutor."
-                width={780}
-                height={1688}
-                sizes="16rem"
-                eager
-                className="block h-auto w-full"
-              />
-            </Phone>
-          </DeviceStage>
+          <ShotFrame
+            phone
+            name="hem-mobil"
+            alt="Hem i telefonen: truppens snitt, matcher, träning, planen, scouting och klubben som rutor."
+            width={780}
+            height={1688}
+            sizes="16rem"
+            eager
+            className="shot-parallax mx-auto w-full max-w-[16rem] sm:hidden"
+          />
         </section>
 
-        <section
-          aria-labelledby="steps-heading"
-          className="border-t border-border py-14 sm:py-20"
-        >
+        <section aria-labelledby="steps-heading" className="border-t border-border py-14 sm:py-20">
           <h2 id="steps-heading" className="text-sm font-semibold text-muted">
             {t("landing.steps.title", "Så går det till")}
           </h2>
@@ -105,18 +84,14 @@ export default function LandingPage() {
                 "Beskriv hur laget vill spela, i stort och för varje position, steg för steg eller med egna ord. Av spelidén blir en kravprofil: de egenskaper som betyder mest på varje plats i laget.",
               )}
             >
-              <DeviceStage>
-                <Tablet className="mx-auto w-full max-w-[22rem]">
-                  <Shot
-                    name="kravprofil-surfplatta"
-                    alt="Kravprofil per position på en surfplatta: vilka egenskaper som är viktiga eller bra för målvakt, mittback och fler positioner."
-                    width={1230}
-                    height={1770}
-                    sizes="22rem"
-                    className="block h-auto w-full"
-                  />
-                </Tablet>
-              </DeviceStage>
+              <ShotFrame
+                name="kravprofil"
+                alt="Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback."
+                width={1920}
+                height={1200}
+                zoom={{ x: 120, y: 250, w: 660, h: 420 }}
+                className="shot-parallax"
+              />
             </Step>
             <Step
               reverse
@@ -126,53 +101,38 @@ export default function LandingPage() {
                 "Varje ledare bedömer spelarna i telefonen, på en skala från 1 till 10. Andra ledare ser din bedömning först när du har skickat in den. Har du inte sett en spelare tillräckligt hoppar du över den.",
               )}
             >
-              <DeviceStage>
-                <Phone className="mx-auto w-full max-w-[17rem]">
-                  <Shot
-                    name="spelarkort"
-                    alt="Spelarkortet i telefonen: betyg per egenskap, ditt betyg bredvid stabens snitt."
-                    width={780}
-                    height={1600}
-                    sizes="17rem"
-                    className="block h-auto w-full"
-                  />
-                </Phone>
-              </DeviceStage>
+              <ShotFrame
+                phone
+                name="spelarkort"
+                alt="Spelarkortet i telefonen: betyg per egenskap, ditt betyg bredvid stabens snitt."
+                width={780}
+                height={1600}
+                sizes="17rem"
+                className="shot-parallax mx-auto w-full max-w-[17rem]"
+              />
             </Step>
             <Step
-              title={t(
-                "landing.steps.2.title",
-                "Till sist samma bild av truppen",
-              )}
+              title={t("landing.steps.2.title", "Till sist samma bild av truppen")}
               body={t(
                 "landing.steps.2.body",
                 "Omdömena läggs ihop. Ni ser laget på planen, var det finns gott om alternativ och var de saknas, och inom vilka områden laget är starkast och svagast.",
               )}
             >
-              <DeviceStage>
-                <Laptop>
-                  <Shot
-                    name="datahub"
-                    alt="Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen."
-                    width={1920}
-                    height={1200}
-                    className="block h-auto w-full"
-                  />
-                </Laptop>
-              </DeviceStage>
+              <ShotFrame
+                name="datahub"
+                alt="Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen."
+                width={1920}
+                height={1200}
+                zoom={{ x: 90, y: 200, w: 540, h: 400 }}
+                className="shot-parallax"
+              />
             </Step>
           </div>
         </section>
 
-        <section
-          aria-labelledby="parts-heading"
-          className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12"
-        >
+        <section aria-labelledby="parts-heading" className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
           <div className="flex max-w-md flex-col gap-3">
-            <h2
-              id="parts-heading"
-              className="text-2xl font-semibold sm:text-3xl"
-            >
+            <h2 id="parts-heading" className="text-2xl font-semibold sm:text-3xl">
               {t("landing.parts.title", "Resten väljer klubben själv")}
             </h2>
             <p className="text-muted">
@@ -185,12 +145,8 @@ export default function LandingPage() {
           <dl className="grid sm:grid-cols-2 sm:gap-x-10">
             {PARTS.map((part, i) => (
               <div key={part.title} className="border-b border-border py-4">
-                <dt className="font-semibold">
-                  {t(`landing.parts.${i}.title`, part.title)}
-                </dt>
-                <dd className="mt-0.5 text-sm text-muted">
-                  {t(`landing.parts.${i}.body`, part.body)}
-                </dd>
+                <dt className="font-semibold">{t(`landing.parts.${i}.title`, part.title)}</dt>
+                <dd className="mt-0.5 text-sm text-muted">{t(`landing.parts.${i}.body`, part.body)}</dd>
               </div>
             ))}
           </dl>
@@ -198,9 +154,7 @@ export default function LandingPage() {
 
         <section className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
           <div className="flex max-w-md flex-col gap-3">
-            <h2 className="text-2xl font-semibold sm:text-3xl">
-              {t("landing.end.title", "Kom igång med er klubb")}
-            </h2>
+            <h2 className="text-2xl font-semibold sm:text-3xl">{t("landing.end.title", "Kom igång med er klubb")}</h2>
             <p className="text-muted">
               {t(
                 "landing.end.body",
@@ -223,18 +177,13 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="flex max-w-xl flex-col gap-3 lg:pt-2">
-            <h3 className="font-semibold">
-              {t("landing.data.title", "Klubbens uppgifter är klubbens")}
-            </h3>
+            <h3 className="font-semibold">{t("landing.data.title", "Klubbens uppgifter är klubbens")}</h3>
             <p className="text-muted">
               {t(
                 "landing.data.body",
                 "Varje person ser det som rör deras roll, och en admin bestämmer vem som ser vad. Klubben kan när som helst exportera allt eller radera klubben.",
               )}{" "}
-              <Link
-                href="/integritet"
-                className="font-medium text-primary-ink underline"
-              >
+              <Link href="/integritet" className="font-medium text-primary-ink underline">
                 {t("landing.data.link", "Läs om integritet")}
               </Link>
             </p>
@@ -258,9 +207,7 @@ function Step({
 }) {
   return (
     <div className="grid items-center gap-8 md:grid-cols-[2fr_3fr] md:gap-12">
-      <div
-        className={`flex max-w-md flex-col gap-3 ${reverse ? "md:order-2" : ""}`}
-      >
+      <div className={`flex max-w-md flex-col gap-3 ${reverse ? "md:order-2" : ""}`}>
         <h3 className="text-2xl font-semibold sm:text-3xl">{title}</h3>
         <p className="text-muted">{body}</p>
       </div>

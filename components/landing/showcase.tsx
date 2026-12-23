@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { DeviceStage, Laptop } from "./devices";
 import { Shot } from "./shot";
 
 // The start page's rolling demo: real screenshots of the app with the demo
@@ -11,26 +10,10 @@ import { Shot } from "./shot";
 // paused and the pictures switch without fading.
 
 const VIEWS = [
-  {
-    name: "hem",
-    label: "Hem",
-    alt: "Hem: truppens snitt, inskickade bedömningar, matcher, träningsnärvaro och scouting på en skärm.",
-  },
-  {
-    name: "taktik",
-    label: "Taktik",
-    alt: "Taktik: uppställning på planen till vänster och spelarnas roller i en tabell till höger.",
-  },
-  {
-    name: "scouting",
-    label: "Scouting",
-    alt: "Scouting: spelare utanför truppen på en tavla, från upptäckt till aktuell för värvning.",
-  },
-  {
-    name: "matcher",
-    label: "Match",
-    alt: "Match: säsongens matcher med motståndarens spelstil, alla utvärderade.",
-  },
+  { name: "hem", label: "Hem", alt: "Hem: truppens snitt, inskickade bedömningar, matcher, träningsnärvaro och scouting på en skärm." },
+  { name: "taktik", label: "Taktik", alt: "Taktik: uppställning på planen till vänster och spelarnas roller i en tabell till höger." },
+  { name: "scouting", label: "Scouting", alt: "Scouting: spelare utanför truppen på en tavla, från upptäckt till aktuell för värvning." },
+  { name: "matcher", label: "Match", alt: "Match: säsongens matcher med motståndarens spelstil, alla utvärderade." },
 ];
 
 const VIEW_MS = 6500;
@@ -61,36 +44,28 @@ export function Showcase() {
 
   return (
     <figure className="m-0 flex flex-col gap-3">
-      <DeviceStage hero>
-        <Laptop>
-          <div className="relative aspect-[16/10]">
-            {VIEWS.map((v, i) => (
-              <div
-                key={v.name}
-                className="showcase-view absolute inset-0"
-                data-active={i === index ? "" : undefined}
-                aria-hidden={i === index ? undefined : true}
-              >
-                <Shot
-                  name={v.name}
-                  alt={v.alt}
-                  width={1920}
-                  height={1200}
-                  sizes="(min-width: 1024px) 60vw, 100vw"
-                  eager={i === 0}
-                  className="h-full w-full object-cover object-left-top"
-                />
-              </div>
-            ))}
+      <div className="showcase-frame relative aspect-[16/10] overflow-hidden rounded-xl border border-border bg-surface">
+        {VIEWS.map((v, i) => (
+          <div
+            key={v.name}
+            className="showcase-view absolute inset-0"
+            data-active={i === index ? "" : undefined}
+            aria-hidden={i === index ? undefined : true}
+          >
+            <Shot
+              name={v.name}
+              alt={v.alt}
+              width={1920}
+              height={1200}
+              sizes="(min-width: 1024px) 60vw, 100vw"
+              eager={i === 0}
+              className="h-full w-full object-cover object-left-top"
+            />
           </div>
-        </Laptop>
-      </DeviceStage>
+        ))}
+      </div>
       <figcaption className="flex items-center gap-1">
-        <div
-          role="group"
-          aria-label="Visa en del av appen"
-          className="flex flex-1 flex-wrap gap-x-5 gap-y-1"
-        >
+        <div role="group" aria-label="Visa en del av appen" className="flex flex-1 flex-wrap gap-x-5 gap-y-1">
           {VIEWS.map((v, i) => (
             <button
               key={v.name}
@@ -98,24 +73,16 @@ export function Showcase() {
               onClick={() => go(i)}
               aria-current={i === index ? "true" : undefined}
               className={`relative min-h-11 text-sm focus-visible:outline-2 focus-visible:outline-primary-ink ${
-                i === index
-                  ? "font-semibold text-foreground"
-                  : "text-muted hover:text-foreground"
+                i === index ? "font-semibold text-foreground" : "text-muted hover:text-foreground"
               }`}
             >
               {v.label}
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-1.5 block h-0.5 overflow-hidden bg-transparent"
-              >
+              <span aria-hidden="true" className="absolute inset-x-0 bottom-1.5 block h-0.5 overflow-hidden bg-transparent">
                 {i === index && (
                   <span
                     key={run}
                     className="demo-progress block h-full bg-primary"
-                    style={{
-                      animationDuration: `${VIEW_MS}ms`,
-                      animationPlayState: paused ? "paused" : "running",
-                    }}
+                    style={{ animationDuration: `${VIEW_MS}ms`, animationPlayState: paused ? "paused" : "running" }}
                     onAnimationEnd={() => go((index + 1) % VIEWS.length)}
                   />
                 )}
@@ -129,17 +96,8 @@ export function Showcase() {
           aria-label={paused ? "Spela bildspelet" : "Pausa bildspelet"}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
         >
-          <svg
-            viewBox="0 0 24 24"
-            className="h-4 w-4"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            {paused ? (
-              <path d="M8 5.5v13l10.5-6.5z" />
-            ) : (
-              <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
-            )}
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
+            {paused ? <path d="M8 5.5v13l10.5-6.5z" /> : <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />}
           </svg>
         </button>
       </figcaption>

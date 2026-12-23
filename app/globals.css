@@ -339,212 +339,6 @@ html:not([data-theme="dark"]) .shot-dark {
 .shot-frame {
   box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 24px 48px -24px rgb(16 24 40 / 0.25);
 }
-/*
- * Drawn devices around the screenshots (components/landing/devices.tsx).
- * Proportions follow real devices: thin bezels, a light metal edge, the
- * laptop's camera notch over the screen. Sizes are in percent of the device's
- * width, so they scale with the page.
- */
-.device-screen {
-  position: relative;
-  overflow: hidden;
-  background: var(--surface);
-}
-.device-laptop-lid {
-  position: relative;
-  margin-inline: 7.5%;
-  padding: 1.25% 1.1% 1.1%;
-  border-radius: 1rem 1rem 0.3rem 0.3rem;
-  background: #0b0b0c;
-  /* The aluminium edge around the lid. */
-  box-shadow:
-    inset 0 0 0 1px #6d7076,
-    0 0 0 1.5px #c3c5c9,
-    0 2px 4px rgb(16 24 40 / 0.08),
-    0 18px 36px -12px rgb(16 24 40 / 0.28),
-    0 48px 80px -32px rgb(16 24 40 / 0.3);
-}
-.device-laptop-notch {
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 50%;
-  width: 9%;
-  height: 0;
-  padding-bottom: 2.1%;
-  translate: -50% 0;
-  border-radius: 0 0 0.45rem 0.45rem;
-  background: #0b0b0c;
-}
-.device-laptop-notch::after {
-  content: "";
-  position: absolute;
-  top: 35%;
-  left: 50%;
-  width: 0.28rem;
-  height: 0.28rem;
-  translate: -50% 0;
-  border-radius: 9999px;
-  background: #1f2a3a;
-}
-.device-laptop-base {
-  position: relative;
-  height: 0;
-  padding-bottom: 2.4%;
-  border-radius: 0.1rem 0.1rem 50% 50% / 0.1rem 0.1rem 100% 100%;
-  background: linear-gradient(#e3e4e6, #b5b7bb 30%, #8e9095 75%, #6f7176);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.5) inset,
-    0 14px 28px -10px rgb(16 24 40 / 0.4);
-}
-.device-laptop-groove {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 16%;
-  height: 38%;
-  translate: -50% 0;
-  border-radius: 0 0 0.6rem 0.6rem;
-  background: linear-gradient(#a3a5aa, #d5d6d9);
-}
-.device-tablet {
-  position: relative;
-  padding: 2.8%;
-  border-radius: 1.9rem;
-  background: #111;
-  box-shadow:
-    inset 0 0 0 1px #3c3e42,
-    0 0 0 2px #d6d8db,
-    0 0 0 3px #a9abaf,
-    0 2px 4px rgb(16 24 40 / 0.08),
-    0 18px 36px -12px rgb(16 24 40 / 0.28),
-    0 48px 80px -32px rgb(16 24 40 / 0.35);
-}
-.device-tablet-camera {
-  position: absolute;
-  top: 1.1%;
-  left: 50%;
-  width: 0.3rem;
-  height: 0.3rem;
-  translate: -50% 0;
-  border-radius: 9999px;
-  background: #2b3445;
-}
-.device-phone {
-  padding: 2.6%;
-  border-radius: 2.6rem;
-  background: #0d0d0d;
-  box-shadow:
-    inset 0 0 0 1px #3c3e42,
-    0 0 0 2.5px #cfd1d4,
-    0 0 0 3.5px #9c9ea3,
-    0 2px 4px rgb(16 24 40 / 0.08),
-    0 18px 36px -12px rgb(16 24 40 / 0.28),
-    0 48px 80px -32px rgb(16 24 40 / 0.35);
-}
-.device-phone-screen {
-  container-type: inline-size;
-  border-radius: 2.25rem;
-  /* The status bar's colour: the app's page behind it. */
-  background: #d7ede5;
-}
-html[data-theme="dark"] .device-phone-screen {
-  background: #152c24;
-}
-/* The status bar above the app: time, camera pill, battery. */
-.device-phone-status {
-  display: flex;
-  aspect-ratio: 100 / 12;
-  align-items: center;
-  justify-content: space-between;
-  padding-inline: 10cqw 9cqw;
-  color: var(--foreground);
-  font-size: 3.9cqw;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.device-phone-island {
-  position: absolute;
-  z-index: 1;
-  top: 2.4cqw;
-  left: 50%;
-  width: 28cqw;
-  height: 7.6cqw;
-  translate: -50% 0;
-  border-radius: 9999px;
-  background: #050505;
-}
-
-/*
- * Each device has a soft glow of the club colours behind it, and both move a
- * little on their own while the page scrolls: the device starts slightly low
- * and tilted and settles flat when it reaches the middle of the screen; the
- * glow drifts the other way. Scroll-driven CSS, so it costs no script; where
- * the browser lacks it, or with reduced motion, everything simply stands still.
- */
-.device-stage {
-  position: relative;
-  isolation: isolate;
-  perspective: 1600px;
-}
-.device-backdrop {
-  position: absolute;
-  inset: 8% 4%;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: 9999px;
-  background:
-    radial-gradient(closest-side at 35% 55%, color-mix(in srgb, var(--glow-1) 45%, transparent), transparent),
-    radial-gradient(closest-side at 70% 40%, color-mix(in srgb, var(--glow-2) 40%, transparent), transparent);
-  filter: blur(28px);
-  opacity: 0.8;
-}
-@keyframes device-settle {
-  from {
-    transform: translateY(5rem) rotateX(14deg) scale(0.94);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes device-backdrop-drift {
-  from {
-    transform: translateY(-3rem) scale(0.9);
-  }
-  to {
-    transform: translateY(3rem) scale(1.05);
-  }
-}
-/* The laptop at the top is already in view: it starts tilted back and lies flat after a short scroll. */
-@keyframes device-hero-settle {
-  from {
-    transform: rotateX(16deg) scale(0.96);
-  }
-  to {
-    transform: none;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .device-float {
-      transform-origin: 50% 100%;
-      animation: device-settle linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 50%;
-    }
-    .device-backdrop {
-      animation: device-backdrop-drift linear both;
-      animation-timeline: view();
-      animation-range: cover 0% cover 100%;
-    }
-    .device-stage-hero .device-float {
-      animation-name: device-hero-settle;
-      animation-timeline: scroll(root);
-      animation-range: 0 22rem;
-    }
-  }
-}
-
 /* A phone shows only part of a computer screenshot, close up (ShotFrame's zoom). */
 @media (max-width: 639.98px) {
   .shot-zoom {
@@ -581,5 +375,47 @@ html[data-theme="dark"] .device-phone-screen {
 @media (prefers-reduced-motion: reduce) {
   .showcase-view {
     transition: none;
+  }
+}
+
+/*
+ * The start page's pictures are their own layer above the page: a deeper
+ * shadow, and while the page scrolls they move a little slower than it, so
+ * they seem to float above the background and settle as they pass the middle
+ * of the screen. Scroll-driven CSS, no script; still with reduced motion or
+ * where the browser lacks it.
+ */
+.shot-parallax,
+.shot-parallax-hero .showcase-frame {
+  box-shadow:
+    0 2px 4px rgb(16 24 40 / 0.06),
+    0 20px 40px -16px rgb(16 24 40 / 0.25),
+    0 48px 90px -40px rgb(16 24 40 / 0.35);
+}
+@keyframes shot-parallax {
+  from {
+    transform: translateY(-3.5rem);
+  }
+  to {
+    transform: translateY(3.5rem);
+  }
+}
+@keyframes shot-parallax-hero {
+  to {
+    transform: translateY(5rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .shot-parallax {
+      animation: shot-parallax linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+    .shot-parallax-hero {
+      animation: shot-parallax-hero linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 40rem;
+    }
   }
 }
