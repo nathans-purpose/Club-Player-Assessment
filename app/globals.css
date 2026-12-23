@@ -591,48 +591,76 @@ html:not([data-theme="dark"]) .shot-dark {
 @utility glass {
   /* Without the blur (phones, see below) the fill is near-solid so text reads. */
   background-color: var(--glass-solid);
-  background-image: linear-gradient(140deg, var(--glass-sheen), transparent 45%);
+  /* Light caught on the surface: a soft specular spot up left and a sheen
+     that fades down, like a drop of glass. */
+  background-image:
+    radial-gradient(120% 90% at 12% -10%, var(--glass-sheen), transparent 55%),
+    linear-gradient(180deg, var(--glass-tint), transparent 50%);
   border: 1px solid var(--glass-rim);
   box-shadow:
+    /* The bright edge where light enters, and a darker one where it leaves. */
     inset 0 1px 0 var(--glass-top),
+    inset 1px 0 0 var(--glass-side),
     inset 0 -1px 0 var(--glass-bottom),
-    0 10px 30px -14px rgb(0 0 0 / 0.28);
+    /* Thickness: light that bounces inside the glass. */
+    inset 0 0 14px var(--glass-inner),
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 12px 32px -14px rgb(0 0 0 / 0.3);
 }
 :root {
-  --glass-fill: rgb(255 255 255 / 0.55);
+  --glass-fill: rgb(255 255 255 / 0.34);
   --glass-solid: rgb(255 255 255 / 0.92);
-  --glass-sheen: rgb(255 255 255 / 0.55);
-  --glass-rim: rgb(255 255 255 / 0.7);
-  --glass-top: rgb(255 255 255 / 0.9);
-  --glass-bottom: rgb(20 23 26 / 0.06);
+  --glass-sheen: rgb(255 255 255 / 0.75);
+  --glass-tint: rgb(255 255 255 / 0.35);
+  --glass-rim: rgb(255 255 255 / 0.75);
+  --glass-top: rgb(255 255 255 / 0.95);
+  --glass-side: rgb(255 255 255 / 0.45);
+  --glass-bottom: rgb(20 23 26 / 0.07);
+  --glass-inner: rgb(255 255 255 / 0.35);
   /* The selected tab: a brighter drop of glass inside the row. */
   --glass-pick: rgb(255 255 255 / 0.85);
 }
 html[data-theme="dark"] {
-  --glass-fill: rgb(20 28 33 / 0.5);
+  --glass-fill: rgb(20 28 33 / 0.3);
   --glass-solid: rgb(16 23 28 / 0.94);
-  --glass-sheen: rgb(255 255 255 / 0.07);
-  --glass-rim: rgb(255 255 255 / 0.1);
-  --glass-top: rgb(255 255 255 / 0.14);
-  --glass-bottom: rgb(0 0 0 / 0.3);
+  --glass-sheen: rgb(255 255 255 / 0.13);
+  --glass-tint: rgb(255 255 255 / 0.04);
+  --glass-rim: rgb(255 255 255 / 0.12);
+  --glass-top: rgb(255 255 255 / 0.28);
+  --glass-side: rgb(255 255 255 / 0.1);
+  --glass-bottom: rgb(0 0 0 / 0.35);
+  --glass-inner: rgb(255 255 255 / 0.04);
   --glass-pick: rgb(255 255 255 / 0.1);
 }
 /*
  * The blur is on computers only for now: on phones it costs battery and can
  * stutter while scrolling. To turn it on for phones too (e.g. in an app
- * wrapper), set data-glass="all" on <html>.
+ * wrapper), set data-glass="all" on <html>. Like Apple's glass it blurs
+ * lightly and lifts the colours behind it.
  */
 @media (min-width: 1024px) {
   .glass {
     background-color: var(--glass-fill);
-    -webkit-backdrop-filter: blur(18px) saturate(170%);
-    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%) brightness(1.04);
+    backdrop-filter: blur(12px) saturate(180%) brightness(1.04);
+  }
+  /*
+   * Real refraction: the edges bend what lies behind, through the SVG filter
+   * #liquid-glass (components/liquid-glass-filter.tsx). Only Chromium draws an
+   * SVG filter in backdrop-filter; Safari and Firefox would draw nothing at all,
+   * and @supports can't tell, so app/layout.tsx sets data-refract for Chromium.
+   */
+  html[data-refract] .glass {
+    backdrop-filter: url(#liquid-glass) blur(8px) saturate(180%) brightness(1.04);
   }
 }
 html[data-glass="all"] .glass {
   background-color: var(--glass-fill);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%) brightness(1.04);
+  backdrop-filter: blur(12px) saturate(180%) brightness(1.04);
+}
+html[data-glass="all"][data-refract] .glass {
+  backdrop-filter: url(#liquid-glass) blur(8px) saturate(180%) brightness(1.04);
 }
 @media (prefers-reduced-transparency: reduce) {
   html .glass {
