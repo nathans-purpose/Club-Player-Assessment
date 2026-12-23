@@ -388,3 +388,45 @@ html:not([data-theme="dark"]) .shot-dark {
     transition: none;
   }
 }
+
+/*
+ * The start page's pictures are their own layer above the page: a deeper
+ * shadow, and while the page scrolls they move a little slower than it, so
+ * they seem to float above the background and settle as they pass the middle
+ * of the screen. Scroll-driven CSS, no script; still with reduced motion or
+ * where the browser lacks it.
+ */
+.shot-parallax,
+.shot-parallax-hero .showcase-frame {
+  box-shadow:
+    0 2px 4px rgb(16 24 40 / 0.06),
+    0 20px 40px -16px rgb(16 24 40 / 0.25),
+    0 48px 90px -40px rgb(16 24 40 / 0.35);
+}
+@keyframes shot-parallax {
+  from {
+    transform: translateY(-3.5rem);
+  }
+  to {
+    transform: translateY(3.5rem);
+  }
+}
+@keyframes shot-parallax-hero {
+  to {
+    transform: translateY(5rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .shot-parallax {
+      animation: shot-parallax linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+    .shot-parallax-hero {
+      animation: shot-parallax-hero linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 40rem;
+    }
+  }
+}
