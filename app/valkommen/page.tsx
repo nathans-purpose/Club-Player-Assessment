@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ShotFrame } from "@/components/landing/shot";
 import { Showcase } from "@/components/landing/showcase";
+import { MetalSymbol } from "@/components/landing/metal-symbol";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_FULL_NAME, APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
@@ -33,6 +34,7 @@ export default function LandingPage() {
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6">
         <section className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20">
           <div className="flex max-w-xl flex-col items-start gap-5">
+            <MetalSymbol className="-ml-2 h-24 w-24 sm:h-32 sm:w-32" />
             <h1 className="text-4xl leading-[1.1] font-bold sm:text-5xl">
               {t("landing.title", "Bedöm truppen tillsammans.")}
             </h1>
