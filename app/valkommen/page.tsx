@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AmbientBackground } from "@/components/ambient-background";
 import { ShotFrame } from "@/components/landing/shot";
 import { Showcase } from "@/components/landing/showcase";
 import { MetalSymbol } from "@/components/metal-logo";
 import { SiteHeader } from "@/components/landing/site-header";
-import { APP_FULL_NAME, APP_NAME } from "@/lib/config";
+import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} – ${APP_FULL_NAME}`,
+  title: APP_NAME,
   description:
-    "Tränare, sportchef och styrelse bedömer spelarna var för sig, mot klubbens spelidé. Appen lägger ihop omdömena till en bild av truppen.",
+    "Spelidé, spelare och planering på ett ställe, så att alla drar åt samma håll.",
 };
 
 // The public start page. Signed-out visitors see it at "/" (lib/supabase/proxy.ts
@@ -19,29 +20,32 @@ export const metadata: Metadata = {
 // are real screenshots of the demo club with made-up players.
 
 const PARTS: { title: string; body: string }[] = [
-  { title: "Taktik", body: "Taktiktavla med uppställning och roller." },
-  { title: "Scouting", body: "Tavla och rapporter för spelare utanför truppen." },
-  { title: "Träning", body: "Närvaro, fysiska värden och vem som är tillgänglig." },
-  { title: "Match", body: "Matchutvärdering och liverapport om motståndaren." },
-  { title: "Säsong", body: "Säsongsplan, utvärdering och nästa säsongs trupp." },
+  { title: "Taktik", body: "Uppställning och taktiktavla." },
+  { title: "Scouting", body: "Spelare utanför truppen." },
+  { title: "Träning", body: "Närvaro, fys och tillgänglighet." },
+  { title: "Match", body: "Utvärdering och motståndare." },
+  { title: "Säsong", body: "Planering och utvärdering." },
 ];
+
 
 export default function LandingPage() {
   return (
-    <div className="flex flex-1 flex-col overflow-x-clip">
+    <div className="relative flex flex-1 flex-col overflow-x-clip">
+      {/* The same slow movement in the background as inside the app. */}
+      <AmbientBackground />
       <SiteHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6">
-        <section className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20">
+        <section className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[11fr_13fr] lg:gap-12 lg:py-20">
           <div className="flex max-w-xl flex-col items-start gap-5">
             <MetalSymbol className="-ml-2 h-24 w-24 sm:h-32 sm:w-32" />
-            <h1 className="text-4xl leading-[1.1] font-bold sm:text-5xl">
-              {t("landing.title", "Bedöm truppen tillsammans.")}
+            <h1 className="text-4xl leading-[1.1] font-bold text-balance sm:text-5xl lg:text-[2.75rem]">
+              {t("landing.title", "Hela föreningen, samma röda tråd.")}
             </h1>
             <p className="text-lg text-muted">
               {t(
                 "landing.lead",
-                "Tränare, sportchef och styrelse bedömer spelarna var för sig, mot klubbens egen spelidé. Appen lägger ihop omdömena, så att ni ser samma sak när ni pratar trupp.",
+                "Spelidé, spelare och planering på ett ställe, så att alla drar åt samma håll.",
               )}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
@@ -74,16 +78,47 @@ export default function LandingPage() {
           />
         </section>
 
+        <section
+          aria-labelledby="why-heading"
+          className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12"
+        >
+          <div className="flex max-w-md flex-col gap-3">
+            <h2 id="why-heading" className="text-2xl font-semibold sm:text-3xl">
+              {t("landing.why.title", "Samma trupp, olika bilder")}
+            </h2>
+            <p className="text-muted">
+              {t(
+                "landing.why.body",
+                "Alla i klubben ser laget från sitt håll. Regia ger er ett gemensamt underlag att utgå från.",
+              )}
+            </p>
+          </div>
+          <div className="flex max-w-2xl flex-col gap-4 lg:pt-1">
+            <p className="text-xl leading-snug font-semibold text-balance sm:text-2xl">
+              {t(
+                "landing.why.statement",
+                "Ibland är det inte spelarna som är problemet, utan spelidén.",
+              )}
+            </p>
+            <p className="text-muted">
+              {t(
+                "landing.why.answer",
+                "Regia visar båda sidorna.",
+              )}
+            </p>
+          </div>
+        </section>
+
         <section aria-labelledby="steps-heading" className="border-t border-border py-14 sm:py-20">
-          <h2 id="steps-heading" className="text-sm font-semibold text-muted">
+          <h2 id="steps-heading" className="text-2xl font-semibold sm:text-3xl">
             {t("landing.steps.title", "Så går det till")}
           </h2>
-          <div className="mt-8 flex flex-col gap-16 sm:gap-24">
+          <div className="mt-10 flex flex-col gap-16 sm:mt-12 sm:gap-24">
             <Step
-              title={t("landing.steps.0.title", "Först spelidén")}
+              title={t("landing.steps.0.title", "Spelidén")}
               body={t(
                 "landing.steps.0.body",
-                "Beskriv hur laget vill spela, i stort och för varje position, steg för steg eller med egna ord. Av spelidén blir en kravprofil: de egenskaper som betyder mest på varje plats i laget.",
+                "Beskriv hur ni vill spela. Varje position får en kravprofil.",
               )}
             >
               <ShotFrame
@@ -91,16 +126,16 @@ export default function LandingPage() {
                 alt="Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback."
                 width={1920}
                 height={1200}
-                zoom={{ x: 120, y: 250, w: 660, h: 420 }}
+                zoom={{ x: 140, y: 345, w: 680, h: 410 }}
                 className="shot-parallax"
               />
             </Step>
             <Step
               reverse
-              title={t("landing.steps.1.title", "Sedan bedömer var och en")}
+              title={t("landing.steps.1.title", "Bedömningen")}
               body={t(
                 "landing.steps.1.body",
-                "Varje ledare bedömer spelarna i telefonen, på en skala från 1 till 10. Andra ledare ser din bedömning först när du har skickat in den. Har du inte sett en spelare tillräckligt hoppar du över den.",
+                "Varje ledare bedömer spelarna mot kravprofilen, var för sig och i telefonen.",
               )}
             >
               <ShotFrame
@@ -114,10 +149,10 @@ export default function LandingPage() {
               />
             </Step>
             <Step
-              title={t("landing.steps.2.title", "Till sist samma bild av truppen")}
+              title={t("landing.steps.2.title", "Helheten")}
               body={t(
                 "landing.steps.2.body",
-                "Omdömena läggs ihop. Ni ser laget på planen, var det finns gott om alternativ och var de saknas, och inom vilka områden laget är starkast och svagast.",
+                "Se var truppen och spelidén möts, och var de inte gör det.",
               )}
             >
               <ShotFrame
@@ -125,7 +160,7 @@ export default function LandingPage() {
                 alt="Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen."
                 width={1920}
                 height={1200}
-                zoom={{ x: 90, y: 200, w: 540, h: 400 }}
+                zoom={{ x: 90, y: 200, w: 560, h: 380 }}
                 className="shot-parallax"
               />
             </Step>
@@ -135,12 +170,12 @@ export default function LandingPage() {
         <section aria-labelledby="parts-heading" className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
           <div className="flex max-w-md flex-col gap-3">
             <h2 id="parts-heading" className="text-2xl font-semibold sm:text-3xl">
-              {t("landing.parts.title", "Resten väljer klubben själv")}
+              {t("landing.parts.title", "Fler delar när ni behöver dem")}
             </h2>
             <p className="text-muted">
               {t(
                 "landing.parts.body",
-                "Bedömningen, spelidén och truppen finns alltid med. Övriga delar slår ni på när ni behöver dem, och av igen om ni inte använder dem.",
+                "Slå på det klubben behöver.",
               )}
             </p>
           </div>
@@ -156,11 +191,11 @@ export default function LandingPage() {
 
         <section className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
           <div className="flex max-w-md flex-col gap-3">
-            <h2 className="text-2xl font-semibold sm:text-3xl">{t("landing.end.title", "Kom igång med er klubb")}</h2>
+            <h2 className="text-2xl font-semibold sm:text-3xl">{t("landing.end.title", "Kom igång")}</h2>
             <p className="text-muted">
               {t(
                 "landing.end.body",
-                "Skapa klubben, lägg in spelarna för hand eller från en lista och bjud in ledarna. Det mesta kan fyllas i senare.",
+                "Skapa klubben och börja med spelidén.",
               )}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
@@ -183,7 +218,7 @@ export default function LandingPage() {
             <p className="text-muted">
               {t(
                 "landing.data.body",
-                "Varje person ser det som rör deras roll, och en admin bestämmer vem som ser vad. Klubben kan när som helst exportera allt eller radera klubben.",
+                "Exportera eller radera allt när ni vill.",
               )}{" "}
               <Link href="/integritet" className="font-medium text-primary-ink underline">
                 {t("landing.data.link", "Läs om integritet")}
@@ -210,7 +245,7 @@ function Step({
   return (
     <div className="grid items-center gap-8 md:grid-cols-[2fr_3fr] md:gap-12">
       <div className={`flex max-w-md flex-col gap-3 ${reverse ? "md:order-2" : ""}`}>
-        <h3 className="text-2xl font-semibold sm:text-3xl">{title}</h3>
+        <h3 className="text-xl font-semibold sm:text-2xl">{title}</h3>
         <p className="text-muted">{body}</p>
       </div>
       <div className={reverse ? "md:order-1" : ""}>{children}</div>

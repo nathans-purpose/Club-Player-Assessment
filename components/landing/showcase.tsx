@@ -64,20 +64,23 @@ export function Showcase() {
           </div>
         ))}
       </div>
-      <figcaption className="flex items-center gap-1">
-        <div role="group" aria-label="Visa en del av appen" className="flex flex-1 flex-wrap gap-x-5 gap-y-1">
+      <figcaption className="flex items-center gap-2">
+        <div className="flex-1">
+          {/* The same glass tab row as inside the app. */}
+          <div role="tablist" aria-label="Visa en del av appen" className="glass glass-tabs inline-flex flex-wrap gap-1 rounded-full p-1">
           {VIEWS.map((v, i) => (
             <button
               key={v.name}
               type="button"
               onClick={() => go(i)}
-              aria-current={i === index ? "true" : undefined}
-              className={`relative min-h-11 text-sm focus-visible:outline-2 focus-visible:outline-primary-ink ${
+              role="tab"
+              aria-selected={i === index}
+              className={`relative min-h-11 rounded-full px-4 text-sm focus-visible:outline-2 focus-visible:outline-primary-ink ${
                 i === index ? "font-semibold text-foreground" : "text-muted hover:text-foreground"
               }`}
             >
               {v.label}
-              <span aria-hidden="true" className="absolute inset-x-0 bottom-1.5 block h-0.5 overflow-hidden bg-transparent">
+              <span aria-hidden="true" className="absolute inset-x-4 bottom-1.5 block h-0.5 overflow-hidden bg-transparent">
                 {i === index && (
                   <span
                     key={run}
@@ -89,12 +92,13 @@ export function Showcase() {
               </span>
             </button>
           ))}
+          </div>
         </div>
         <button
           type="button"
           onClick={() => setUserPaused(!paused)}
           aria-label={paused ? "Spela bildspelet" : "Pausa bildspelet"}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
+          className="glass flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
             {paused ? <path d="M8 5.5v13l10.5-6.5z" /> : <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />}
