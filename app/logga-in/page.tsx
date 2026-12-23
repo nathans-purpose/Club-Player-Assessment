@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AmbientBackground } from "@/components/ambient-background";
-import { MetalLogo } from "@/components/metal-logo";
+import { MetalSymbol } from "@/components/metal-logo";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { safeNextPath } from "@/lib/safe-redirect";
@@ -26,7 +26,8 @@ export default function LoginPage({ searchParams }: PageProps<"/logga-in">) {
       <div className="card flex flex-col gap-6 p-6 sm:p-8">
         <div>
           <div className="mb-6 flex flex-col items-start gap-2">
-            <MetalLogo height={40} intro />
+            <MetalSymbol className="h-12 w-12" scale={1} />
+            <span className="sr-only">Regia</span>
           </div>
           <h1 className="mt-1 text-2xl font-bold">{t("login.title", "Logga in eller skapa konto")}</h1>
           <p className="mt-2 text-muted">
