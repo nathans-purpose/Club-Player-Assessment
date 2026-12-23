@@ -22,7 +22,8 @@ import { TeamSwitcher } from "./team-switcher";
 export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[clubId]">) {
   return (
     <TextEditProvider>
-      <div className="relative flex flex-1 flex-col pb-20 max-sm:pb-0">
+      {/* Room at the bottom only while the Spara / Ångra bar (fixed at the bottom) shows. */}
+      <div className="relative flex flex-1 flex-col has-[[data-text-edit-bar]]:pb-20 max-sm:has-[[data-text-edit-bar]]:pb-0">
         {/* A slow, dim movement in the club's colours behind everything. */}
         <AmbientBackground />
         {/* The club's visual identity, once an admin has applied it. */}
@@ -257,6 +258,9 @@ async function TopLinks({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
       <div className="max-sm:hidden">
         <AccountMenu label={t("nav.accountMenu", "Konto och inställningar")}>
           <AccountItems clubId={clubId} isAdmin={isAdmin} hasClub={Boolean(context)} />
+          <div className="mt-1 border-t border-border">
+            <ServiceLinks />
+          </div>
         </AccountMenu>
       </div>
       {/* Outside the menu so the Spara / Ångra bar shows while the menu is closed. */}
@@ -307,14 +311,21 @@ async function PhoneMenuFooter({ clubId }: { clubId: string }) {
   return (
     <div className="flex flex-col gap-0.5">
       <AccountItems clubId={clubId} isAdmin={isAdmin} hasClub={Boolean(context)} />
-      <div className="mt-2 flex gap-1 px-1 text-xs text-muted">
-        <Link href="/integritet" className="inline-flex min-h-11 items-center px-2 hover:underline">
-          {t("footer.privacy", "Integritet")}
-        </Link>
-        <Link href="/villkor" className="inline-flex min-h-11 items-center px-2 hover:underline">
-          {t("footer.terms", "Villkor")}
-        </Link>
-      </div>
+      <ServiceLinks />
+    </div>
+  );
+}
+
+/** Integritet and Villkor: at the bottom of the menu on a phone and of the gear menu on a computer (club pages have no page footer). */
+function ServiceLinks() {
+  return (
+    <div className="mt-2 flex gap-1 px-1 text-xs text-muted">
+      <Link href="/integritet" className="inline-flex min-h-11 items-center px-2 hover:underline">
+        {t("footer.privacy", "Integritet")}
+      </Link>
+      <Link href="/villkor" className="inline-flex min-h-11 items-center px-2 hover:underline">
+        {t("footer.terms", "Villkor")}
+      </Link>
     </div>
   );
 }

@@ -132,6 +132,7 @@ export function TextEditBar() {
         <div
           role="region"
           aria-label={copy.label}
+          data-text-edit-bar=""
           className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
         >
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
