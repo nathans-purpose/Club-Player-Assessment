@@ -193,7 +193,7 @@ export function LineupPanel({
         ref={(el) => {
           pitchRefs.current[phase] = el;
         }}
-        className="mx-auto w-full max-w-[280px]"
+        className="mx-auto w-full max-w-[280px] short:max-w-[14rem]"
       >
         <Pitch label={`${PITCH_VIEW_LABELS[phase]}: ${copy.pitchLabel}`} className="w-full">
           {slots.map((slot) => {
@@ -554,7 +554,7 @@ function SpotEditor({
             aria-label={copy.positionFor.replace("{pos}", slot.label)}
             value={slot.kind === auto ? "" : slot.kind}
             onChange={(e) => onName(slot.key, e.target.value || auto!)}
-            className="min-h-11 w-0 min-w-0 flex-1 rounded-md border border-border bg-surface px-1.5 text-xs font-normal lg:min-h-8"
+            className="min-h-11 w-0 min-w-0 flex-1 rounded-md border border-border bg-surface px-1.5 text-xs font-normal lg:min-h-8 short:min-h-[max(24px,1.5rem)]"
           >
             <option value="">{copy.positionAuto.replace("{name}", positionKindLabel(auto))}</option>
             {kinds.map((k) => (
@@ -662,7 +662,7 @@ function RoleSelect({
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
-      className="min-h-11 w-full rounded-md border border-border bg-surface px-1.5 text-xs sm:w-40 lg:min-h-8 disabled:border-transparent disabled:bg-transparent"
+      className="min-h-11 w-full rounded-md border border-border bg-surface px-1.5 text-xs sm:w-40 lg:min-h-8 short:min-h-[max(24px,1.5rem)] disabled:border-transparent disabled:bg-transparent"
     >
       {TACTICAL_ROLES[slot.group].map((r) => (
         <option key={r.key} value={r.key}>
@@ -698,7 +698,7 @@ function PlayerSelect({
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
-      className="min-h-11 w-full rounded-md border border-border bg-surface px-1.5 text-xs font-semibold sm:w-40 lg:min-h-8 disabled:border-transparent disabled:bg-transparent"
+      className="min-h-11 w-full rounded-md border border-border bg-surface px-1.5 text-xs font-semibold sm:w-40 lg:min-h-8 short:min-h-[max(24px,1.5rem)] disabled:border-transparent disabled:bg-transparent"
     >
       <option value="">{emptyLabel}</option>
       {sorted.map((p) => (

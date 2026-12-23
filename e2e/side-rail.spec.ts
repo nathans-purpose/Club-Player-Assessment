@@ -43,7 +43,9 @@ test("the side menu folds to icons, opens on hover and can be kept open", async 
   await nav.hover();
   await page.getByRole("button", { name: "Håll menyn öppen" }).click();
   await page.mouse.move(900, 500);
-  await expect.poll(async () => (await main.boundingBox())!.x).toBeGreaterThan(240);
+  // The open menu is 16rem wide; a low window makes rem smaller (globals.css).
+  const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  await expect.poll(async () => (await main.boundingBox())!.x).toBeGreaterThan(15 * rem);
   await page.reload();
   await expect(page.getByRole("button", { name: "Minimera menyn" })).toBeVisible();
   await expect.poll(async () => (await panel.boundingBox())!.width).toBeGreaterThan(200);
