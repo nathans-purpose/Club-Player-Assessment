@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: `Så fungerar det – ${APP_NAME}`,
-  description: "Från spelidé till trupp: hur Regia fungerar, hur klubben kommer igång och vad varje del gör.",
+  description: "Från spelidé till trupp: hur Regia fungerar och vad varje del gör.",
 };
 
 // The deeper page behind the start page: one short section per part of the app.
@@ -19,7 +19,7 @@ const SECTIONS: Section[] = [
   {
     id: "spelide",
     title: "Spelidén",
-    body: "Allt börjar med hur klubben vill spela. Beskriv spelidén steg för steg eller med egen text, för laget i stort och för varje position. Den blir måttstocken som spelarna bedöms mot. Och fungerar det inte på planen kan ni lika gärna pröva om det är spelidén som behöver ändras.",
+    body: "Allt börjar med hur klubben vill spela. Beskriv spelidén steg för steg eller med egen text, för laget i stort och för varje position.",
     points: [
       "En kravprofil per position: de egenskaper som betyder mest just där.",
       "Sportchef, styrelse och tränare kan lägga till sina mål för truppen.",
@@ -41,7 +41,7 @@ const SECTIONS: Section[] = [
   {
     id: "trupp",
     title: "Truppen och datan",
-    body: "Lagbilden visar hela truppen på planen, färgad efter de sammanlagda bedömningarna. Datahub samlar siffrorna om alla spelare, så att ni kan se både var truppen motsvarar spelidén och var den inte gör det.",
+    body: "Lagbilden visar hela truppen på planen, färgad efter bedömningen. Datahub samlar siffrorna om alla spelare.",
     points: [
       "Se var det finns gott om alternativ och var de saknas.",
       "Filtrera och sök bland spelarna.",
@@ -115,7 +115,7 @@ export default function HowItWorksPage() {
           <p className="text-lg text-muted">
             {t(
               "how.lead",
-              "Regia följer en enkel ordning: först hur ni vill spela, sedan vad spelarna kan och till sist hur det passar ihop. Klubben väljer själv vilka delar den använder, och varje person ser det som rör den egna rollen.",
+              "Först hur ni vill spela, sedan vad spelarna kan, till sist hur det passar ihop.",
             )}
           </p>
         </div>
