@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
-import { Archivo, Barlow, Geist_Mono, Source_Sans_3 } from "next/font/google";
+import { Archivo, Barlow, Geist_Mono, Sora } from "next/font/google";
 import { MENU_SCRIPT } from "@/components/side-rail";
 import { THEME_SCRIPT } from "@/components/theme-toggle";
 import Link from "next/link";
-import { APP_NAME } from "@/lib/config";
+import { RegiaLogo } from "@/components/brand";
+import { APP_FULL_NAME, APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import "./globals.css";
 
-// Source Sans 3 (Adobe, SIL Open Font License, free on the web, full Swedish
-// å ä ö): a calm, humanist sans for all text. Chosen by TJ.
-const sourceSans = Source_Sans_3({
+// Sora (SIL Open Font License, free on the web, full Swedish å ä ö): the
+// typeface of the Regia logo, used for all text. Chosen by TJ 2026-12-23
+// (replaced Source Sans 3). Numbers keep Barlow.
+const sora = Sora({
   variable: "--font-sans-text",
   subsets: ["latin"],
 });
@@ -37,13 +39,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: APP_NAME,
+  title: `${APP_NAME} – ${APP_FULL_NAME}`,
+  applicationName: APP_NAME,
   description: "Bedöm klubbens spelare tillsammans med de andra ledarna.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="sv" suppressHydrationWarning className={`${sourceSans.variable} ${barlow.variable} ${geistMono.variable} ${archivo.variable} h-full antialiased`}>
+    <html lang="sv" suppressHydrationWarning className={`${sora.variable} ${barlow.variable} ${geistMono.variable} ${archivo.variable} h-full antialiased`}>
       <head>
         {/* Light or dark before the first paint, from the choice stored on this device. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
@@ -55,8 +58,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="site-footer mt-auto border-t border-border">
           <nav
             aria-label={t("footer.label", "Om tjänsten")}
-            className="mx-auto flex max-w-6xl flex-wrap gap-x-2 px-4 py-2 text-sm text-muted"
+            className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-4 py-2 text-sm text-muted"
           >
+            <span className="mr-auto flex items-center gap-2.5 px-2">
+              <RegiaLogo className="h-5 w-auto" />
+              <span>{APP_FULL_NAME}</span>
+            </span>
             <Link href="/integritet" className="inline-flex min-h-11 items-center px-2 underline">
               {t("footer.privacy", "Integritet")}
             </Link>
