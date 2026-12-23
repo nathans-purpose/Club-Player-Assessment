@@ -52,7 +52,7 @@ export function nameFor(email: string) {
 /** Answers "Vad ska du kallas?" and goes on to where the person was going. */
 export async function chooseName(page: Page, name: string) {
   await expect(page.getByRole("heading", { name: "Vad ska du kallas?" })).toBeVisible();
-  await page.getByLabel("Namn").fill(name);
+  await page.getByLabel("Namn", { exact: true }).fill(name);
   await page.getByRole("button", { name: "Fortsätt" }).click();
   await expect(page).not.toHaveURL(/\/konto\/namn/);
 }

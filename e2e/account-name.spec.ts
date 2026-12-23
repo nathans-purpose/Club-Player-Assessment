@@ -12,11 +12,11 @@ test("a new user chooses a name, is greeted by it and can change it", async ({ p
   await expect(page.getByText(email, { exact: true })).toBeVisible();
   await expect(page.getByText("Bara du ser din e-postadress.")).toBeVisible();
 
-  await page.getByLabel("Namn").fill(email);
+  await page.getByLabel("Namn", { exact: true }).fill(email);
   await page.getByRole("button", { name: "Spara namn" }).click();
   await expect(page.getByText("Skriv ett namn, inte en e-postadress.")).toHaveAttribute("role", "alert");
 
-  await page.getByLabel("Namn").fill("Nina Namnsson");
+  await page.getByLabel("Namn", { exact: true }).fill("Nina Namnsson");
   await page.getByRole("button", { name: "Spara namn" }).click();
   await expect(page.getByText("Namnet är sparat.")).toBeVisible();
 

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "./test";
-import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
+import { nameFor, signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Every step must fit a 375 px screen without sideways scrolling.
 async function expectNoHorizontalScroll(page: Page) {
@@ -132,7 +132,10 @@ test("an admin creates a club, adds players and invites a leader who joins", asy
 
   // Back with the admin: the leader is now a member and the invite is gone.
   await page.reload();
-  await expect(page.getByRole("region", { name: "Med i klubben" })).toContainText(leaderEmail);
+  // Members show by the name they chose; their address stays private.
+  const members = page.getByRole("region", { name: "Med i klubben" });
+  await expect(members).toContainText(nameFor(leaderEmail));
+  await expect(members).not.toContainText(leaderEmail);
   await expect(page.getByRole("region", { name: "Väntar på svar" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Klart, gå till startsidan" }).click();
