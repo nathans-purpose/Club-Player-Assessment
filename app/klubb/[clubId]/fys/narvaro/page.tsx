@@ -42,7 +42,7 @@ async function Attendance({ params, searchParams }: Pick<PageProps<"/klubb/[club
           className="mt-1 max-w-prose text-muted"
           {...te(
             "fitness.attendance.intro",
-            "Alla räknas som närvarande. Tryck bara på dem som saknas. Spelare som inte är spelbara är förvalda som frånvarande.",
+            "Välj om passet börjar med alla eller ingen närvarande, och tryck sedan på dem som avviker. Spelare som inte är spelbara är förvalda som frånvarande.",
           )}
         />
       </div>

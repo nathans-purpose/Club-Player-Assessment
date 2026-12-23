@@ -86,6 +86,19 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await page.getByRole("button", { name: "Spara passet" }).click();
   await expect(visible(page, "Passet är sparat")).toBeVisible();
   await expect(visible(page, /1 av 3 närvarande/)).toBeVisible();
+  // Or start with nobody present and tick who came. Switching keeps taps, and
+  // the choice is remembered for the next session.
+  const start = page.getByRole("group", { name: "Börja med" }).filter({ visible: true });
+  await start.getByRole("button", { name: "Ingen närvarande" }).click();
+  await expect(page.getByText("0 av 3 närvarande", { exact: true }).filter({ visible: true })).toBeVisible();
+  await page.getByRole("button", { name: /Test Målvaktsson/ }).click();
+  await start.getByRole("button", { name: "Alla närvarande" }).click();
+  await expect(page.getByText("2 av 3 närvarande", { exact: true }).filter({ visible: true })).toBeVisible();
+  await start.getByRole("button", { name: "Ingen närvarande" }).click();
+  await expect(page.getByText("1 av 3 närvarande", { exact: true }).filter({ visible: true })).toBeVisible();
+  await page.reload();
+  await expect(start.getByRole("button", { name: "Ingen närvarande" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("0 av 3 närvarande", { exact: true }).filter({ visible: true })).toBeVisible();
 
   await page.goto(`/klubb/${clubId}/alder`);
   // By role, not by label: Next.js can keep a hidden copy of a page it has
