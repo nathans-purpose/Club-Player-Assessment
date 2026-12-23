@@ -54,11 +54,11 @@ async function Decisions({ params, searchParams }: Props) {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_2fr]">
+      <div className="grid grid-cols-3 gap-3 sm:gap-4 xl:grid-cols-[1fr_1fr_1fr_2fr]">
         <Kpi value={counts.open} label={t("board.decisions.open", "öppna beslut")} />
         <Kpi value={counts.late} label={t("board.decisions.late", "försenade")} danger={counts.late > 0} />
         <Kpi value={counts.doneThisYear} label={t("board.decisions.doneThisYear", "klara i år")} />
-        <div className="card p-5 sm:col-span-3 xl:col-span-1">
+        <div className="card p-5 col-span-3 xl:col-span-1">
           <p className="text-xs text-muted">{t("board.decisions.all", "Alla beslut just nu")}</p>
           <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
             {total > 0 && segments.filter((s) => s.n > 0).map((s) => <div key={s.label} style={{ flex: s.n, background: s.color }} />)}
@@ -188,8 +188,8 @@ async function Decisions({ params, searchParams }: Props) {
 
 function Kpi({ value, label, danger }: { value: number; label: string; danger?: boolean }) {
   return (
-    <div className="card p-5">
-      <div className={`num text-3xl leading-none ${danger ? "text-danger" : ""}`}>{value}</div>
+    <div className="card p-4 sm:p-5">
+      <div className={`num text-2xl sm:text-3xl leading-none ${danger ? "text-danger" : ""}`}>{value}</div>
       <div className="mt-1.5 text-sm text-muted">{label}</div>
     </div>
   );
