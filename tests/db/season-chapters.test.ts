@@ -74,6 +74,17 @@ describe("season dates", () => {
     const { rows } = await db.query("select starts_on::text, ends_on::text from seasons where id = $1", [season2026]);
     expect(rows[0]).toEqual({ starts_on: "2026-01-01", ends_on: "2026-12-31" });
   });
+  it("renaming a season gives it the dates of its new name, unless the dates change too", async () => {
+    const team = (await db.query<{ id: string }>("insert into teams (club_id, name) values ($1, 'U19') returning id", [clubId])).rows[0].id;
+    const id = (await db.query<{ id: string }>("insert into seasons (team_id, label) values ($1, '2026') returning id", [team])).rows[0].id;
+    await db.query("update seasons set label = '2027' where id = $1", [id]);
+    let { rows } = await db.query("select starts_on::text, ends_on::text from seasons where id = $1", [id]);
+    expect(rows[0]).toEqual({ starts_on: "2027-01-01", ends_on: "2027-12-31" });
+    await db.query("update seasons set label = 'Vår', starts_on = '2027-03-01', ends_on = '2027-10-31' where id = $1", [id]);
+    ({ rows } = await db.query("select starts_on::text, ends_on::text from seasons where id = $1", [id]));
+    expect(rows[0]).toEqual({ starts_on: "2027-03-01", ends_on: "2027-10-31" });
+    await db.query("delete from teams where id = $1", [team]);
+  });
 });
 
 describe("starting the next season", () => {

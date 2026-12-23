@@ -37,7 +37,7 @@ test("a club starts the next season and looks back at the closed one", async ({ 
   await openClubMenu(page);
   await page.getByTestId("season-chip").locator("visible=true").click();
   await page.getByRole("button", { name: new RegExp(`^${first.replace("/", "\\/")}`) }).click();
-  await expect(page.getByTestId("past-season-banner")).toContainText(`säsong ${first}`);
-  await page.getByRole("button", { name: /Tillbaka till/ }).click();
+  await expect(page.getByTestId("past-season-banner")).toContainText(`Säsong ${first}`);
+  await page.getByRole("button", { name: /^(Tillbaka till|Till) / }).click();
   await expect(page.getByTestId("past-season-banner")).toHaveCount(0);
 });
