@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Laptop } from "./devices";
+import { DeviceStage, Laptop } from "./devices";
 import { Shot } from "./shot";
 
 // The start page's rolling demo: real screenshots of the app with the demo
@@ -61,28 +61,30 @@ export function Showcase() {
 
   return (
     <figure className="m-0 flex flex-col gap-3">
-      <Laptop>
-        <div className="relative aspect-[16/10]">
-          {VIEWS.map((v, i) => (
-            <div
-              key={v.name}
-              className="showcase-view absolute inset-0"
-              data-active={i === index ? "" : undefined}
-              aria-hidden={i === index ? undefined : true}
-            >
-              <Shot
-                name={v.name}
-                alt={v.alt}
-                width={1920}
-                height={1200}
-                sizes="(min-width: 1024px) 60vw, 100vw"
-                eager={i === 0}
-                className="h-full w-full object-cover object-left-top"
-              />
-            </div>
-          ))}
-        </div>
-      </Laptop>
+      <DeviceStage hero>
+        <Laptop>
+          <div className="relative aspect-[16/10]">
+            {VIEWS.map((v, i) => (
+              <div
+                key={v.name}
+                className="showcase-view absolute inset-0"
+                data-active={i === index ? "" : undefined}
+                aria-hidden={i === index ? undefined : true}
+              >
+                <Shot
+                  name={v.name}
+                  alt={v.alt}
+                  width={1920}
+                  height={1200}
+                  sizes="(min-width: 1024px) 60vw, 100vw"
+                  eager={i === 0}
+                  className="h-full w-full object-cover object-left-top"
+                />
+              </div>
+            ))}
+          </div>
+        </Laptop>
+      </DeviceStage>
       <figcaption className="flex items-center gap-1">
         <div
           role="group"
