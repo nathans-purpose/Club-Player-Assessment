@@ -38,7 +38,7 @@ async function MatchReport({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/[
     context.access.opponents ? loadReportsForMatch(context.supabase, matchId) : Promise.resolve([]),
   ]);
   const home = match.venue !== "away";
-  const title = home ? `${context.team.name} – ${match.opponentName}` : `${match.opponentName} – ${context.team.name}`;
+  const title = home ? `${context.club.name} – ${match.opponentName}` : `${match.opponentName} – ${context.club.name}`;
   const score =
     match.goalsFor === null || match.goalsAgainst === null
       ? null

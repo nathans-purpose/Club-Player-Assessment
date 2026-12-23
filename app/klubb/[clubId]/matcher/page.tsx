@@ -79,7 +79,7 @@ async function Matches({ params }: Pick<PageProps<"/klubb/[clubId]/matcher">, "p
                         {/* On a phone only the opponent: the other team is always yours. */}
                         <span className="sm:hidden">{match.opponentName}</span>
                         <span className="max-sm:hidden">
-                          {match.venue === "away" ? `${match.opponentName} – ${context.team.name}` : `${context.team.name} – ${match.opponentName}`}
+                          {match.venue === "away" ? `${match.opponentName} – ${context.club.name}` : `${context.club.name} – ${match.opponentName}`}
                         </span>
                       </span>
                       {played && (
