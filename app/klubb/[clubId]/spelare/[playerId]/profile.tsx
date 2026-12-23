@@ -86,14 +86,14 @@ export async function PlayerProfile({
       ? { data: [] }
       : await supabase
           .from("profiles")
-          .select("id, full_name, email")
+          .select("id, full_name")
           .in(
             "id",
             others.map((a) => a.leader_id),
           );
   const nameOf = (leaderId: string) => {
     const p = profiles?.find((x) => x.id === leaderId);
-    return p?.full_name || p?.email?.split("@")[0] || t("combined.leader", "Ledare");
+    return p?.full_name || t("combined.leader", "Ledare");
   };
 
   const squadGroup = player.squad_group as SquadGroup | null;

@@ -61,18 +61,12 @@ export async function createInvites(
       .is("accepted_at", null)
       .gt("expires_at", new Date().toISOString())
       .in("email", emails),
-    supabase.from("club_members").select("user_id").eq("club_id", clubId),
+    // Members' addresses are private; the database only says which of these
+    // addresses already belong to someone in the club.
+    supabase.rpc("club_member_emails", { p_club_id: clubId, p_emails: emails }),
   ]);
-  // Fellow members' profiles are readable (profiles_select).
-  const { data: profiles } = await supabase
-    .from("profiles")
-    .select("email")
-    .in(
-      "id",
-      (members ?? []).map((m) => m.user_id),
-    );
 
-  const memberEmails = new Set((profiles ?? []).flatMap((p) => (p.email ? [normalizeEmail(p.email)] : [])));
+  const memberEmails = new Set(((members ?? []) as string[]).map(normalizeEmail));
   const pendingEmails = new Set((pending ?? []).map((p) => p.email));
   const skipped = emails.filter((e) => memberEmails.has(e) || pendingEmails.has(e));
   const toCreate = wanted.filter((r) => !skipped.includes(r.email));

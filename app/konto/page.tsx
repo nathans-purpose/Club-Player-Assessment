@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { APP_NAME, MIN_PASSWORD_LENGTH } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
+import { NameForm } from "./name-form";
 import { PasswordForm } from "./password-form";
 
 export const metadata: Metadata = { title: `Mitt konto – ${APP_NAME}` };
@@ -31,29 +32,61 @@ async function AccountContent() {
   const { data } = await supabase.auth.getClaims();
   const email = data?.claims?.email;
   if (!data?.claims) redirect("/logga-in?next=/konto");
+  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", data.claims.sub).maybeSingle();
 
   return (
-    <section aria-labelledby="password-heading" className="flex flex-col gap-3">
-      <h2 id="password-heading" className="text-lg font-semibold">
-        {t("account.password.title", "Lösenord")}
-      </h2>
-      <p className="text-muted">
-        {t(
-          "account.password.intro",
-          "Med ett lösenord loggar du in direkt med {email} och lösenordet, utan att vänta på en länk i e-posten. Inloggningslänken fungerar fortfarande, till exempel om du glömmer lösenordet.",
-        ).replace("{email}", email ?? "")}
-      </p>
-      <PasswordForm
-        email={email ?? ""}
-        copy={{
-          password: t("account.password.new", "Nytt lösenord"),
-          confirm: t("account.password.confirm", "Skriv lösenordet igen"),
-          hint: t("account.password.hint", "Minst {min} tecken.").replace("{min}", String(MIN_PASSWORD_LENGTH)),
-          save: t("account.password.save", "Spara lösenord"),
-          saving: t("common.saving", "Sparar …"),
-          saved: t("account.password.saved", "Lösenordet är sparat. Nästa gång kan du logga in med det."),
-        }}
-      />
-    </section>
+    <div className="flex flex-col gap-10">
+      <section aria-labelledby="name-heading" className="flex flex-col gap-3">
+        <h2 id="name-heading" className="text-lg font-semibold">
+          {t("account.name.title", "Ditt namn")}
+        </h2>
+        <p className="text-muted">
+          {t("account.name.intro", "Så här ser andra i klubben dig. Din e-postadress visas aldrig för någon annan.")}
+        </p>
+        <NameForm
+          name={profile?.full_name ?? ""}
+          copy={{
+            label: t("account.name.label", "Namn"),
+            hint: t("account.name.hint2", "Till exempel ditt för- och efternamn."),
+            save: t("account.name.save", "Spara namn"),
+            saving: t("common.saving", "Sparar …"),
+            saved: t("account.name.saved", "Namnet är sparat."),
+          }}
+        />
+      </section>
+
+      <section aria-labelledby="email-heading" className="flex flex-col gap-1">
+        <h2 id="email-heading" className="text-lg font-semibold">
+          {t("account.email.title", "E-postadress")}
+        </h2>
+        <p className="font-medium [overflow-wrap:anywhere]">{email}</p>
+        <p className="text-sm text-muted">
+          {t("account.email.private", "Bara du ser din e-postadress. Du loggar in med den.")}
+        </p>
+      </section>
+
+      <section aria-labelledby="password-heading" className="flex flex-col gap-3">
+        <h2 id="password-heading" className="text-lg font-semibold">
+          {t("account.password.title", "Lösenord")}
+        </h2>
+        <p className="text-muted">
+          {t(
+            "account.password.intro",
+            "Med ett lösenord loggar du in direkt med {email} och lösenordet, utan att vänta på en länk i e-posten. Inloggningslänken fungerar fortfarande, till exempel om du glömmer lösenordet.",
+          ).replace("{email}", email ?? "")}
+        </p>
+        <PasswordForm
+          email={email ?? ""}
+          copy={{
+            password: t("account.password.new", "Nytt lösenord"),
+            confirm: t("account.password.confirm", "Skriv lösenordet igen"),
+            hint: t("account.password.hint", "Minst {min} tecken.").replace("{min}", String(MIN_PASSWORD_LENGTH)),
+            save: t("account.password.save", "Spara lösenord"),
+            saving: t("common.saving", "Sparar …"),
+            saved: t("account.password.saved", "Lösenordet är sparat. Nästa gång kan du logga in med det."),
+          }}
+        />
+      </section>
+    </div>
   );
 }

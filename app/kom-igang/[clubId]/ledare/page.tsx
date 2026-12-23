@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
+import { personName } from "@/lib/profile";
 import { formatInviteExpiry, inviteMailto, invitePath } from "@/lib/invites";
 import { requireAdminClub } from "@/lib/onboarding/club";
 import { siteOrigin } from "@/lib/site-url";
@@ -53,7 +54,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
     ((staffRoles ?? []).find((r) => r.key === "assistant_coach")?.id as string | undefined) ?? roleOptions[0]?.id ?? "";
   const { data: profiles } = await supabase
     .from("profiles")
-    .select("id, full_name, email")
+    .select("id, full_name")
     .in(
       "id",
       (members ?? []).map((m) => m.user_id),
@@ -220,7 +221,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
                   className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-2"
                 >
                   <span className="min-w-0 truncate">
-                    {p?.full_name || p?.email}
+                    {personName(p?.full_name, staffRoleName(m.staff_role_id) ?? roleLabel(m.role))}
                     {m.user_id === userId && <span className="text-muted"> ({t("common.you", "du")})</span>}
                   </span>
                   <span className="text-sm text-muted">
