@@ -328,31 +328,35 @@ h3 {
 }
 
 /*
- * The demo on the start page (components/landing/demo.tsx). The separate
- * scale and translate properties leave an element's own transform alone (the
- * players on the pitch are centred with one).
+ * The start page (app/valkommen, app/sa-fungerar-det). Real screenshots of the
+ * app in a light and a dark version; the page's theme decides which shows.
  */
-@keyframes demo-in {
-  from {
-    opacity: 0;
-    translate: 0 0.4rem;
+html[data-theme="dark"] .shot-light,
+html:not([data-theme="dark"]) .shot-dark {
+  display: none;
+}
+.showcase-frame,
+.shot-frame {
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 24px 48px -24px rgb(16 24 40 / 0.25);
+}
+/* A phone shows only part of a computer screenshot, close up (ShotFrame's zoom). */
+@media (max-width: 639.98px) {
+  .shot-zoom {
+    aspect-ratio: var(--zw) / var(--zh);
+  }
+  .shot-zoom img {
+    width: calc(1440 / var(--zw) * 100%);
+    max-width: none;
+    margin-left: calc(var(--zx) / var(--zw) * -100%);
+    margin-top: calc(var(--zy) / var(--zw) * -100%);
   }
 }
-@keyframes demo-pop {
-  from {
-    opacity: 0;
-    scale: 0.6;
-  }
+.showcase-view {
+  opacity: 0;
+  transition: opacity 500ms ease;
 }
-@keyframes demo-grow {
-  from {
-    scale: 0 1;
-  }
-}
-@keyframes demo-rise {
-  from {
-    scale: 1 0;
-  }
+.showcase-view[data-active] {
+  opacity: 1;
 }
 @keyframes demo-progress {
   from {
@@ -362,69 +366,14 @@ h3 {
     width: 100%;
   }
 }
-@keyframes demo-press {
-  50% {
-    scale: 0.96;
-  }
-}
-@keyframes demo-hide {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes demo-show {
-  to {
-    opacity: 1;
-  }
-}
-.demo-in {
-  animation: demo-in 450ms ease-out both;
-}
-.demo-pop {
-  animation: demo-pop 320ms cubic-bezier(0.2, 0.8, 0.3, 1.25) both;
-}
-.demo-grow {
-  transform-origin: left;
-  animation: demo-grow 600ms ease-out both;
-}
-.demo-rise {
-  transform-origin: bottom;
-  animation: demo-rise 500ms ease-out both;
-}
 .demo-progress {
   width: 0;
   animation-name: demo-progress;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
-.demo-press {
-  display: grid;
-  animation: demo-press 260ms ease-in-out 4500ms;
-}
-.demo-press > * {
-  grid-area: 1 / 1;
-}
-.demo-send {
-  animation: demo-hide 150ms ease-out 4650ms forwards;
-}
-.demo-sent {
-  opacity: 0;
-  animation: demo-show 200ms ease-out 4700ms forwards;
-}
 @media (prefers-reduced-motion: reduce) {
-  .demo-in,
-  .demo-pop,
-  .demo-grow,
-  .demo-rise,
-  .demo-press,
-  .demo-send,
-  .demo-sent {
-    animation: none;
+  .showcase-view {
+    transition: none;
   }
-}
-.landing-demo-glow {
-  pointer-events: none;
-  background:
-    radial-gradient(36% 40% at 62% 42%, color-mix(in srgb, var(--glow-2) calc(var(--glow-strength) * 1.6), transparent), transparent),
-    radial-gradient(36% 38% at 34% 60%, color-mix(in srgb, var(--glow-1) calc(var(--glow-strength) * 1.6), transparent), transparent);
 }

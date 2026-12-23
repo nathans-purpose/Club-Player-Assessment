@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/landing/site-header";
-import { MenuIcon } from "@/components/menu-icon";
+import { ShotFrame, type Zoom } from "@/components/landing/shot";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
-import type { MenuItem } from "@/lib/navigation/menu";
 
 export const metadata: Metadata = {
   title: `Så fungerar det – ${APP_NAME}`,
@@ -13,12 +12,12 @@ export const metadata: Metadata = {
 
 // The deeper page behind the start page: one short section per part of the app.
 
-type Section = { id: string; icon: MenuItem; title: string; body: string; points: string[] };
+type Picture = { name: string; alt: string; width: number; height: number; phone?: boolean; zoom?: Zoom };
+type Section = { id: string; title: string; body: string; points: string[]; picture?: Picture };
 
 const SECTIONS: Section[] = [
   {
     id: "spelide",
-    icon: "playingIdea",
     title: "Spelidén",
     body: "Allt börjar med hur klubben vill spela. Beskriv spelidén steg för steg eller med egen text, för laget i stort och för varje position.",
     points: [
@@ -26,21 +25,21 @@ const SECTIONS: Section[] = [
       "Sportchef, styrelse och tränare kan lägga till sina mål för truppen.",
       "Varje del kan visas för alla eller bara för samma nivå, till exempel styrelsen.",
     ],
+    picture: { name: "kravprofil", alt: "Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback.", width: 1920, height: 1200, zoom: { x: 120, y: 250, w: 660, h: 420 } },
   },
   {
     id: "bedomning",
-    icon: "squad",
     title: "Bedömningen",
     body: "Varje ledare bedömer spelarna på egen hand, på en skala från 1 till 10. Med en kravprofil frågar spelarkortet efter positionens egna egenskaper.",
     points: [
       "Ange var spelaren passar: naturlig, funkar bra eller kan spela.",
       "Hoppa över en spelare du inte har sett tillräckligt.",
-      "Omdömena läggs ihop, så ingen enskild röst avgör.",
+      "Andra ledare ser din bedömning först när du har skickat in den.",
     ],
+    picture: { name: "spelarkort", alt: "Spelarkortet i telefonen: betyg per egenskap, ditt betyg bredvid stabens snitt.", width: 780, height: 1600, phone: true },
   },
   {
     id: "trupp",
-    icon: "datahub",
     title: "Truppen och datan",
     body: "Lagbilden visar hela truppen på planen, färgad efter bedömningen. Datahub samlar siffrorna om alla spelare på ett ställe.",
     points: [
@@ -48,24 +47,24 @@ const SECTIONS: Section[] = [
       "Filtrera och sök bland spelarna.",
       "Ålder och, för klubbar som har det, kontraktens slut.",
     ],
+    picture: { name: "datahub", alt: "Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen.", width: 1920, height: 1200, zoom: { x: 90, y: 200, w: 540, h: 400 } },
   },
   {
     id: "taktik",
-    icon: "tactics",
     title: "Taktik",
-    body: "En taktiktavla där ni flyttar spelarna, väljer uppställning och bestämmer hur laget ska spela.",
-    points: ["Planen till vänster, spelarna i en tabell bredvid."],
+    body: "Laguppställning med roller och avbytare utifrån spelidén, och en taktiktavla där ni ritar löpningar, passningar och ytor steg för steg.",
+    points: ["Planen till vänster, spelarna och deras roller i en tabell bredvid."],
+    picture: { name: "taktik", alt: "Taktik: uppställning på planen och spelarnas roller i en tabell.", width: 1920, height: 1200, zoom: { x: 90, y: 180, w: 560, h: 520 } },
   },
   {
     id: "scouting",
-    icon: "scouting",
     title: "Scouting",
     body: "En scouttavla för spelare utanför truppen, från upptäckt till aktuell för värvning, med rapporter som hela ledarstaben kan läsa.",
     points: ["Bevaka spelare inför kommande säsonger.", "Rapporten sammanfattas på en skärm."],
+    picture: { name: "scouting", alt: "Scouting: spelare utanför truppen på en tavla, från upptäckt till aktuell för värvning.", width: 1920, height: 1200, zoom: { x: 140, y: 250, w: 720, h: 400 } },
   },
   {
     id: "traning",
-    icon: "training",
     title: "Träning och fys",
     body: "Fysansvarig och medicinsk personal delar en flik: närvaro på träning, fysiska värden och vem som är tillgänglig.",
     points: [
@@ -75,7 +74,6 @@ const SECTIONS: Section[] = [
   },
   {
     id: "match",
-    icon: "match",
     title: "Match",
     body: "Utvärdera matcherna mot spelidén och följ över tid hur laget klarar olika slags motståndare.",
     points: [
@@ -85,7 +83,6 @@ const SECTIONS: Section[] = [
   },
   {
     id: "sasong",
-    icon: "season",
     title: "Säsongen",
     body: "Lägg upp försäsong, cup och seriestart. Innan säsongen börjar bekräftar de ledare klubben väljer vilka spelare som stannar.",
     points: [
@@ -105,20 +102,16 @@ const START: string[] = [
   "Bjud in ledarna",
 ];
 
+const TOC = [{ id: "kom-igang", title: "Kom igång" }, ...SECTIONS, { id: "roller", title: "Roller och lag" }];
+
 export default function HowItWorksPage() {
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 pb-20 pt-6 sm:px-6 sm:pt-12">
-        <div className="flex max-w-2xl flex-col gap-4">
-          <Link href="/" className="inline-flex min-h-11 items-center self-start text-sm font-medium text-primary-ink">
-            <span aria-hidden="true">←&nbsp;</span>
-            {t("how.back", "Till startsidan")}
-          </Link>
-          <h1 className="text-[2rem] leading-tight font-bold sm:text-[2.75rem]">
-            {t("how.title", "Från spelidé till trupp")}
-          </h1>
+      <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-20 sm:px-6">
+        <div className="flex max-w-2xl flex-col gap-4 py-12 sm:py-16">
+          <h1 className="text-4xl leading-tight font-bold sm:text-5xl">{t("how.title", "Från spelidé till trupp")}</h1>
           <p className="text-lg text-muted">
             {t(
               "how.lead",
@@ -127,39 +120,34 @@ export default function HowItWorksPage() {
           </p>
         </div>
 
-        <div className="grid gap-10 lg:grid-cols-[14rem_1fr]">
+        <div className="grid gap-10 border-t border-border lg:grid-cols-[12rem_1fr] lg:gap-16">
           <nav aria-label={t("how.toc", "Innehåll")} className="hidden lg:block">
-            <ul className="sticky top-6 flex flex-col gap-0.5 text-sm">
-              {[{ id: "kom-igang", title: "Kom igång" }, ...SECTIONS, { id: "roller", title: "Roller och lag" }].map(
-                (s) => (
-                  <li key={s.id}>
-                    <a
-                      href={`#${s.id}`}
-                      className="flex min-h-11 items-center rounded-lg px-3 text-muted hover:bg-surface-muted hover:text-foreground"
-                    >
-                      {t(`how.${s.id}.title`, s.title)}
-                    </a>
-                  </li>
-                ),
-              )}
+            <ul className="sticky top-4 flex flex-col pt-10 text-sm">
+              {TOC.map((s) => (
+                <li key={s.id}>
+                  <a href={`#${s.id}`} className="flex min-h-11 items-center text-muted hover:text-foreground">
+                    {t(`how.${s.id}.title`, s.title)}
+                  </a>
+                </li>
+              ))}
             </ul>
           </nav>
 
-          <div className="flex min-w-0 flex-col gap-4">
-            <section id="kom-igang" aria-labelledby="kom-igang-h" className="card card-glow scroll-mt-6 p-6 sm:p-8">
-              <h2 id="kom-igang-h" className="text-xl font-semibold">
+          <div className="flex min-w-0 flex-col">
+            <section id="kom-igang" aria-labelledby="kom-igang-h" className="scroll-mt-4 py-10">
+              <h2 id="kom-igang-h" className="text-2xl font-semibold">
                 {t("how.kom-igang.title", "Kom igång")}
               </h2>
-              <p className="mt-2 text-muted">
+              <p className="mt-2 max-w-prose text-muted">
                 {t(
                   "how.kom-igang.body",
                   "Den som skapar klubben går igenom några korta steg. Det mesta kan fyllas i senare.",
                 )}
               </p>
-              <ol className="mt-5 grid gap-2 sm:grid-cols-2">
+              <ol className="mt-5 grid max-w-2xl sm:grid-cols-2 sm:gap-x-10">
                 {START.map((step, i) => (
-                  <li key={step} className="card-inset flex min-h-11 items-center gap-3 px-3 py-2 text-sm">
-                    <span className="num w-5 text-primary-ink">{i + 1}</span>
+                  <li key={step} className="flex min-h-11 items-center gap-3 border-b border-border py-2">
+                    <span className="num w-4 text-muted">{i + 1}</span>
                     {t(`how.start.${i}`, step)}
                   </li>
                 ))}
@@ -171,30 +159,38 @@ export default function HowItWorksPage() {
                 key={s.id}
                 id={s.id}
                 aria-labelledby={`${s.id}-h`}
-                className="card grid scroll-mt-6 gap-4 p-6 sm:grid-cols-[2.5rem_1fr] sm:p-8"
+                className={`grid scroll-mt-4 gap-6 border-t border-border py-10 ${
+                  s.picture ? (s.picture.phone ? "xl:grid-cols-[1fr_15rem] xl:gap-12" : "") : ""
+                }`}
               >
-                <span className="icon-tile">
-                  <MenuIcon item={s.icon} className="h-6 w-6" />
-                </span>
                 <div>
-                  <h2 id={`${s.id}-h`} className="text-xl font-semibold">
+                  <h2 id={`${s.id}-h`} className="text-2xl font-semibold">
                     {t(`how.${s.id}.title`, s.title)}
                   </h2>
                   <p className="mt-2 max-w-prose text-muted">{t(`how.${s.id}.body`, s.body)}</p>
-                  <ul className="mt-4 flex flex-col gap-2">
+                  <ul className="mt-4 flex max-w-prose list-disc flex-col gap-1.5 pl-5 marker:text-muted">
                     {s.points.map((point, i) => (
-                      <li key={point} className="flex gap-2.5 text-sm">
-                        <span aria-hidden="true" className="mt-[0.45rem] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                        {t(`how.${s.id}.point.${i}`, point)}
-                      </li>
+                      <li key={point}>{t(`how.${s.id}.point.${i}`, point)}</li>
                     ))}
                   </ul>
                 </div>
+                {s.picture && (
+                  <ShotFrame
+                    name={s.picture.name}
+                    alt={s.picture.alt}
+                    width={s.picture.width}
+                    height={s.picture.height}
+                    phone={s.picture.phone}
+                    zoom={s.picture.zoom}
+                    sizes={s.picture.phone ? "15rem" : undefined}
+                    className={s.picture.phone ? "w-full max-w-[15rem]" : ""}
+                  />
+                )}
               </section>
             ))}
 
-            <section id="roller" aria-labelledby="roller-h" className="card card-glow scroll-mt-6 p-6 sm:p-8">
-              <h2 id="roller-h" className="text-xl font-semibold">
+            <section id="roller" aria-labelledby="roller-h" className="scroll-mt-4 border-t border-border py-10">
+              <h2 id="roller-h" className="text-2xl font-semibold">
                 {t("how.roller.title", "Roller och lag")}
               </h2>
               <p className="mt-2 max-w-prose text-muted">
@@ -208,22 +204,22 @@ export default function HowItWorksPage() {
                   "how.roller.data",
                   "Klubbens uppgifter tillhör klubben. Den kan när som helst exportera allt eller radera klubben.",
                 )}{" "}
-                <Link href="/integritet" className="font-medium text-primary-ink">
+                <Link href="/integritet" className="font-medium text-primary-ink underline">
                   {t("landing.data.link", "Läs om integritet")}
                 </Link>
               </p>
             </section>
 
-            <div className="flex flex-wrap items-center gap-2 pt-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-10">
               <Link
                 href="/kom-igang"
-                className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-semibold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
+                className="inline-flex min-h-12 items-center rounded-lg bg-primary px-5 font-semibold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
               >
                 {t("landing.cta.start", "Skapa en klubb")}
               </Link>
               <Link
                 href="/logga-in"
-                className="inline-flex min-h-12 items-center rounded-full px-5 font-semibold text-primary-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+                className="inline-flex min-h-12 items-center font-semibold text-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
               >
                 {t("landing.nav.login", "Logga in")}
               </Link>

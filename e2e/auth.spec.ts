@@ -3,7 +3,7 @@ import { signIn } from "./helpers";
 
 test("signed-out visitors see the start page and reach the login page from it", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Bedöm spelarna tillsammans, utifrån er spelidé." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Bedöm truppen tillsammans." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Skapa en klubb" }).first()).toHaveAttribute("href", "/kom-igang");
 
   await page.getByRole("link", { name: "Så fungerar det" }).first().click();
