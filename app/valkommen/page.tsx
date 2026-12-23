@@ -57,7 +57,7 @@ export default function LandingPage() {
               </Link>
             </div>
           </div>
-          <div className="hidden sm:block lg:-mr-16 xl:-mr-28">
+          <div className="shot-parallax-hero hidden sm:block lg:-mr-16 xl:-mr-28">
             <Showcase />
           </div>
           <ShotFrame
@@ -68,7 +68,7 @@ export default function LandingPage() {
             height={1688}
             sizes="16rem"
             eager
-            className="mx-auto w-full max-w-[16rem] sm:hidden"
+            className="shot-parallax mx-auto w-full max-w-[16rem] sm:hidden"
           />
         </section>
 
@@ -90,6 +90,7 @@ export default function LandingPage() {
                 width={1920}
                 height={1200}
                 zoom={{ x: 120, y: 250, w: 660, h: 420 }}
+                className="shot-parallax"
               />
             </Step>
             <Step
@@ -107,7 +108,7 @@ export default function LandingPage() {
                 width={780}
                 height={1600}
                 sizes="17rem"
-                className="mx-auto w-full max-w-[17rem]"
+                className="shot-parallax mx-auto w-full max-w-[17rem]"
               />
             </Step>
             <Step
@@ -123,6 +124,7 @@ export default function LandingPage() {
                 width={1920}
                 height={1200}
                 zoom={{ x: 90, y: 200, w: 540, h: 400 }}
+                className="shot-parallax"
               />
             </Step>
           </div>
