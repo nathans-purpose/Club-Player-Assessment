@@ -23,14 +23,14 @@ export async function sendContactRequest(_prev: ContactState, formData: FormData
     message: text(formData, "message"),
   };
 
+  const fieldErrors = validateContact(values);
+  if (Object.keys(fieldErrors).length > 0) return { status: "error", fieldErrors, values, startedAt: text(formData, "startedAt") };
+
   // Bots fill the hidden field or send at once; pretend it went through.
   const startedAt = Number(formData.get("startedAt"));
-  if (text(formData, "website") || !Number.isFinite(startedAt) || Date.now() - startedAt < CONTACT_MIN_FILL_MS) {
+  if (text(formData, "website") || !(startedAt > 0) || Date.now() - startedAt < CONTACT_MIN_FILL_MS) {
     return { status: "sent", values };
   }
-
-  const fieldErrors = validateContact(values);
-  if (Object.keys(fieldErrors).length > 0) return { status: "error", fieldErrors, values, startedAt: String(startedAt) };
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_contact_request", {
