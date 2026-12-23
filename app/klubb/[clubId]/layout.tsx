@@ -316,9 +316,12 @@ async function PhoneMenuFooter({ clubId }: { clubId: string }) {
   const context = await loadClubContext(clubId);
   const isAdmin = context?.role === "admin";
   return (
-    <div className="flex flex-col gap-0.5">
+    // Two to a row, so settings and account take a few short rows; Mörkt läge gets a whole row for its switch.
+    <div className="grid grid-cols-2 gap-0.5 [&>*]:min-w-0 [&>[role=switch]]:order-last [&>[role=switch]]:col-span-2">
       <AccountItems clubId={clubId} isAdmin={isAdmin} hasClub={Boolean(context)} />
-      <ServiceLinks />
+      <div className="order-last col-span-2">
+        <ServiceLinks />
+      </div>
     </div>
   );
 }

@@ -35,10 +35,22 @@ function useCurrent() {
 }
 
 /** The club's main pages as a list down the left side, like a manager game's menu. */
-export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: NavCopy; footer?: ReactNode }) {
+export function SideMenu({
+  groups,
+  copy,
+  footer,
+  tiles = false,
+}: {
+  groups: NavGroups;
+  copy: NavCopy;
+  footer?: ReactNode;
+  /** On a phone: the pages as small tiles, three to a row, so the whole menu fits on the screen. */
+  tiles?: boolean;
+}) {
   const { clubId, isCurrent } = useCurrent();
   const link = (l: NavLink) => {
     const current = isCurrent(l.path, l.also);
+    if (tiles) return tile(l, current);
     return (
       <li key={l.item}>
         <Link
@@ -67,22 +79,47 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
       </li>
     );
   };
+  const tile = (l: NavLink, current: boolean) => (
+    <li key={l.item} className="min-w-0">
+      <Link
+        href={`/klubb/${clubId}/${l.path}`}
+        aria-current={current ? "page" : undefined}
+        className={`relative flex min-h-[3.5rem] flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 py-1.5 text-center text-xs leading-tight font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
+          current
+            ? "border-[var(--glass-edge)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_18%,var(--surface)),color-mix(in_srgb,var(--accent)_8%,var(--surface)))] font-semibold"
+            : "border-transparent bg-surface-muted/60 hover:bg-surface-muted"
+        }`}
+      >
+        <span className={`icon-tile size-6 ${current ? "" : "!text-muted"}`}>
+          <Icon item={l.item} />
+        </span>
+        <span className="line-clamp-2 w-full [overflow-wrap:anywhere]">{l.label}</span>
+        {l.badge ? (
+          <span className="absolute top-1 right-1 min-w-5 rounded-full bg-danger px-1 text-center text-[0.6875rem] font-bold tabular-nums text-white">
+            {l.badge}
+            <span className="sr-only"> {copy.badge}</span>
+          </span>
+        ) : null}
+      </Link>
+    </li>
+  );
+  const list = tiles ? "grid grid-cols-3 gap-1.5" : "flex flex-col gap-0.5";
   const heading = (text: string) => (
-    <p className="rail-label mt-5 mb-1 px-3 text-xs font-medium whitespace-nowrap text-muted">{text}</p>
+    <p className={`rail-label ${tiles ? "mt-3" : "mt-5"} mb-1 px-3 text-xs font-medium whitespace-nowrap text-muted`}>{text}</p>
   );
   const moreOpen = groups.more.some((l) => isCurrent(l.path, l.also));
 
   return (
     <nav aria-label={copy.label} className="flex flex-1 flex-col">
-      <ul className="flex flex-col gap-0.5">{groups.main.map(link)}</ul>
+      <ul className={list}>{groups.main.map(link)}</ul>
       {groups.club.length > 0 && (
         <>
           {heading(copy.club)}
-          <ul className="flex flex-col gap-0.5">{groups.club.map(link)}</ul>
+          <ul className={list}>{groups.club.map(link)}</ul>
         </>
       )}
       {groups.more.length > 0 && (
-        <details open={moreOpen} className="mt-5 [&_summary::-webkit-details-marker]:hidden">
+        <details open={moreOpen} className={`${tiles ? "mt-2" : "mt-5"} [&_summary::-webkit-details-marker]:hidden`}>
           <summary className="relative flex min-h-11 cursor-pointer list-none items-center justify-between overflow-hidden rounded-lg px-3 text-xs font-medium whitespace-nowrap text-muted hover:bg-surface-muted">
             {/* Folded to icons: three dots in the icon column instead of the words. */}
             <span aria-hidden="true" className="rail-dot absolute inset-y-0 left-1.5 flex w-9 items-center justify-center text-base tracking-widest">
@@ -93,13 +130,13 @@ export function SideMenu({ groups, copy, footer }: { groups: NavGroups; copy: Na
               ▾
             </span>
           </summary>
-          <ul className="flex flex-col gap-0.5">{groups.more.map(link)}</ul>
+          <ul className={list}>{groups.more.map(link)}</ul>
         </details>
       )}
       {/* Only on a phone, where the drawer also stands in for the top bar. */}
-      {footer && <div className="mt-6 border-t border-border pt-4 sm:hidden">{footer}</div>}
+      {footer && <div className={`${tiles ? "mt-3 pt-2" : "mt-6 pt-4"} border-t border-border sm:hidden`}>{footer}</div>}
       {(copy.person || copy.role) && (
-        <div className="mt-auto flex items-center gap-3 overflow-hidden border-t border-border px-1.5 pt-4">
+        <div className={`mt-auto flex items-center gap-3 overflow-hidden border-t border-border px-1.5 ${tiles ? "pt-2" : "pt-4"}`}>
           <span
             aria-hidden="true"
             className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary-ink"
@@ -208,25 +245,34 @@ export function MobileMenu({
             role="dialog"
             aria-modal="true"
             aria-label={copy.label}
-            className="absolute inset-y-2 left-2 flex w-72 max-w-[85vw] flex-col overflow-y-auto rounded-[1.25rem] border border-border bg-surface p-3 shadow-xl"
+            className="absolute top-2 left-2 flex max-h-[calc(100%-1rem)] w-80 max-w-[calc(100vw-1rem)] flex-col overflow-y-auto overscroll-contain rounded-[1.25rem] border border-border bg-surface p-3 shadow-xl"
           >
-            <div className="mb-2 flex items-center justify-end gap-2">
-              <MetalSymbol className="h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
-              {header && <div className="min-w-0 flex-1 sm:hidden">{header}</div>}
+            {/* The logo and a round close button on one row; the club, team and season get their own full row below, so no name is squeezed. */}
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <MetalSymbol className="ml-1 h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
               <button
                 type="button"
+                aria-label={copy.close}
                 onClick={() => {
                   setOpen(false);
                   button.current?.focus();
                 }}
-                className="min-h-11 rounded-lg px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+                className="inline-flex size-11 items-center justify-center rounded-full hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
               >
-                {copy.close}
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                </svg>
               </button>
             </div>
+            {header && (
+              <div className="mb-2 rounded-2xl bg-surface-muted/60 px-1 sm:hidden [&_[data-testid=club-badge]]:justify-between">
+                {header}
+              </div>
+            )}
             <SideMenu
               groups={groups}
               copy={copy}
+              tiles
               footer={
                 footer && (
                   // A press on Redigera texter, Mörkt läge or a link closes the drawer, so the page shows the result.
