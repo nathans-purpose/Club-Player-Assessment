@@ -27,11 +27,7 @@ const SECTIONS: Section[] = [
       "Sportchef, styrelse och tränare kan lägga till sina mål för truppen.",
       "Varje del kan visas för alla eller bara för samma nivå, till exempel styrelsen.",
     ],
-<<<<<<< HEAD
     picture: { name: "kravprofil-ipad", alt: "Kravprofil per position i surfplattan: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback.", width: 2388, height: 1668, device: "ipad" },
-=======
-    picture: { name: "kravprofil", alt: "Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback.", width: 1920, height: 1200, zoom: { x: 140, y: 345, w: 680, h: 410 } },
->>>>>>> origin/main
   },
   {
     id: "bedomning",
@@ -53,11 +49,7 @@ const SECTIONS: Section[] = [
       "Filtrera och sök bland spelarna.",
       "Ålder och, för klubbar som har det, kontraktens slut.",
     ],
-<<<<<<< HEAD
     picture: { name: "datahub", alt: "Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen.", width: 1920, height: 1200, device: "macbook" },
-=======
-    picture: { name: "datahub", alt: "Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen.", width: 1920, height: 1200, zoom: { x: 90, y: 200, w: 560, h: 380 } },
->>>>>>> origin/main
   },
   {
     id: "taktik",
@@ -71,11 +63,7 @@ const SECTIONS: Section[] = [
     title: "Scouting",
     body: "En scouttavla för spelare utanför truppen, från upptäckt till aktuell för värvning, med rapporter som hela ledarstaben kan läsa.",
     points: ["Bevaka spelare inför kommande säsonger.", "Varje rapport sammanfattas på en skärm."],
-<<<<<<< HEAD
     picture: { name: "scouting", alt: "Scouting: spelare utanför truppen på en tavla, från upptäckt till aktuell för värvning.", width: 1920, height: 1200, device: "macbook" },
-=======
-    picture: { name: "scouting", alt: "Scouting: spelare utanför truppen på en tavla, från upptäckt till aktuell för värvning.", width: 1920, height: 1200, zoom: { x: 90, y: 330, w: 720, h: 420 } },
->>>>>>> origin/main
   },
   {
     id: "traning",
@@ -120,11 +108,7 @@ const TOC = [{ id: "kom-igang", title: "Kom igång" }, ...SECTIONS, { id: "rolle
 
 export default function HowItWorksPage() {
   return (
-<<<<<<< HEAD
     <div className="relative flex flex-1 flex-col overflow-x-clip">
-=======
-    <div className="relative flex flex-1 flex-col">
->>>>>>> origin/main
       <AmbientBackground />
       <SiteHeader />
 

@@ -2,11 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AmbientBackground } from "@/components/ambient-background";
-<<<<<<< HEAD
 import { DeviceShot } from "@/components/landing/device-mockup";
-=======
-import { ShotFrame } from "@/components/landing/shot";
->>>>>>> origin/main
 import { Showcase } from "@/components/landing/showcase";
 import { MetalSymbol } from "@/components/metal-logo";
 import { SiteHeader } from "@/components/landing/site-header";
@@ -125,7 +121,6 @@ export default function LandingPage() {
                 "Beskriv hur ni vill spela. Varje position får en kravprofil.",
               )}
             >
-<<<<<<< HEAD
               <DeviceShot
                 device="ipad"
                 name="kravprofil-ipad"
@@ -134,15 +129,6 @@ export default function LandingPage() {
                 height={1668}
                 sizes="(min-width: 768px) 55vw, 130vw"
                 className="device-bleed shot-parallax"
-=======
-              <ShotFrame
-                name="kravprofil"
-                alt="Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback."
-                width={1920}
-                height={1200}
-                zoom={{ x: 140, y: 345, w: 680, h: 410 }}
-                className="shot-parallax"
->>>>>>> origin/main
               />
             </Step>
             <Step
@@ -176,13 +162,8 @@ export default function LandingPage() {
                 alt="Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen."
                 width={1920}
                 height={1200}
-<<<<<<< HEAD
                 sizes="(min-width: 768px) 55vw, 150vw"
                 className="device-bleed shot-parallax"
-=======
-                zoom={{ x: 90, y: 200, w: 560, h: 380 }}
-                className="shot-parallax"
->>>>>>> origin/main
               />
             </Step>
           </div>
