@@ -1,13 +1,27 @@
 import type { Metadata } from "next";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
+import { Suspense } from "react";
+import Link from "next/link";
+import { canCreateClub } from "@/lib/platform";
+import { createClient } from "@/lib/supabase/server";
 import { Stepper } from "../stepper";
 import { ClubForm } from "./club-form";
 
 export const metadata: Metadata = { title: `Skapa klubben – ${APP_NAME}` };
 
 // Kom igång 2: club and first team. The proxy guarantees a signed-in user.
+// While clubs come in by invitation, only platform admins get the form.
 export default function ClubStepPage() {
+  return (
+    <Suspense fallback={<div className="min-h-64" />}>
+      <ClubStep />
+    </Suspense>
+  );
+}
+
+async function ClubStep() {
+  if (!(await canCreateClub(await createClient()))) return <SignupClosed />;
   return (
     <>
       <Stepper current={2} />
@@ -64,5 +78,30 @@ export default function ClubStepPage() {
         }}
       />
     </>
+  );
+}
+
+function SignupClosed() {
+  return (
+    <section className="card mx-auto flex w-full max-w-md flex-col gap-3 p-6" data-testid="signup-closed">
+      <h1 className="text-2xl font-bold">{t("onboarding.closed.title", "Nya föreningar via inbjudan")}</h1>
+      <p className="text-muted">
+        {t(
+          "onboarding.closed.body",
+          "Just nu tar vi in ett fåtal föreningar i taget. Har du fått en inbjudan, öppna länken i den. Annars kan du skriva till oss.",
+        )}
+      </p>
+      <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
+        <Link
+          href="/valkommen#kontakt"
+          className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:opacity-90"
+        >
+          {t("landing.nav.contact", "Kontakta oss")}
+        </Link>
+        <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-primary-ink hover:underline">
+          {t("account.back", "Till startsidan")}
+        </Link>
+      </div>
+    </section>
   );
 }

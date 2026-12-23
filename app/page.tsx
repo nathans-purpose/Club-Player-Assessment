@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MetalSymbol } from "@/components/metal-logo";
 import { t } from "@/lib/i18n";
+import { canCreateClub, isPlatformAdmin } from "@/lib/platform";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./logga-in/actions";
 
@@ -50,10 +51,17 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
   const userId = claimsData?.claims?.sub;
   if (!userId) redirect("/logga-in");
 
-  const [{ data: profile }, { data: memberships }] = await Promise.all([
+  const [{ data: profile }, { data: memberships }, mayCreateClub, platformAdmin] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     supabase.from("club_members").select("role, clubs(id, name)").eq("user_id", userId).returns<Membership[]>(),
+    canCreateClub(supabase),
+    isPlatformAdmin(supabase),
   ]);
+  const newRequests = platformAdmin
+    ? ((
+        await supabase.from("contact_requests").select("id", { count: "exact", head: true }).is("handled_at", null)
+      ).count ?? 0)
+    : 0;
 
   // Others see the name a person chose, never their address: ask for it first.
   if (!profile?.full_name) redirect("/konto/namn");
@@ -71,6 +79,22 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
         <p role="status" className="card p-4">
           {t("home.clubDeleted", "Klubben och all dess data är raderad.")}
         </p>
+      )}
+
+      {platformAdmin && (
+        <Link
+          href="/forfragningar"
+          className="card flex min-h-11 items-center justify-between gap-3 px-4 py-3 font-medium hover:bg-surface-muted"
+          data-testid="requests-link"
+        >
+          {t("home.requests", "Förfrågningar från föreningar")}
+          <span className={newRequests > 0 ? "font-semibold text-primary-ink" : "text-muted"}>
+            {newRequests > 0
+              ? t("home.requests.new", "{n} nya").replace("{n}", String(newRequests))
+              : t("home.requests.none", "Inga nya")}{" "}
+            ›
+          </span>
+        </Link>
       )}
 
       {clubs.length > 0 ? (
@@ -121,12 +145,14 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
               </li>
             ))}
           </ul>
-          <Link
-            href="/kom-igang/klubb"
-            className="inline-flex min-h-11 items-center self-start text-sm font-medium underline"
-          >
-            {t("home.clubs.create", "Skapa en ny klubb")}
-          </Link>
+          {mayCreateClub && (
+            <Link
+              href="/kom-igang/klubb"
+              className="inline-flex min-h-11 items-center self-start text-sm font-medium underline"
+            >
+              {t("home.clubs.create", "Skapa en ny klubb")}
+            </Link>
+          )}
         </section>
       ) : (
         <section className="card p-6">
@@ -137,13 +163,24 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
               "Har du fått en inbjudan från din klubb? Öppna länken i inbjudan så kopplas ditt konto till klubben.",
             )}
           </p>
-          <p className="mt-4 text-muted">{t("home.noClub.create.body", "Vill du starta klubbens bedömningar?")}</p>
-          <Link
-            href="/kom-igang/klubb"
-            className="mt-2 inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:opacity-90"
-          >
-            {t("home.noClub.create", "Skapa en klubb")}
-          </Link>
+          {mayCreateClub ? (
+            <>
+              <p className="mt-4 text-muted">{t("home.noClub.create.body", "Vill du starta klubbens bedömningar?")}</p>
+              <Link
+                href="/kom-igang/klubb"
+                className="mt-2 inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:opacity-90"
+              >
+                {t("home.noClub.create", "Skapa en klubb")}
+              </Link>
+            </>
+          ) : (
+            <p className="mt-4 text-muted">
+              {t("home.noClub.contact.body", "Vill din förening börja använda Regia?")}{" "}
+              <Link href="/valkommen#kontakt" className="font-medium text-primary-ink underline">
+                {t("landing.nav.contact", "Kontakta oss")}
+              </Link>
+            </p>
+          )}
         </section>
       )}
     </>

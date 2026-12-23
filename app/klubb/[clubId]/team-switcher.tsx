@@ -40,6 +40,7 @@ export function TeamSwitcher({
   teams,
   clubs,
   isAdmin,
+  canCreateClub = false,
   copy,
 }: {
   clubId: string;
@@ -47,6 +48,8 @@ export function TeamSwitcher({
   teams: SwitcherTeam[];
   clubs: SwitcherClub[];
   isAdmin: boolean;
+  /** Clubs come in by invitation for now (lib/platform). */
+  canCreateClub?: boolean;
   copy: TeamSwitcherCopy;
 }) {
   const [open, setOpen] = useState(false);
@@ -153,9 +156,11 @@ export function TeamSwitcher({
                 </li>
               ))}
             </ul>
-            <Link href="/kom-igang/klubb" className={`${row} mt-1 border-t border-border font-medium text-primary-ink`}>
-              {copy.newClub} ›
-            </Link>
+            {canCreateClub && (
+              <Link href="/kom-igang/klubb" className={`${row} mt-1 border-t border-border font-medium text-primary-ink`}>
+                {copy.newClub} ›
+              </Link>
+            )}
           </div>
         )}
       </div>

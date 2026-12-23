@@ -19,7 +19,7 @@ function withDatabase(url: string, database: string) {
  * Creates a fresh database with the Supabase shim, all migrations and,
  * optionally, the demo seed. Returns a superuser client connected to it.
  */
-export async function createTestDatabase({ seed = false } = {}) {
+export async function createTestDatabase({ seed = false, clubSignupOpen = true } = {}) {
   const name = `rls_test_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const admin = new Client({ connectionString: serverUrl });
   await admin.connect();
@@ -37,6 +37,9 @@ export async function createTestDatabase({ seed = false } = {}) {
   if (seed) {
     await db.query(readFileSync(path.join(root, "supabase/seed.sql"), "utf8"));
   }
+  // Most tests create clubs as ordinary users, as when sign-up is open.
+  // tests/db/club-signup.test.ts covers the closed state.
+  await db.query("update public.platform_settings set club_signup_open = $1", [clubSignupOpen]);
 
   const drop = async () => {
     await db.end();

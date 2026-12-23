@@ -95,8 +95,7 @@ const SECTIONS: Section[] = [
 ];
 
 const START: string[] = [
-  "Skapa ett konto",
-  "Skapa klubben",
+  "Föreningen läggs upp och admin bjuds in",
   "Välj vilka delar ni vill använda",
   "Lägg upp säsongen",
   "Beskriv spelidén",
@@ -143,8 +142,8 @@ export default function HowItWorksPage() {
               </h2>
               <p className="mt-2 max-w-prose text-muted">
                 {t(
-                  "how.kom-igang.body",
-                  "Den som skapar klubben går igenom några korta steg. Det mesta kan fyllas i senare.",
+                  "how.kom-igang.body2",
+                  "Vi tar in ett fåtal föreningar i taget. När er förening är med går klubbens admin igenom några korta steg. Det mesta kan fyllas i senare.",
                 )}
               </p>
               <ol className="mt-5 grid max-w-2xl sm:grid-cols-2 sm:gap-x-10">
@@ -222,10 +221,10 @@ export default function HowItWorksPage() {
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-10">
               <Link
-                href="/kom-igang"
+                href="/#kontakt"
                 className="inline-flex min-h-12 items-center rounded-lg bg-primary px-5 font-semibold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
               >
-                {t("landing.cta.start", "Skapa en klubb")}
+                {t("landing.nav.contact", "Kontakta oss")}
               </Link>
               <Link
                 href="/logga-in"

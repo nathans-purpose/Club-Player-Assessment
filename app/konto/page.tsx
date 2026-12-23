@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { APP_NAME, MIN_PASSWORD_LENGTH } from "@/lib/config";
 import { t } from "@/lib/i18n";
+import { isPlatformAdmin } from "@/lib/platform";
 import { createClient } from "@/lib/supabase/server";
 import { NameForm } from "./name-form";
 import { PasswordForm } from "./password-form";
@@ -32,10 +33,18 @@ async function AccountContent() {
   const { data } = await supabase.auth.getClaims();
   const email = data?.claims?.email;
   if (!data?.claims) redirect("/logga-in?next=/konto");
-  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", data.claims.sub).maybeSingle();
+  const [{ data: profile }, platformAdmin] = await Promise.all([
+    supabase.from("profiles").select("full_name").eq("id", data.claims.sub).maybeSingle(),
+    isPlatformAdmin(supabase),
+  ]);
 
   return (
     <div className="flex flex-col gap-10">
+      {platformAdmin && (
+        <Link href="/forfragningar" className="card flex min-h-11 items-center justify-between px-4 py-3 font-medium">
+          {t("home.requests", "Förfrågningar från föreningar")} <span aria-hidden="true">›</span>
+        </Link>
+      )}
       <section aria-labelledby="name-heading" className="flex flex-col gap-3">
         <h2 id="name-heading" className="text-lg font-semibold">
           {t("account.name.title", "Ditt namn")}

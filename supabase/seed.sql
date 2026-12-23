@@ -220,3 +220,7 @@ begin
   end loop;
 end;
 $$;
+
+-- Local development and the e2e tests: anyone may create a club (production
+-- keeps it closed, see 20270102000000_club_signup_and_contact.sql).
+update public.platform_settings set club_signup_open = true;

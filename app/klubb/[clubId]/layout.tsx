@@ -19,6 +19,7 @@ import { AccountMenu } from "./account-menu";
 import { MobileMenu, SideMenu, type NavCopy, type NavGroups, type NavLink } from "./club-nav";
 import { SeasonPicker } from "./season-picker";
 import { viewSeason } from "./season-actions";
+import { canCreateClub } from "@/lib/platform";
 import { TeamSwitcher } from "./team-switcher";
 
 export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[clubId]">) {
@@ -104,13 +105,14 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
   const { clubId } = await params;
   const context = await loadClubContext(clubId);
   if (!context) return null;
-  const [theme, { data: memberships }] = await Promise.all([
+  const [theme, { data: memberships }, mayCreateClub] = await Promise.all([
     loadAppliedTheme(context.supabase, clubId),
     context.supabase
       .from("club_members")
       .select("clubs(id, name)")
       .eq("user_id", context.userId)
       .returns<{ clubs: { id: string; name: string } | null }[]>(),
+    canCreateClub(context.supabase),
   ]);
   const src = theme?.logoUrl ?? context.club.crestUrl;
   const clubs = (memberships ?? [])
@@ -125,6 +127,7 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
         teams={context.teams.map((team) => ({ id: team.id, name: team.name, viewOnly: team.access === "viewer" }))}
         clubs={clubs}
         isAdmin={context.role === "admin"}
+        canCreateClub={mayCreateClub}
         copy={{
           button: t("switcher.button", "Byt lag eller förening"),
           teams: t("switcher.teams", "Lag"),

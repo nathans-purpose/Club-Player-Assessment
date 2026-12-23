@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
+import { isClubSignupOpen } from "@/lib/platform";
 import { isGoogleLoginEnabled } from "@/lib/supabase/auth-settings";
 import { createClient } from "@/lib/supabase/server";
 import { LoginForm } from "../logga-in/login-form";
@@ -13,8 +14,22 @@ export const metadata: Metadata = { title: `Kom igång – ${APP_NAME}` };
 
 const NEXT_STEP = "/kom-igang/klubb";
 
-// Kom igång 1: account. Signed-in users go straight to the club step.
+// Kom igång 1: account. Signed-in users go straight to the club step. While
+// clubs come in by invitation (lib/platform), visitors go to the contact form.
 export default function AccountStepPage() {
+  return (
+    <Suspense fallback={<div className="min-h-64" />}>
+      <AccountStep />
+    </Suspense>
+  );
+}
+
+async function AccountStep() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (data?.claims) redirect(NEXT_STEP);
+  if (!(await isClubSignupOpen(supabase))) redirect("/#kontakt");
+
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <Stepper current={1} />
@@ -28,9 +43,7 @@ export default function AccountStepPage() {
         </p>
       </div>
 
-      <Suspense fallback={<div className="min-h-64" />}>
-        <AccountContent />
-      </Suspense>
+      <LoginForm next={NEXT_STEP} google={await isGoogleLoginEnabled()} copy={loginCopy()} />
 
       <aside className="card-muted p-4 text-sm">
         <p className="font-semibold">{t("login.invite.title", "Har du fått en inbjudan?")}</p>
@@ -43,11 +56,4 @@ export default function AccountStepPage() {
       </aside>
     </div>
   );
-}
-
-async function AccountContent() {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  if (data?.claims) redirect(NEXT_STEP);
-  return <LoginForm next={NEXT_STEP} google={await isGoogleLoginEnabled()} copy={loginCopy()} />;
 }
