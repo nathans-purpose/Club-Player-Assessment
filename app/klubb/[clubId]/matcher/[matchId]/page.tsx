@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { clubLabel } from "@/lib/club/label";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -38,7 +39,7 @@ async function MatchReport({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/[
     context.access.opponents ? loadReportsForMatch(context.supabase, matchId) : Promise.resolve([]),
   ]);
   const home = match.venue !== "away";
-  const title = home ? `${context.club.name} – ${match.opponentName}` : `${match.opponentName} – ${context.club.name}`;
+  const title = home ? `${clubLabel(context.club)} – ${match.opponentName}` : `${match.opponentName} – ${clubLabel(context.club)}`;
   const score =
     match.goalsFor === null || match.goalsAgainst === null
       ? null

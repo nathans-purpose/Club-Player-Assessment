@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { clubLabel } from "@/lib/club/label";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -79,7 +80,7 @@ async function Matches({ params }: Pick<PageProps<"/klubb/[clubId]/matcher">, "p
                         {/* On a phone only the opponent: the other team is always yours. */}
                         <span className="sm:hidden">{match.opponentName}</span>
                         <span className="max-sm:hidden">
-                          {match.venue === "away" ? `${match.opponentName} – ${context.club.name}` : `${context.club.name} – ${match.opponentName}`}
+                          {match.venue === "away" ? `${match.opponentName} – ${clubLabel(context.club)}` : `${clubLabel(context.club)} – ${match.opponentName}`}
                         </span>
                       </span>
                       {played && (

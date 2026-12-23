@@ -101,7 +101,7 @@ test("an admin changes categories, positions and display options", async ({ page
   // Visning: the screen-friendly mode says "Lägst".
   await page.goto(`/klubb/${clubId}/installningar`);
   await page.getByLabel(/^Skärmvänligt läge/).check();
-  await page.getByRole("button", { name: "Spara", exact: true }).click();
+  await page.getByRole("form", { name: "Visning" }).getByRole("button", { name: "Spara", exact: true }).click();
   await expect(page.getByText("Sparat", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel(/^Skärmvänligt läge/)).toBeChecked();

@@ -40,6 +40,8 @@ export type ClubContext = {
   club: {
     id: string;
     name: string;
+    /** Optional short name such as SFC; see lib/club/label.ts. */
+    shortName: string | null;
     crestUrl: string | null;
     anonymousLeaderView: boolean;
     screenFriendly: boolean;
@@ -102,7 +104,7 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
       supabase.from("club_members").select("role, all_teams").eq("club_id", clubId).eq("user_id", userId).maybeSingle(),
       supabase
         .from("clubs")
-        .select("id, name, crest_url, anonymous_leader_view, screen_friendly, features, season_format, season_start_month")
+        .select("id, name, short_name, crest_url, anonymous_leader_view, screen_friendly, features, season_format, season_start_month")
         .eq("id", clubId)
         .maybeSingle(),
       // The database only returns the teams this member may open.
@@ -174,6 +176,7 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
     club: {
       id: club.id,
       name: club.name,
+      shortName: (club.short_name as string | null) ?? null,
       crestUrl: club.crest_url,
       anonymousLeaderView: club.anonymous_leader_view,
       screenFriendly: club.screen_friendly,
