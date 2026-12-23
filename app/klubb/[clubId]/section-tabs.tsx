@@ -34,7 +34,7 @@ export function SectionTabs({
                 href={href}
                 aria-current={current ? "page" : undefined}
                 title={tab.icon ? tab.label : undefined}
-                className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 font-medium max-sm:gap-1.5 max-sm:px-2.5 max-sm:text-[13px] focus-visible:outline-2 focus-visible:outline-primary-ink ${
                   current ? "text-primary-ink" : "text-muted hover:text-foreground"
                 }`}
               >
