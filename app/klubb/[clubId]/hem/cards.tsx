@@ -36,9 +36,11 @@ function Card({
   linkLabel,
   icon,
   compact,
+  bare,
   children,
 }: {
   title: string;
+  bare?: boolean;
   shortTitle?: string;
   href: string;
   linkLabel: string;
@@ -55,6 +57,7 @@ function Card({
       linkLabel={linkLabel}
       icon={<MenuIcon item={icon ?? iconFor(href)} />}
       compact={compact}
+      bare={bare}
       labels={{
         more: t("home.tile.more", "visa mer"),
         close: t("home.tile.close", "Stäng"),
@@ -364,12 +367,12 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
       style: { left: `${100 - s.y}%`, top: `${s.x}%`, transform: "translate(-50%, -50%)" } as const,
     };
   });
-  const labels = STATUS_LABELS();
   return (
     <Card
       title={title}
       href={`${base}/datahub`}
       linkLabel={link}
+      bare
       compact={
         // Only a small pitch with a dot per position: the place says which position it is.
         <div aria-hidden="true">
@@ -381,10 +384,10 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
         </div>
       }
     >
-      {/* The pitch fills the card's room (as high as the cards beside it) and keeps its shape. */}
-      <div className="relative min-h-40 flex-1 [container-type:size]">
-        <div className="absolute inset-0 m-auto h-fit w-[min(100cqw,calc(100cqh*100/68))]">
-          <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")} orientation="horizontal">
+      {/* The pitch fills almost the whole card (as high as the cards beside it). */}
+      <div className="relative min-h-48 flex-1">
+        <div className="absolute inset-0">
+          <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")} orientation="horizontal" stretch>
             {spots.map((s) => (
               <Peek
                 key={s.key}
@@ -408,7 +411,6 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
           </Pitch>
         </div>
       </div>
-      <Legend items={(["over", "met", "short", "missing"] as const).map((k) => ({ color: COVERAGE_COLORS[k], label: labels[k] }))} />
     </Card>
   );
 }
