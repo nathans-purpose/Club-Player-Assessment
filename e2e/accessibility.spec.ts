@@ -72,8 +72,13 @@ async function check(page: Page, name: string) {
         const inText = el.tagName === "A" && el.closest("p, li > span, td") && !el.className.includes("min-h");
         // Hem's small bars, dots and chart columns (.peek) may be 24 px for a
         // mouse (WCAG 2.2 AA, 2.5.8); on a touch screen CSS makes them 44 px.
-        const forMouse = el.classList.contains("peek") && matchMedia("(pointer: fine)").matches && rect.height >= 23.5;
-        return !inText && !forMouse && rect.height < 43.5;
+        const fine = matchMedia("(pointer: fine)").matches;
+        const forMouse = el.classList.contains("peek") && fine && rect.height >= 23.5;
+        // A low laptop window shrinks club pages (smaller root font size, mouse
+        // only), so 44 px buttons become 2.75rem: still well above 24 px.
+        const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const min = fine ? Math.min(43.5, 2.75 * root - 0.5) : 43.5;
+        return !inText && !forMouse && rect.height < min;
       })
       .map(
         (el) =>

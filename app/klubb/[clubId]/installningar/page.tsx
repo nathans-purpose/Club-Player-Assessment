@@ -6,6 +6,7 @@ import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { EditableText } from "@/components/text-edit";
 import { t, te } from "@/lib/i18n";
+import { ClubShortName } from "./club-short-name";
 import { DisplayOptions } from "./display-options";
 
 export const metadata: Metadata = { title: `Inställningar – ${APP_NAME}` };
@@ -105,6 +106,24 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
           </li>
         ))}
       </ul>
+
+      <ClubShortName
+        clubId={clubId}
+        clubName={club.name}
+        initial={club.shortName}
+        copy={{
+          title: t("settings.shortName.title", "Klubbens namn"),
+          nameLabel: t("settings.shortName.name", "Namn"),
+          label: t("settings.shortName.label", "Förkortning (valfri)"),
+          hint: t(
+            "settings.shortName.hint",
+            "2–5 bokstäver, till exempel SFC för Solna FC. Visas i matcherna. Lämna tomt så står klubbens namn.",
+          ),
+          save: t("common.save", "Spara"),
+          saving: t("common.saving", "Sparar …"),
+          saved: t("common.saved", "Sparat"),
+        }}
+      />
 
       <DisplayOptions
         clubId={clubId}

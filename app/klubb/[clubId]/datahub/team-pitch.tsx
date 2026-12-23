@@ -228,7 +228,7 @@ export function TeamPitch({
                   setPinned((p) => (p === s.code ? null : s.code));
                 }}
                 style={pitchSpotStyle(s.code, "horizontal")}
-                className={`absolute flex flex-col items-center gap-0.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                className={`peek !w-auto absolute flex flex-col items-center gap-0.5 rounded-full p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                   open ? "z-10" : ""
                 }`}
               >
@@ -241,7 +241,7 @@ export function TeamPitch({
                         ? "0 0 0 4px color-mix(in srgb, var(--scale-high) 35%, transparent)"
                         : undefined,
                   }}
-                  className={`flex size-8 items-center justify-center rounded-full border-2 text-[10px] font-bold sm:size-10 sm:text-xs ${
+                  className={`peek-dot flex size-8 items-center justify-center rounded-full border-2 text-[10px] font-bold sm:size-10 sm:text-xs ${
                     t === null ? "border-white/60 text-white" : "border-white text-on-scale"
                   } ${open ? "ring-2 ring-foreground" : ""}`}
                 >

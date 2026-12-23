@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 // with the details. The cards follow the member's role, like the menu.
 export default function HomePage({ params }: PageProps<"/klubb/[clubId]/hem">) {
   return (
-    <main className="mx-auto flex w-full flex-col gap-3 px-3 py-3 max-sm:min-h-[calc(100dvh-4px)] sm:gap-4 sm:px-4 sm:py-4">
+    <main className="home-page mx-auto flex w-full flex-col gap-3 px-3 py-3 max-sm:min-h-[calc(100dvh-4px)] sm:gap-4 sm:px-4 sm:py-4">
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Home params={params} />
       </Suspense>
@@ -108,7 +108,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
                   className="flex h-full min-h-11 items-center gap-3 card rounded-2xl px-3 py-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
                 >
                   <span className="size-2 shrink-0 rounded-full bg-danger shadow-[0_0_0_4px_color-mix(in_srgb,var(--danger)_18%,transparent)]" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 leading-snug">{n.text}</span>
+                  <span className="home-todo-text min-w-0 flex-1 leading-snug" title={n.text}>{n.text}</span>
                   <span className="shrink-0 font-semibold text-primary-ink">{n.action} ›</span>
                 </Link>
               </li>
@@ -125,7 +125,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
           {...te("settings.noTeam", "Klubben har inget lag ännu.")}
         />
       ) : (
-        <div className="grid grid-cols-2 gap-2 max-sm:flex-1 max-sm:auto-rows-fr sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="home-grid grid grid-cols-2 gap-2 max-sm:flex-1 max-sm:auto-rows-fr sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
           {cards.has("squad") && <SquadCard base={base} overview={overview} hasSeason={Boolean(season)} />}
           {cards.has("match") && (
             <MatchCard

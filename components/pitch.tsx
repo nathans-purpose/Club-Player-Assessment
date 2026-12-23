@@ -13,10 +13,13 @@ export function Pitch({
   label,
   orientation = "vertical",
   className,
+  stretch = false,
 }: {
   children: ReactNode;
   label: string;
   orientation?: PitchOrientation;
+  /** Fills its box whatever its shape (the markings stretch a little); the parent sets the size. */
+  stretch?: boolean;
   /** Replaces the default size, e.g. to cap the height of a horizontal pitch. */
   className?: string;
 }) {
@@ -26,18 +29,20 @@ export function Pitch({
       role="group"
       aria-label={label}
       className={`relative mx-auto overflow-visible rounded-xl bg-pitch ${
-        horizontal ? "aspect-[100/68]" : "aspect-[68/100]"
-      } ${className ?? (horizontal ? "w-full" : "w-full max-w-sm")}`}
+        stretch ? "" : horizontal ? "aspect-[100/68]" : "aspect-[68/100]"
+      } ${className ?? (stretch ? "h-full w-full" : horizontal ? "w-full" : "w-full max-w-sm")}`}
     >
       <svg
         viewBox={horizontal ? "0 0 100 68" : "0 0 68 100"}
         className="absolute inset-0 h-full w-full"
+        preserveAspectRatio={stretch ? "none" : undefined}
         aria-hidden="true"
       >
         <g
           fill="none"
           stroke="var(--pitch-line)"
-          strokeWidth="0.4"
+          strokeWidth={stretch ? 1.25 : 0.4}
+          className={stretch ? "[&>*]:[vector-effect:non-scaling-stroke]" : undefined}
           // The same markings, turned a quarter so the attack goes right.
           transform={horizontal ? "translate(100 0) rotate(90)" : undefined}
         >

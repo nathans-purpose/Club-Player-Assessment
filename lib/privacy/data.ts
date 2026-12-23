@@ -22,7 +22,7 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
   const [club] = await rows(
     supabase
       .from("clubs")
-      .select("id, name, slug, crest_url, anonymous_leader_view, screen_friendly, created_at, updated_at")
+      .select("id, name, short_name, slug, crest_url, anonymous_leader_view, screen_friendly, created_at, updated_at")
       .eq("id", clubId),
   );
   const members = await rows(

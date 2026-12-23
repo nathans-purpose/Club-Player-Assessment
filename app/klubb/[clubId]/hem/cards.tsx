@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ArcMeter } from "@/components/arc-meter";
 import { MenuIcon } from "@/components/menu-icon";
 import { Pitch, pitchPoint } from "@/components/pitch";
-import { attributeT, SCALE_COLORS, scaleColor } from "@/lib/calc";
+import { attributeT, COVERAGE_COLORS, coverageStatus, SCALE_COLORS, scaleColor, type CoverageStatus } from "@/lib/calc";
 import { formatPercent, formatScore } from "@/lib/format";
 import type { MatchSummary, Outcome, ScoutingSummary, TrainingSummary } from "@/lib/home/summary";
 import { t } from "@/lib/i18n";
@@ -13,7 +13,7 @@ import { POSITION_LABELS, POSITION_LEVEL_LABELS, type PositionLevel } from "@/li
 import { POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
 import type { PositionGroup } from "@/lib/playing-idea/attributes";
 import type { BlendedSpot } from "@/lib/tactics/phases";
-import { Peek } from "./peek";
+import { Peek } from "@/components/peek";
 import { HomeTile, TileValue } from "./tile";
 
 // The cards on Hem. Each one is a few numbers and at most one small chart,
@@ -36,9 +36,11 @@ function Card({
   linkLabel,
   icon,
   compact,
+  bare,
   children,
 }: {
   title: string;
+  bare?: boolean;
   shortTitle?: string;
   href: string;
   linkLabel: string;
@@ -55,6 +57,7 @@ function Card({
       linkLabel={linkLabel}
       icon={<MenuIcon item={icon ?? iconFor(href)} />}
       compact={compact}
+      bare={bare}
       labels={{
         more: t("home.tile.more", "visa mer"),
         close: t("home.tile.close", "Stäng"),
@@ -314,6 +317,14 @@ function CategoryDetail({ base, overview, categoryId }: { base: string; overview
 // Planen
 // ---------------------------------------------------------------------------
 
+/** What each colour on Planen means, against the number of players the club wants per position. */
+const STATUS_LABELS = (): Record<CoverageStatus, string> => ({
+  over: t("home.pitch.over", "Fler än ni vill ha"),
+  met: t("home.pitch.met", "Som ni vill ha"),
+  short: t("home.pitch.short", "En för lite"),
+  missing: t("home.pitch.missing", "Saknas"),
+});
+
 export function PitchCard({ base, overview, shape }: { base: string; overview: Overview | null; shape?: BlendedSpot[] | null }) {
   const title = t("home.pitch.title", "Planen");
   const link = t("home.pitch.link", "Se planen");
@@ -329,97 +340,76 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
       </Card>
     );
   }
-  // Like Datahub's default: everyone who can play a position counts.
-  const thin = overview.facts.thinPositions;
+  // Like Datahub's default: everyone who can play a position counts. Each
+  // position's colour compares its players with the number the club wants.
+  const coverage = new Map(overview.pitch.map((s) => [s.code as string, s.coverage]));
   // With a formation (Taktik or Spelidé) the dots stand where the players do,
   // halfway between their place with and without the ball (Sammanlagt).
   // Without one, every marked position at its usual place.
-  const coverage = new Map(overview.pitch.map((s) => [s.code as string, s.coverage]));
   const spots = (
     shape?.length
       ? shape.map((s) => {
           // Every player gets a dot. A position the club doesn't count (Inställningar ›
           // Positioner) borrows the other phase's, else it is drawn without a colour.
           const code = s.codes.find((c) => coverage.has(c));
-          return { key: s.key, code: code ?? s.codes[0]!, title: s.label, t: code ? coverage.get(code)!.t : null, x: s.x, y: s.y };
+          return { key: s.key, code: code ?? s.codes[0]!, title: s.label, x: s.x, y: s.y };
         })
-      : overview.pitch.map((s) => ({ key: s.code, code: s.code as string, title: POSITION_LABELS[s.code], t: s.coverage.t as number | null, ...pitchPoint(s.code) }))
-  ).map((s) => ({ ...s, style: { left: `${s.x}%`, top: `${s.y}%`, transform: "translate(-50%, -50%)" } as const }));
-  const flat = (s: { x: number; y: number }) => ({ left: `${100 - s.y}%`, top: `${s.x}%`, transform: "translate(-50%, -50%)" }) as const;
+      : overview.pitch.map((s) => ({ key: s.code, code: s.code as string, title: POSITION_LABELS[s.code], ...pitchPoint(s.code) }))
+  ).map((s) => {
+    const c = coverage.get(s.code);
+    const status = c ? coverageStatus(c) : null;
+    const count = c && c.target > 0 ? ` ${t("home.pitch.of", "{n} av {target}").replace("{n}", String(c.strongCount)).replace("{target}", String(c.target))}` : "";
+    return {
+      ...s,
+      // The abbreviation on the dot says which position it is, so the tip only says how it is covered.
+      tip: `${status ? STATUS_LABELS()[status] : t("home.pitch.notCounted", "Räknas inte")}${count ? ` ·${count}` : ""}`,
+      color: status ? COVERAGE_COLORS[status] : "var(--surface-muted)",
+      // Lying down: the goalkeeper on the left, the attack to the right.
+      style: { left: `${100 - s.y}%`, top: `${s.x}%`, transform: "translate(-50%, -50%)" } as const,
+    };
+  });
   return (
     <Card
       title={title}
       href={`${base}/datahub`}
       linkLabel={link}
+      bare
       compact={
         // Only a small pitch with a dot per position: the place says which position it is.
         <div aria-hidden="true">
           <Pitch label="" orientation="horizontal" className="w-full">
             {spots.map((s) => (
-              <span
-                key={s.key}
-                className="absolute size-2.5 rounded-full ring-1 ring-white/70"
-                style={{ ...flat(s), background: s.t === null ? "var(--surface-muted)" : scaleColor(s.t) }}
-              />
+              <span key={s.key} className="absolute size-2.5 rounded-full ring-1 ring-white/70" style={{ ...s.style, background: s.color }} />
             ))}
           </Pitch>
         </div>
       }
     >
-      <div className="flex flex-1 items-center gap-4">
-        <div className="w-36 shrink-0 [&>div]:max-w-none">
-          <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")}>
+      {/* The pitch fills almost the whole card (as high as the cards beside it). */}
+      <div className="relative min-h-48 flex-1">
+        <div className="absolute inset-0">
+          <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")} orientation="horizontal" stretch>
             {spots.map((s) => (
               <Peek
                 key={s.key}
-                label={more(s.title)}
+                label={more(`${s.title}: ${s.tip}`)}
                 closeLabel={closeLabel()}
                 title={s.title}
-                tip={s.title}
+                tip={s.tip}
                 detail={<PositionDetail base={base} overview={overview} code={s.code} />}
                 className="absolute !w-auto rounded-full p-0.5"
                 style={s.style}
               >
                 <span
                   data-spot={s.code}
-                  className="peek-dot flex h-5 min-w-7 items-center justify-center rounded-full px-1 text-[10px] font-bold text-on-scale shadow ring-1 ring-white/70"
-                  style={{ background: s.t === null ? "var(--surface-muted)" : scaleColor(s.t) }}
+                  className="peek-dot flex h-6 min-w-9 items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-on-scale shadow ring-2 ring-white/90"
+                  style={{ background: s.color }}
                 >
                   {s.code}
                 </span>
               </Peek>
             ))}
           </Pitch>
-        </div>
-        <div className="flex min-w-0 flex-col gap-2 text-sm">
-          {thin.length === 0 ? (
-            <p>{t("home.pitch.allGood", "Alla positioner har så många bra alternativ som ni vill.")}</p>
-          ) : (
-            <>
-              <p className="font-semibold">{t("home.pitch.thin", "Tunt besatta positioner")}</p>
-              <ul className="flex flex-col gap-1">
-                {thin.slice(0, 4).map((p) => (
-                  <li key={p.code} className="flex justify-between gap-2">
-                    <span className="truncate">{POSITION_LABELS[p.code]}</span>
-                    <span className="shrink-0 tabular-nums text-muted">
-                      {t("home.pitch.of", "{n} av {target}")
-                        .replace("{n}", String(p.strongCount))
-                        .replace("{target}", String(p.target))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {thin.length > 4 && (
-                <p className="text-muted">{t("home.pitch.more", "och {n} till").replace("{n}", String(thin.length - 4))}</p>
-              )}
-            </>
-          )}
-          <Legend
-            items={[
-              { color: scaleColor(0), label: t("home.pitch.low", "Saknas") },
-              { color: scaleColor(1), label: t("home.pitch.high", "Väl besatt") },
-            ]}
-          />
         </div>
       </div>
     </Card>
