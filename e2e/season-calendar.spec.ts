@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { goToClubPage, signInHere, uniqueEmail } from "./helpers";
 
 // Kom igång 4: how the season looks (a month is enough), the training days

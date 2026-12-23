@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Taktik: the lineup starts from the playing idea and "Snabbval", every change

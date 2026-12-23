@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { openClubMenu, signInHere, uniqueEmail } from "./helpers";
 
 // Every season is its own chapter: an autumn-to-spring club starts its next

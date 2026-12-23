@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Matcher, Fys and Scouting on a club of its own. The creator is admin, so

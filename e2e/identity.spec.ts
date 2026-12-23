@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { openClubMenu, signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Visual identity (step 7) on a club of its own: read a brand document (the
