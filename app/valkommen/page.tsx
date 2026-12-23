@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ShotFrame } from "@/components/landing/shot";
+import { Laptop, Phone, Tablet } from "@/components/landing/devices";
+import { Shot } from "@/components/landing/shot";
 import { Showcase } from "@/components/landing/showcase";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_NAME } from "@/lib/config";
@@ -60,16 +61,17 @@ export default function LandingPage() {
           <div className="hidden sm:block lg:-mr-16 xl:-mr-28">
             <Showcase />
           </div>
-          <ShotFrame
-            phone
-            name="hem-mobil"
-            alt="Hem i telefonen: truppens snitt, matcher, träning, planen, scouting och klubben som rutor."
-            width={780}
-            height={1688}
-            sizes="16rem"
-            eager
-            className="mx-auto w-full max-w-[16rem] sm:hidden"
-          />
+          <Phone className="mx-auto w-full max-w-[16rem] sm:hidden">
+            <Shot
+              name="hem-mobil"
+              alt="Hem i telefonen: truppens snitt, matcher, träning, planen, scouting och klubben som rutor."
+              width={780}
+              height={1688}
+              sizes="16rem"
+              eager
+              className="block h-auto w-full"
+            />
+          </Phone>
         </section>
 
         <section aria-labelledby="steps-heading" className="border-t border-border py-14 sm:py-20">
@@ -84,13 +86,16 @@ export default function LandingPage() {
                 "Beskriv hur laget vill spela, i stort och för varje position, steg för steg eller med egna ord. Av spelidén blir en kravprofil: de egenskaper som betyder mest på varje plats i laget.",
               )}
             >
-              <ShotFrame
-                name="kravprofil"
-                alt="Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback."
-                width={1920}
-                height={1200}
-                zoom={{ x: 120, y: 250, w: 660, h: 420 }}
-              />
+              <Tablet className="mx-auto w-full max-w-[22rem]">
+                <Shot
+                  name="kravprofil-surfplatta"
+                  alt="Kravprofil per position på en surfplatta: vilka egenskaper som är viktiga eller bra för målvakt, mittback och fler positioner."
+                  width={1230}
+                  height={1770}
+                  sizes="22rem"
+                  className="block h-auto w-full"
+                />
+              </Tablet>
             </Step>
             <Step
               reverse
@@ -100,15 +105,16 @@ export default function LandingPage() {
                 "Varje ledare bedömer spelarna i telefonen, på en skala från 1 till 10. Andra ledare ser din bedömning först när du har skickat in den. Har du inte sett en spelare tillräckligt hoppar du över den.",
               )}
             >
-              <ShotFrame
-                phone
-                name="spelarkort"
-                alt="Spelarkortet i telefonen: betyg per egenskap, ditt betyg bredvid stabens snitt."
-                width={780}
-                height={1600}
-                sizes="17rem"
-                className="mx-auto w-full max-w-[17rem]"
-              />
+              <Phone className="mx-auto w-full max-w-[17rem]">
+                <Shot
+                  name="spelarkort"
+                  alt="Spelarkortet i telefonen: betyg per egenskap, ditt betyg bredvid stabens snitt."
+                  width={780}
+                  height={1600}
+                  sizes="17rem"
+                  className="block h-auto w-full"
+                />
+              </Phone>
             </Step>
             <Step
               title={t("landing.steps.2.title", "Till sist samma bild av truppen")}
@@ -117,13 +123,15 @@ export default function LandingPage() {
                 "Omdömena läggs ihop. Ni ser laget på planen, var det finns gott om alternativ och var de saknas, och inom vilka områden laget är starkast och svagast.",
               )}
             >
-              <ShotFrame
-                name="datahub"
-                alt="Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen."
-                width={1920}
-                height={1200}
-                zoom={{ x: 90, y: 200, w: 540, h: 400 }}
-              />
+              <Laptop>
+                <Shot
+                  name="datahub"
+                  alt="Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen."
+                  width={1920}
+                  height={1200}
+                  className="block h-auto w-full"
+                />
+              </Laptop>
             </Step>
           </div>
         </section>
