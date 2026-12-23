@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { goToClubPage, openClubMenu, signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 const visible = (page: Page, text: string) => page.getByText(text).filter({ visible: true }).first();

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // On a computer the side menu folds to icons a few seconds into a visit,

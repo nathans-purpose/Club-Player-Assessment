@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { signIn, signInHere, skipPlayingIdea, uniqueEmail, clickAccountLink, openAccountMenu } from "./helpers";
 
 // Settings (step 6) on a club of its own, so the demo club the other tests

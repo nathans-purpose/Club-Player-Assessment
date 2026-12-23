@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { signInHere, uniqueEmail } from "./helpers";
 
 // Spelidé on a club of its own: a playing style as the first step of Kom
