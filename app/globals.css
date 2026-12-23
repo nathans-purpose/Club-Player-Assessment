@@ -495,12 +495,19 @@ html[data-theme="dark"] .shot-light,
 html:not([data-theme="dark"]) .shot-dark {
   display: none;
 }
+/*
+ * The new picture fades in on top of the old one, and the old one goes only
+ * once the new is fully in, so the light screen behind never shows through
+ * (a cross-fade of two pictures dips to half and flashes white).
+ */
 .showcase-view {
   opacity: 0;
-  transition: opacity 500ms ease;
+  transition: opacity 0s linear 500ms;
 }
 .showcase-view[data-active] {
+  z-index: 1;
   opacity: 1;
+  transition: opacity 500ms ease;
 }
 @keyframes demo-progress {
   from {
