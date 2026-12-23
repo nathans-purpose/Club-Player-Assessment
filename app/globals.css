@@ -403,6 +403,20 @@ body:has(.club-page) > .site-footer {
 }
 
 /*
+ * Phones and tablets: a club page never slides sideways or bounces. Something
+ * a little too wide is cut at the screen's edge instead of making the whole
+ * page pannable (which in Safari also makes it zoom out and look stretched),
+ * and the rubber-band pull at the top and bottom is off, so the fixed
+ * background and the glass don't stretch while scrolling.
+ */
+@media (max-width: 1023.98px) {
+  html:has(.club-page) {
+    overflow-x: clip;
+    overscroll-behavior: none;
+  }
+}
+
+/*
  * Phones: tighter pages. Outside any layer, so these win over the page's own
  * utility classes. The introduction under a heading shows one line until it
  * is pressed (components/phone-intro.tsx).

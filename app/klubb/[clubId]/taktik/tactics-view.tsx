@@ -204,9 +204,10 @@ export function TacticsView({
   return (
     <>
       {/* The top bar: which tactic, its shape and mentality, and how well the eleven fit. */}
-      <section aria-label={copy.title} className="flex flex-col gap-2 card p-2">
+      {/* On a phone the card uses the whole width; only its first row makes room for the menu button. */}
+      <section aria-label={copy.title} data-phone-full className="flex flex-col gap-2 card p-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="px-1 text-xl font-bold">{copy.title}</h1>
+          <h1 className="px-1 text-xl font-bold max-sm:ml-10">{copy.title}</h1>
           <label className="flex items-center gap-1">
             <span className="sr-only">{copy.tactic}</span>
             {renaming ? (
@@ -331,7 +332,7 @@ export function TacticsView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label={copy.tabsLabel} className="glass glass-tabs flex gap-0.5 rounded-full p-1">
+          <div role="tablist" aria-label={copy.tabsLabel} className="glass glass-tabs flex max-w-full gap-0.5 rounded-full p-1 max-sm:w-full">
             {TABS.map((id) => (
               <button
                 key={id}
@@ -346,7 +347,7 @@ export function TacticsView({
                 tabIndex={tab === id ? 0 : -1}
                 onClick={() => setTab(id)}
                 onKeyDown={onTabKey}
-                className={`min-h-11 rounded-md px-3 text-sm font-semibold lg:min-h-9 focus-visible:outline-2 focus-visible:outline-primary-ink ${
+                className={`min-h-11 rounded-md px-3 text-sm font-semibold lg:min-h-9 max-sm:flex-1 max-sm:px-2 max-sm:text-[13px] focus-visible:outline-2 focus-visible:outline-primary-ink ${
                   tab === id ? "bg-surface text-primary-ink shadow-sm" : "text-muted hover:text-foreground"
                 }`}
               >
@@ -361,8 +362,8 @@ export function TacticsView({
           ) : (
             <p className="text-xs text-muted">{copy.readOnly}</p>
           )}
-          <div className="ml-auto flex items-center gap-2">
-            <div className="flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-1">
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            <div className="flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-1 max-sm:px-2">
               <span className="text-xs font-semibold text-muted">{copy.fit}</span>
               <Meter value={ability.average} />
               <span className="text-lg font-bold tabular-nums">{formatScore(ability.average)}</span>
@@ -370,7 +371,7 @@ export function TacticsView({
                 {copy.fitInfo}
               </InfoTip>
             </div>
-            <p role="status" className={`w-20 text-right text-xs ${state === "error" ? "text-danger" : "text-muted"}`}>
+            <p role="status" className={`w-20 text-right text-xs max-sm:w-auto max-sm:empty:hidden ${state === "error" ? "text-danger" : "text-muted"}`}>
               {canWrite ? stateText : ""}
             </p>
           </div>
