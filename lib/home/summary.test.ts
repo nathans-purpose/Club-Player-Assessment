@@ -52,7 +52,7 @@ describe("trainingSummary", () => {
       [
         { heldOn: "2026-05-02", absent: ["a"] },
         { heldOn: "2026-05-01", absent: [] },
-        { heldOn: "2026-05-03", absent: ["a", "b", "gone"] },
+        { id: "s3", heldOn: "2026-05-03", absent: ["a", "b", "gone"] },
       ],
       players,
       ["limited", "unavailable", "available"],
@@ -60,6 +60,9 @@ describe("trainingSummary", () => {
     expect(s.sessions.map((x) => x.heldOn)).toEqual(["2026-05-01", "2026-05-02", "2026-05-03"]);
     expect(s.sessions.map((x) => x.share)).toEqual([1, 0.75, 0.5]);
     expect(s.attendance).toBeCloseTo(0.75);
+    // Hem opens a session from its column: its id, and only squad players as missing.
+    expect(s.sessions[2]).toMatchObject({ id: "s3", absent: ["a", "b"] });
+    expect(s.sessions[0]!.id).toBeNull();
     expect(s).toMatchObject({ available: 2, limited: 1, unavailable: 1 });
   });
 

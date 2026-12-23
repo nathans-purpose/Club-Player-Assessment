@@ -304,26 +304,20 @@ export function positionAttribute(
   return { average, t: attributeT(average) };
 }
 
-export const SCALE_COLORS = { low: "#E2645C", mid: "#E9BD4C", high: "#7CC767" } as const;
+/**
+ * The level colours (TJ, 2026-12-23), worst to best: red = bad, yellow = a bit
+ * below OK, grey = OK, dark green = better than OK, lime = very good. Text on
+ * every one of them is dark (--on-scale), so the number reads the same.
+ */
+export const LEVEL_COLORS = ["#E2645C", "#E9BD4C", "#AEB5BB", "#43A35A", "#B4E33D"] as const;
 
-function hexToRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
+/** The ends and the middle of the scale, for legends. */
+export const SCALE_COLORS = { low: LEVEL_COLORS[0], mid: LEVEL_COLORS[2], high: LEVEL_COLORS[4] } as const;
 
-function mix(from: string, to: string, amount: number): string {
-  const a = hexToRgb(from);
-  const b = hexToRgb(to);
-  return `#${a
-    .map((c, i) => Math.round(c + (b[i] - c) * amount).toString(16).padStart(2, "0"))
-    .join("")
-    .toUpperCase()}`;
-}
-
-/** Rule 9: red → yellow → lime. Always show the number next to the colour. */
+/** Rule 9: five plain steps, red → yellow → grey → dark green → lime. Always show the number next to the colour. */
 export function scaleColor(t: number): string {
   const x = clamp(t, 0, 1);
-  return x <= 0.5 ? mix(SCALE_COLORS.low, SCALE_COLORS.mid, x * 2) : mix(SCALE_COLORS.mid, SCALE_COLORS.high, (x - 0.5) * 2);
+  return LEVEL_COLORS[Math.min(LEVEL_COLORS.length - 1, Math.floor(x * LEVEL_COLORS.length))]!;
 }
 
 export function glows(t: number): boolean {

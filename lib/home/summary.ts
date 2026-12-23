@@ -49,7 +49,16 @@ export type MatchSummary = {
   goalsFor: number;
   goalsAgainst: number;
   /** Every played match in order, oldest first: the goal difference, for the chart. */
-  results: { goalsFor: number; goalsAgainst: number; outcome: Outcome; opponent: string }[];
+  results: {
+    /** The match, so Hem can open its evaluation; null in older callers. */
+    id: string | null;
+    goalsFor: number;
+    goalsAgainst: number;
+    outcome: Outcome;
+    opponent: string;
+    playedOn: string | null;
+    hasReport: boolean;
+  }[];
   /** The latest five, oldest first. */
   form: Outcome[];
   /** The next match without a result, if any. */
@@ -65,6 +74,7 @@ export function outcome(goalsFor: number, goalsAgainst: number): Outcome {
 /** Matches in season order; a match counts as played once both scores are in. */
 export function matchSummary(
   matches: readonly {
+    id?: string;
     opponent: string;
     playedOn: string | null;
     goalsFor: number | null;
@@ -74,10 +84,13 @@ export function matchSummary(
 ): MatchSummary {
   const played = matches.filter((m) => m.goalsFor !== null && m.goalsAgainst !== null);
   const results = played.map((m) => ({
+    id: m.id ?? null,
     goalsFor: m.goalsFor!,
     goalsAgainst: m.goalsAgainst!,
     outcome: outcome(m.goalsFor!, m.goalsAgainst!),
     opponent: m.opponent,
+    playedOn: m.playedOn,
+    hasReport: m.hasReport,
   }));
   const count = (o: Outcome) => results.filter((r) => r.outcome === o).length;
   const wins = count("win");
@@ -106,7 +119,13 @@ export type TrainingSummary = {
   /** Mean attendance over the sessions shown, 0–1; null without sessions. */
   attendance: number | null;
   /** The latest sessions, oldest first, with the share of the squad that was there. */
-  sessions: { heldOn: string; share: number }[];
+  sessions: {
+    id: string | null;
+    heldOn: string;
+    share: number;
+    /** Players in the squad who missed the session. */
+    absent: string[];
+  }[];
   available: number;
   limited: number;
   unavailable: number;
@@ -116,7 +135,7 @@ export type TrainingSummary = {
 export const HOME_SESSIONS = 10;
 
 export function trainingSummary(
-  sessions: readonly { heldOn: string; absent: readonly string[] }[],
+  sessions: readonly { id?: string; heldOn: string; absent: readonly string[] }[],
   playerIds: readonly string[],
   availability: readonly string[],
 ): TrainingSummary {
@@ -128,10 +147,10 @@ export function trainingSummary(
   const shown =
     squad.size === 0
       ? []
-      : latest.map((s) => ({
-          heldOn: s.heldOn,
-          share: (squad.size - s.absent.filter((id) => squad.has(id)).length) / squad.size,
-        }));
+      : latest.map((s) => {
+          const absent = s.absent.filter((id) => squad.has(id));
+          return { id: s.id ?? null, heldOn: s.heldOn, share: (squad.size - absent.length) / squad.size, absent };
+        });
   const limited = availability.filter((s) => s === "limited").length;
   const unavailable = availability.filter((s) => s === "unavailable").length;
   return {

@@ -3,14 +3,17 @@ import type { ReactNode } from "react";
 import { ArcMeter } from "@/components/arc-meter";
 import { MenuIcon } from "@/components/menu-icon";
 import { Pitch, pitchPoint } from "@/components/pitch";
-import { attributeT, scaleColor } from "@/lib/calc";
+import { attributeT, SCALE_COLORS, scaleColor } from "@/lib/calc";
 import { formatPercent, formatScore } from "@/lib/format";
 import type { MatchSummary, Outcome, ScoutingSummary, TrainingSummary } from "@/lib/home/summary";
 import { t } from "@/lib/i18n";
 import type { MenuItem } from "@/lib/navigation/menu";
 import type { Overview } from "@/lib/overview";
-import { POSITION_LABELS } from "@/lib/positions";
+import { POSITION_LABELS, POSITION_LEVEL_LABELS, type PositionLevel } from "@/lib/positions";
+import { POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
+import type { PositionGroup } from "@/lib/playing-idea/attributes";
 import type { BlendedSpot } from "@/lib/tactics/phases";
+import { Peek } from "./peek";
 import { HomeTile, TileValue } from "./tile";
 
 // The cards on Hem. Each one is a few numbers and at most one small chart,
@@ -91,6 +94,80 @@ function Bar({ share, color, label, thin }: { share: number; color: string; labe
   );
 }
 
+/** "Stäng" on the small windows that open from a card. */
+function closeLabel(): string {
+  return t("home.tile.close", "Stäng");
+}
+
+/** "visa mer" after a part's own name, for screen readers. */
+function more(what: string): string {
+  return `${what}: ${t("home.peek.more", "visa mer")}`;
+}
+
+/** The button at the bottom of a small window, to the page with everything. */
+function PeekButton({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-3 text-sm font-semibold text-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
+    >
+      {children}
+      <span aria-hidden="true">&nbsp;›</span>
+    </Link>
+  );
+}
+
+/** A short list of people in a small window, each a link with an optional value at the end. */
+function PeopleList({
+  heading,
+  people,
+  empty,
+}: {
+  heading: string;
+  people: { key: string; name: string; href?: string; value?: ReactNode; valueColor?: string }[];
+  empty?: string;
+}) {
+  return (
+    <div>
+      <p className="mb-1 text-xs font-medium text-muted">{heading}</p>
+      {people.length === 0 ? (
+        <p className="text-sm text-muted">{empty ?? "–"}</p>
+      ) : (
+        <ul className="flex flex-col">
+          {people.map((p) => (
+            <li key={p.key}>
+              {p.href ? (
+                <Link
+                  href={p.href}
+                  className="-mx-2 flex min-h-9 items-center justify-between gap-2 rounded-lg px-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+                >
+                  <span className="truncate">{p.name}</span>
+                  {p.value !== undefined && <PersonValue value={p.value} color={p.valueColor} />}
+                </Link>
+              ) : (
+                <span className="flex min-h-8 items-center justify-between gap-2 text-sm">
+                  <span className="truncate">{p.name}</span>
+                  {p.value !== undefined && <PersonValue value={p.value} color={p.valueColor} />}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function PersonValue({ value, color }: { value: ReactNode; color?: string }) {
+  return color ? (
+    <span className="shrink-0 rounded-md px-1.5 text-xs font-semibold tabular-nums text-on-scale" style={{ background: color }}>
+      {value}
+    </span>
+  ) : (
+    <span className="shrink-0 text-xs tabular-nums text-muted">{value}</span>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Trupp
 // ---------------------------------------------------------------------------
@@ -117,8 +194,8 @@ export function SquadCard({ base, overview, hasSeason }: { base: string; overvie
   const { kpis } = overview;
   const share = kpis.expected ? kpis.submitted / kpis.expected : 0;
   const rows = overview.categories
-    .map((c) => ({ name: c.name, value: overview.radar.team[c.id] ?? null }))
-    .filter((r): r is { name: string; value: number } => r.value !== null);
+    .map((c) => ({ id: c.id, name: c.name, value: overview.radar.team[c.id] ?? null }))
+    .filter((r): r is { id: string; name: string; value: number } => r.value !== null);
   return (
     <Card
       title={title}
@@ -148,28 +225,88 @@ export function SquadCard({ base, overview, hasSeason }: { base: string; overvie
             }
           />
         </div>
-        <ArcMeter
-          share={share}
-          value={`${kpis.submitted}/${kpis.expected}`}
-          label={t("home.squad.submitted", "Inskickade bedömningar")}
-          caption={formatPercent(share * 100)}
-          size={124}
-        />
+        {/* To the list of players, where the ones still to assess are. */}
+        <Link
+          href={`${base}/spelare`}
+          aria-label={`${t("home.squad.submitted", "Inskickade bedömningar")} ${kpis.submitted}/${kpis.expected}: ${t("home.squad.toAssess", "till Bedöm spelare")}`}
+          className="peek !w-auto px-1"
+          data-tip={t("home.squad.assessTip", "Bedöm spelare")}
+        >
+          <span className="peek-dot block">
+            <ArcMeter
+              share={share}
+              value={`${kpis.submitted}/${kpis.expected}`}
+              label={t("home.squad.submitted", "Inskickade bedömningar")}
+              caption={formatPercent(share * 100)}
+              size={124}
+            />
+          </span>
+        </Link>
       </div>
       {overview.waiting || rows.length === 0 ? (
         <Empty>{t("home.squad.waiting", "Bilden av laget visas när fler bedömningar är inskickade.")}</Empty>
       ) : (
-        <ul className="flex flex-col gap-1.5" aria-label={t("home.squad.categories", "Lagets snitt per egenskap")}>
+        <ul className="-mx-1.5 flex flex-col gap-0.5" aria-label={t("home.squad.categories", "Lagets snitt per egenskap")}>
           {rows.map((r) => (
-            <li key={r.name} className="grid grid-cols-[7.5rem_1fr_2.25rem] items-center gap-2 text-sm">
-              <span className="truncate">{r.name}</span>
-              <Bar share={r.value / 10} color={scaleColor(attributeT(r.value))} />
-              <span className="text-right font-semibold tabular-nums">{formatScore(r.value)}</span>
+            <li key={r.id}>
+              <Peek
+                label={more(`${r.name} ${formatScore(r.value)}`)}
+                closeLabel={closeLabel()}
+                title={
+                  <span className="flex items-baseline gap-2">
+                    {r.name}
+                    <span className="num text-lg">{formatScore(r.value)}</span>
+                    <span className="text-xs font-normal text-muted">{t("home.squad.teamAverage", "lagets snitt")}</span>
+                  </span>
+                }
+                detail={<CategoryDetail base={base} overview={overview} categoryId={r.id} />}
+                className="grid grid-cols-[7.5rem_1fr_2.25rem] items-center gap-2 px-1.5 py-0.5 text-sm"
+              >
+                <span className="truncate">{r.name}</span>
+                <span className="peek-bar block">
+                  <Bar share={r.value / 10} color={scaleColor(attributeT(r.value))} />
+                </span>
+                <span className="text-right font-semibold tabular-nums">{formatScore(r.value)}</span>
+              </Peek>
             </li>
           ))}
         </ul>
       )}
     </Card>
+  );
+}
+
+/** One attribute in a small window: who is best and who is lowest in the squad. */
+function CategoryDetail({ base, overview, categoryId }: { base: string; overview: Overview; categoryId: string }) {
+  const rated = overview.players
+    .map((p) => ({ p, value: p.categoryAverages[categoryId] ?? null }))
+    .filter((x): x is { p: Overview["players"][number]; value: number } => x.value !== null)
+    .sort((a, b) => b.value - a.value);
+  const row = ({ p, value }: (typeof rated)[number]) => ({
+    key: p.id,
+    name: `${p.shirtNumber ? `${p.shirtNumber} ` : ""}${p.fullName}`,
+    href: `${base}/spelare/${p.id}/samlad`,
+    value: formatScore(value),
+    valueColor: scaleColor(attributeT(value)),
+  });
+  const shown = Math.min(3, Math.floor(rated.length / 2));
+  return (
+    <>
+      <p className="text-sm text-muted">
+        {t("home.squad.ratedOf", "{n} av {total} spelare har ett betyg här.")
+          .replace("{n}", String(rated.length))
+          .replace("{total}", String(overview.players.length))}
+      </p>
+      {rated.length === 0 ? null : shown === 0 ? (
+        <PeopleList heading={t("home.squad.rated", "Bedömda")} people={rated.map(row)} />
+      ) : (
+        <div className="grid grid-cols-2 gap-4">
+          <PeopleList heading={t("home.squad.best", "Bäst")} people={rated.slice(0, shown).map(row)} />
+          <PeopleList heading={t("home.squad.lowest", "Lägst")} people={rated.slice(-shown).reverse().map(row)} />
+        </div>
+      )}
+      <PeekButton href={`${base}/datahub?flik=data`}>{t("home.squad.allInDatahub", "Alla spelare i Datahub")}</PeekButton>
+    </>
   );
 }
 
@@ -233,15 +370,24 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
         <div className="w-36 shrink-0 [&>div]:max-w-none">
           <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")}>
             {spots.map((s) => (
-              <span
+              <Peek
                 key={s.key}
-                data-spot={s.code}
-                className="absolute flex h-5 min-w-7 items-center justify-center rounded-full px-1 text-[10px] font-bold text-on-scale shadow"
-                style={{ ...s.style, background: s.t === null ? "var(--surface-muted)" : scaleColor(s.t) }}
+                label={more(s.title)}
+                closeLabel={closeLabel()}
                 title={s.title}
+                tip={s.title}
+                detail={<PositionDetail base={base} overview={overview} code={s.code} />}
+                className="absolute !w-auto rounded-full p-0.5"
+                style={s.style}
               >
-                {s.code}
-              </span>
+                <span
+                  data-spot={s.code}
+                  className="peek-dot flex h-5 min-w-7 items-center justify-center rounded-full px-1 text-[10px] font-bold text-on-scale shadow ring-1 ring-white/70"
+                  style={{ background: s.t === null ? "var(--surface-muted)" : scaleColor(s.t) }}
+                >
+                  {s.code}
+                </span>
+              </Peek>
             ))}
           </Pitch>
         </div>
@@ -280,6 +426,38 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
   );
 }
 
+/** One position in a small window: who can play it, best fit first. */
+function PositionDetail({ base, overview, code }: { base: string; overview: Overview; code: string }) {
+  const spot = overview.pitch.find((p) => p.code === code);
+  const byId = new Map(overview.players.map((p) => [p.id, p]));
+  const people = (spot?.players ?? []).flatMap(({ id, level }) => {
+    const p = byId.get(id);
+    return p
+      ? [
+          {
+            key: id,
+            name: `${p.shirtNumber ? `${p.shirtNumber} ` : ""}${p.fullName}`,
+            href: `${base}/spelare/${id}/samlad`,
+            value: POSITION_LEVEL_LABELS[level as PositionLevel],
+          },
+        ]
+      : [];
+  });
+  return (
+    <>
+      <PeopleList
+        heading={t("home.pitch.canPlay", "Kan spela här, bäst först")}
+        people={people.slice(0, 8)}
+        empty={t("home.pitch.nobody", "Ingen i truppen är markerad för positionen.")}
+      />
+      {people.length > 8 && (
+        <p className="text-xs text-muted">{t("home.pitch.more", "och {n} till").replace("{n}", String(people.length - 8))}</p>
+      )}
+      <PeekButton href={`${base}/datahub`}>{t("home.pitch.open", "Se planen i Datahub")}</PeekButton>
+    </>
+  );
+}
+
 function Legend({ items }: { items: { color: string; label: string }[] }) {
   return (
     <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
@@ -298,12 +476,11 @@ function Legend({ items }: { items: { color: string; label: string }[] }) {
 // ---------------------------------------------------------------------------
 
 const OUTCOME_LETTER: Record<Outcome, string> = { win: "V", draw: "O", loss: "F" };
-const OUTCOME_CLASS: Record<Outcome, string> = {
-  win: "bg-primary text-on-primary",
-  draw: "bg-surface-muted text-foreground",
-  loss: "bg-danger text-white",
-};
-const OUTCOME_FILL: Record<Outcome, string> = { win: "var(--primary)", draw: "var(--muted)", loss: "var(--danger)" };
+// Win in the green of Träning och tillgänglighet, draw grey, loss red, the
+// same red as the level colours (TJ). The letter is always written on it.
+const OUTCOME_FILL: Record<Outcome, string> = { win: "var(--scale-high)", draw: SCALE_COLORS.mid, loss: "var(--scale-low)" };
+const OUTCOME_CLASS: Record<Outcome, string> = { win: "text-on-scale", draw: "text-on-scale", loss: "text-on-scale" };
+const outcomeStyle = (o: Outcome) => ({ background: OUTCOME_FILL[o] });
 
 export function MatchCard({ base, summary }: { base: string; summary: MatchSummary | null }) {
   const title = t("home.match.title", "Matcher");
@@ -335,7 +512,7 @@ export function MatchCard({ base, summary }: { base: string; summary: MatchSumma
         <TileValue value={summary.points} label={t("home.match.tilePoints", "poäng")}>
           <ol className="flex gap-0.5" aria-hidden="true">
             {summary.form.map((o, i) => (
-              <li key={i} className={`flex size-4 items-center justify-center rounded-[4px] text-[9px] font-bold ${OUTCOME_CLASS[o]}`}>
+              <li key={i} className={`flex size-4 items-center justify-center rounded-[4px] text-[9px] font-bold ${OUTCOME_CLASS[o]}`} style={outcomeStyle(o)}>
                 {OUTCOME_LETTER[o]}
               </li>
             ))}
@@ -357,19 +534,30 @@ export function MatchCard({ base, summary }: { base: string; summary: MatchSumma
       <div className="flex items-center gap-2">
         <span className="text-sm text-muted">{t("home.match.form", "Form")}</span>
         <ol className="flex gap-1" aria-label={t("home.match.formLabel", "De senaste matcherna, äldst först")}>
-          {summary.form.map((o, i) => (
-            <li
-              key={i}
-              className={`flex size-6 items-center justify-center rounded text-xs font-bold ${OUTCOME_CLASS[o]}`}
-              title={outcomeName[o]}
-            >
-              <span aria-hidden="true">{OUTCOME_LETTER[o]}</span>
-              <span className="sr-only">{outcomeName[o]}</span>
-            </li>
-          ))}
+          {summary.results.slice(-5).map((r, i) => {
+            const chip = (
+              <span className={`peek-dot flex size-6 items-center justify-center rounded text-xs font-bold ${OUTCOME_CLASS[r.outcome]}`} style={outcomeStyle(r.outcome)}>
+                <span aria-hidden="true">{OUTCOME_LETTER[r.outcome]}</span>
+                <span className="sr-only">
+                  {outcomeName[r.outcome]} {r.opponent} {r.goalsFor}–{r.goalsAgainst}
+                </span>
+              </span>
+            );
+            return (
+              <li key={r.id ?? i}>
+                {r.id ? (
+                  <Link href={`${base}/matcher/${r.id}`} className="peek !w-auto rounded-md p-0.5" data-tip={matchTip(r)}>
+                    {chip}
+                  </Link>
+                ) : (
+                  chip
+                )}
+              </li>
+            );
+          })}
         </ol>
       </div>
-      <GoalDifferenceChart summary={summary} label={t("home.match.chart", "Målskillnad match för match")} />
+      <GoalDifferenceChart base={base} summary={summary} label={t("home.match.chart", "Målskillnad match för match")} />
       {summary.next && <NextMatch next={summary.next} />}
     </Card>
   );
@@ -390,39 +578,58 @@ function formatDate(iso: string): string {
   return dateFormat.format(new Date(`${iso}T00:00:00Z`));
 }
 
-/** One bar per played match: up for a win, down for a loss, a dot for a draw. */
-function GoalDifferenceChart({ summary, label }: { summary: MatchSummary; label: string }) {
+/** What the label over a match says: the opponent, the score and what a press does. */
+function matchTip(r: MatchSummary["results"][number]): string {
+  return `${r.opponent} ${r.goalsFor}–${r.goalsAgainst} · ${
+    r.hasReport ? t("home.match.seeReport", "Se utvärderingen") : t("home.match.evaluate", "Utvärdera")
+  }`;
+}
+
+/**
+ * One bar per played match: up for a win, down for a loss, a short one for a
+ * draw. Each bar opens the match's evaluation, or the form to write one.
+ */
+function GoalDifferenceChart({ base, summary, label }: { base: string; summary: MatchSummary; label: string }) {
   const results = summary.results;
   const max = Math.max(2, ...results.map((r) => Math.abs(r.goalsFor - r.goalsAgainst)));
-  const width = 300;
-  const height = 64;
-  const mid = height / 2;
-  const step = width / Math.max(results.length, 1);
-  const barWidth = Math.min(18, step * 0.7);
+  // Half the chart's height (32px) for the biggest difference.
+  const half = 30;
   return (
     <div>
       <p className="mb-1 text-xs text-muted">{label}</p>
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-16 w-full" role="img" aria-label={label} preserveAspectRatio="none">
-        <line x1="0" x2={width} y1={mid} y2={mid} stroke="var(--border)" strokeWidth="1" />
+      <ol className="relative flex h-16 w-full items-stretch" aria-label={label}>
+        <span className="absolute inset-x-0 top-1/2 h-px bg-border" aria-hidden="true" />
         {results.map((r, i) => {
           const diff = r.goalsFor - r.goalsAgainst;
-          const h = diff === 0 ? 3 : (Math.abs(diff) / max) * (mid - 2);
-          const x = i * step + (step - barWidth) / 2;
+          const h = diff === 0 ? 3 : Math.max(3, (Math.abs(diff) / max) * half);
+          const bar = (
+            <span className="relative block h-full w-full">
+              <span
+                className="peek-dot absolute left-1/2 w-[min(18px,70%)] -translate-x-1/2 rounded-sm"
+                style={{
+                  height: h,
+                  background: OUTCOME_FILL[r.outcome],
+                  ...(diff > 0 ? { bottom: "50%" } : diff < 0 ? { top: "50%" } : { top: "calc(50% - 1.5px)" }),
+                }}
+              />
+            </span>
+          );
+          const name = `${r.opponent} ${r.goalsFor}–${r.goalsAgainst}`;
           return (
-            <rect
-              key={i}
-              x={x}
-              y={diff >= 0 ? mid - h + (diff === 0 ? 1.5 : 0) : mid}
-              width={barWidth}
-              height={h}
-              rx="2"
-              fill={OUTCOME_FILL[r.outcome]}
-            >
-              <title>{`${r.opponent} ${r.goalsFor}–${r.goalsAgainst}`}</title>
-            </rect>
+            <li key={r.id ?? i} className="min-w-0 flex-1">
+              {r.id ? (
+                <Link href={`${base}/matcher/${r.id}`} className="peek h-full rounded-md" data-tip={matchTip(r)} aria-label={matchTip(r)}>
+                  {bar}
+                </Link>
+              ) : (
+                <span className="block h-full" title={name}>
+                  {bar}
+                </span>
+              )}
+            </li>
           );
         })}
-      </svg>
+      </ol>
     </div>
   );
 }
@@ -431,7 +638,16 @@ function GoalDifferenceChart({ summary, label }: { summary: MatchSummary; label:
 // Träning
 // ---------------------------------------------------------------------------
 
-export function TrainingCard({ base, summary }: { base: string; summary: TrainingSummary | null }) {
+export function TrainingCard({
+  base,
+  summary,
+  players = [],
+}: {
+  base: string;
+  summary: TrainingSummary | null;
+  /** The squad's names, for who was at a session and who was missing. */
+  players?: { id: string; name: string }[];
+}) {
   const title = t("home.training.title", "Träning och tillgänglighet");
   const link = t("nav.menu.training", "Träning");
   const total = summary ? summary.available + summary.limited + summary.unavailable : 0;
@@ -505,21 +721,77 @@ export function TrainingCard({ base, summary }: { base: string; summary: Trainin
       <Big value={formatPercent(summary.attendance === null ? null : summary.attendance * 100)} label={t("home.training.attendance", "träningsnärvaro")} />
       <div>
         <p className="mb-1 text-xs text-muted">{label}</p>
-        <svg viewBox="0 0 300 64" className="h-16 w-full" role="img" aria-label={label} preserveAspectRatio="none">
+        {/* One column per session; each opens who was there and who was missing. */}
+        <ol className="flex h-16 w-full items-stretch" aria-label={label}>
           {summary.sessions.map((s, i) => {
-            const step = 300 / summary.sessions.length;
-            const w = Math.min(22, step * 0.7);
-            const h = Math.max(2, s.share * 62);
+            const day = formatDay(s.heldOn);
+            const percent = `${Math.round(s.share * 100)} %`;
             return (
-              <rect key={s.heldOn + i} x={i * step + (step - w) / 2} y={64 - h} width={w} height={h} rx="2" fill={scaleColor((s.share - 0.5) / 0.5)}>
-                <title>{`${formatDate(s.heldOn)}: ${Math.round(s.share * 100)} %`}</title>
-              </rect>
+              <li key={s.id ?? s.heldOn + i} className="min-w-0 flex-1">
+                <Peek
+                  label={more(`${day} ${percent}`)}
+                  closeLabel={closeLabel()}
+                  tip={`${day} · ${percent}`}
+                  title={day.charAt(0).toUpperCase() + day.slice(1)}
+                  detail={<SessionDetail base={base} session={s} players={players} />}
+                  className="relative h-full rounded-md"
+                >
+                  <span
+                    className="peek-dot absolute bottom-0 left-1/2 w-[min(22px,70%)] -translate-x-1/2 rounded-sm"
+                    style={{ height: `${Math.max(3, s.share * 100)}%`, background: scaleColor((s.share - 0.5) / 0.5) }}
+                  />
+                </Peek>
+              </li>
             );
           })}
-        </svg>
+        </ol>
       </div>
       {availability}
     </Card>
+  );
+}
+
+const dayFormat = new Intl.DateTimeFormat("sv-SE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+function formatDay(iso: string): string {
+  return dayFormat.format(new Date(`${iso}T00:00:00Z`));
+}
+
+/** One training session in a small window: who was there and who was missing. */
+function SessionDetail({
+  base,
+  session,
+  players,
+}: {
+  base: string;
+  session: TrainingSummary["sessions"][number];
+  players: { id: string; name: string }[];
+}) {
+  const absent = new Set(session.absent);
+  const missing = players.filter((p) => absent.has(p.id));
+  const present = players.filter((p) => !absent.has(p.id));
+  return (
+    <>
+      <p className="text-sm">
+        <span className="num text-lg">{present.length}</span>{" "}
+        <span className="text-muted">
+          {t("home.training.presentOf", "av {total} närvarande").replace("{total}", String(players.length))}
+        </span>
+      </p>
+      <PeopleList
+        heading={t("home.training.missing", "Saknades")}
+        people={missing.map((p) => ({ key: p.id, name: p.name }))}
+        empty={t("home.training.nobodyMissing", "Alla var där.")}
+      />
+      {present.length > 0 && (
+        <div>
+          <p className="mb-1 text-xs font-medium text-muted">{t("home.training.present", "Var där")}</p>
+          <p className="text-sm leading-relaxed">{present.map((p) => p.name).join(", ")}</p>
+        </div>
+      )}
+      {session.id && (
+        <PeekButton href={`${base}/fys/narvaro?pass=${session.id}`}>{t("home.training.openSession", "Öppna passet i Närvaro")}</PeekButton>
+      )}
+    </>
   );
 }
 
@@ -527,13 +799,22 @@ export function TrainingCard({ base, summary }: { base: string; summary: Trainin
 // Scouting
 // ---------------------------------------------------------------------------
 
-export function ScoutingCard({ base, summary }: { base: string; summary: ScoutingSummary }) {
+export function ScoutingCard({
+  base,
+  summary,
+  players = [],
+}: {
+  base: string;
+  summary: ScoutingSummary;
+  /** The players on the board, for the list under each step. */
+  players?: { id: string; name: string; status: string; group: string | null }[];
+}) {
   const title = t("home.scouting.title", "Scouting");
   const link = t("home.scouting.link", "Scoutingtavlan");
   const rows = [
-    { label: t("scouting.status.found", "Upptäckt"), value: summary.found },
-    { label: t("scouting.status.watching", "Bevakas"), value: summary.watching },
-    { label: t("scouting.status.target", "Aktuell för värvning"), value: summary.target },
+    { status: "found", label: t("scouting.status.found", "Upptäckt"), value: summary.found },
+    { status: "watching", label: t("scouting.status.watching", "Bevakas"), value: summary.watching },
+    { status: "target", label: t("scouting.status.target", "Aktuell för värvning"), value: summary.target },
   ];
   const total = rows.reduce((s, r) => s + r.value, 0);
   return (
@@ -558,14 +839,49 @@ export function ScoutingCard({ base, summary }: { base: string; summary: Scoutin
       ) : (
         <>
           <Big value={total} label={t("home.scouting.total", "spelare på tavlan")} />
-          <ul className="flex flex-col gap-1.5">
-            {rows.map((r) => (
-              <li key={r.label} className="grid grid-cols-[9.5rem_1fr_1.75rem] items-center gap-2 text-sm">
-                <span className="truncate">{r.label}</span>
-                <Bar share={r.value / Math.max(...rows.map((x) => x.value), 1)} color="var(--primary)" />
-                <span className="text-right font-semibold tabular-nums">{r.value}</span>
-              </li>
-            ))}
+          <ul className="-mx-1.5 flex flex-col gap-0.5">
+            {rows.map((r) => {
+              const inStep = players.filter((p) => p.status === r.status);
+              return (
+                <li key={r.status}>
+                  <Peek
+                    label={more(`${r.label} ${r.value}`)}
+                    closeLabel={closeLabel()}
+                    title={
+                      <span className="flex items-baseline gap-2">
+                        {r.label}
+                        <span className="num text-lg">{r.value}</span>
+                      </span>
+                    }
+                    detail={
+                      <>
+                        <PeopleList
+                          heading={t("home.scouting.players", "Spelare")}
+                          people={inStep.slice(0, 10).map((p) => ({
+                            key: p.id,
+                            name: p.name,
+                            href: `${base}/scouting/${p.id}`,
+                            value: p.group && p.group in POSITION_GROUP_LABELS ? POSITION_GROUP_LABELS[p.group as PositionGroup] : undefined,
+                          }))}
+                          empty={t("home.scouting.none", "Ingen spelare här just nu.")}
+                        />
+                        {inStep.length > 10 && (
+                          <p className="text-xs text-muted">{t("home.pitch.more", "och {n} till").replace("{n}", String(inStep.length - 10))}</p>
+                        )}
+                        <PeekButton href={`${base}/scouting#col-${r.status}`}>{link}</PeekButton>
+                      </>
+                    }
+                    className="grid grid-cols-[9.5rem_1fr_1.75rem] items-center gap-2 px-1.5 py-0.5 text-sm"
+                  >
+                    <span className="truncate">{r.label}</span>
+                    <span className="peek-bar block">
+                      <Bar share={r.value / Math.max(...rows.map((x) => x.value), 1)} color="var(--primary)" />
+                    </span>
+                    <span className="text-right font-semibold tabular-nums">{r.value}</span>
+                  </Peek>
+                </li>
+              );
+            })}
           </ul>
         </>
       )}
@@ -585,7 +901,7 @@ export function ClubCard({
   showSeason,
 }: {
   base: string;
-  parts: { label: string; answered: number; total: number }[];
+  parts: { label: string; answered: number; total: number; href?: string }[];
   hasProfile: boolean;
   showIdea: boolean;
   showSeason: boolean;
@@ -625,16 +941,37 @@ export function ClubCard({
               label={t("home.club.profile", "kravprofil")}
             />
           </div>
-          <ul className="flex flex-col gap-1.5" aria-label={t("home.club.parts", "Spelidén del för del")}>
-            {parts.map((p) => (
-              <li key={p.label} className="grid grid-cols-[7.5rem_1fr_2.75rem] items-center gap-2 text-sm">
-                <span className="truncate">{p.label}</span>
-                <Bar share={p.total ? p.answered / p.total : 0} color="var(--primary)" />
-                <span className="text-right tabular-nums text-muted">
-                  {p.answered}/{p.total}
-                </span>
-              </li>
-            ))}
+          <ul className="-mx-1.5 flex flex-col gap-0.5" aria-label={t("home.club.parts", "Spelidén del för del")}>
+            {parts.map((p) => {
+              const content = (
+                <>
+                  <span className="truncate">{p.label}</span>
+                  <span className="peek-bar block">
+                    <Bar share={p.total ? p.answered / p.total : 0} color="var(--primary)" />
+                  </span>
+                  <span className="text-right tabular-nums text-muted">
+                    {p.answered}/{p.total}
+                  </span>
+                </>
+              );
+              const grid = "grid grid-cols-[7.5rem_1fr_2.75rem] items-center gap-2 px-1.5 py-0.5 text-sm";
+              return (
+                <li key={p.label}>
+                  {p.href ? (
+                    // Straight to that part of the playing idea, to read or fill in.
+                    <Link
+                      href={p.href}
+                      className={`peek ${grid}`}
+                      aria-label={`${p.label} ${p.answered}/${p.total}`}
+                    >
+                      {content}
+                    </Link>
+                  ) : (
+                    <div className={grid}>{content}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </>
       )}
