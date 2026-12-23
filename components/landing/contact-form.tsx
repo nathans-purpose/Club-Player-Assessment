@@ -32,7 +32,7 @@ export function ContactForm({ copy }: { copy: ContactCopy }) {
 
   if (state.status === "sent") {
     return (
-      <p role="status" className="glass rounded-xl p-6 text-lg font-medium" data-testid="contact-sent">
+      <p role="status" className="py-6 text-lg font-medium" data-testid="contact-sent">
         {copy.sent}
       </p>
     );

@@ -109,7 +109,7 @@ export default function HowItWorksPage() {
   return (
     <div className="relative flex flex-1 flex-col overflow-x-clip">
       <AmbientBackground />
-      <SiteHeader />
+      <SiteHeader back />
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-20 sm:px-6">
         <div className="flex max-w-2xl flex-col gap-4 py-12 sm:py-16">
