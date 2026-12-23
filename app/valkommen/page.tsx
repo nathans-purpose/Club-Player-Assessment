@@ -90,6 +90,12 @@ export default function LandingPage() {
               >
                 {t("landing.nav.login", "Logga in")}
               </Link>
+              <Link
+                href="/sa-fungerar-det"
+                className="inline-flex min-h-12 items-center font-semibold text-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
+              >
+                {t("landing.cta.how", "Så fungerar det")}
+              </Link>
             </div>
           </div>
           <div className="flex max-w-xl flex-col gap-3 lg:pt-2">
