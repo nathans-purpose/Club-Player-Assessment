@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { MetalLogo } from "@/components/metal-logo";
+import { MetalSymbol } from "@/components/metal-logo";
 import { t } from "@/lib/i18n";
 
 /**
  * The top bar of the public pages (start page and Så fungerar det): the same
- * bar as inside the app, without the coloured band (TJ, 2026-12-23).
+ * bar as inside the app, without the coloured band, and only the symbol as
+ * logo; the wordmark stands large on the start page (TJ, 2026-12-23).
  */
 export function SiteHeader() {
   return (
@@ -14,9 +15,18 @@ export function SiteHeader() {
           href="/"
           className="flex min-h-11 items-center font-semibold focus-visible:outline-2 focus-visible:outline-primary-ink"
         >
-          <MetalLogo height={32} />
+          <MetalSymbol
+            className="h-8 w-8"
+            scale={1}
+            speed={0.5}
+            intro={false}
+          />
+          <span className="sr-only">Regia</span>
         </Link>
-        <nav aria-label={t("landing.nav", "Huvudmeny")} className="flex items-center gap-3 text-sm font-medium">
+        <nav
+          aria-label={t("landing.nav", "Huvudmeny")}
+          className="flex items-center gap-3 text-sm font-medium"
+        >
           {/* The same glass as the tabs and buttons inside the app. */}
           <div className="glass flex rounded-full">
             <Link

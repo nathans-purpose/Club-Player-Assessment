@@ -17,7 +17,13 @@ const SYMBOL_PATHS = [
 ];
 
 /** The symbol alone. Decorative unless `label` is given. */
-export function RegiaSymbol({ className = "h-7 w-auto", label }: { className?: string; label?: string }) {
+export function RegiaSymbol({
+  className = "h-7 w-auto",
+  label,
+}: {
+  className?: string;
+  label?: string;
+}) {
   return (
     <svg
       viewBox={SYMBOL_VIEWBOX}
@@ -35,25 +41,96 @@ export function RegiaSymbol({ className = "h-7 w-auto", label }: { className?: s
 }
 
 /** The symbol with the name "Regia": black on light pages, white on dark. */
-export function RegiaLogo({ className = "h-7 w-auto" }: { className?: string }) {
+export function RegiaLogo({
+  className = "h-7 w-auto",
+}: {
+  className?: string;
+}) {
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
-      <img src="/brand/regia-logo-svart.svg" alt="Regia" width={623} height={228} className={`brand-on-light ${className}`} />
+      <img
+        src="/brand/regia-logo-svart.svg"
+        alt="Regia"
+        width={623}
+        height={228}
+        className={`brand-on-light ${className}`}
+      />
       {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
-      <img src="/brand/regia-logo-vit.svg" alt="Regia" width={623} height={228} className={`brand-on-dark ${className}`} />
+      <img
+        src="/brand/regia-logo-vit.svg"
+        alt="Regia"
+        width={623}
+        height={228}
+        className={`brand-on-dark ${className}`}
+      />
     </>
   );
 }
 
 /** The name "Regia" alone, as drawn in the logo: black on light pages, white on dark. */
-export function RegiaName({ className = "", style }: { className?: string; style?: CSSProperties }) {
+export function RegiaName({
+  className = "",
+  style,
+}: {
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
-      <img src="/brand/regia-namn-svart.svg" alt="Regia" width={367} height={149} style={style} className={`brand-on-light w-auto ${className}`} />
+      <img
+        src="/brand/regia-namn-svart.svg"
+        alt="Regia"
+        width={367}
+        height={149}
+        style={style}
+        className={`brand-on-light w-auto ${className}`}
+      />
       {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
-      <img src="/brand/regia-namn-vit.svg" alt="" width={367} height={149} style={style} className={`brand-on-dark w-auto ${className}`} />
+      <img
+        src="/brand/regia-namn-vit.svg"
+        alt=""
+        width={367}
+        height={149}
+        style={style}
+        className={`brand-on-dark w-auto ${className}`}
+      />
+    </>
+  );
+}
+
+/** Wordmark proportions: "Regia" with the symbol as its R (viewBox 754.2 x 231.2). */
+export const WORDMARK_RATIO = 754.2 / 231.2;
+
+/** The wordmark "Regia", whose R is the symbol: black on light pages, white on dark. */
+export function RegiaWordmark({
+  className = "h-7 w-auto",
+  style,
+}: {
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
+      <img
+        src="/brand/regia-ordbild-svart.svg"
+        alt="Regia"
+        width={754}
+        height={231}
+        style={style}
+        className={`brand-on-light ${className}`}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
+      <img
+        src="/brand/regia-ordbild-vit.svg"
+        alt=""
+        width={754}
+        height={231}
+        style={style}
+        className={`brand-on-dark ${className}`}
+      />
     </>
   );
 }

@@ -3,10 +3,11 @@ import { signIn } from "./helpers";
 
 test("signed-out visitors see the start page and reach the login page from it", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Hela föreningen, samma röda tråd." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Klubbens sportsliga arbete, samlat." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Skapa en klubb" }).first()).toHaveAttribute("href", "/kom-igang");
 
-  await page.getByRole("link", { name: "Så fungerar det" }).first().click();
+  // On phones the top bar has no room for it; the link at the end of the page is there.
+  await page.getByRole("link", { name: "Så fungerar det" }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/sa-fungerar-det$/);
   await expect(page.getByRole("heading", { level: 1, name: "Från spelidé till trupp" })).toBeVisible();
 

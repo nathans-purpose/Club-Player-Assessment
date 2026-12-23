@@ -767,3 +767,14 @@ html[data-theme="dark"] {
     inset 0 1px 0 var(--glass-top),
     0 4px 14px -6px rgb(0 0 0 / 0.25);
 }
+
+/* The start page's arrow down to the roles: a soft, slow blink (TJ,
+   2026-12-23). Still with reduced motion. */
+@keyframes scroll-hint {
+  0%, 100% { opacity: 0.35; transform: translate(-50%, 0); }
+  50% { opacity: 1; transform: translate(-50%, 6px); }
+}
+.scroll-hint { animation: scroll-hint 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hint { animation: none; }
+}
