@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AmbientBackground } from "@/components/ambient-background";
-import { ShotFrame } from "@/components/landing/shot";
+import { DeviceShot } from "@/components/landing/device-mockup";
 import { Showcase } from "@/components/landing/showcase";
 import { MetalSymbol } from "@/components/metal-logo";
 import { SiteHeader } from "@/components/landing/site-header";
@@ -63,11 +63,11 @@ export default function LandingPage() {
               </Link>
             </div>
           </div>
-          <div className="shot-parallax-hero hidden sm:block lg:-mr-16 xl:-mr-28">
+          <div className="shot-parallax-hero hidden sm:block xl:-mr-8 min-[1400px]:-mr-28">
             <Showcase />
           </div>
-          <ShotFrame
-            phone
+          <DeviceShot
+            device="iphone"
             name="hem-mobil"
             alt="Hem i telefonen: truppens snitt, matcher, träning, planen, scouting och klubben som rutor."
             width={780}
@@ -121,13 +121,14 @@ export default function LandingPage() {
                 "Beskriv hur ni vill spela. Varje position får en kravprofil.",
               )}
             >
-              <ShotFrame
-                name="kravprofil"
-                alt="Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback."
-                width={1920}
-                height={1200}
-                zoom={{ x: 140, y: 345, w: 680, h: 410 }}
-                className="shot-parallax"
+              <DeviceShot
+                device="ipad"
+                name="kravprofil-ipad"
+                alt="Kravprofil per position i surfplattan: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback."
+                width={2388}
+                height={1668}
+                sizes="(min-width: 768px) 55vw, 130vw"
+                className="device-bleed shot-parallax"
               />
             </Step>
             <Step
@@ -138,14 +139,14 @@ export default function LandingPage() {
                 "Varje ledare bedömer spelarna mot kravprofilen, var för sig och i telefonen.",
               )}
             >
-              <ShotFrame
-                phone
+              <DeviceShot
+                device="iphone"
                 name="spelarkort"
                 alt="Spelarkortet i telefonen: betyg per egenskap, ditt betyg bredvid stabens snitt."
                 width={780}
                 height={1600}
-                sizes="17rem"
-                className="shot-parallax mx-auto w-full max-w-[17rem]"
+                sizes="16rem"
+                className="shot-parallax mx-auto w-full max-w-[16rem]"
               />
             </Step>
             <Step
@@ -155,13 +156,14 @@ export default function LandingPage() {
                 "Se var truppen och spelidén möts, och var de inte gör det.",
               )}
             >
-              <ShotFrame
+              <DeviceShot
+                device="macbook"
                 name="datahub"
                 alt="Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen."
                 width={1920}
                 height={1200}
-                zoom={{ x: 90, y: 200, w: 560, h: 380 }}
-                className="shot-parallax"
+                sizes="(min-width: 768px) 55vw, 150vw"
+                className="device-bleed shot-parallax"
               />
             </Step>
           </div>

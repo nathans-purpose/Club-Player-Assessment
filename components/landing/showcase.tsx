@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { DeviceMockup, DeviceShot } from "./device-mockup";
 import { Shot } from "./shot";
 
 // The start page's rolling demo: real screenshots of the app with the demo
@@ -43,8 +44,10 @@ export function Showcase() {
   };
 
   return (
-    <figure className="m-0 flex flex-col gap-3">
-      <div className="showcase-frame relative aspect-[16/10] overflow-hidden rounded-xl border border-border bg-surface">
+    <figure className="m-0 flex flex-col gap-5">
+      {/* On a computer screen, with the phone version of Hem standing in front. */}
+      <div className="relative">
+      <DeviceMockup device="macbook">
         {VIEWS.map((v, i) => (
           <div
             key={v.name}
@@ -57,12 +60,24 @@ export function Showcase() {
               alt={v.alt}
               width={1920}
               height={1200}
-              sizes="(min-width: 1024px) 60vw, 100vw"
+              sizes="(min-width: 1024px) 50vw, 85vw"
               eager={i === 0}
               className="h-full w-full object-cover object-left-top"
             />
           </div>
         ))}
+      </DeviceMockup>
+      <div className="absolute right-[-2%] bottom-[3%] hidden w-[18%] lg:block">
+        <DeviceShot
+          device="iphone"
+          name="hem-mobil"
+          alt="Hem i telefonen: truppens snitt, matcher, träning, planen, scouting och klubben som rutor."
+          width={780}
+          height={1688}
+          sizes="10rem"
+          className="w-full"
+        />
+      </div>
       </div>
       <figcaption className="flex items-center gap-2">
         <div className="flex-1">
