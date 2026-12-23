@@ -23,7 +23,7 @@ export function SectionTabs({
   // An empty section means the tabs are pages of their own right under the club.
   const base = section ? `/klubb/${clubId}/${section}` : `/klubb/${clubId}`;
   return (
-    <nav aria-label={label} className="group/tabs -mx-4 overflow-x-auto px-4">
+    <nav aria-label={label} className="group/tabs relative -mx-4 overflow-x-auto px-4">
       <ul className="flex gap-1 border-b border-border">
         {tabs.map((tab) => {
           const href = tab.path ? `${base}/${tab.path}` : base;
