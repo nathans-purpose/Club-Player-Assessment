@@ -38,8 +38,7 @@ export async function signInHere(page: Page, email: string) {
 }
 
 export async function signIn(page: Page, email: string) {
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/logga-in/);
+  await page.goto("/logga-in");
   await signInHere(page, email);
 }
 

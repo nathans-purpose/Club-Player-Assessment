@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isPublicPath } from "./proxy";
 
 describe("isPublicPath", () => {
-  it.each(["/logga-in", "/auth/callback", "/kom-igang", "/kom-igang/", "/integritet", "/villkor"])(
+  it.each(["/logga-in", "/auth/callback", "/kom-igang", "/kom-igang/", "/integritet", "/villkor", "/valkommen", "/sa-fungerar-det"])(
     "%s is public",
     (path) => {
       expect(isPublicPath(path)).toBe(true);

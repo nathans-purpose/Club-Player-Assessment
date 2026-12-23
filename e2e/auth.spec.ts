@@ -1,8 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers";
 
-test("signed-out visitors are sent to the login page", async ({ page }) => {
+test("signed-out visitors see the start page and reach the login page from it", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Bedöm spelarna tillsammans, utifrån er spelidé." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Skapa en klubb" }).first()).toHaveAttribute("href", "/kom-igang");
+
+  await page.getByRole("link", { name: "Så fungerar det" }).first().click();
+  await expect(page).toHaveURL(/\/sa-fungerar-det$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Från spelidé till trupp" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Logga in" }).first().click();
   await expect(page).toHaveURL(/\/logga-in$/);
   await expect(page.getByRole("heading", { name: "Logga in eller skapa konto" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Fortsätt med Google" })).toBeVisible();
@@ -26,7 +34,8 @@ test("a seeded admin signs in with a magic link and sees their club", async ({ p
   await page.getByRole("button", { name: "Logga ut" }).click();
   await expect(page).toHaveURL(/\/logga-in$/);
   await page.goto("/");
-  await expect(page).toHaveURL(/\/logga-in$/);
+  await expect(page.getByRole("link", { name: "Logga in" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hej Demo Admin!" })).toHaveCount(0);
 });
 
 test("a new user without a club sees how to join one", async ({ page }) => {

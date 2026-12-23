@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
 // Paths reachable without signing in, with everything below them.
-const PUBLIC_PATHS = ["/logga-in", "/auth", "/integritet", "/villkor"];
+const PUBLIC_PATHS = ["/logga-in", "/auth", "/integritet", "/villkor", "/valkommen", "/sa-fungerar-det"];
 // Reachable without signing in, but not their sub-paths (Kom igång 1 is the
 // sign-up step; the later steps need an account).
 const PUBLIC_EXACT_PATHS = ["/kom-igang"];
@@ -41,6 +41,14 @@ export async function updateSession(request: NextRequest) {
   // the session and must see the request's cookies first.
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims);
+
+  // Signed-out visitors see the public start page at "/"; members still land
+  // on their clubs there.
+  if (!signedIn && request.nextUrl.pathname === "/") {
+    const rewrite = NextResponse.rewrite(new URL("/valkommen", request.url));
+    for (const cookie of response.cookies.getAll()) rewrite.cookies.set(cookie);
+    return rewrite;
+  }
 
   if (!signedIn && !isPublicPath(request.nextUrl.pathname)) {
     const loginUrl = request.nextUrl.clone();

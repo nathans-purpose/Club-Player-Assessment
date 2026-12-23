@@ -67,7 +67,11 @@ async function check(page: Page, name: string) {
 }
 
 test("public pages", async ({ page }) => {
+  // The start page's demo fades its parts in; check them at rest.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [path, name] of [
+    ["/", "Startsidan (utloggad)"],
+    ["/sa-fungerar-det", "Så fungerar det"],
     ["/logga-in", "Logga in"],
     ["/kom-igang", "Kom igång 1"],
     ["/integritet", "Integritet"],
