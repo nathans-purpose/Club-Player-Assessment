@@ -177,21 +177,26 @@ async function PastSeasonBanner({ params }: Pick<LayoutProps<"/klubb/[clubId]">,
   const { clubId } = await params;
   const context = await loadClubContext(clubId);
   if (!context?.viewingPast || !context.season) return null;
+  const back = context.activeSeason?.label ?? "";
+  // One slim line: the season on screen and the way back, nothing more.
   return (
     <div
       role="status"
       data-testid="past-season-banner"
-      className="mx-4 mt-3 flex flex-wrap max-sm:ml-16 items-center gap-x-3 gap-y-1 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-950 lg:mx-6 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-100"
+      className="flex items-center justify-center gap-x-3 border-b border-amber-300 bg-amber-100 px-4 text-xs leading-none text-amber-950 max-sm:pl-28 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-100"
     >
-      <span className="flex-1">
-        {t("chapter.viewing", "Du tittar på säsong {label}, ett avslutat kapitel. Här går det bara att läsa.").replace(
-          "{label}",
-          context.season.label,
-        )}
+      <span className="truncate py-1">
+        {t("chapter.viewing", "Säsong {label}").replace("{label}", context.season.label)}
+        <span className="max-sm:hidden"> · {t("chapter.closed", "avslutad")}</span> · {t("chapter.readOnly", "bara läsning")}
       </span>
-      <form action={viewSeason.bind(null, clubId, null, `/klubb/${clubId}/hem`)}>
-        <button type="submit" className="min-h-11 font-semibold text-primary-ink underline-offset-2 hover:underline">
-          {t("chapter.back", "Tillbaka till {label}").replace("{label}", context.activeSeason?.label ?? "")} ›
+      <form action={viewSeason.bind(null, clubId, null, `/klubb/${clubId}/hem`)} className="shrink-0">
+        {/* The 44 px touch area overlaps the line without making it taller. */}
+        <button
+          type="submit"
+          className="relative py-1 font-semibold underline-offset-2 hover:underline before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2"
+        >
+          <span className="max-sm:hidden">{t("chapter.back", "Tillbaka till {label}").replace("{label}", back)}</span>
+          <span className="sm:hidden">{t("chapter.backShort", "Till {label}").replace("{label}", back)}</span> ›
         </button>
       </form>
     </div>
