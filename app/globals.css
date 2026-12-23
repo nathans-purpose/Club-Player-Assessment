@@ -297,6 +297,19 @@ html:not([data-theme="dark"]) .brand-on-dark {
     font-weight: 500;
     box-shadow: var(--card-shadow);
   }
+  /* A finger needs more room than a mouse: 44 px on touch screens. */
+  @media (pointer: coarse) {
+    .peek {
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+      display: grid;
+      align-items: center;
+      justify-items: center;
+    }
+    .peek.grid {
+      justify-items: stretch;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .peek,
     .peek .peek-bar,
