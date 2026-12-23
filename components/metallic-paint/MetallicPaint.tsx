@@ -1,7 +1,7 @@
 /*
  * MetallicPaint from React Bits (https://www.reactbits.dev/animations/metallic-paint),
  * the TypeScript version, unchanged apart from this header. Paints the Regia
- * symbol as flowing metal on the start page (components/landing/metal-symbol.tsx).
+ * symbol as flowing metal on the start page (components/metal-logo.tsx).
  *
  * MIT + Commons Clause License Condition v1.0
  * Copyright (c) 2026 David Haz

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { RegiaSymbol } from "@/components/brand";
+import { MetalSymbol } from "@/components/metal-logo";
 import { t } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./logga-in/actions";
@@ -13,7 +13,8 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
     <div className="flex flex-1 flex-col">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
-          <RegiaSymbol label="Regia" />
+          <MetalSymbol className="h-8 w-[2.1rem]" scale={1} speed={0.5} intro={false} />
+          <span className="sr-only">Regia</span>
           <div className="flex items-center gap-1">
             <Link
               href="/konto"

@@ -5,7 +5,7 @@ import { PhoneIntroToggle } from "@/components/phone-intro";
 import { SideRail } from "@/components/side-rail";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
-import { RegiaSymbol } from "@/components/brand";
+import { MetalSymbol } from "@/components/metal-logo";
 import { loadAppliedTheme } from "@/lib/identity/data";
 import { CLUB_ITEMS, MENU_ALSO, MENU_LABELS, MENU_PATHS, type MenuItem } from "@/lib/navigation/menu";
 import { loadClubNav } from "@/lib/navigation/data";
@@ -41,7 +41,7 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
                 </div>
               </Suspense>
               <Link href="/" aria-label="Regia" className="hidden min-h-11 items-center sm:inline-flex">
-                <RegiaSymbol />
+                <MetalSymbol className="h-8 w-[2.1rem]" scale={1} speed={0.5} intro={false} />
               </Link>
             </div>
             <Suspense fallback={null}>

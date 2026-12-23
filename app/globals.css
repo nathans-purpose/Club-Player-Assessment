@@ -102,7 +102,7 @@ html[data-theme="dark"] {
   --font-sans: var(--font-body);
   --font-mono: var(--font-geist-mono);
   --font-number: var(--font-number);
-  /* Source Sans 3 is a variable font: slightly lighter bold and semibold read calmer and more professional. */
+  /* Sora is a variable font: slightly lighter bold and semibold read calmer and more professional. */
   --font-weight-bold: 650;
   --font-weight-semibold: 580;
 }

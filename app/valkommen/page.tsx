@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ShotFrame } from "@/components/landing/shot";
 import { Showcase } from "@/components/landing/showcase";
-import { MetalSymbol } from "@/components/landing/metal-symbol";
+import { MetalSymbol } from "@/components/metal-logo";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_FULL_NAME, APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";

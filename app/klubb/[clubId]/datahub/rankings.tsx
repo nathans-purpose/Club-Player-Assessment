@@ -113,7 +113,7 @@ export function Rankings({
           return (
             <li
               key={r.metric}
-              className="grid grid-cols-[minmax(0,6rem)_3.25rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-1 border-b border-border last:border-0 sm:[&:nth-last-child(-n+2)]:border-0 xl:[&:nth-last-child(-n+3)]:border-0"
+              className="grid grid-cols-[minmax(0,7.25rem)_3.25rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-1 border-b border-border last:border-0 sm:[&:nth-last-child(-n+2)]:border-0 xl:[&:nth-last-child(-n+3)]:border-0"
             >
               <h3 className="truncate text-sm font-medium" title={label}>
                 {label}

@@ -6,6 +6,8 @@
 // but not used yet. The symbol is redrawn as clean shapes from TJ's file;
 // the name is traced from it.
 
+import type { CSSProperties } from "react";
+
 const SYMBOL_VIEWBOX = "2 1 238.5 228";
 const SYMBOL_PATHS = [
   "M5 2 L39 36.8 L161.5 36.8 C171.5 36.8 180.9 43 180.9 52.4 C180.9 61.8 171.5 68.1 161.5 68.1 L3 68.1 L5.4 98.6 L118.5 98.6 L202.4 181.9 L239.5 173.6 L171.6 105.8 C197.5 100.2 219 82 219 55 C219 24.5 195.5 2 165.6 2 Z",
@@ -40,6 +42,18 @@ export function RegiaLogo({ className = "h-7 w-auto" }: { className?: string }) 
       <img src="/brand/regia-logo-svart.svg" alt="Regia" width={623} height={228} className={`brand-on-light ${className}`} />
       {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
       <img src="/brand/regia-logo-vit.svg" alt="Regia" width={623} height={228} className={`brand-on-dark ${className}`} />
+    </>
+  );
+}
+
+/** The name "Regia" alone, as drawn in the logo: black on light pages, white on dark. */
+export function RegiaName({ className = "", style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
+      <img src="/brand/regia-namn-svart.svg" alt="Regia" width={367} height={149} style={style} className={`brand-on-light w-auto ${className}`} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
+      <img src="/brand/regia-namn-vit.svg" alt="" width={367} height={149} style={style} className={`brand-on-dark w-auto ${className}`} />
     </>
   );
 }
