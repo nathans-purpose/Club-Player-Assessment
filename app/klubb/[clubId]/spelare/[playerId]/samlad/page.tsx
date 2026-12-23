@@ -82,7 +82,7 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
     ? { data: [] }
     : await supabase
         .from("profiles")
-        .select("id, full_name, email")
+        .select("id, full_name")
         .in(
           "id",
           assessments.map((a) => a.leader_id),
@@ -91,7 +91,7 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
   const nameOf = (leaderId: string) => {
     if (leaderId === userId) return you;
     const profile = profiles?.find((p) => p.id === leaderId);
-    return profile?.full_name || profile?.email?.split("@")[0] || t("combined.leader", "Ledare");
+    return profile?.full_name || t("combined.leader", "Ledare");
   };
 
   const calc = assessments.map(toCalcAssessment);

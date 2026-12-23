@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { namePath, needsName } from "@/lib/profile";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,6 +23,12 @@ export async function GET(request: NextRequest) {
 
   if (!ok) {
     return NextResponse.redirect(new URL("/logga-in?fel=lank", origin));
+  }
+  // New accounts (and older ones without a name) choose what others see them as.
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (userId && (await needsName(supabase, userId))) {
+    return NextResponse.redirect(new URL(namePath(next), origin));
   }
   return NextResponse.redirect(new URL(next, origin));
 }

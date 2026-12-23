@@ -51,11 +51,13 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
   if (!userId) redirect("/logga-in");
 
   const [{ data: profile }, { data: memberships }] = await Promise.all([
-    supabase.from("profiles").select("full_name, email").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     supabase.from("club_members").select("role, clubs(id, name)").eq("user_id", userId).returns<Membership[]>(),
   ]);
 
-  const name = profile?.full_name || profile?.email || "";
+  // Others see the name a person chose, never their address: ask for it first.
+  if (!profile?.full_name) redirect("/konto/namn");
+  const name = profile.full_name;
   const { raderad } = await searchParams;
   const clubs = (memberships ?? []).filter((m) => m.clubs);
 

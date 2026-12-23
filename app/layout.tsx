@@ -5,7 +5,7 @@ import { THEME_SCRIPT } from "@/components/theme-toggle";
 import { LiquidGlassFilter, REFRACT_SCRIPT } from "@/components/liquid-glass-filter";
 import Link from "next/link";
 import { RegiaLogo } from "@/components/brand";
-import { APP_FULL_NAME, APP_NAME } from "@/lib/config";
+import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import "./globals.css";
 
@@ -40,7 +40,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} – ${APP_FULL_NAME}`,
+  title: APP_NAME,
   applicationName: APP_NAME,
   description: "Bedöm klubbens spelare tillsammans med de andra ledarna.",
 };
@@ -66,7 +66,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             <span className="mr-auto flex items-center gap-2.5 px-2">
               <RegiaLogo className="h-5 w-auto" />
-              <span>{APP_FULL_NAME}</span>
             </span>
             <Link href="/integritet" className="inline-flex min-h-11 items-center px-2 underline">
               {t("footer.privacy", "Integritet")}

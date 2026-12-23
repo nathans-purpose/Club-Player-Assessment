@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { TextEditBar, TextEditProvider, TextEditToggle } from "@/components/text-edit";
 import { AmbientBackground } from "@/components/ambient-background";
@@ -10,6 +11,7 @@ import { MetalSymbol } from "@/components/metal-logo";
 import { loadAppliedTheme } from "@/lib/identity/data";
 import { CLUB_ITEMS, MENU_ALSO, MENU_LABELS, MENU_PATHS, type MenuItem } from "@/lib/navigation/menu";
 import { loadClubNav } from "@/lib/navigation/data";
+import { namePath } from "@/lib/profile";
 import { todoCount } from "@/lib/navigation/notices";
 import { t } from "@/lib/i18n";
 import { signOut } from "../../logga-in/actions";
@@ -340,6 +342,8 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
   const { clubId } = await params;
   const nav = await loadClubNav(clubId);
   if (!nav) return null;
+  // Others see the name a person chose, never their address: ask for it first.
+  if (!nav.personName) redirect(namePath(`/klubb/${clubId}/hem`));
   const todo = todoCount(nav.notices);
   const toLink = (item: MenuItem): NavLink => ({
     item,

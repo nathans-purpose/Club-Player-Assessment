@@ -35,6 +35,26 @@ export async function signInHere(page: Page, email: string) {
     await expect(page.getByText("Kolla din e-post")).toBeVisible({ timeout: 2000 });
   }).toPass({ intervals: [1500], timeout: 10_000 });
   await page.goto(await newMagicLink(email, seen));
+  // New accounts first choose the name others see ("Vad ska du kallas?").
+  if (/\/konto\/namn/.test(page.url())) await chooseName(page, nameFor(email));
+}
+
+/** A readable name for a test address, e.g. "meny-desktop-123@example.com" → "Meny Desktop". */
+export function nameFor(email: string) {
+  return email
+    .split("@")[0]
+    .split(/[-_.]/)
+    .filter((part) => part && !/^\d+$/.test(part))
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+/** Answers "Vad ska du kallas?" and goes on to where the person was going. */
+export async function chooseName(page: Page, name: string) {
+  await expect(page.getByRole("heading", { name: "Vad ska du kallas?" })).toBeVisible();
+  await page.getByLabel("Namn", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Fortsätt" }).click();
+  await expect(page).not.toHaveURL(/\/konto\/namn/);
 }
 
 export async function signIn(page: Page, email: string) {
