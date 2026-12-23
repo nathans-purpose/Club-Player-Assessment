@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AmbientBackground } from "@/components/ambient-background";
 import { SiteHeader } from "@/components/landing/site-header";
 import { ShotFrame, type Zoom } from "@/components/landing/shot";
 import { APP_NAME } from "@/lib/config";
@@ -7,7 +8,7 @@ import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: `Så fungerar det – ${APP_NAME}`,
-  description: "Från spelidé till trupp: hur klubben kommer igång och vad varje del av appen gör.",
+  description: "Från spelidé till trupp: hur Regia fungerar och vad varje del gör.",
 };
 
 // The deeper page behind the start page: one short section per part of the app.
@@ -25,7 +26,7 @@ const SECTIONS: Section[] = [
       "Sportchef, styrelse och tränare kan lägga till sina mål för truppen.",
       "Varje del kan visas för alla eller bara för samma nivå, till exempel styrelsen.",
     ],
-    picture: { name: "kravprofil", alt: "Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback.", width: 1920, height: 1200, zoom: { x: 120, y: 250, w: 660, h: 420 } },
+    picture: { name: "kravprofil", alt: "Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback.", width: 1920, height: 1200, zoom: { x: 140, y: 345, w: 680, h: 410 } },
   },
   {
     id: "bedomning",
@@ -41,13 +42,13 @@ const SECTIONS: Section[] = [
   {
     id: "trupp",
     title: "Truppen och datan",
-    body: "Lagbilden visar hela truppen på planen, färgad efter bedömningen. Datahub samlar siffrorna om alla spelare på ett ställe.",
+    body: "Lagbilden visar hela truppen på planen, färgad efter bedömningen. Datahub samlar siffrorna om alla spelare.",
     points: [
       "Se var det finns gott om alternativ och var de saknas.",
       "Filtrera och sök bland spelarna.",
       "Ålder och, för klubbar som har det, kontraktens slut.",
     ],
-    picture: { name: "datahub", alt: "Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen.", width: 1920, height: 1200, zoom: { x: 90, y: 200, w: 540, h: 400 } },
+    picture: { name: "datahub", alt: "Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen.", width: 1920, height: 1200, zoom: { x: 90, y: 200, w: 560, h: 380 } },
   },
   {
     id: "taktik",
@@ -60,8 +61,8 @@ const SECTIONS: Section[] = [
     id: "scouting",
     title: "Scouting",
     body: "En scouttavla för spelare utanför truppen, från upptäckt till aktuell för värvning, med rapporter som hela ledarstaben kan läsa.",
-    points: ["Bevaka spelare inför kommande säsonger.", "Rapporten sammanfattas på en skärm."],
-    picture: { name: "scouting", alt: "Scouting: spelare utanför truppen på en tavla, från upptäckt till aktuell för värvning.", width: 1920, height: 1200, zoom: { x: 140, y: 250, w: 720, h: 400 } },
+    points: ["Bevaka spelare inför kommande säsonger.", "Varje rapport sammanfattas på en skärm."],
+    picture: { name: "scouting", alt: "Scouting: spelare utanför truppen på en tavla, från upptäckt till aktuell för värvning.", width: 1920, height: 1200, zoom: { x: 90, y: 330, w: 720, h: 420 } },
   },
   {
     id: "traning",
@@ -106,7 +107,8 @@ const TOC = [{ id: "kom-igang", title: "Kom igång" }, ...SECTIONS, { id: "rolle
 
 export default function HowItWorksPage() {
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="relative flex flex-1 flex-col">
+      <AmbientBackground />
       <SiteHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-20 sm:px-6">
@@ -115,17 +117,17 @@ export default function HowItWorksPage() {
           <p className="text-lg text-muted">
             {t(
               "how.lead",
-              "Så här hänger delarna ihop. Klubben väljer själv vilka den använder, och varje person ser det som rör deras roll.",
+              "Först hur ni vill spela, sedan vad spelarna kan, till sist hur det passar ihop.",
             )}
           </p>
         </div>
 
         <div className="grid gap-10 border-t border-border lg:grid-cols-[12rem_1fr] lg:gap-16">
           <nav aria-label={t("how.toc", "Innehåll")} className="hidden lg:block">
-            <ul className="sticky top-4 flex flex-col pt-10 text-sm">
+            <ul className="glass sticky top-4 mt-10 flex flex-col rounded-[1.25rem] px-2 py-3 text-sm">
               {TOC.map((s) => (
                 <li key={s.id}>
-                  <a href={`#${s.id}`} className="flex min-h-11 items-center text-muted hover:text-foreground">
+                  <a href={`#${s.id}`} className="flex min-h-11 items-center rounded-xl px-3 text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink">
                     {t(`how.${s.id}.title`, s.title)}
                   </a>
                 </li>

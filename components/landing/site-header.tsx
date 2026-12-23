@@ -16,19 +16,22 @@ export function SiteHeader() {
         >
           <MetalLogo height={32} />
         </Link>
-        <nav aria-label={t("landing.nav", "Huvudmeny")} className="flex items-center gap-1 text-sm font-medium">
-          <Link
-            href="/sa-fungerar-det"
-            className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink sm:inline-flex"
-          >
-            {t("landing.nav.how", "Så fungerar det")}
-          </Link>
-          <Link
-            href="/logga-in"
-            className="inline-flex min-h-11 items-center rounded-lg px-3 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
-          >
-            {t("landing.nav.login", "Logga in")}
-          </Link>
+        <nav aria-label={t("landing.nav", "Huvudmeny")} className="flex items-center gap-2 text-sm font-medium">
+          {/* The same glass as the tabs and buttons inside the app. */}
+          <div className="glass flex rounded-full">
+            <Link
+              href="/sa-fungerar-det"
+              className="hidden min-h-11 items-center rounded-full px-4 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink sm:inline-flex"
+            >
+              {t("landing.nav.how", "Så fungerar det")}
+            </Link>
+            <Link
+              href="/logga-in"
+              className="inline-flex min-h-11 items-center rounded-full px-4 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+            >
+              {t("landing.nav.login", "Logga in")}
+            </Link>
+          </div>
           <Link
             href="/kom-igang"
             className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
