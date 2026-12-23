@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AmbientBackground } from "@/components/ambient-background";
 import { RoleShowcase } from "@/components/landing/role-showcase";
-import { MetalWordmark } from "@/components/metal-logo";
+import { RegiaWordmark } from "@/components/brand";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
@@ -28,7 +28,11 @@ export default function LandingPage() {
         {/* The first screen: only the wordmark, the heading and a soft arrow
             down to the roles (TJ, 2026-12-23). The window's height minus the top bar. */}
         <section className="relative flex min-h-[calc(100svh-3.85rem)] flex-col items-center justify-center gap-6 pt-10 pb-28 [&>h1]:mt-4 text-center">
-          <MetalWordmark height={150} />
+          {/* The plain wordmark: the metal effect bent its thin letters out of
+              shape at this width (TJ, 2026-12-23). */}
+          <span className="block w-[490px] max-w-[85%]">
+            <RegiaWordmark className="h-auto w-full" />
+          </span>
           <h1 className="max-w-2xl text-3xl leading-[1.15] font-bold text-balance sm:text-4xl lg:text-5xl">
             {t("landing.title", "Klubbens sportsliga arbete, samlat.")}
           </h1>
