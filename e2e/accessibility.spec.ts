@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { Client } from "pg";
 import { openAccountMenu, signIn, uniqueEmail } from "./helpers";
 
@@ -101,6 +101,8 @@ test("public pages", async ({ page }) => {
 
 test("club pages for an admin", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
+  // Entrance animations (such as the feature tiles popping in) are checked at rest.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const email = uniqueEmail("tillganglighet", testInfo.project.name);
   await signIn(page, email);
   await setDemoAdmin(email, true);

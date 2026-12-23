@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { goToClubPage, openClubMenu, signInHere, uniqueEmail } from "./helpers";
 
 // Kom igång 3: the club picks which parts it uses, with a picture of Hem that

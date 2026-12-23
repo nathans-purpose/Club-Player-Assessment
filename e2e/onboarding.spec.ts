@@ -1,5 +1,5 @@
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Every step must fit a 375 px screen without sideways scrolling.

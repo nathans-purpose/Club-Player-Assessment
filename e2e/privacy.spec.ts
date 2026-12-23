@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { Client } from "pg";
 import { signInHere, skipPlayingIdea, uniqueEmail, clickAccountLink, openAccountMenu } from "./helpers";
 

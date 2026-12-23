@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { openClubMenu, signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Several teams in one club: the admin adds U17 under Inställningar › Lag och

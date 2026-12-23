@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { signInHere, skipPlayingIdea, uniqueEmail, goToClubPage } from "./helpers";
 
 // Säsong on a club of its own: log a match, evaluate the season, read the

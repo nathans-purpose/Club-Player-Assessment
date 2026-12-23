@@ -1,5 +1,5 @@
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // The app talks to e2e/mock-anthropic.mjs instead of the Claude API here.

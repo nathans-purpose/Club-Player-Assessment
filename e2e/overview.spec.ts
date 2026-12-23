@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { goToClubPage, signIn } from "./helpers";
 
 // A leader opens Datahub on the demo club: KPIs, the pitch tooltip, radar,
