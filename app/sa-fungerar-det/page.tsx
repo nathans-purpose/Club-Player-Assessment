@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AmbientBackground } from "@/components/ambient-background";
 import { SiteHeader } from "@/components/landing/site-header";
 import { ShotFrame, type Zoom } from "@/components/landing/shot";
 import { APP_NAME } from "@/lib/config";
@@ -106,7 +107,8 @@ const TOC = [{ id: "kom-igang", title: "Kom igång" }, ...SECTIONS, { id: "rolle
 
 export default function HowItWorksPage() {
   return (
-    <div data-site="regia" className="flex flex-1 flex-col">
+    <div className="relative flex flex-1 flex-col">
+      <AmbientBackground />
       <SiteHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-20 sm:px-6">
@@ -122,10 +124,10 @@ export default function HowItWorksPage() {
 
         <div className="grid gap-10 border-t border-border lg:grid-cols-[12rem_1fr] lg:gap-16">
           <nav aria-label={t("how.toc", "Innehåll")} className="hidden lg:block">
-            <ul className="sticky top-4 flex flex-col pt-10 text-sm">
+            <ul className="glass sticky top-4 mt-10 flex flex-col rounded-[1.25rem] px-2 py-3 text-sm">
               {TOC.map((s) => (
                 <li key={s.id}>
-                  <a href={`#${s.id}`} className="flex min-h-11 items-center text-muted hover:text-foreground">
+                  <a href={`#${s.id}`} className="flex min-h-11 items-center rounded-xl px-3 text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink">
                     {t(`how.${s.id}.title`, s.title)}
                   </a>
                 </li>

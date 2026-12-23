@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AmbientBackground } from "@/components/ambient-background";
 import { ShotFrame } from "@/components/landing/shot";
 import { Showcase } from "@/components/landing/showcase";
 import { MetalSymbol } from "@/components/metal-logo";
 import { SiteHeader } from "@/components/landing/site-header";
-import { APP_FULL_NAME, APP_NAME } from "@/lib/config";
+import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} – ${APP_FULL_NAME}`,
+  title: APP_NAME,
   description:
     "Spelidé, spelare och planering på ett ställe, så att alla drar åt samma håll.",
 };
@@ -29,15 +30,16 @@ const PARTS: { title: string; body: string }[] = [
 
 export default function LandingPage() {
   return (
-    <div data-site="regia" className="flex flex-1 flex-col overflow-x-clip">
+    <div className="relative flex flex-1 flex-col overflow-x-clip">
+      {/* The same slow movement in the background as inside the app. */}
+      <AmbientBackground />
       <SiteHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6">
         <section className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[11fr_13fr] lg:gap-12 lg:py-20">
           <div className="flex max-w-xl flex-col items-start gap-5">
             <MetalSymbol className="-ml-2 h-24 w-24 sm:h-32 sm:w-32" />
-            <p className="text-sm font-semibold text-muted">{APP_FULL_NAME}</p>
-            <h1 className="-mt-2 text-4xl leading-[1.1] font-bold text-balance sm:text-5xl lg:text-[2.75rem]">
+            <h1 className="text-4xl leading-[1.1] font-bold text-balance sm:text-5xl lg:text-[2.75rem]">
               {t("landing.title", "Hela föreningen, samma röda tråd.")}
             </h1>
             <p className="text-lg text-muted">
