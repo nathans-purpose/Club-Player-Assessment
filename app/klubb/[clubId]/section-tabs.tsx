@@ -23,8 +23,8 @@ export function SectionTabs({
   // An empty section means the tabs are pages of their own right under the club.
   const base = section ? `/klubb/${clubId}/${section}` : `/klubb/${clubId}`;
   return (
-    <nav aria-label={label} className="group/tabs relative -mx-4 overflow-x-auto px-4">
-      <ul className="flex gap-1 border-b border-border">
+    <nav aria-label={label} className="group/tabs relative -mx-4 overflow-x-auto px-4 py-1">
+      <ul className="glass glass-tabs inline-flex gap-1 rounded-full p-1">
         {tabs.map((tab) => {
           const href = tab.path ? `${base}/${tab.path}` : base;
           const current = tab.path ? pathname === href || pathname.startsWith(`${href}/`) : pathname === base;
@@ -34,8 +34,8 @@ export function SectionTabs({
                 href={href}
                 aria-current={current ? "page" : undefined}
                 title={tab.icon ? tab.label : undefined}
-                className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 whitespace-nowrap border-b-2 px-3 font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
-                  current ? "border-primary text-primary-ink" : "border-transparent text-muted hover:text-foreground"
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
+                  current ? "text-primary-ink" : "text-muted hover:text-foreground"
                 }`}
               >
                 {tab.icon && (

@@ -225,7 +225,7 @@ function RatingStep({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={copy.searchPlaceholder}
-          className="min-h-11 rounded-lg border border-border bg-surface px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
+          className="glass min-h-11 rounded-full px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
         />
         {shown.length === 0 ? (
           <p role="status" className="text-sm text-muted">

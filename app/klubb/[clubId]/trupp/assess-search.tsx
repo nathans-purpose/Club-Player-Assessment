@@ -26,7 +26,7 @@ export type AssessCopy = {
 const MAX_SHOWN = 8;
 
 const ICON_BUTTON =
-  "inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink";
+  "glass inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink";
 
 const STATUS_CLASS: Record<AssessPlayer["status"], string> = {
   none: "border-border bg-surface-muted text-muted",
@@ -153,7 +153,7 @@ export function AssessSearch({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
+          className="glass min-h-11 w-full rounded-full px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
         />
         <div
           hidden={!open}

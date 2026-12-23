@@ -80,7 +80,7 @@ export function AccountMenu({ label, children }: { label: string; children: Reac
           setOpen(next);
           setPinned(next);
         }}
-        className={`icon-tile size-11 rounded-xl !text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink ${open ? "bg-surface-muted" : ""}`}
+        className={`glass icon-tile size-11 rounded-full !text-foreground hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink ${open ? "bg-surface-muted" : ""}`}
       >
         <svg
           viewBox="0 0 24 24"
