@@ -1,10 +1,12 @@
 // The Regia logo (TJ, 2026-12-23). The symbol alone is the main mark: it is
 // drawn inline so that it follows the theme, black on light and white on dark
-// (.brand-ink in globals.css). The symbol with the name, for official places
-// such as the footer and the public top bar, comes from public/brand/ as two
-// files, one per theme. A lime green version of both is kept in public/brand/
-// but not used yet. The symbol is redrawn as clean shapes from TJ's file;
-// the name is traced from it.
+// (.brand-ink in globals.css). The wordmark "Regia", whose R is the symbol,
+// is for official places such as the footer, the public top bar and the
+// login page; it comes from public/brand/ as two files, one per theme. Lime
+// green versions are kept in public/brand/ but not used yet. The symbol is
+// redrawn as clean shapes from TJ's file; in the wordmark the letters "egia"
+// are traced from TJ's wordmark and fitted to the symbol (TJ wanted the
+// symbol unchanged and the letters adjusted to it).
 
 import type { CSSProperties } from "react";
 
@@ -34,26 +36,17 @@ export function RegiaSymbol({ className = "h-7 w-auto", label }: { className?: s
   );
 }
 
-/** The symbol with the name "Regia": black on light pages, white on dark. */
-export function RegiaLogo({ className = "h-7 w-auto" }: { className?: string }) {
-  return (
-    <>
-      {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
-      <img src="/brand/regia-logo-svart.svg" alt="Regia" width={623} height={228} className={`brand-on-light ${className}`} />
-      {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
-      <img src="/brand/regia-logo-vit.svg" alt="Regia" width={623} height={228} className={`brand-on-dark ${className}`} />
-    </>
-  );
-}
+/** Wordmark proportions: "Regia" with the symbol as its R (viewBox 754.2 x 231.2). */
+export const WORDMARK_RATIO = 754.2 / 231.2;
 
-/** The name "Regia" alone, as drawn in the logo: black on light pages, white on dark. */
-export function RegiaName({ className = "", style }: { className?: string; style?: CSSProperties }) {
+/** The wordmark "Regia", whose R is the symbol: black on light pages, white on dark. */
+export function RegiaWordmark({ className = "h-7 w-auto", style }: { className?: string; style?: CSSProperties }) {
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
-      <img src="/brand/regia-namn-svart.svg" alt="Regia" width={367} height={149} style={style} className={`brand-on-light w-auto ${className}`} />
+      <img src="/brand/regia-ordbild-svart.svg" alt="Regia" width={754} height={231} style={style} className={`brand-on-light ${className}`} />
       {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG; next/image adds nothing here */}
-      <img src="/brand/regia-namn-vit.svg" alt="" width={367} height={149} style={style} className={`brand-on-dark w-auto ${className}`} />
+      <img src="/brand/regia-ordbild-vit.svg" alt="" width={754} height={231} style={style} className={`brand-on-dark ${className}`} />
     </>
   );
 }

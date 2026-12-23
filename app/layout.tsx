@@ -3,7 +3,7 @@ import { Archivo, Barlow, Geist_Mono, Sora } from "next/font/google";
 import { MENU_SCRIPT } from "@/components/side-rail";
 import { THEME_SCRIPT } from "@/components/theme-toggle";
 import Link from "next/link";
-import { RegiaLogo } from "@/components/brand";
+import { RegiaWordmark } from "@/components/brand";
 import { APP_FULL_NAME, APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import "./globals.css";
@@ -61,7 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-4 py-2 text-sm text-muted"
           >
             <span className="mr-auto flex items-center gap-2.5 px-2">
-              <RegiaLogo className="h-5 w-auto" />
+              <RegiaWordmark className="h-5 w-auto" />
               <span>{APP_FULL_NAME}</span>
             </span>
             <Link href="/integritet" className="inline-flex min-h-11 items-center px-2 underline">

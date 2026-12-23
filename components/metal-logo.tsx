@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, type CSSProperties } from "react";
-import { RegiaName, RegiaSymbol } from "@/components/brand";
+import { RegiaSymbol, RegiaWordmark, WORDMARK_RATIO } from "@/components/brand";
 import MetallicPaint from "@/components/metallic-paint/MetallicPaint";
 
 // The page's light or dark theme, from <html data-theme>.
@@ -70,17 +70,33 @@ export function MetalSymbol({
 }
 
 /**
- * The logo for the top bars: the symbol in metal with the name "Regia" beside
- * it, laid out as in TJ's logo file. `height` is the symbol's height in px.
+ * The wordmark "Regia" in flowing metal, for the public top bar and the login
+ * page. `height` is its height in px. Same fallbacks as the symbol.
  */
-export function MetalLogo({ height = 32, speed = 0.5, intro = false }: { height?: number; speed?: number; intro?: boolean }) {
-  // In the logo file the symbol is 228 units high; the name is 147 high,
-  // starts 32 units below the symbol's top and 20 units to its right.
-  const nameHeight = (height * 147) / 228;
+export function MetalWordmark({ height = 32, speed = 0.5, intro = false }: { height?: number; speed?: number; intro?: boolean }) {
+  const dark = useSyncExternalStore(subscribeTheme, isDark, () => false);
+  const support = useSyncExternalStore(never, hasWebgl, () => null);
+  const box = { height, width: height * WORDMARK_RATIO };
+
   return (
-    <span className="inline-flex items-start" style={{ gap: (height * 20) / 228 }}>
-      <MetalSymbol className="shrink-0" style={{ height, width: (height * 238.5) / 228 }} scale={1} speed={speed} intro={intro} />
-      <RegiaName style={{ height: nameHeight, marginTop: (height * 32) / 228 }} />
+    <span className="inline-block shrink-0" style={box}>
+      {support === false ? (
+        <RegiaWordmark className="h-full w-auto" />
+      ) : (
+        <span className="block h-full w-full" aria-hidden="true">
+          {support && (
+            <MetallicPaint
+              imageSrc="/brand/regia-ordbild-svart.svg"
+              scale={1}
+              speed={speed}
+              intro={intro}
+              lightMode={!dark}
+              mouseTilt={0.4}
+            />
+          )}
+        </span>
+      )}
+      {support !== false && <span className="sr-only">Regia</span>}
     </span>
   );
 }
