@@ -103,7 +103,7 @@ html[data-theme="dark"] {
   --font-sans: var(--font-body);
   --font-mono: var(--font-geist-mono);
   --font-number: var(--font-number);
-  /* Source Sans 3 is a variable font: slightly lighter bold and semibold read calmer and more professional. */
+  /* Sora is a variable font: slightly lighter bold and semibold read calmer and more professional. */
   --font-weight-bold: 650;
   --font-weight-semibold: 580;
 }
@@ -208,6 +208,19 @@ h3 {
   height: 2.25rem;
   border-radius: 0.75rem;
   color: var(--primary-ink);
+}
+
+/* The Regia logo (components/brand.tsx): pure black on light, pure white on
+   dark, never the club's colours. */
+.brand-ink {
+  fill: #000;
+}
+html[data-theme="dark"] .brand-ink {
+  fill: #fff;
+}
+html[data-theme="dark"] .brand-on-light,
+html:not([data-theme="dark"]) .brand-on-dark {
+  display: none;
 }
 
 /* Figures in lists and tables use the number font too (Barlow, chosen by TJ). */

@@ -35,6 +35,19 @@ async function setDemoAdmin(email: string, add: boolean) {
 
 async function check(page: Page, name: string) {
   await expect(page.locator("main").first()).toBeVisible();
+  // Let short entry animations (e.g. the feature picker's pop-in) finish, so
+  // contrast is measured on the settled page rather than mid-fade.
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     // Next.js's dev tools and route announcer are not part of the app.

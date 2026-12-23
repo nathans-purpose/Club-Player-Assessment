@@ -14,7 +14,7 @@ describe("invites", () => {
     const href = inviteMailto({
       email: "ny+test@example.com",
       clubName: "Exempelklubben IF",
-      appName: "Spelarbedömning",
+      appName: "Regia",
       link: "https://app.example/inbjudan/abc",
       expires: "17 oktober",
       role: "leader",
@@ -22,7 +22,7 @@ describe("invites", () => {
     const url = new URL(href);
     expect(url.protocol).toBe("mailto:");
     expect(decodeURIComponent(url.pathname)).toBe("ny+test@example.com");
-    expect(url.searchParams.get("subject")).toBe("Inbjudan till Exempelklubben IF i Spelarbedömning");
+    expect(url.searchParams.get("subject")).toBe("Inbjudan till Exempelklubben IF i Regia");
     expect(url.searchParams.get("body")).toContain("https://app.example/inbjudan/abc");
     expect(url.searchParams.get("body")).toContain("som ledare i Exempelklubben IF");
   });

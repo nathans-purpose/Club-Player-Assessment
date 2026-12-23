@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MenuIcon as Icon } from "@/components/menu-icon";
+import { MetalSymbol } from "@/components/metal-logo";
 import type { MenuItem } from "@/lib/navigation/menu";
 
 export type NavLink = { item: MenuItem; path: string; also?: readonly string[]; label: string; badge?: number };
@@ -210,6 +211,7 @@ export function MobileMenu({
             className="absolute inset-y-2 left-2 flex w-72 max-w-[85vw] flex-col overflow-y-auto rounded-[1.25rem] border border-border bg-surface p-3 shadow-xl"
           >
             <div className="mb-2 flex items-center justify-end gap-2">
+              <MetalSymbol className="h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
               {header && <div className="min-w-0 flex-1 sm:hidden">{header}</div>}
               <button
                 type="button"

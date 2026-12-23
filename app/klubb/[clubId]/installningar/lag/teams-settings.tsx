@@ -347,7 +347,7 @@ function AddTeams({
       {teams.length > 0 && (
         <label className="mt-3 flex flex-col gap-1 text-sm font-medium">
           Börja från
-          <select value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} className={`${input} font-normal`}>
+          <select value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} className={`${input} w-full min-w-0 font-normal`}>
             {teams.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}s spelidé, kravprofil och bedömning
