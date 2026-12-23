@@ -31,7 +31,7 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
   const [profiles, invites, teams, identity, texts] = await Promise.all([
     none(ids(members, "user_id"))
       ? []
-      : rows(supabase.from("profiles").select("id, full_name, email").in("id", ids(members, "user_id"))),
+      : rows(supabase.from("profiles").select("id, full_name").in("id", ids(members, "user_id"))),
     rows(supabase.from("invites").select("id, email, role, expires_at, accepted_at, created_at").eq("club_id", clubId)),
     rows(supabase.from("teams").select("*").eq("club_id", clubId)),
     rows(supabase.from("club_identity").select("*").eq("club_id", clubId)),
@@ -139,7 +139,6 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
       members: members.map((m) => ({
         ...m,
         full_name: profileById.get(m.user_id as string)?.full_name ?? null,
-        email: profileById.get(m.user_id as string)?.email ?? null,
       })),
       invites,
       teams,

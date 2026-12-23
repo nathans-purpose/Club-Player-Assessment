@@ -41,7 +41,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   const players = team ? await loadPlayers(supabase, team.id) : [];
   const playerIds = players.map((p) => p.id);
   const [me, mine, availability, matches, targets, profile, invites, calendar] = await Promise.all([
-    supabase.from("profiles").select("full_name, email").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     season
       ? supabase.from("assessments").select("player_id, status").eq("season_id", season.id).eq("leader_id", userId)
       : Promise.resolve({ data: null }),
@@ -135,7 +135,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   return {
     isAdmin,
     roleName: role?.name ?? null,
-    personName: (me.data?.full_name as string | null) || (me.data?.email as string | null) || null,
+    personName: (me.data?.full_name as string | null) || null,
     menu: clubMenu({
       area,
       isAdmin,

@@ -42,9 +42,9 @@ export async function loadStaff(context: Pick<ClubContext, "supabase" | "userId"
   );
   const ids = (memberRows ?? []).map((m) => m.user_id as string);
   const { data: profiles } = ids.length
-    ? await supabase.from("profiles").select("id, full_name, email").in("id", ids)
+    ? await supabase.from("profiles").select("id, full_name").in("id", ids)
     : { data: [] };
-  const names = new Map((profiles ?? []).map((p) => [p.id as string, (p.full_name as string | null) || (p.email as string | null) || "Okänd"]));
+  const names = new Map((profiles ?? []).map((p) => [p.id as string, p.full_name as string | null]));
 
   const rules = emptyByPart<string[]>(() => []);
   for (const r of ruleRows ?? []) if (isPart(r.part)) rules[r.part].push(r.staff_role_id as string);
@@ -58,7 +58,8 @@ export async function loadStaff(context: Pick<ClubContext, "supabase" | "userId"
     members: (memberRows ?? [])
       .map((m) => ({
         userId: m.user_id as string,
-        name: names.get(m.user_id as string) ?? "Okänd",
+        // Someone who hasn't chosen a name yet shows as their role, never their address.
+        name: names.get(m.user_id as string) || roles.find((r) => r.id === m.staff_role_id)?.name || "Ledare",
         isAdmin: m.role === "admin",
         roleId: (m.staff_role_id as string | null) ?? null,
       }))
@@ -112,5 +113,5 @@ export function authorName(staff: Staff, userId: string): string {
   const member = staff.members.find((m) => m.userId === userId);
   if (!member) return "Okänd";
   const role = staff.roles.find((r) => r.id === member.roleId);
-  return role ? `${member.name}, ${role.name}` : member.name;
+  return role && role.name !== member.name ? `${member.name}, ${role.name}` : member.name;
 }

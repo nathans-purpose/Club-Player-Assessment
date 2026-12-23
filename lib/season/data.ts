@@ -158,12 +158,12 @@ export async function leaderNames(context: Pick<ClubContext, "supabase" | "club"
   const { data: profiles } =
     anonymous || leaderIds.length === 0
       ? { data: [] }
-      : await context.supabase.from("profiles").select("id, full_name, email").in("id", leaderIds);
+      : await context.supabase.from("profiles").select("id, full_name").in("id", leaderIds);
   return (leaderId: string, index: number) => {
     if (leaderId === context.userId) return you;
     if (anonymous) return `${fallback} ${index + 1}`;
     const profile = profiles?.find((p) => p.id === leaderId);
-    return profile?.full_name || profile?.email?.split("@")[0] || fallback;
+    return profile?.full_name || fallback;
   };
 }
 

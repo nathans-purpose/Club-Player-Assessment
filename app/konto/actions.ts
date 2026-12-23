@@ -1,6 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { MIN_PASSWORD_LENGTH } from "@/lib/config";
+import { cleanPersonName } from "@/lib/profile";
+import { safeNextPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
 
 export type PasswordState = { status: "idle" | "saved" | "error"; message?: string };
@@ -35,4 +39,29 @@ export async function setPassword(_prev: PasswordState, formData: FormData): Pro
     }
   }
   return { status: "saved" };
+}
+
+export type NameState = { status: "idle" | "saved" | "error"; message?: string; name?: string };
+
+/**
+ * Saves the name others in the club see instead of the email address. With a
+ * `next` path (the first-sign-in question), goes on there once saved.
+ */
+export async function setName(_prev: NameState, formData: FormData): Promise<NameState> {
+  const raw = String(formData.get("name") ?? "");
+  const checked = cleanPersonName(raw);
+  if ("error" in checked) return { status: "error", message: checked.error, name: raw };
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) redirect("/logga-in?next=/konto");
+
+  const { error } = await supabase.from("profiles").update({ full_name: checked.name }).eq("id", userId);
+  if (error) return { status: "error", message: "Det gick inte att spara namnet. Försök igen.", name: raw };
+
+  const next = formData.get("next");
+  if (typeof next === "string" && next) redirect(safeNextPath(next));
+  revalidatePath("/", "layout");
+  return { status: "saved", name: checked.name };
 }
