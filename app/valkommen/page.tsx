@@ -126,7 +126,7 @@ export default function LandingPage() {
                 alt="Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback."
                 width={1920}
                 height={1200}
-                zoom={{ x: 120, y: 250, w: 660, h: 420 }}
+                zoom={{ x: 140, y: 345, w: 680, h: 410 }}
                 className="shot-parallax"
               />
             </Step>
@@ -160,7 +160,7 @@ export default function LandingPage() {
                 alt="Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen."
                 width={1920}
                 height={1200}
-                zoom={{ x: 90, y: 200, w: 540, h: 400 }}
+                zoom={{ x: 90, y: 200, w: 560, h: 380 }}
                 className="shot-parallax"
               />
             </Step>

@@ -26,7 +26,7 @@ const SECTIONS: Section[] = [
       "Sportchef, styrelse och tränare kan lägga till sina mål för truppen.",
       "Varje del kan visas för alla eller bara för samma nivå, till exempel styrelsen.",
     ],
-    picture: { name: "kravprofil", alt: "Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback.", width: 1920, height: 1200, zoom: { x: 120, y: 250, w: 660, h: 420 } },
+    picture: { name: "kravprofil", alt: "Kravprofil per position: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback.", width: 1920, height: 1200, zoom: { x: 140, y: 345, w: 680, h: 410 } },
   },
   {
     id: "bedomning",
@@ -48,7 +48,7 @@ const SECTIONS: Section[] = [
       "Filtrera och sök bland spelarna.",
       "Ålder och, för klubbar som har det, kontraktens slut.",
     ],
-    picture: { name: "datahub", alt: "Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen.", width: 1920, height: 1200, zoom: { x: 90, y: 200, w: 540, h: 400 } },
+    picture: { name: "datahub", alt: "Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen.", width: 1920, height: 1200, zoom: { x: 90, y: 200, w: 560, h: 380 } },
   },
   {
     id: "taktik",
@@ -62,7 +62,7 @@ const SECTIONS: Section[] = [
     title: "Scouting",
     body: "En scouttavla för spelare utanför truppen, från upptäckt till aktuell för värvning, med rapporter som hela ledarstaben kan läsa.",
     points: ["Bevaka spelare inför kommande säsonger.", "Varje rapport sammanfattas på en skärm."],
-    picture: { name: "scouting", alt: "Scouting: spelare utanför truppen på en tavla, från upptäckt till aktuell för värvning.", width: 1920, height: 1200, zoom: { x: 140, y: 250, w: 720, h: 400 } },
+    picture: { name: "scouting", alt: "Scouting: spelare utanför truppen på en tavla, från upptäckt till aktuell för värvning.", width: 1920, height: 1200, zoom: { x: 90, y: 330, w: 720, h: 420 } },
   },
   {
     id: "traning",
