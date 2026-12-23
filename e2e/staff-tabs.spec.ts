@@ -50,7 +50,7 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await page.goto(`/klubb/${clubId}/matcher`);
   await expect(visible(page, "0 av 1 utvärderade")).toBeVisible();
   await page.getByRole("link", { name: "Utvärdera" }).click();
-  await expect(page.getByRole("heading", { name: /Herr A – Långbollarna/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Stabsklubben .* – Långbollarna/, level: 1 })).toBeVisible();
   await page.getByRole("group", { name: "Långa bollar eller Kort passningsspel" }).getByRole("button", { name: "1", exact: true }).click();
   await page.getByRole("group", { name: "Uppspel", exact: true }).getByRole("button", { name: "3", exact: true }).click();
   await page.getByRole("group", { name: "Test Backsson: spelade" }).getByRole("button", { name: "Startade" }).click();
