@@ -209,15 +209,17 @@ h3 {
   color: var(--primary-ink);
 }
 
-/* The product name "Regia" (components/wordmark.tsx): Archivo, heavy and a
-   little condensed, in the ink colour. Not tied to the club's colours. */
-.wordmark {
-  font-family: var(--font-archivo), var(--font-sans-text), system-ui, sans-serif;
-  font-weight: 750;
-  font-stretch: 92%;
-  font-size: 1.1875rem;
-  letter-spacing: -0.01em;
-  line-height: 1;
+/* The Regia logo (components/brand.tsx): pure black on light, pure white on
+   dark, never the club's colours. */
+.brand-ink {
+  fill: #000;
+}
+html[data-theme="dark"] .brand-ink {
+  fill: #fff;
+}
+html[data-theme="dark"] .brand-on-light,
+html:not([data-theme="dark"]) .brand-on-dark {
+  display: none;
 }
 
 /* Figures in lists and tables use the number font too (Barlow, chosen by TJ). */
