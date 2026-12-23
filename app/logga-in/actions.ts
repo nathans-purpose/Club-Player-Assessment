@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { isValidEmail } from "@/lib/email";
+import { namePath, needsName } from "@/lib/profile";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { siteOrigin } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
@@ -35,7 +36,7 @@ async function signInWithPassword(formData: FormData): Promise<MagicLinkState> {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     return {
       status: "error",
@@ -46,6 +47,7 @@ async function signInWithPassword(formData: FormData): Promise<MagicLinkState> {
       email,
     };
   }
+  if (data.user && (await needsName(supabase, data.user.id))) redirect(namePath(safeNextPath(next)));
   redirect(safeNextPath(next));
 }
 

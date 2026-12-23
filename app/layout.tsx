@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Archivo, Barlow, Geist_Mono, Sora } from "next/font/google";
 import { MENU_SCRIPT } from "@/components/side-rail";
 import { THEME_SCRIPT } from "@/components/theme-toggle";
+import { LiquidGlassFilter, REFRACT_SCRIPT } from "@/components/liquid-glass-filter";
 import Link from "next/link";
 import { RegiaLogo } from "@/components/brand";
 import { APP_NAME } from "@/lib/config";
@@ -52,8 +53,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* The side menu kept open or folded to icons, from the choice stored on this device. */}
         <script dangerouslySetInnerHTML={{ __html: MENU_SCRIPT }} />
+        {/* Refraction in the glass where the browser can draw it (Chromium). */}
+        <script dangerouslySetInnerHTML={{ __html: REFRACT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
+        <LiquidGlassFilter />
         {children}
         <footer className="site-footer mt-auto border-t border-border">
           <nav

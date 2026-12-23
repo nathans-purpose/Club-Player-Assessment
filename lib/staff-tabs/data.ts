@@ -326,10 +326,10 @@ export async function loadScouted(supabase: Supabase, teamId: string, id?: strin
     ...new Set((data ?? []).flatMap((p) => ((p.scout_reports ?? []) as { author_id: string }[]).map((r) => r.author_id))),
   ];
   const { data: profiles } = authorIds.length
-    ? await supabase.from("profiles").select("id, full_name, email").in("id", authorIds)
+    ? await supabase.from("profiles").select("id, full_name").in("id", authorIds)
     : { data: [] };
   const names = new Map(
-    (profiles ?? []).map((p) => [p.id as string, (p.full_name as string | null) || (p.email as string | null) || "Okänd"]),
+    (profiles ?? []).map((p) => [p.id as string, (p.full_name as string | null) || "Ledare"]),
   );
   return (data ?? []).flatMap((p) =>
     POSITION_GROUPS.includes(p.position_group as PositionGroup) && isScoutStatus(p.status)
