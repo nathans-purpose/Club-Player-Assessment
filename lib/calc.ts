@@ -278,6 +278,31 @@ export function positionCoverage(code: PositionCode, target: number, players: re
   return { weighted, t, strongCount, target };
 }
 
+/**
+ * How a position is covered against the number the club wants (target): more
+ * than wanted, exactly as many, one short, or two or more short / nobody.
+ * Counts players who play it at least "Funkar bra" (strongCount). Without a
+ * target, anyone who can play it is enough.
+ */
+export type CoverageStatus = "over" | "met" | "short" | "missing";
+
+export function coverageStatus(c: Pick<Coverage, "strongCount" | "target">): CoverageStatus {
+  const { strongCount, target } = c;
+  if (target <= 0) return strongCount > 0 ? "met" : "missing";
+  if (strongCount === 0) return "missing";
+  if (strongCount > target) return "over";
+  if (strongCount === target) return "met";
+  return target - strongCount === 1 ? "short" : "missing";
+}
+
+/** The status colours: lime, dark green, yellow, red (the scale's own steps). */
+export const COVERAGE_COLORS: Record<CoverageStatus, string> = {
+  over: "#B4E33D",
+  met: "#43A35A",
+  short: "#E9BD4C",
+  missing: "#E2645C",
+};
+
 /** Attribute averages map 5.5 → 0 and 8 → 1 on the colour scale. */
 export function attributeT(average: number): number {
   return clamp((average - 5.5) / 2.5, 0, 1);

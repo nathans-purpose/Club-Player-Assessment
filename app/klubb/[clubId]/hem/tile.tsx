@@ -15,8 +15,11 @@ export function HomeTile({
   linkLabel,
   compact,
   labels,
+  bare = false,
   children,
 }: {
+  /** On a computer only a small arrow in the corner shows, and the content fills the whole tile (Planen). */
+  bare?: boolean;
   title: string;
   /** A shorter name for the small tile on a phone, when the title doesn't fit. */
   shortTitle?: string;
@@ -51,10 +54,13 @@ export function HomeTile({
   );
 
   return (
-    <section data-testid="home-tile" className="card card-glow flex min-w-0 flex-col gap-2 p-3 sm:gap-3 sm:p-4">
-      <div className="relative flex flex-col gap-1.5 max-sm:flex-1 sm:gap-0">
-        <div className="flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+    <section
+      data-testid="home-tile"
+      className={`card card-glow relative flex min-w-0 flex-col gap-2 p-3 ${bare ? "sm:p-2" : "sm:gap-3 sm:p-4"}`}
+    >
+      <div className={`relative flex flex-col gap-1.5 max-sm:flex-1 sm:gap-0 ${bare ? "sm:static" : ""}`}>
+        <div className={`flex items-center justify-between gap-2 sm:gap-3 ${bare ? "sm:absolute sm:top-3 sm:right-3 sm:z-10" : ""}`}>
+          <div className={`flex min-w-0 items-center gap-1.5 sm:gap-2.5 ${bare ? "sm:sr-only" : ""}`}>
             <span className="icon-tile size-5 sm:size-6 [&_svg]:size-4 sm:[&_svg]:size-5" aria-hidden="true">
               {icon}
             </span>
@@ -71,13 +77,15 @@ export function HomeTile({
               )}
             </h2>
           </div>
-          <Link
-            href={href}
-            className="-my-2 hidden min-h-11 items-center gap-1 rounded-full px-2 text-[13px] font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink sm:inline-flex"
-          >
-            {linkLabel}
-            <span aria-hidden="true">↗</span>
-          </Link>
+          {bare ? null /* The whole tile is the picture: its parts open on a press. */ : (
+            <Link
+              href={href}
+              className="-my-2 hidden min-h-11 items-center gap-1 rounded-full px-2 text-[13px] font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink sm:inline-flex"
+            >
+              {linkLabel}
+              <span aria-hidden="true">↗</span>
+            </Link>
+          )}
           <span className="text-muted sm:hidden" aria-hidden="true">
             ›
           </span>
