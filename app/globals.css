@@ -760,7 +760,36 @@ html[data-theme="dark"] {
   0%, 100% { opacity: 0.35; transform: translate(-50%, 0); }
   50% { opacity: 1; transform: translate(-50%, 6px); }
 }
-.scroll-hint { animation: scroll-hint 2.4s ease-in-out infinite; }
+html:not([data-intro]) .scroll-hint { animation: scroll-hint 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .scroll-hint { animation: none; }
+}
+
+/* The start page's opening (components/landing/landing-intro.tsx): while
+   html[data-intro] is set only the R shows; the rest fades in after. */
+@property --egia {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+/* While it runs, the wordmark is masked by the symbol's own shape (the R, at
+   the same place and size as in the wordmark) plus an even layer whose
+   strength --egia brings in the letters after it. */
+.intro-mark.intro-running {
+  mask-image:
+    url("/brand/regia-symbol-svart.svg"),
+    linear-gradient(rgb(0 0 0 / var(--egia)), rgb(0 0 0 / var(--egia)));
+  mask-size: 31.62% auto, 100% 100%;
+  mask-position: 0 50%, 0 0;
+  mask-repeat: no-repeat;
+  mask-composite: add;
+}
+[data-intro-later],
+body > footer {
+  transition: opacity 700ms ease;
+}
+html[data-intro] [data-intro-later],
+html[data-intro] body > footer,
+html[data-intro] .intro-mark {
+  opacity: 0;
 }

@@ -3,14 +3,14 @@ import Link from "next/link";
 import { AmbientBackground } from "@/components/ambient-background";
 import { RoleShowcase } from "@/components/landing/role-showcase";
 import { MetalWordmark } from "@/components/metal-logo";
+import { INTRO_SCRIPT, LandingIntro } from "@/components/landing/landing-intro";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: APP_NAME,
-  description:
-    "Klubbens sportsliga arbete, samlat.",
+  description: "Klubbens sportsliga arbete, samlat.",
 };
 
 // The public start page. Signed-out visitors see it at "/" (lib/supabase/proxy.ts
@@ -22,18 +22,27 @@ export default function LandingPage() {
     <div className="relative flex flex-1 flex-col overflow-x-clip">
       {/* The same slow movement in the background as inside the app. */}
       <AmbientBackground />
+      {/* Turns the opening on before anything is painted; see landing-intro.tsx. */}
+      <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
+      <LandingIntro />
       <SiteHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6">
         {/* The first screen: only the wordmark, the heading and a soft arrow
             down to the roles (TJ, 2026-12-23). The window's height minus the top bar. */}
         <section className="relative flex min-h-[calc(100svh-3.85rem)] flex-col items-center justify-center gap-6 pt-10 pb-28 [&>h1]:mt-4 text-center">
-          <MetalWordmark height={150} />
-          <h1 className="max-w-2xl text-3xl leading-[1.15] font-bold text-balance sm:text-4xl lg:text-5xl">
+          <div className="intro-mark">
+            <MetalWordmark height={150} />
+          </div>
+          <h1
+            data-intro-later
+            className="max-w-2xl text-3xl leading-[1.15] font-bold text-balance sm:text-4xl lg:text-5xl"
+          >
             {t("landing.title", "Klubbens sportsliga arbete, samlat.")}
           </h1>
           <a
             href="#roller"
+            data-intro-later
             aria-label={t("landing.scroll", "Visa rollerna")}
             className="scroll-hint absolute bottom-8 left-1/2 inline-flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
           >
@@ -54,6 +63,7 @@ export default function LandingPage() {
 
         <section
           id="roller"
+          data-intro-later
           aria-labelledby="roles-heading"
           className="flex scroll-mt-6 flex-col gap-8 pt-6 pb-20"
         >
@@ -63,7 +73,10 @@ export default function LandingPage() {
           <RoleShowcase />
         </section>
 
-        <section className="grid gap-10 border-t border-border py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
+        <section
+          data-intro-later
+          className="grid gap-10 border-t border-border py-20 lg:grid-cols-[5fr_7fr] lg:gap-12"
+        >
           <div className="flex max-w-md flex-col gap-3">
             <h2 className="text-2xl font-semibold sm:text-3xl">
               {t("landing.end.title", "Kom igång")}

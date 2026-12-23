@@ -9,7 +9,7 @@ import { t } from "@/lib/i18n";
  */
 export function SiteHeader() {
   return (
-    <header className="border-b border-b-[var(--glass-edge)] bg-surface/95">
+    <header data-intro-later className="border-b border-b-[var(--glass-edge)] bg-surface/95">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
         <Link
           href="/"
