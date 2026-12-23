@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Peek } from "@/components/peek";
 import { EditableText } from "@/components/text-edit";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
@@ -67,6 +68,14 @@ async function Fitness({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
   const high = load ? [...load.values()].filter((l) => l === "high").length : null;
   const low = load ? [...load.values()].filter((l) => l === "low").length : null;
 
+  const closeLabel = t("home.tile.close", "Stäng");
+  const dayFormat = new Intl.DateTimeFormat("sv-SE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const day = (iso: string) => dayFormat.format(new Date(`${iso}T00:00:00Z`));
+  const LINK_ROW =
+    "-mx-2 flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink";
+  // Who can't play fully today, for the "Spelbara i dag" box.
+  const notAvailable = squad.filter((p) => (availability.get(p.id) ?? "available") !== "available");
+
   const stat = (label: string, value: string, note?: string) => (
     <div className={`${card} max-sm:p-2`}>
       <p className="text-sm text-muted max-sm:truncate max-sm:text-[11px]">{label}</p>
@@ -100,7 +109,41 @@ async function Fitness({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
       </div>
 
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-2 sm:gap-3 md:grid-cols-4">
-        {stat(t("fitness.stat.available", "Spelbara i dag"), `${availableNow} av ${ids.length}`)}
+        <Peek
+          label={`${t("fitness.stat.available", "Spelbara i dag")}: ${availableNow} av ${ids.length}`}
+          title={t("fitness.stat.notAvailable", "Inte fullt spelbara i dag")}
+          closeLabel={closeLabel}
+          className="!rounded-[1.25rem]"
+          detail={
+            <>
+              {notAvailable.length === 0 ? (
+                <p className="text-sm text-muted">{t("fitness.stat.allAvailable", "Alla är spelbara.")}</p>
+              ) : (
+                <ul className="flex flex-col">
+                  {notAvailable.map((p) => {
+                    const av = availability.get(p.id)!;
+                    return (
+                      <li key={p.id} className="flex min-h-9 items-center gap-2 text-sm">
+                        <span className={`inline-block size-2.5 rounded-full ${AVAILABILITY_DOT[av]}`} aria-hidden />
+                        <span className="flex-1 truncate">{p.fullName}</span>
+                        <span className="text-xs text-muted">{AVAILABILITY_LABELS[av]}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <Link
+                href={`/klubb/${clubId}/fys/tillganglighet`}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-3 text-sm font-semibold text-on-primary"
+              >
+                {t("fitness.stat.openAvailability", "Ändra tillgänglighet")}
+                <span aria-hidden="true">&nbsp;›</span>
+              </Link>
+            </>
+          }
+        >
+          {stat(t("fitness.stat.available", "Spelbara i dag"), `${availableNow} av ${ids.length}`)}
+        </Peek>
         {stat(
           t("fitness.stat.attendance", "Snitt träningsnärvaro"),
           known.length ? `${Math.round(known.reduce((a, b) => a + b, 0) / known.length)} %` : "–",
@@ -151,12 +194,53 @@ async function Fitness({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
                       <span className={`mr-1.5 inline-block size-2.5 rounded-full ${AVAILABILITY_DOT[av]}`} aria-hidden />
                       {AVAILABILITY_LABELS[av]}
                     </td>
-                    <td className="p-2 text-right tabular-nums">
-                      {att === null || att === undefined ? "–" : `${att} %`}
-                      {att !== null && att !== undefined && (
-                        <span className="ml-2 inline-block h-1.5 w-12 overflow-hidden rounded bg-surface-muted align-middle" aria-hidden>
-                          <span className="block h-full bg-primary" style={{ width: `${att}%` }} />
-                        </span>
+                    <td className="p-1 text-right tabular-nums">
+                      {att === null || att === undefined ? (
+                        <span className="block p-1">–</span>
+                      ) : (
+                        // Opens the sessions the player missed in the period.
+                        <Peek
+                          label={`${p.fullName}, ${t("fitness.col.training", "Träning")}: ${att} %`}
+                          title={
+                            <span>
+                              {p.fullName}
+                              <span className="block text-xs font-normal text-muted">
+                                {t("fitness.attendance.of", "{pct} % av {n} pass")
+                                  .replace("{pct}", String(att))
+                                  .replace("{n}", String(sessions.length))}
+                              </span>
+                            </span>
+                          }
+                          closeLabel={closeLabel}
+                          className="p-1 text-right"
+                          detail={(() => {
+                            const missed = sessions.filter((x) => x.absent.includes(p.id));
+                            return (
+                              <div>
+                                <p className="mb-1 text-xs font-medium text-muted">{t("fitness.attendance.missed", "Missade pass")}</p>
+                                {missed.length === 0 ? (
+                                  <p className="text-sm text-muted">{t("fitness.attendance.missedNone", "Inga, hen var med på alla.")}</p>
+                                ) : (
+                                  <ul className="flex flex-col">
+                                    {missed.map((x) => (
+                                      <li key={x.id}>
+                                        <Link href={`/klubb/${clubId}/fys/narvaro?pass=${x.id}`} className={LINK_ROW}>
+                                          <span className="first-letter:uppercase">{day(x.heldOn)}</span>
+                                          <span aria-hidden="true" className="text-muted">›</span>
+                                        </Link>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </div>
+                            );
+                          })()}
+                        >
+                          {att} %
+                          <span className="peek-bar ml-2 inline-block h-1.5 w-12 overflow-hidden rounded bg-surface-muted align-middle" aria-hidden>
+                            <span className="block h-full bg-primary" style={{ width: `${att}%` }} />
+                          </span>
+                        </Peek>
                       )}
                     </td>
                     <td className="p-2 text-right tabular-nums">{tm?.matches ?? 0}</td>

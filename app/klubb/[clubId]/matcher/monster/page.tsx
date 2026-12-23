@@ -1,12 +1,23 @@
 import type { Metadata } from "next";
+import { Peek } from "@/components/peek";
 import { attributeT, scaleColor } from "@/lib/calc";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { loadMatchesWithReports, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
-import { MIN_MATCHES, OPPONENT_TYPE_LABELS, OPPONENT_TYPES, seasonPatterns, type Avg, type Finding } from "@/lib/staff-tabs/matches";
+import {
+  MIN_MATCHES,
+  OPPONENT_TYPE_LABELS,
+  OPPONENT_TYPES,
+  opponentTypes,
+  seasonPatterns,
+  type Avg,
+  type Finding,
+  type OpponentType,
+} from "@/lib/staff-tabs/matches";
 import { card } from "../../spelide/ui";
 
 export const metadata: Metadata = { title: `Mönster över säsongen – ${APP_NAME}` };
@@ -48,6 +59,57 @@ async function Patterns({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/mons
     .filter((p) => names.has(p.playerId) && p.overall)
     .sort((a, b) => (names.get(a.playerId) ?? "").localeCompare(names.get(b.playerId) ?? "", "sv"));
   const name = (id: string) => names.get(id) ?? t("matches.patterns.formerPlayer", "Tidigare spelare");
+  // The matches behind a cell: those against the type (or all) where the player was rated.
+  const typed = reported.map(({ match, report }) => ({ match, report: report!, types: opponentTypes(report!.opponent) }));
+  const behind = (playerId: string, type: OpponentType | null) =>
+    typed.flatMap(({ match, report, types }) => {
+      if (type && !types.includes(type)) return [];
+      const me = report.players.find((x) => x.playerId === playerId && x.rating !== null && x.minutes > 0);
+      return me ? [{ match, rating: me.rating!, minutes: me.minutes }] : [];
+    });
+  const cellDetail = (playerId: string, type: OpponentType | null) => {
+    const list = behind(playerId, type);
+    return (
+      <>
+        <ul className="flex flex-col">
+          {list.map(({ match, rating, minutes }) => (
+            <li key={match.id}>
+              <Link
+                href={`/klubb/${clubId}/matcher/${match.id}`}
+                className="-mx-2 flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+              >
+                <span className="min-w-0 truncate">
+                  {match.opponentName}
+                  {match.goalsFor !== null && match.goalsAgainst !== null && (
+                    <span className="text-muted"> {match.goalsFor}–{match.goalsAgainst}</span>
+                  )}
+                  <span className="block text-xs text-muted">
+                    {[match.playedOn, `${minutes} min`].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <span
+                  className="shrink-0 rounded-md px-1.5 text-xs font-semibold tabular-nums text-on-scale"
+                  style={{ background: scaleColor(attributeT(rating)) }}
+                >
+                  {fmt(rating)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-muted">{t("matches.patterns.openMatch", "Tryck på en match för att se utvärderingen.")}</p>
+      </>
+    );
+  };
+  const cellTitle = (playerId: string, type: OpponentType | null) => (
+    <span>
+      {name(playerId)}
+      <span className="block text-xs font-normal text-muted">
+        {type ? `${t("matches.patterns.against", "Mot")} ${OPPONENT_TYPE_LABELS[type].toLowerCase()}` : t("matches.patterns.all", "Alla matcher")}
+      </span>
+    </span>
+  );
+  const closeLabel = t("home.tile.close", "Stäng");
 
   const describe = (f: Finding) => {
     if (f.kind === "steady") {
@@ -122,17 +184,42 @@ async function Patterns({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/mons
                     <th scope="row" className="p-2 text-left font-semibold">
                       {name(p.playerId)}
                     </th>
-                    <td className="p-2 text-center font-semibold tabular-nums">
-                      {fmt(p.overall!.avg)}
-                      <span className="block text-[10px] font-normal text-muted">{p.overall!.n} m</span>
+                    <td className="p-1 text-center font-semibold tabular-nums">
+                      <Peek
+                        label={`${name(p.playerId)}, ${t("matches.patterns.all", "Alla matcher")}: ${fmt(p.overall!.avg)}`}
+                        title={cellTitle(p.playerId, null)}
+                        detail={cellDetail(p.playerId, null)}
+                        closeLabel={closeLabel}
+                        className="p-1 text-center"
+                      >
+                        {fmt(p.overall!.avg)}
+                        <span className="block text-[10px] font-normal text-muted">{p.overall!.n} m</span>
+                      </Peek>
                     </td>
                     {OPPONENT_TYPES.map((ty) => {
                       const a = p.byType[ty];
                       const shown = a && a.n >= MIN_MATCHES;
                       return (
-                        <td key={ty} className="p-2 text-center tabular-nums" style={cellStyle(a)}>
-                          <span className={shown ? "font-semibold" : "text-muted"}>{shown ? fmt(a.avg) : "–"}</span>
-                          <span className="block text-[10px] text-muted">{a?.n ?? 0} m</span>
+                        <td key={ty} className="p-1 text-center tabular-nums">
+                          {a ? (
+                            // Each cell opens the matches behind it, so the number can be checked.
+                            <Peek
+                              label={`${name(p.playerId)}, ${OPPONENT_TYPE_LABELS[ty]}: ${shown ? fmt(a.avg) : "–"}, ${a.n} m`}
+                              title={cellTitle(p.playerId, ty)}
+                              detail={cellDetail(p.playerId, ty)}
+                              closeLabel={closeLabel}
+                              className="p-1 text-center"
+                              style={cellStyle(a)}
+                            >
+                              <span className={shown ? "font-semibold" : "text-muted"}>{shown ? fmt(a.avg) : "–"}</span>
+                              <span className="block text-[10px] text-muted">{a.n} m</span>
+                            </Peek>
+                          ) : (
+                            <span className="block p-1">
+                              <span className="text-muted">–</span>
+                              <span className="block text-[10px] text-muted">0 m</span>
+                            </span>
+                          )}
                         </td>
                       );
                     })}

@@ -10,8 +10,9 @@ import { formatMetric, metricKind, metricLabel } from "./metrics";
 
 const FIRST_SHOWN = 9;
 
+// .peek: lights up under the mouse like the bars on Hem.
 const CHIP =
-  "flex min-h-11 min-w-0 items-baseline gap-1 rounded-md border px-1 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
+  "peek flex min-h-11 min-w-0 items-baseline gap-1 rounded-md border px-1 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
 
 /**
  * "Lag, bäst och svagast" (rule 11), one compact row per metric. Lag opens
@@ -56,7 +57,7 @@ export function Rankings({
     const label = copy.rankings[kind];
     if (!extreme) {
       return (
-        <div className={`${CHIP} items-center border-transparent text-muted`}>
+        <div className={`${CHIP.replace("peek ", "")} items-center border-transparent text-muted`}>
           <span aria-hidden="true">{kind === "best" ? "▲" : "▼"}</span>
           <span className="sr-only">{label}</span>
           <span>–</span>

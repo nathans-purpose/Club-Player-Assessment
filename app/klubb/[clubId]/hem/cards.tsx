@@ -13,7 +13,7 @@ import { POSITION_LABELS, POSITION_LEVEL_LABELS, type PositionLevel } from "@/li
 import { POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
 import type { PositionGroup } from "@/lib/playing-idea/attributes";
 import type { BlendedSpot } from "@/lib/tactics/phases";
-import { Peek } from "./peek";
+import { Peek } from "@/components/peek";
 import { HomeTile, TileValue } from "./tile";
 
 // The cards on Hem. Each one is a few numbers and at most one small chart,

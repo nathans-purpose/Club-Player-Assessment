@@ -18,6 +18,8 @@ import {
 
 export type SquadListCopy = {
   caption: string;
+  /** "träningsnärvaro, se i Fys" on the attendance link. */
+  trainingLink: string;
   count: string;
   countFiltered: string;
   about: string;
@@ -247,7 +249,7 @@ export function SquadListView({
                 {showMatches && <td className="px-2 py-1 font-semibold tabular-nums">{r.matches ?? "–"}</td>}
                 {showTraining && (
                   <td className="px-2 py-1">
-                    <TrainingCell percent={r.training} />
+                    <TrainingCell percent={r.training} href={`/klubb/${clubId}/fys`} label={`${r.fullName}: ${copy.trainingLink}`} />
                   </td>
                 )}
                 {canAssess && (
@@ -266,17 +268,21 @@ export function SquadListView({
   );
 }
 
-/** Attendance as a number and a short bar, coloured from low to high. */
-function TrainingCell({ percent }: { percent: number | null }) {
+/**
+ * Attendance as a number and a short bar, coloured from low to high. It
+ * lights up like the bars on Hem and leads to Fys, where each player's
+ * missed sessions open.
+ */
+function TrainingCell({ percent, href, label }: { percent: number | null; href: string; label: string }) {
   if (percent === null) return <span className="text-muted">–</span>;
   const color = percent >= 80 ? "bg-scale-high" : percent >= 60 ? "bg-scale-mid" : "bg-scale-low";
   return (
-    <span className="flex items-center gap-2">
+    <Link href={href} aria-label={`${label} ${percent} %`} className="peek flex min-h-6 items-center gap-2 px-1">
       <span className="w-11 text-right font-semibold tabular-nums">{percent} %</span>
-      <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-surface-muted sm:block" aria-hidden="true">
+      <span className="peek-bar hidden h-1.5 w-16 overflow-hidden rounded-full bg-surface-muted sm:block" aria-hidden="true">
         <span className={`block h-full ${color}`} style={{ width: `${percent}%` }} />
       </span>
-    </span>
+    </Link>
   );
 }
 
