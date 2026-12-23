@@ -44,7 +44,7 @@ const ROLES: { title: string; body: string }[] = [
 
 export default function LandingPage() {
   return (
-    <div className="flex flex-1 flex-col overflow-x-clip">
+    <div data-site="regia" className="flex flex-1 flex-col overflow-x-clip">
       <SiteHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6">

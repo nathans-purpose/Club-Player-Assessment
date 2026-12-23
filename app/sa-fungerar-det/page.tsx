@@ -106,7 +106,7 @@ const TOC = [{ id: "kom-igang", title: "Kom igång" }, ...SECTIONS, { id: "rolle
 
 export default function HowItWorksPage() {
   return (
-    <div className="flex flex-1 flex-col">
+    <div data-site="regia" className="flex flex-1 flex-col">
       <SiteHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-20 sm:px-6">

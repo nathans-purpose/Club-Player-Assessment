@@ -627,3 +627,35 @@ html[data-theme="dark"] {
     inset 0 1px 0 var(--glass-top),
     0 4px 14px -6px rgb(0 0 0 / 0.25);
 }
+
+/*
+ * The public pages (start page, Så fungerar det) in Regia's own colours:
+ * dark navy with lime green as the accent. The app behind the login keeps the
+ * club's colours. Set on <html> with :has() so the page glows follow too.
+ */
+html:has([data-site="regia"]) {
+  --primary: #0e1b2c;
+  --primary-ink: #0e1b2c;
+  --primary-ink-dark: #b4fb66;
+  --on-primary: #ffffff;
+  --accent: #95f821;
+  --brand-stripe: #95f821;
+  --glow-1: #7c9fd6;
+  --glow-2: #9fe65a;
+  --glow-strength: 18%;
+}
+html[data-theme="dark"]:has([data-site="regia"]) {
+  --primary-ink: var(--primary-ink-dark);
+  --primary: #95f821;
+  --on-primary: #0e1b2c;
+  --background: #060b14;
+  --surface: #0c1420;
+  --surface-muted: #131d2b;
+  --border: #1f2a3a;
+  --glow-1: #3d6fc4;
+  --glow-2: #6fd12a;
+  --glow-strength: 20%;
+}
+[data-site="regia"] .demo-progress {
+  background: var(--accent);
+}
