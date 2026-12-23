@@ -72,6 +72,19 @@ export function FeatureShowcase() {
   );
   const paused = userPaused ?? reducedMotion;
   const box = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+
+  // Keep the active name in view in the swipeable row, without moving the page.
+  useEffect(() => {
+    const el = row.current;
+    const tab = el?.querySelectorAll<HTMLElement>("[role=tab]")[index];
+    if (!el || !tab || el.scrollWidth <= el.clientWidth) return;
+    const left = tab.offsetLeft - (el.clientWidth - tab.offsetWidth) / 2;
+    el.scrollTo({
+      left: Math.max(0, left),
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+  }, [index, reducedMotion]);
 
   useEffect(() => {
     const el = box.current;
@@ -98,10 +111,13 @@ export function FeatureShowcase() {
   return (
     <div ref={box} className="flex flex-col gap-6">
       <div className="flex items-center justify-center gap-2 py-1">
+        {/* On a phone the names are one row that you swipe sideways; it
+            fades at the right edge to show there is more (TJ, 2026-12-23). */}
         <div
+          ref={row}
           role="tablist"
           aria-label="Visa en del av appen"
-          className="glass glass-tabs grid grid-cols-4 gap-1 rounded-3xl p-1 sm:inline-flex sm:rounded-full"
+          className="glass glass-tabs feature-row flex min-w-0 gap-1 overflow-x-auto rounded-full p-1 sm:inline-flex sm:overflow-visible"
         >
           {VIEWS.map((v, i) => (
             <button
@@ -112,7 +128,7 @@ export function FeatureShowcase() {
               aria-selected={i === index}
               aria-controls="feature-panel"
               onClick={() => go(i)}
-              className={`relative min-h-11 rounded-full px-2 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary-ink sm:px-4 ${
+              className={`relative min-h-11 shrink-0 rounded-full px-4 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary-ink ${
                 i === index
                   ? "font-semibold text-foreground"
                   : "text-muted hover:text-foreground"
@@ -137,26 +153,26 @@ export function FeatureShowcase() {
               </span>
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => setUserPaused(!paused)}
-            aria-label={paused ? "Spela bildspelet" : "Pausa bildspelet"}
-            className="flex min-h-11 items-center justify-center rounded-full px-3 text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-4 w-4"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              {paused ? (
-                <path d="M8 5.5v13l10.5-6.5z" />
-              ) : (
-                <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
-              )}
-            </svg>
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={() => setUserPaused(!paused)}
+          aria-label={paused ? "Spela bildspelet" : "Pausa bildspelet"}
+          className="glass flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="h-4 w-4"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            {paused ? (
+              <path d="M8 5.5v13l10.5-6.5z" />
+            ) : (
+              <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+            )}
+          </svg>
+        </button>
       </div>
       <div
         id="feature-panel"

@@ -778,3 +778,15 @@ html[data-theme="dark"] {
 @media (prefers-reduced-motion: reduce) {
   .scroll-hint { animation: none; }
 }
+
+/* The start page's row of app parts on a phone: swiped sideways, no
+   scrollbar, and a soft fade at the right edge as a hint that there is more. */
+@media (max-width: 639.98px) {
+  .feature-row {
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
+  .feature-row::-webkit-scrollbar {
+    display: none;
+  }
+}
