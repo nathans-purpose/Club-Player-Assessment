@@ -10,7 +10,7 @@ import { loadClubNav } from "@/lib/navigation/data";
 import { loadOverview } from "@/lib/overview-data";
 import { loadPlayingIdea, loadStaff, loadStoredProfile } from "@/lib/playing-idea/data";
 import { partProgress } from "@/lib/playing-idea/questions";
-import { canReadPart, PART_LABELS, PARTS } from "@/lib/playing-idea/staff";
+import { canReadPart, PART_LABELS, PART_SLUGS, PARTS } from "@/lib/playing-idea/staff";
 import { monthOf, periodForMonth, seasonStatusLine, weekLabel } from "@/lib/season/calendar";
 import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
@@ -49,7 +49,12 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     cards.has("match") && season ? loadMatchesWithReports(supabase, season.id) : null,
     cards.has("training") && team ? loadTraining(context.supabase, team.id, season) : null,
     cards.has("scouting") && team
-      ? supabase.from("scouted_players").select("status").eq("team_id", team.id).neq("status", "closed")
+      ? supabase
+          .from("scouted_players")
+          .select("id, full_name, status, position_group")
+          .eq("team_id", team.id)
+          .neq("status", "closed")
+          .order("updated_at", { ascending: false })
       : null,
     cards.has("club") && team ? loadPlayingIdea(supabase, team.id) : null,
     cards.has("club") && team ? loadStoredProfile(supabase, team.id) : null,
@@ -129,6 +134,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
                 matches
                   ? matchSummary(
                       matches.map(({ match, report }) => ({
+                        id: match.id,
                         opponent: match.opponentName,
                         playedOn: match.playedOn,
                         goalsFor: match.goalsFor,
@@ -140,10 +146,19 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
               }
             />
           )}
-          {cards.has("training") && <TrainingCard base={base} summary={training} />}
+          {cards.has("training") && <TrainingCard base={base} summary={training?.summary ?? null} players={training?.players} />}
           {cards.has("pitch") && <PitchCard base={base} overview={overview} shape={shape} />}
           {cards.has("scouting") && (
-            <ScoutingCard base={base} summary={scoutingSummary((scouted?.data ?? []).map((r) => r.status as string))} />
+            <ScoutingCard
+              base={base}
+              summary={scoutingSummary((scouted?.data ?? []).map((r) => r.status as string))}
+              players={(scouted?.data ?? []).map((r) => ({
+                id: r.id as string,
+                name: r.full_name as string,
+                status: r.status as string,
+                group: r.position_group as string | null,
+              }))}
+            />
           )}
           {cards.has("club") && (
             <ClubCard
@@ -151,7 +166,11 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
               showIdea={nav?.menu.main.includes("playingIdea") ?? false}
               showSeason={nav?.menu.main.includes("season") ?? false}
               parts={PARTS.filter((part) => staff && canReadPart(staff.me, part, staff.rules))
-                .map((part) => ({ label: PART_LABELS[part], ...partProgress(part, idea?.answers ?? {}) }))
+                .map((part) => ({
+                  label: PART_LABELS[part],
+                  href: `${base}/spelide/${PART_SLUGS[part]}`,
+                  ...partProgress(part, idea?.answers ?? {}),
+                }))
                 // Parts written as free text (goals, finance) have no questions to count.
                 .filter((p) => p.total > 0)}
               hasProfile={Boolean(profile)}
@@ -168,12 +187,16 @@ async function loadTraining(
   teamId: string,
   season: { id: string; startsOn: string | null; endsOn: string | null; closed: boolean } | null,
 ) {
-  const ids = (await loadPlayers(supabase, teamId, season)).map((p) => p.id);
+  const squad = await loadPlayers(supabase, teamId, season);
+  const ids = squad.map((p) => p.id);
   // The last half year, but only this season's sessions.
   const { since, until } = seasonWindow(season, daysAgo(180));
   const [sessions, availability] = await Promise.all([
     loadSessions(supabase, teamId, since, until),
     loadAvailability(supabase, ids),
   ]);
-  return trainingSummary(sessions, ids, [...availability.values()]);
+  return {
+    summary: trainingSummary(sessions, ids, [...availability.values()]),
+    players: squad.map((p) => ({ id: p.id, name: p.fullName })),
+  };
 }

@@ -223,6 +223,89 @@ html:not([data-theme="dark"]) .brand-on-dark {
   display: none;
 }
 
+/*
+ * A part of a Hem card that opens more about itself (hem/peek.tsx) or leads
+ * to its page: it lights up under the mouse and with the keyboard, and its
+ * bar (.peek-bar) grows a little and glows in the club's colour.
+ */
+@layer components {
+  .peek {
+    display: block;
+    width: 100%;
+    border-radius: 0.75rem;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .peek:hover,
+  .peek:focus-visible {
+    outline: none;
+    background-color: color-mix(in srgb, var(--primary) 9%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--primary) 28%, transparent),
+      0 0 18px -4px color-mix(in srgb, var(--glow-1) 60%, transparent);
+  }
+  .peek:focus-visible {
+    box-shadow:
+      0 0 0 2px var(--primary-ink),
+      0 0 18px -4px color-mix(in srgb, var(--glow-1) 60%, transparent);
+  }
+  .peek .peek-bar {
+    transition:
+      transform 150ms ease,
+      filter 150ms ease;
+    transform-origin: center;
+  }
+  .peek:hover .peek-bar,
+  .peek:focus-visible .peek-bar {
+    transform: scaleY(1.45);
+    filter: brightness(1.08) drop-shadow(0 0 5px color-mix(in srgb, var(--glow-1) 70%, transparent));
+  }
+  /* Columns in a small chart and dots on the pitch grow in every direction. */
+  .peek .peek-dot {
+    transition:
+      transform 150ms ease,
+      filter 150ms ease;
+  }
+  .peek:hover .peek-dot,
+  .peek:focus-visible .peek-dot {
+    transform: scale(1.15);
+    filter: brightness(1.08) drop-shadow(0 0 6px color-mix(in srgb, var(--glow-1) 75%, transparent));
+  }
+  /* A short label above a column while the mouse is on it (data-tip). */
+  .peek[data-tip] {
+    position: relative;
+  }
+  .peek[data-tip]:hover::after,
+  .peek[data-tip]:focus-visible::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    translate: -50% 0;
+    z-index: 10;
+    white-space: nowrap;
+    pointer-events: none;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--foreground);
+    padding: 0.2rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    box-shadow: var(--card-shadow);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .peek,
+    .peek .peek-bar,
+    .peek .peek-dot {
+      transition: none;
+    }
+  }
+}
+
 /* Figures in lists and tables use the number font too (Barlow, chosen by TJ). */
 .tabular-nums:not(.font-mono) {
   font-family: var(--font-number);
