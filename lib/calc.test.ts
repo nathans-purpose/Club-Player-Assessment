@@ -3,6 +3,7 @@ import {
   type Assessment,
   type Category,
   attributeT,
+  coverageStatus,
   bestAndWorst,
   categoryScore,
   glows,
@@ -434,5 +435,19 @@ describe("leader progress", () => {
     expect(nextUnassessed(ids, "p4", ["p4", "p3"])).toBe("p1");
     expect(nextUnassessed(ids, "p2", ids)).toBeNull();
     expect(nextUnassessed(ids, "p2", ["p1", "p3", "p4"])).toBeNull();
+  });
+});
+
+describe("coverageStatus", () => {
+  it("compares the strong players with the club's target", () => {
+    expect(coverageStatus({ strongCount: 4, target: 3 })).toBe("over");
+    expect(coverageStatus({ strongCount: 3, target: 3 })).toBe("met");
+    expect(coverageStatus({ strongCount: 2, target: 3 })).toBe("short");
+    expect(coverageStatus({ strongCount: 2, target: 4 })).toBe("missing");
+    expect(coverageStatus({ strongCount: 0, target: 1 })).toBe("missing");
+  });
+  it("without a target, anyone is enough", () => {
+    expect(coverageStatus({ strongCount: 1, target: 0 })).toBe("met");
+    expect(coverageStatus({ strongCount: 0, target: 0 })).toBe("missing");
   });
 });
