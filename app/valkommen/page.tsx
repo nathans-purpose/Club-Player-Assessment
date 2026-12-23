@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import { ShotFrame } from "@/components/landing/shot";
 import { Showcase } from "@/components/landing/showcase";
 import { SiteHeader } from "@/components/landing/site-header";
-import { APP_NAME } from "@/lib/config";
+import { APP_FULL_NAME, APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} – bedöm truppen tillsammans`,
+  title: `${APP_NAME} – ${APP_FULL_NAME}`,
   description:
     "Tränare, sportchef och styrelse bedömer spelarna var för sig, mot klubbens spelidé. Appen lägger ihop omdömena till en bild av truppen.",
 };

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { APP_NAME } from "@/lib/config";
+import { Wordmark } from "@/components/wordmark";
 import { t } from "@/lib/i18n";
 
 /**
@@ -14,7 +14,7 @@ export function SiteHeader() {
           href="/"
           className="flex min-h-11 items-center font-semibold focus-visible:outline-2 focus-visible:outline-primary-ink"
         >
-          {APP_NAME}
+          <Wordmark full />
         </Link>
         <nav aria-label={t("landing.nav", "Huvudmeny")} className="flex items-center gap-1 text-sm font-medium">
           <Link

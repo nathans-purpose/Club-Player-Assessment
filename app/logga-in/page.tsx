@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { APP_NAME } from "@/lib/config";
+import { Wordmark } from "@/components/wordmark";
+import { APP_FULL_NAME, APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { isGoogleLoginEnabled } from "@/lib/supabase/auth-settings";
@@ -20,7 +21,10 @@ export default function LoginPage({ searchParams }: PageProps<"/logga-in">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-12">
       <div>
-        <p className="text-sm font-medium text-muted">{APP_NAME}</p>
+        <p className="flex flex-col gap-1">
+          <Wordmark />
+          <span className="text-xs font-medium tracking-wide text-muted">{APP_FULL_NAME}</span>
+        </p>
         <h1 className="mt-1 text-2xl font-bold">{t("login.title", "Logga in eller skapa konto")}</h1>
         <p className="mt-2 text-muted">
           {t("login.intro", "Logga in med e-post och lösenord, ditt Google-konto eller en inloggningslänk till din e-post.")}

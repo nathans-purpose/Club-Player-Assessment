@@ -5,7 +5,7 @@ import { PhoneIntroToggle } from "@/components/phone-intro";
 import { SideRail } from "@/components/side-rail";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
-import { APP_NAME } from "@/lib/config";
+import { Wordmark } from "@/components/wordmark";
 import { loadAppliedTheme } from "@/lib/identity/data";
 import { CLUB_ITEMS, MENU_ALSO, MENU_LABELS, MENU_PATHS, type MenuItem } from "@/lib/navigation/menu";
 import { loadClubNav } from "@/lib/navigation/data";
@@ -41,7 +41,7 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
                 </div>
               </Suspense>
               <Link href="/" className="hidden min-h-11 items-center font-semibold sm:inline-flex">
-                {APP_NAME}
+                <Wordmark />
               </Link>
             </div>
             <Suspense fallback={null}>

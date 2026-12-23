@@ -3,7 +3,7 @@ import { Archivo, Barlow, Geist_Mono, Source_Sans_3 } from "next/font/google";
 import { MENU_SCRIPT } from "@/components/side-rail";
 import { THEME_SCRIPT } from "@/components/theme-toggle";
 import Link from "next/link";
-import { APP_NAME } from "@/lib/config";
+import { APP_FULL_NAME, APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import "./globals.css";
 
@@ -37,7 +37,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: APP_NAME,
+  title: `${APP_NAME} – ${APP_FULL_NAME}`,
+  applicationName: APP_NAME,
   description: "Bedöm klubbens spelare tillsammans med de andra ledarna.",
 };
 
@@ -55,8 +56,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="site-footer mt-auto border-t border-border">
           <nav
             aria-label={t("footer.label", "Om tjänsten")}
-            className="mx-auto flex max-w-6xl flex-wrap gap-x-2 px-4 py-2 text-sm text-muted"
+            className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-4 py-2 text-sm text-muted"
           >
+            <span className="mr-auto px-2">
+              {APP_NAME} · {APP_FULL_NAME}
+            </span>
             <Link href="/integritet" className="inline-flex min-h-11 items-center px-2 underline">
               {t("footer.privacy", "Integritet")}
             </Link>
