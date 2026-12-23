@@ -63,6 +63,7 @@ async function Squad({ params }: Pick<PageProps<"/klubb/[clubId]/trupp">, "param
 
   const copy: SquadListCopy = {
     caption: t("squad.list.caption", "Hela truppen, från målvakter till anfallare"),
+    trainingLink: t("squad.list.trainingLink", "träningsnärvaro, se i Fys"),
     count: t("squad.list.count", "{n} spelare"),
     countFiltered: t("squad.list.countFiltered", "{n} av {total} spelare"),
     about: t("squad.list.about", "Om listan"),

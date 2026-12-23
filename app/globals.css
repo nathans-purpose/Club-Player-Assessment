@@ -224,7 +224,7 @@ html:not([data-theme="dark"]) .brand-on-dark {
 }
 
 /*
- * A part of a Hem card that opens more about itself (hem/peek.tsx) or leads
+ * A part of a Hem card that opens more about itself (components/peek.tsx) or leads
  * to its page: it lights up under the mouse and with the keyboard, and its
  * bar (.peek-bar) grows a little and glows in the club's colour.
  */

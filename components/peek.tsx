@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-// A part of a card on Hem that opens a little more about itself: a bar, a
-// position on the pitch, a training day. It lights up under the mouse (and
+// A part of a page that opens a little more about itself: a bar on Hem, a
+// cell in a table, a training day. It lights up under the mouse (and
 // with the keyboard), so it is clear it can be pressed. Pressing it opens a
 // small window in the middle of a computer screen, or a sheet from the bottom
 // on a phone, where there is no mouse to hover with.
