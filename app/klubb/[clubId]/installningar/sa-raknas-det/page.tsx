@@ -12,7 +12,7 @@ import {
   RADAR_MAX,
   RADAR_MIN,
   RATE_MIN_MATCHES,
-  SCALE_COLORS,
+  LEVEL_COLORS,
 } from "@/lib/calc";
 import { APP_NAME } from "@/lib/config";
 import { formatPercent } from "@/lib/format";
@@ -191,10 +191,10 @@ async function HowItWorks({ params }: Pick<PageProps<"/klubb/[clubId]/installnin
           <li>
             {t(
               "howItWorks.pitch.colors",
-              "Färgen går från rött över gult till grönt, och siffran visas alltid bredvid. De starkaste positionerna lyser.",
+              "Färgen går i fem steg: rött är dåligt, gult lite under okej, grått okej, mörkgrönt bättre än okej och limegrönt mycket bra. Siffran visas alltid bredvid. De starkaste positionerna lyser.",
             )}{" "}
             <span className="inline-flex gap-1 align-middle" aria-hidden="true">
-              {[SCALE_COLORS.low, SCALE_COLORS.mid, SCALE_COLORS.high].map((c) => (
+              {LEVEL_COLORS.map((c) => (
                 <span key={c} className="inline-block size-3 rounded-full" style={{ background: c }} />
               ))}
             </span>

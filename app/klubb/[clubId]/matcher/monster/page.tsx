@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { attributeT, scaleColor } from "@/lib/calc";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
@@ -20,12 +21,11 @@ export default function PatternsPage({ params }: PageProps<"/klubb/[clubId]/matc
 
 const fmt = (x: number) => x.toFixed(1).replace(".", ",");
 
-/** Darker green for higher averages, warm for low; mixes from the theme's scale colours. */
+/** The level colours (red, yellow, grey, dark green, lime), softened so the number stays readable. */
 function cellStyle(a: Avg | undefined) {
   if (!a || a.n < MIN_MATCHES) return undefined;
   const v = a.avg;
-  const [color, pct] = v >= 7.5 ? ["--scale-high", 85] : v >= 7 ? ["--scale-high", 55] : v >= 6.5 ? ["--scale-high", 25] : v >= 5.5 ? ["--scale-mid", 40] : ["--scale-low", 45];
-  return { background: `color-mix(in srgb, var(${color}) ${pct}%, transparent)` };
+  return { background: `color-mix(in srgb, ${scaleColor(attributeT(v))} 60%, transparent)` };
 }
 
 async function Patterns({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/monster">, "params">) {

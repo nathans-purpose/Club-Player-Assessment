@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ArcMeter } from "@/components/arc-meter";
 import { MenuIcon } from "@/components/menu-icon";
 import { Pitch, pitchPoint } from "@/components/pitch";
-import { attributeT, scaleColor } from "@/lib/calc";
+import { attributeT, SCALE_COLORS, scaleColor } from "@/lib/calc";
 import { formatPercent, formatScore } from "@/lib/format";
 import type { MatchSummary, Outcome, ScoutingSummary, TrainingSummary } from "@/lib/home/summary";
 import { t } from "@/lib/i18n";
@@ -382,7 +382,7 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
               >
                 <span
                   data-spot={s.code}
-                  className="peek-dot flex h-5 min-w-7 items-center justify-center rounded-full px-1 text-[10px] font-bold text-on-scale shadow"
+                  className="peek-dot flex h-5 min-w-7 items-center justify-center rounded-full px-1 text-[10px] font-bold text-on-scale shadow ring-1 ring-white/70"
                   style={{ background: s.t === null ? "var(--surface-muted)" : scaleColor(s.t) }}
                 >
                   {s.code}
@@ -476,12 +476,11 @@ function Legend({ items }: { items: { color: string; label: string }[] }) {
 // ---------------------------------------------------------------------------
 
 const OUTCOME_LETTER: Record<Outcome, string> = { win: "V", draw: "O", loss: "F" };
-const OUTCOME_CLASS: Record<Outcome, string> = {
-  win: "bg-primary text-on-primary",
-  draw: "bg-surface-muted text-foreground",
-  loss: "bg-danger text-white",
-};
-const OUTCOME_FILL: Record<Outcome, string> = { win: "var(--primary)", draw: "var(--muted)", loss: "var(--danger)" };
+// Win in the green of Träning och tillgänglighet, draw grey, loss red, the
+// same red as the level colours (TJ). The letter is always written on it.
+const OUTCOME_FILL: Record<Outcome, string> = { win: "var(--scale-high)", draw: SCALE_COLORS.mid, loss: "var(--scale-low)" };
+const OUTCOME_CLASS: Record<Outcome, string> = { win: "text-on-scale", draw: "text-on-scale", loss: "text-on-scale" };
+const outcomeStyle = (o: Outcome) => ({ background: OUTCOME_FILL[o] });
 
 export function MatchCard({ base, summary }: { base: string; summary: MatchSummary | null }) {
   const title = t("home.match.title", "Matcher");
@@ -513,7 +512,7 @@ export function MatchCard({ base, summary }: { base: string; summary: MatchSumma
         <TileValue value={summary.points} label={t("home.match.tilePoints", "poäng")}>
           <ol className="flex gap-0.5" aria-hidden="true">
             {summary.form.map((o, i) => (
-              <li key={i} className={`flex size-4 items-center justify-center rounded-[4px] text-[9px] font-bold ${OUTCOME_CLASS[o]}`}>
+              <li key={i} className={`flex size-4 items-center justify-center rounded-[4px] text-[9px] font-bold ${OUTCOME_CLASS[o]}`} style={outcomeStyle(o)}>
                 {OUTCOME_LETTER[o]}
               </li>
             ))}
@@ -537,7 +536,7 @@ export function MatchCard({ base, summary }: { base: string; summary: MatchSumma
         <ol className="flex gap-1" aria-label={t("home.match.formLabel", "De senaste matcherna, äldst först")}>
           {summary.results.slice(-5).map((r, i) => {
             const chip = (
-              <span className={`peek-dot flex size-6 items-center justify-center rounded text-xs font-bold ${OUTCOME_CLASS[r.outcome]}`}>
+              <span className={`peek-dot flex size-6 items-center justify-center rounded text-xs font-bold ${OUTCOME_CLASS[r.outcome]}`} style={outcomeStyle(r.outcome)}>
                 <span aria-hidden="true">{OUTCOME_LETTER[r.outcome]}</span>
                 <span className="sr-only">
                   {outcomeName[r.outcome]} {r.opponent} {r.goalsFor}–{r.goalsAgainst}
