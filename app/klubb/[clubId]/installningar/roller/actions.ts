@@ -73,10 +73,10 @@ export async function setRule(clubId: string, part: string, roleId: string, allo
   return { ok: true };
 }
 
-/** Who may do what outside the playing idea, per role. Only "confirm_squad" so far. */
+/** Who may do what outside the playing idea, per role: confirm the squad, and read the board's part (Styrelse). */
 export async function setPermission(clubId: string, permission: string, roleId: string, allowed: boolean): Promise<ActionResult> {
   const context = await admin(clubId);
-  if (!context || permission !== "confirm_squad") return { ok: false, message: ADMINS_ONLY };
+  if (!context || (permission !== "confirm_squad" && permission !== "read_board")) return { ok: false, message: ADMINS_ONLY };
   const { error } = allowed
     ? await context.supabase
         .from("club_permissions")

@@ -215,6 +215,14 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     leaderIds[0],
   ]);
   await db.query("insert into season_rosters (season_id, player_id) values ($1, $2)", [seasonId, playerIds[0]]);
+  const boardMeetingId = (
+    await db.query<{ id: string }>("insert into board_meetings (club_id, held_on) values ($1, '2026-12-10') returning id", [clubId])
+  ).rows[0].id;
+  await db.query("insert into board_agenda_items (meeting_id, title) values ($1, 'Ekonomi')", [boardMeetingId]);
+  await db.query("insert into board_decisions (club_id, meeting_id, text) values ($1, $2, 'Budget')", [clubId, boardMeetingId]);
+  await db.query("insert into board_calendar_items (club_id, title, month) values ($1, 'Årsmöte', 3)", [clubId]);
+  await db.query("insert into board_budget_lines (club_id, year, kind, name, budget) values ($1, 2026, 'income', 'Sponsorer', 1000)", [clubId]);
+  await db.query("insert into board_budget_years (club_id, year, actual_through) values ($1, 2026, 11)", [clubId]);
 
   return {
     clubId,
@@ -331,6 +339,15 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   squad_decisions: (c) => ["select count(*) from squad_decisions where season_id = $1", [c.seasonId]],
   team_tactics: (c) => ["select count(*) from team_tactics where team_id = $1", [c.teamId]],
   team_access: (c) => ["select count(*) from team_access where club_id = $1", [c.clubId]],
+  board_meetings: (c) => ["select count(*) from board_meetings where club_id = $1", [c.clubId]],
+  board_agenda_items: (c) => [
+    "select count(*) from board_agenda_items i join board_meetings m on m.id = i.meeting_id where m.club_id = $1",
+    [c.clubId],
+  ],
+  board_decisions: (c) => ["select count(*) from board_decisions where club_id = $1", [c.clubId]],
+  board_calendar_items: (c) => ["select count(*) from board_calendar_items where club_id = $1", [c.clubId]],
+  board_budget_lines: (c) => ["select count(*) from board_budget_lines where club_id = $1", [c.clubId]],
+  board_budget_years: (c) => ["select count(*) from board_budget_years where club_id = $1", [c.clubId]],
   season_rosters: (c) => ["select count(*) from season_rosters where season_id = $1", [c.seasonId]],
 };
 

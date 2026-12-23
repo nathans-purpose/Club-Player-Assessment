@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { loadClubContext, loadPlayers } from "@/lib/assessment/data";
 import { loadStoredProfile } from "@/lib/playing-idea/data";
+import { loadBoardAccess } from "@/lib/board/data";
 import { staffAccess } from "@/lib/staff-tabs/access";
 import { loadMyStaffRole } from "@/lib/staff-tabs/data";
 import { isMenuItemOff } from "@/lib/settings/features";
@@ -38,9 +39,10 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   const work = area ? staffAccess(area, false) : access;
   const today = new Date().toISOString().slice(0, 10);
 
+  const boardAccess = await loadBoardAccess(clubId);
   const players = team ? await loadPlayers(supabase, team.id) : [];
   const playerIds = players.map((p) => p.id);
-  const [me, mine, availability, matches, targets, profile, invites, calendar] = await Promise.all([
+  const [me, mine, availability, matches, targets, profile, invites, calendar, myDecisions] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     season
       ? supabase.from("assessments").select("player_id, status").eq("season_id", season.id).eq("leader_id", userId)
@@ -68,6 +70,10 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
           .gt("expires_at", new Date().toISOString())
       : Promise.resolve({ count: 0 }),
     loadSeasonCalendar(supabase, season?.id),
+    // Board decisions given to this member that are not done yet.
+    boardAccess.read
+      ? supabase.from("board_decisions").select("due_on").eq("club_id", clubId).eq("owner_id", userId).neq("status", "done")
+      : Promise.resolve({ data: null }),
   ]);
 
   // The squad is confirmed from a few weeks before the league starts.
@@ -130,6 +136,12 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     squadToConfirm,
     seasonDatesMissing: Boolean(calendar && calendar.dates.length === 0),
     seasonToStart,
+    boardDecisions: myDecisions.data
+      ? {
+          open: myDecisions.data.length,
+          late: myDecisions.data.filter((d) => d.due_on && (d.due_on as string) < today).length,
+        }
+      : null,
   });
 
   return {
@@ -141,6 +153,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
       isAdmin,
       hasTeam: Boolean(team),
       canScout: access.scouting,
+      canReadBoard: boardAccess.read,
       features: context.club.features,
     }),
     // Someone who may only look at this team has nothing to do here.

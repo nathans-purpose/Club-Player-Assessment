@@ -21,6 +21,7 @@ import { HomeTile, TileValue } from "./tile";
 
 /** Which menu icon a card shows, from the page it links to. */
 function iconFor(href: string): MenuItem {
+  if (href.endsWith("/styrelse")) return "board";
   if (href.endsWith("/matcher")) return "match";
   if (href.endsWith("/fys")) return "training";
   if (href.endsWith("/scouting")) return "scouting";
@@ -969,6 +970,80 @@ export function ClubCard({
         <Link href={`${base}/sasong`} className="-my-2 inline-flex min-h-11 items-center text-[13px] font-medium text-primary-ink hover:underline">
           {t("home.club.season", "Säsongens utvärdering och planering")}
         </Link>
+      )}
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Styrelsen
+// ---------------------------------------------------------------------------
+
+export function BoardCard({
+  base,
+  nextMeeting,
+  counts,
+  upcoming,
+}: {
+  base: string;
+  /** The next meeting's date and how many days away it is. */
+  nextMeeting: { label: string; days: string } | null;
+  counts: { open: number; late: number; done: number; inProgress: number; notStarted: number };
+  /** The next few things in the year wheel. */
+  upcoming: { key: string; title: string; when: string }[];
+}) {
+  const segments = [
+    { n: counts.done, color: "var(--scale-high)", label: t("home.board.done", "klara i år") },
+    { n: counts.inProgress, color: "var(--scale-mid)", label: t("home.board.inProgress", "pågår") },
+    { n: counts.notStarted, color: "var(--border)", label: t("home.board.notStarted", "ej påbörjade") },
+    { n: counts.late, color: "var(--scale-low)", label: t("home.board.late", "försenade") },
+  ];
+  const total = segments.reduce((s, x) => s + x.n, 0);
+  return (
+    <Card
+      title={t("home.board.title", "Styrelsen")}
+      href={`${base}/styrelse`}
+      linkLabel={t("nav.menu.board", "Styrelse")}
+      compact={
+        <TileValue value={counts.open} label={t("home.board.openShort", "öppna beslut")}>
+          {nextMeeting && <span className="text-[11px] text-muted">{t("home.board.meeting", "möte")} {nextMeeting.label}</span>}
+        </TileValue>
+      }
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <Big
+          value={nextMeeting?.label ?? "–"}
+          label={nextMeeting ? t("home.board.nextMeeting", "nästa möte") : t("home.board.noMeeting", "inget möte inlagt")}
+          hint={nextMeeting?.days}
+        />
+        <Big
+          value={counts.open}
+          label={t("home.board.open", "öppna beslut")}
+          hint={counts.late > 0 ? <span className="text-danger">{t("home.board.lateCount", "{n} försenade").replace("{n}", String(counts.late))}</span> : undefined}
+        />
+      </div>
+      {total > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
+            {segments.filter((x) => x.n > 0).map((x) => (
+              <div key={x.label} style={{ flex: x.n, background: x.color }} />
+            ))}
+          </div>
+          <Legend items={segments.filter((x) => x.n > 0).map((x) => ({ color: x.color, label: `${x.n} ${x.label}` }))} />
+        </div>
+      )}
+      {upcoming.length > 0 && (
+        <div>
+          <p className="text-xs text-muted">{t("home.board.year", "Närmast i årshjulet")}</p>
+          <ul className="mt-1 flex flex-col gap-1 text-sm">
+            {upcoming.map((u) => (
+              <li key={u.key} className="flex justify-between gap-3">
+                <span className="truncate">{u.title}</span>
+                <span className="num whitespace-nowrap">{u.when}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Card>
   );

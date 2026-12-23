@@ -52,6 +52,8 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
   }
   await expect(nav.getByText("Fler sidor")).toHaveCount(0);
+  // Admin rights alone never open the board's page.
+  await expect(nav.getByRole("link", { name: "Styrelse", exact: true })).toHaveCount(0);
 
   await nav.getByRole("link", { name: /^Notiser/ }).click();
   await expect(page.getByRole("heading", { name: "Notiser", level: 1 })).toBeVisible();
@@ -70,6 +72,8 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await openClubMenu(page);
   await expect(nav.getByText("Styrelse / ägare", { exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Träning" })).toBeHidden();
+  // The board gets its own page, Styrelse, high up in the menu.
+  await expect(nav.getByRole("link", { name: "Styrelse", exact: true })).toBeVisible();
   await nav.getByText("Fler sidor").click();
   await expect(nav.getByRole("link", { name: "Träning" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Scouting" })).toBeVisible();
@@ -77,6 +81,7 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await goToClubPage(page, "Hem");
   await expect(page.getByRole("heading", { name: "Hem", level: 1 })).toBeVisible();
   // Hem follows the role too: the board gets no Matcher or Träning card.
+  await expect(page.getByRole("heading", { name: "Styrelsen", level: 2, exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Truppen", level: 2, exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Matcher", level: 2, exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Träning och tillgänglighet", level: 2 })).toHaveCount(0);
