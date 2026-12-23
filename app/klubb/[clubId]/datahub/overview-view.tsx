@@ -82,7 +82,7 @@ export function OverviewView({
             <EditableText as="h1" className="text-xl font-bold" {...heading.title} />
             <p className="text-sm text-muted">{heading.kicker}</p>
           </div>
-          <div role="tablist" aria-label={copy.tabs.label} className="flex gap-0.5 rounded-lg bg-surface-muted p-0.5">
+          <div role="tablist" aria-label={copy.tabs.label} className="glass glass-tabs flex gap-0.5 rounded-full p-1">
             {TABS.map((id) => (
               <button
                 key={id}

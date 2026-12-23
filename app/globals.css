@@ -64,15 +64,16 @@
 /* Dark mode: chosen in the account menu, stored on the device (see components/theme-toggle.tsx). */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --background: #0c0e12;
-  --foreground: #eef1f4;
-  --surface: #171a20;
-  --surface-muted: #22262e;
-  --border: #2c313a;
-  --muted: #a1a9b3;
+  /* Near-black with a cool blue tone (TJ's pick, 2026-12-23). */
+  --background: #05090b;
+  --foreground: #eef2f4;
+  --surface: #0c1216;
+  --surface-muted: #141c21;
+  --border: #212b31;
+  --muted: #9aa6ad;
   --primary-ink: var(--primary-ink-dark);
   --danger: #f2555a;
-  --glass: rgba(23, 26, 32, 0.74);
+  --glass: rgba(12, 18, 22, 0.78);
   --glass-edge: rgba(255, 255, 255, 0.08);
   --glass-highlight: rgba(255, 255, 255, 0.06);
   --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -20px rgba(0, 0, 0, 0.7);
@@ -306,7 +307,7 @@ h3 {
   }
   /* Open over the page: solid, so the tiles underneath don't show through the glass. */
   html:not([data-menu="pinned"]) .club-rail-panel[data-open] {
-    background: var(--surface);
+    background-color: var(--glass-solid);
     box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.35);
   }
   .club-rail-panel .rail-label {
@@ -418,4 +419,102 @@ html:not([data-theme="dark"]) .shot-dark {
       animation-range: 0 40rem;
     }
   }
+}
+
+/*
+ * Glass for controls that sit over the page: the side menu, the menu and
+ * settings buttons, search fields and tab rows. A light frosted blur with a
+ * bright top edge and a soft sheen, like Apple's Liquid Glass. Only on
+ * elements with no fixed-position children: a backdrop filter makes an
+ * element the containing block for them (it once trapped the phone menu
+ * inside the sticky header).
+ */
+@utility glass {
+  /* Without the blur (phones, see below) the fill is near-solid so text reads. */
+  background-color: var(--glass-solid);
+  background-image: linear-gradient(140deg, var(--glass-sheen), transparent 45%);
+  border: 1px solid var(--glass-rim);
+  box-shadow:
+    inset 0 1px 0 var(--glass-top),
+    inset 0 -1px 0 var(--glass-bottom),
+    0 10px 30px -14px rgb(0 0 0 / 0.28);
+}
+:root {
+  --glass-fill: rgb(255 255 255 / 0.55);
+  --glass-solid: rgb(255 255 255 / 0.92);
+  --glass-sheen: rgb(255 255 255 / 0.55);
+  --glass-rim: rgb(255 255 255 / 0.7);
+  --glass-top: rgb(255 255 255 / 0.9);
+  --glass-bottom: rgb(20 23 26 / 0.06);
+  /* The selected tab: a brighter drop of glass inside the row. */
+  --glass-pick: rgb(255 255 255 / 0.85);
+}
+html[data-theme="dark"] {
+  --glass-fill: rgb(20 28 33 / 0.5);
+  --glass-solid: rgb(16 23 28 / 0.94);
+  --glass-sheen: rgb(255 255 255 / 0.07);
+  --glass-rim: rgb(255 255 255 / 0.1);
+  --glass-top: rgb(255 255 255 / 0.14);
+  --glass-bottom: rgb(0 0 0 / 0.3);
+  --glass-pick: rgb(255 255 255 / 0.1);
+}
+/*
+ * The blur is on computers only for now: on phones it costs battery and can
+ * stutter while scrolling. To turn it on for phones too (e.g. in an app
+ * wrapper), set data-glass="all" on <html>.
+ */
+@media (min-width: 1024px) {
+  .glass {
+    background-color: var(--glass-fill);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    backdrop-filter: blur(18px) saturate(170%);
+  }
+}
+html[data-glass="all"] .glass {
+  background-color: var(--glass-fill);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  html .glass {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The slow moving background (components/ambient-background.tsx). */
+.ambient-canvas {
+  position: fixed;
+  inset: 0 0 auto;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--ambient-opacity);
+  transition: opacity 1.2s ease;
+}
+:root {
+  --ambient-opacity: 0.55;
+}
+html[data-theme="dark"] {
+  --ambient-opacity: 0.6;
+}
+
+/* A row of tabs on glass: the chosen tab is a brighter drop of glass that fades in. */
+.glass-tabs a,
+.glass-tabs [role="tab"] {
+  border-radius: 9999px;
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    box-shadow 220ms ease;
+}
+.glass-tabs a[aria-current="page"],
+.glass-tabs [role="tab"][aria-selected="true"] {
+  background-color: var(--glass-pick);
+  box-shadow:
+    inset 0 1px 0 var(--glass-top),
+    0 4px 14px -6px rgb(0 0 0 / 0.25);
 }

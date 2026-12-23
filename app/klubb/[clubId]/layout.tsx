@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { TextEditBar, TextEditProvider, TextEditToggle } from "@/components/text-edit";
+import { AmbientBackground } from "@/components/ambient-background";
 import { PhoneIntroToggle } from "@/components/phone-intro";
 import { SideRail } from "@/components/side-rail";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -22,6 +23,8 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
   return (
     <TextEditProvider>
       <div className="relative flex flex-1 flex-col pb-20 max-sm:pb-0">
+        {/* A slow, dim movement in the club's colours behind everything. */}
+        <AmbientBackground />
         {/* The club's visual identity, once an admin has applied it. */}
         <Suspense fallback={null}>
           <ClubTheme params={params} />

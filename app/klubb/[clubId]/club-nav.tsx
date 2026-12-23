@@ -172,7 +172,7 @@ export function MobileMenu({
         aria-expanded={open}
         aria-controls="club-menu"
         onClick={() => setOpen(true)}
-        className="relative inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink max-sm:size-11 max-sm:justify-center max-sm:px-0"
+        className="glass relative inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink max-sm:size-11 max-sm:justify-center max-sm:px-0"
       >
         <svg
           viewBox="0 0 24 24"
