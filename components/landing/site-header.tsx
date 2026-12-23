@@ -4,11 +4,11 @@ import { t } from "@/lib/i18n";
 
 /**
  * The top bar of the public pages (start page and Så fungerar det): the same
- * bar as inside the app, with the band in the brand colour along the top.
+ * bar as inside the app, without the coloured band (TJ, 2026-12-23).
  */
 export function SiteHeader() {
   return (
-    <header className="border-t-4 border-b border-t-brand-stripe border-b-[var(--glass-edge)] bg-surface/95">
+    <header className="border-b border-b-[var(--glass-edge)] bg-surface/95">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
         <Link
           href="/"
@@ -16,7 +16,7 @@ export function SiteHeader() {
         >
           <MetalLogo height={32} />
         </Link>
-        <nav aria-label={t("landing.nav", "Huvudmeny")} className="flex items-center gap-2 text-sm font-medium">
+        <nav aria-label={t("landing.nav", "Huvudmeny")} className="flex items-center gap-3 text-sm font-medium">
           {/* The same glass as the tabs and buttons inside the app. */}
           <div className="glass flex rounded-full">
             <Link

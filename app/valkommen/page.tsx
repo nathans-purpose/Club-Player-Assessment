@@ -36,8 +36,8 @@ export default function LandingPage() {
       <SiteHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6">
-        <section className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[11fr_13fr] lg:gap-12 lg:py-20">
-          <div className="flex max-w-xl flex-col items-start gap-5">
+        <section className="grid items-center gap-14 py-14 sm:py-16 lg:grid-cols-[11fr_13fr] lg:gap-12 lg:py-20">
+          <div className="flex max-w-xl flex-col items-start gap-6">
             <MetalSymbol className="-ml-2 h-24 w-24 sm:h-32 sm:w-32" />
             <h1 className="text-4xl leading-[1.1] font-bold text-balance sm:text-5xl lg:text-[2.75rem]">
               {t("landing.title", "Hela föreningen, samma röda tråd.")}
@@ -80,7 +80,7 @@ export default function LandingPage() {
 
         <section
           aria-labelledby="why-heading"
-          className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12"
+          className="grid gap-10 border-t border-border py-20 lg:grid-cols-[5fr_7fr] lg:gap-12"
         >
           <div className="flex max-w-md flex-col gap-3">
             <h2 id="why-heading" className="text-2xl font-semibold sm:text-3xl">
@@ -109,11 +109,11 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section aria-labelledby="steps-heading" className="border-t border-border py-14 sm:py-20">
+        <section aria-labelledby="steps-heading" className="border-t border-border py-20">
           <h2 id="steps-heading" className="text-2xl font-semibold sm:text-3xl">
             {t("landing.steps.title", "Så går det till")}
           </h2>
-          <div className="mt-10 flex flex-col gap-16 sm:mt-12 sm:gap-24">
+          <div className="mt-12 flex flex-col gap-20 sm:gap-24">
             <Step
               title={t("landing.steps.0.title", "Spelidén")}
               body={t(
@@ -169,7 +169,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section aria-labelledby="parts-heading" className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
+        <section aria-labelledby="parts-heading" className="grid gap-10 border-t border-border py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
           <div className="flex max-w-md flex-col gap-3">
             <h2 id="parts-heading" className="text-2xl font-semibold sm:text-3xl">
               {t("landing.parts.title", "Fler delar när ni behöver dem")}
@@ -183,7 +183,7 @@ export default function LandingPage() {
           </div>
           <dl className="grid sm:grid-cols-2 sm:gap-x-10">
             {PARTS.map((part, i) => (
-              <div key={part.title} className="border-b border-border py-4">
+              <div key={part.title} className="border-b border-border py-5">
                 <dt className="font-semibold">{t(`landing.parts.${i}.title`, part.title)}</dt>
                 <dd className="mt-0.5 text-sm text-muted">{t(`landing.parts.${i}.body`, part.body)}</dd>
               </div>
@@ -191,7 +191,7 @@ export default function LandingPage() {
           </dl>
         </section>
 
-        <section className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
+        <section className="grid gap-10 border-t border-border py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
           <div className="flex max-w-md flex-col gap-3">
             <h2 className="text-2xl font-semibold sm:text-3xl">{t("landing.end.title", "Kom igång")}</h2>
             <p className="text-muted">
@@ -245,7 +245,7 @@ function Step({
   children: ReactNode;
 }) {
   return (
-    <div className="grid items-center gap-8 md:grid-cols-[2fr_3fr] md:gap-12">
+    <div className="grid items-center gap-10 md:grid-cols-[2fr_3fr] md:gap-12">
       <div className={`flex max-w-md flex-col gap-3 ${reverse ? "md:order-2" : ""}`}>
         <h3 className="text-xl font-semibold sm:text-2xl">{title}</h3>
         <p className="text-muted">{body}</p>
