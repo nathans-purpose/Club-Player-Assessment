@@ -8,27 +8,14 @@ import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: `Så fungerar det – ${APP_NAME}`,
-  description:
-    "Från spelidé till trupp: hur Regia fungerar och vad varje del gör.",
+  description: "Från spelidé till trupp: hur Regia fungerar och vad varje del gör.",
 };
 
 // The deeper page behind the start page: one short section per part of the app.
 
 // MacBook for overviews, iPad for detailed views, iPhone for what is done in the phone.
-type Picture = {
-  name: string;
-  alt: string;
-  width: number;
-  height: number;
-  device: Device;
-};
-type Section = {
-  id: string;
-  title: string;
-  body: string;
-  points: string[];
-  picture?: Picture;
-};
+type Picture = { name: string; alt: string; width: number; height: number; device: Device };
+type Section = { id: string; title: string; body: string; points: string[]; picture?: Picture };
 
 const SECTIONS: Section[] = [
   {
@@ -40,13 +27,7 @@ const SECTIONS: Section[] = [
       "Sportchef, styrelse och tränare kan lägga till sina mål för truppen.",
       "Varje del kan visas för alla eller bara för samma nivå, till exempel styrelsen.",
     ],
-    picture: {
-      name: "kravprofil-ipad",
-      alt: "Kravprofil per position i surfplattan: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback.",
-      width: 2388,
-      height: 1668,
-      device: "ipad",
-    },
+    picture: { name: "kravprofil-ipad", alt: "Kravprofil per position i surfplattan: vilka egenskaper som är viktiga eller bra för målvakt, mittback och ytterback.", width: 2388, height: 1668, device: "ipad" },
   },
   {
     id: "bedomning",
@@ -57,13 +38,7 @@ const SECTIONS: Section[] = [
       "Hoppa över en spelare du inte har sett tillräckligt.",
       "Andra ledare ser din bedömning först när du har skickat in den.",
     ],
-    picture: {
-      name: "spelarkort",
-      alt: "Spelarkortet i telefonen: betyg per egenskap, ditt betyg bredvid stabens snitt.",
-      width: 780,
-      height: 1600,
-      device: "iphone",
-    },
+    picture: { name: "spelarkort", alt: "Spelarkortet i telefonen: betyg per egenskap, ditt betyg bredvid stabens snitt.", width: 780, height: 1600, device: "iphone" },
   },
   {
     id: "trupp",
@@ -74,44 +49,21 @@ const SECTIONS: Section[] = [
       "Filtrera och sök bland spelarna.",
       "Ålder och, för klubbar som har det, kontraktens slut.",
     ],
-    picture: {
-      name: "datahub",
-      alt: "Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen.",
-      width: 1920,
-      height: 1200,
-      device: "macbook",
-    },
+    picture: { name: "datahub", alt: "Planen och laget: spelarna på planen, lagets profil i ett diagram och fakta om truppen.", width: 1920, height: 1200, device: "macbook" },
   },
   {
     id: "taktik",
     title: "Taktik",
     body: "Laguppställning med roller och avbytare utifrån spelidén, och en taktiktavla där ni ritar löpningar, passningar och ytor steg för steg.",
-    points: [
-      "Planen till vänster, spelarna och deras roller i en tabell bredvid.",
-    ],
-    picture: {
-      name: "taktik-ipad",
-      alt: "Taktik i surfplattan: uppställning på planen och spelarnas roller i en tabell.",
-      width: 2388,
-      height: 1668,
-      device: "ipad",
-    },
+    points: ["Planen till vänster, spelarna och deras roller i en tabell bredvid."],
+    picture: { name: "taktik-ipad", alt: "Taktik i surfplattan: uppställning på planen och spelarnas roller i en tabell.", width: 2388, height: 1668, device: "ipad" },
   },
   {
     id: "scouting",
     title: "Scouting",
     body: "En scouttavla för spelare utanför truppen, från upptäckt till aktuell för värvning, med rapporter som hela ledarstaben kan läsa.",
-    points: [
-      "Bevaka spelare inför kommande säsonger.",
-      "Varje rapport sammanfattas på en skärm.",
-    ],
-    picture: {
-      name: "scouting",
-      alt: "Scouting: spelare utanför truppen på en tavla, från upptäckt till aktuell för värvning.",
-      width: 1920,
-      height: 1200,
-      device: "macbook",
-    },
+    points: ["Bevaka spelare inför kommande säsonger.", "Varje rapport sammanfattas på en skärm."],
+    picture: { name: "scouting", alt: "Scouting: spelare utanför truppen på en tavla, från upptäckt till aktuell för värvning.", width: 1920, height: 1200, device: "macbook" },
   },
   {
     id: "traning",
@@ -152,11 +104,7 @@ const START: string[] = [
   "Bjud in ledarna",
 ];
 
-const TOC = [
-  { id: "kom-igang", title: "Kom igång" },
-  ...SECTIONS,
-  { id: "roller", title: "Roller och lag" },
-];
+const TOC = [{ id: "kom-igang", title: "Kom igång" }, ...SECTIONS, { id: "roller", title: "Roller och lag" }];
 
 export default function HowItWorksPage() {
   return (
@@ -166,9 +114,7 @@ export default function HowItWorksPage() {
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-20 sm:px-6">
         <div className="flex max-w-2xl flex-col gap-4 py-12 sm:py-16">
-          <h1 className="text-4xl leading-tight font-bold sm:text-5xl">
-            {t("how.title", "Från spelidé till trupp")}
-          </h1>
+          <h1 className="text-4xl leading-tight font-bold sm:text-5xl">{t("how.title", "Från spelidé till trupp")}</h1>
           <p className="text-lg text-muted">
             {t(
               "how.lead",
@@ -178,17 +124,11 @@ export default function HowItWorksPage() {
         </div>
 
         <div className="grid gap-10 border-t border-border lg:grid-cols-[12rem_1fr] lg:gap-16">
-          <nav
-            aria-label={t("how.toc", "Innehåll")}
-            className="hidden lg:block"
-          >
+          <nav aria-label={t("how.toc", "Innehåll")} className="hidden lg:block">
             <ul className="glass sticky top-4 mt-10 flex flex-col rounded-[1.25rem] px-2 py-3 text-sm">
               {TOC.map((s) => (
                 <li key={s.id}>
-                  <a
-                    href={`#${s.id}`}
-                    className="flex min-h-11 items-center rounded-xl px-3 text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
-                  >
+                  <a href={`#${s.id}`} className="flex min-h-11 items-center rounded-xl px-3 text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink">
                     {t(`how.${s.id}.title`, s.title)}
                   </a>
                 </li>
@@ -197,11 +137,7 @@ export default function HowItWorksPage() {
           </nav>
 
           <div className="flex min-w-0 flex-col">
-            <section
-              id="kom-igang"
-              aria-labelledby="kom-igang-h"
-              className="scroll-mt-4 py-10"
-            >
+            <section id="kom-igang" aria-labelledby="kom-igang-h" className="scroll-mt-4 py-10">
               <h2 id="kom-igang-h" className="text-2xl font-semibold">
                 {t("how.kom-igang.title", "Kom igång")}
               </h2>
@@ -213,10 +149,7 @@ export default function HowItWorksPage() {
               </p>
               <ol className="mt-5 grid max-w-2xl sm:grid-cols-2 sm:gap-x-10">
                 {START.map((step, i) => (
-                  <li
-                    key={step}
-                    className="flex min-h-11 items-center gap-3 border-b border-border py-2"
-                  >
+                  <li key={step} className="flex min-h-11 items-center gap-3 border-b border-border py-2">
                     <span className="num w-4 text-muted">{i + 1}</span>
                     {t(`how.start.${i}`, step)}
                   </li>
@@ -230,18 +163,14 @@ export default function HowItWorksPage() {
                 id={s.id}
                 aria-labelledby={`${s.id}-h`}
                 className={`grid scroll-mt-4 gap-6 border-t border-border py-10 ${
-                  s.picture?.device === "iphone"
-                    ? "xl:grid-cols-[1fr_15rem] xl:gap-12"
-                    : ""
+                  s.picture?.device === "iphone" ? "xl:grid-cols-[1fr_15rem] xl:gap-12" : ""
                 }`}
               >
                 <div>
                   <h2 id={`${s.id}-h`} className="text-2xl font-semibold">
                     {t(`how.${s.id}.title`, s.title)}
                   </h2>
-                  <p className="mt-2 max-w-prose text-muted">
-                    {t(`how.${s.id}.body`, s.body)}
-                  </p>
+                  <p className="mt-2 max-w-prose text-muted">{t(`how.${s.id}.body`, s.body)}</p>
                   <ul className="mt-4 flex max-w-prose list-disc flex-col gap-1.5 pl-5 marker:text-muted">
                     {s.points.map((point, i) => (
                       <li key={point}>{t(`how.${s.id}.point.${i}`, point)}</li>
@@ -249,34 +178,28 @@ export default function HowItWorksPage() {
                   </ul>
                 </div>
                 {s.picture && (
-                  <DeviceShot
-                    device={s.picture.device}
-                    name={s.picture.name}
-                    alt={s.picture.alt}
-                    width={s.picture.width}
-                    height={s.picture.height}
-                    sizes={
-                      s.picture.device === "iphone"
-                        ? "15rem"
-                        : "(min-width: 1024px) 45rem, 150vw"
-                    }
-                    className={
-                      s.picture.device === "iphone"
-                        ? "w-full max-w-[15rem]"
-                        : s.picture.device === "ipad"
-                          ? "device-bleed max-w-2xl"
-                          : "device-bleed max-w-3xl"
-                    }
-                  />
+                  <div className="min-w-0">
+                    <DeviceShot
+                      device={s.picture.device}
+                      name={s.picture.name}
+                      alt={s.picture.alt}
+                      width={s.picture.width}
+                      height={s.picture.height}
+                      sizes={s.picture.device === "iphone" ? "15rem" : "(min-width: 1024px) 45rem, 150vw"}
+                      className={
+                        s.picture.device === "iphone"
+                          ? "w-full max-w-[15rem]"
+                          : s.picture.device === "ipad"
+                            ? "device-bleed max-w-2xl"
+                            : "device-bleed max-w-3xl"
+                      }
+                    />
+                  </div>
                 )}
               </section>
             ))}
 
-            <section
-              id="roller"
-              aria-labelledby="roller-h"
-              className="scroll-mt-4 border-t border-border py-10"
-            >
+            <section id="roller" aria-labelledby="roller-h" className="scroll-mt-4 border-t border-border py-10">
               <h2 id="roller-h" className="text-2xl font-semibold">
                 {t("how.roller.title", "Roller och lag")}
               </h2>
@@ -291,10 +214,7 @@ export default function HowItWorksPage() {
                   "how.roller.data",
                   "Klubbens uppgifter tillhör klubben. Den kan när som helst exportera allt eller radera klubben.",
                 )}{" "}
-                <Link
-                  href="/integritet"
-                  className="font-medium text-primary-ink underline"
-                >
+                <Link href="/integritet" className="font-medium text-primary-ink underline">
                   {t("landing.data.link", "Läs om integritet")}
                 </Link>
               </p>

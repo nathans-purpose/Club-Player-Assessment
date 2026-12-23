@@ -27,6 +27,7 @@ const PARTS: { title: string; body: string }[] = [
   { title: "Säsong", body: "Planering och utvärdering." },
 ];
 
+
 export default function LandingPage() {
   return (
     <div className="relative flex flex-1 flex-col overflow-x-clip">
@@ -100,15 +101,15 @@ export default function LandingPage() {
               )}
             </p>
             <p className="text-muted">
-              {t("landing.why.answer", "Regia visar båda sidorna.")}
+              {t(
+                "landing.why.answer",
+                "Regia visar båda sidorna.",
+              )}
             </p>
           </div>
         </section>
 
-        <section
-          aria-labelledby="steps-heading"
-          className="border-t border-border py-14 sm:py-20"
-        >
+        <section aria-labelledby="steps-heading" className="border-t border-border py-14 sm:py-20">
           <h2 id="steps-heading" className="text-2xl font-semibold sm:text-3xl">
             {t("landing.steps.title", "Så går det till")}
           </h2>
@@ -168,30 +169,23 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section
-          aria-labelledby="parts-heading"
-          className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12"
-        >
+        <section aria-labelledby="parts-heading" className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
           <div className="flex max-w-md flex-col gap-3">
-            <h2
-              id="parts-heading"
-              className="text-2xl font-semibold sm:text-3xl"
-            >
+            <h2 id="parts-heading" className="text-2xl font-semibold sm:text-3xl">
               {t("landing.parts.title", "Fler delar när ni behöver dem")}
             </h2>
             <p className="text-muted">
-              {t("landing.parts.body", "Slå på det klubben behöver.")}
+              {t(
+                "landing.parts.body",
+                "Slå på det klubben behöver.",
+              )}
             </p>
           </div>
           <dl className="grid sm:grid-cols-2 sm:gap-x-10">
             {PARTS.map((part, i) => (
               <div key={part.title} className="border-b border-border py-4">
-                <dt className="font-semibold">
-                  {t(`landing.parts.${i}.title`, part.title)}
-                </dt>
-                <dd className="mt-0.5 text-sm text-muted">
-                  {t(`landing.parts.${i}.body`, part.body)}
-                </dd>
+                <dt className="font-semibold">{t(`landing.parts.${i}.title`, part.title)}</dt>
+                <dd className="mt-0.5 text-sm text-muted">{t(`landing.parts.${i}.body`, part.body)}</dd>
               </div>
             ))}
           </dl>
@@ -199,11 +193,12 @@ export default function LandingPage() {
 
         <section className="grid gap-8 border-t border-border py-14 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
           <div className="flex max-w-md flex-col gap-3">
-            <h2 className="text-2xl font-semibold sm:text-3xl">
-              {t("landing.end.title", "Kom igång")}
-            </h2>
+            <h2 className="text-2xl font-semibold sm:text-3xl">{t("landing.end.title", "Kom igång")}</h2>
             <p className="text-muted">
-              {t("landing.end.body", "Skapa klubben och börja med spelidén.")}
+              {t(
+                "landing.end.body",
+                "Skapa klubben och börja med spelidén.",
+              )}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
               <Link
@@ -221,18 +216,13 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="flex max-w-xl flex-col gap-3 lg:pt-2">
-            <h3 className="font-semibold">
-              {t("landing.data.title", "Klubbens uppgifter är klubbens")}
-            </h3>
+            <h3 className="font-semibold">{t("landing.data.title", "Klubbens uppgifter är klubbens")}</h3>
             <p className="text-muted">
               {t(
                 "landing.data.body",
                 "Exportera eller radera allt när ni vill.",
               )}{" "}
-              <Link
-                href="/integritet"
-                className="font-medium text-primary-ink underline"
-              >
+              <Link href="/integritet" className="font-medium text-primary-ink underline">
                 {t("landing.data.link", "Läs om integritet")}
               </Link>
             </p>
@@ -256,9 +246,7 @@ function Step({
 }) {
   return (
     <div className="grid items-center gap-8 md:grid-cols-[2fr_3fr] md:gap-12">
-      <div
-        className={`flex max-w-md flex-col gap-3 ${reverse ? "md:order-2" : ""}`}
-      >
+      <div className={`flex max-w-md flex-col gap-3 ${reverse ? "md:order-2" : ""}`}>
         <h3 className="text-xl font-semibold sm:text-2xl">{title}</h3>
         <p className="text-muted">{body}</p>
       </div>

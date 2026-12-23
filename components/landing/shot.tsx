@@ -22,26 +22,11 @@ export function Shot({
   eager?: boolean;
   className?: string;
 }) {
-  const common = {
-    width,
-    height,
-    sizes,
-    loading: eager ? ("eager" as const) : ("lazy" as const),
-  };
+  const common = { width, height, sizes, loading: eager ? ("eager" as const) : ("lazy" as const) };
   return (
     <>
-      <Image
-        {...common}
-        alt={alt}
-        src={`/startsida/${name}.webp`}
-        className={`shot-light ${className}`}
-      />
-      <Image
-        {...common}
-        alt={alt}
-        src={`/startsida/${name}-morkt.webp`}
-        className={`shot-dark ${className}`}
-      />
+      <Image {...common} alt={alt} src={`/startsida/${name}.webp`} className={`shot-light ${className}`} />
+      <Image {...common} alt={alt} src={`/startsida/${name}-morkt.webp`} className={`shot-dark ${className}`} />
     </>
   );
 }
