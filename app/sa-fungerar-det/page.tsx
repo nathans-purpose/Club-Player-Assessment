@@ -137,7 +137,7 @@ export default function HowItWorksPage() {
           </nav>
 
           <div className="flex min-w-0 flex-col">
-            <section id="kom-igang" aria-labelledby="kom-igang-h" className="scroll-mt-4 py-10">
+            <section id="kom-igang" aria-labelledby="kom-igang-h" className="scroll-mt-4 py-12 sm:py-10">
               <h2 id="kom-igang-h" className="text-2xl font-semibold">
                 {t("how.kom-igang.title", "Kom igång")}
               </h2>
@@ -162,7 +162,7 @@ export default function HowItWorksPage() {
                 key={s.id}
                 id={s.id}
                 aria-labelledby={`${s.id}-h`}
-                className={`grid scroll-mt-4 gap-6 border-t border-border py-10 ${
+                className={`grid scroll-mt-4 gap-8 border-t border-border py-12 sm:py-10 ${
                   s.picture?.device === "iphone" ? "xl:grid-cols-[1fr_15rem] xl:gap-12" : ""
                 }`}
               >
@@ -199,7 +199,7 @@ export default function HowItWorksPage() {
               </section>
             ))}
 
-            <section id="roller" aria-labelledby="roller-h" className="scroll-mt-4 border-t border-border py-10">
+            <section id="roller" aria-labelledby="roller-h" className="scroll-mt-4 border-t border-border py-12 sm:py-10">
               <h2 id="roller-h" className="text-2xl font-semibold">
                 {t("how.roller.title", "Roller och lag")}
               </h2>
