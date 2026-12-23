@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AmbientBackground } from "@/components/ambient-background";
-import { RoleShowcase } from "@/components/landing/role-showcase";
+import { FeatureShowcase } from "@/components/landing/feature-showcase";
 import { MetalWordmark } from "@/components/metal-logo";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_NAME } from "@/lib/config";
@@ -26,15 +26,15 @@ export default function LandingPage() {
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6">
         {/* The first screen: only the wordmark, the heading and a soft arrow
-            down to the roles (TJ, 2026-12-23). The window's height minus the top bar. */}
+            down to the app's parts (TJ, 2026-12-23). The window's height minus the top bar. */}
         <section className="relative flex min-h-[calc(100svh-3.85rem)] flex-col items-center justify-center gap-6 pt-10 pb-28 [&>h1]:mt-4 text-center">
           <MetalWordmark height={150} />
           <h1 className="max-w-2xl text-3xl leading-[1.15] font-bold text-balance sm:text-4xl lg:text-5xl">
             {t("landing.title", "Klubbens sportsliga arbete, samlat.")}
           </h1>
           <a
-            href="#roller"
-            aria-label={t("landing.scroll", "Visa rollerna")}
+            href="#funktioner"
+            aria-label={t("landing.scroll", "Visa delarna i appen")}
             className="scroll-hint absolute bottom-8 left-1/2 inline-flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
           >
             <svg
@@ -53,14 +53,14 @@ export default function LandingPage() {
         </section>
 
         <section
-          id="roller"
-          aria-labelledby="roles-heading"
+          id="funktioner"
+          aria-labelledby="features-heading"
           className="flex scroll-mt-6 flex-col gap-8 pt-6 pb-20"
         >
-          <h2 id="roles-heading" className="sr-only">
-            {t("landing.roles.title", "Vad varje roll gör i Regia")}
+          <h2 id="features-heading" className="sr-only">
+            {t("landing.features.title", "Delarna i Regia")}
           </h2>
-          <RoleShowcase />
+          <FeatureShowcase />
         </section>
 
         <section className="grid gap-10 border-t border-border py-20 lg:grid-cols-[5fr_7fr] lg:gap-12">
