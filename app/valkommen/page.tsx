@@ -10,7 +10,7 @@ import { t } from "@/lib/i18n";
 export const metadata: Metadata = {
   title: APP_NAME,
   description:
-    "Spelidé, trupp, bedömningar, scouting och matcher. Var och en arbetar med sin del, och alla ser samma helhet.",
+    "Klubbens sportsliga arbete, samlat.",
 };
 
 // The public start page. Signed-out visitors see it at "/" (lib/supabase/proxy.ts
@@ -32,12 +32,6 @@ export default function LandingPage() {
           <h1 className="max-w-2xl text-3xl leading-[1.15] font-bold text-balance sm:text-4xl lg:text-5xl">
             {t("landing.title", "Klubbens sportsliga arbete, samlat.")}
           </h1>
-          <p className="max-w-xl text-lg text-balance text-muted">
-            {t(
-              "landing.lead",
-              "Spelidé, trupp, bedömningar, scouting och matcher. Var och en arbetar med sin del, och alla ser samma helhet.",
-            )}
-          </p>
           <a
             href="#roller"
             aria-label={t("landing.scroll", "Visa rollerna")}
