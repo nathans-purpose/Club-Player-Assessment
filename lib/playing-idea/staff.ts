@@ -6,11 +6,9 @@ export const STAFF_AREAS = [
   "board",
   "sporting",
   "coaching",
-  "goalkeeping",
-  "fitness",
-  "analysis",
   "scouting",
-  "medical",
+  "finance",
+  "marketing",
   "other",
 ] as const;
 export type StaffArea = (typeof STAFF_AREAS)[number];
@@ -23,11 +21,9 @@ export const STAFF_AREA_LABELS: Record<StaffArea, string> = {
   board: "Klubbens linje (styrelse)",
   sporting: "Truppen (sportchef)",
   coaching: "Spelet (tränare)",
-  goalkeeping: "Målvakter",
-  fitness: "Fysik",
-  analysis: "Analys",
-  scouting: "Scouting",
-  medical: "Tillgänglighet (medicin)",
+  scouting: "Rekrytering och analys",
+  finance: "Ekonomi",
+  marketing: "Marknadsföring",
   other: "Övrigt",
 };
 
@@ -56,13 +52,11 @@ export type StaffRole = {
 export const STAFF_ROLE_DESCRIPTIONS: Record<string, string> = {
   board: "Klubbens linje: ambition, ungt eller erfaret, egna produkter, mål och ekonomi.",
   sporting_director: "Truppen: ålder, bredd per position, egna eller värvade.",
-  scout: "Ser truppen och spelet, för att leta spelare som passar.",
+  recruitment: "Scouting och analys: letar spelare som passar, läser motståndare och utvärderar matcher.",
   head_coach: "Spelet: med och utan boll, omställningar, fasta situationer, formation och roller.",
-  assistant_coach: "Spelet, tillsammans med huvudtränaren.",
-  goalkeeper_coach: "Målvaktens roll och uppspel.",
-  fitness_coach: "Den fysiska profilen: tempo, snabbhet, uthållighet, styrka.",
-  analyst: "Läser spelet och den fysiska profilen.",
-  medical: "Ser inget av identiteten som standard.",
+  assistant_coach: "Spelet tillsammans med huvudtränaren, även målvakter, fys och vem som är tillgänglig.",
+  finance: "Klubbens budget och utfall under Ekonomi, tillsammans med styrelsen.",
+  marketing: "Marknadsföring: läser klubbens linje och ser matcherna.",
 };
 
 export const PARTS = ["club_line", "goals", "finance", "squad", "game", "physical"] as const;
@@ -87,20 +81,18 @@ export const PART_WRITERS: Record<Part, readonly StaffArea[]> = {
   goals: ["board"],
   finance: ["board"],
   squad: ["sporting"],
-  game: ["coaching", "goalkeeping"],
-  physical: ["fitness", "coaching"],
+  game: ["coaching"],
+  physical: ["coaching"],
 };
 
 export function canWritePart(area: StaffArea | null | undefined, part: Part): boolean {
   return Boolean(area && PART_WRITERS[part].includes(area));
 }
 
-/** Like the database's can_write_answer(): the goalkeeper coach only writes the goalkeeper's questions. */
+/** Like the database's can_write_answer(): a role writes every question of the parts it writes. */
 export function canWriteAnswer(area: StaffArea | null | undefined, questionKey: string): boolean {
   const part = questionKey.split(".")[0];
-  if (!isPart(part) || !canWritePart(area, part)) return false;
-  if (area !== "goalkeeping") return true;
-  return questionKey.startsWith("game.gk_") || questionKey === "game.role.gk";
+  return isPart(part) && canWritePart(area, part);
 }
 
 /**

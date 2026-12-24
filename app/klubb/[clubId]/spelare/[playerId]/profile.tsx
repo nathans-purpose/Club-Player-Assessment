@@ -193,7 +193,7 @@ export async function PlayerProfile({
         availability: t("profile.availability", "Tillgänglig"),
         availabilityNone: t("profile.availabilityNone", "Inte registrerat"),
         form: t("profile.form", "Form"),
-        formInfo: t("profile.formInfo", "Matchbetyg från analytikerns matchrapporter, de senaste fem matcherna."),
+        formInfo: t("profile.formInfo", "Matchbetyg från matchutvärderingarna, de senaste fem matcherna."),
         formNone: t("profile.formNone", "Inga matchbetyg än"),
         formAvg: t("profile.formAvg", "snitt {avg}"),
         training: t("profile.training", "Träning"),

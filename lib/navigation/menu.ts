@@ -150,12 +150,12 @@ const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
   board: ["home", "notices", "board", "finance", "datahub", "playingIdea", "season"],
   sporting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea", "season"],
   coaching: MENU_ITEMS,
-  goalkeeping: ["home", "notices", "squad", "datahub", "tactics", "training", "match", "playingIdea"],
-  fitness: ["home", "notices", "squad", "datahub", "training", "match", "playingIdea"],
-  analysis: ["home", "notices", "squad", "datahub", "tactics", "match", "playingIdea"],
-  // Scouts also watch coming opponents, which lives under Match.
-  scouting: ["home", "notices", "squad", "datahub", "scouting", "match", "playingIdea"],
-  medical: ["home", "notices", "training"],
+  // Rekryteringsteam (scouts and analysts, TJ 2026-12-24): coming opponents and match evaluations live under Match.
+  scouting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea"],
+  // Ekonom: the budget under Ekonomi (canSeeFinance) and the club's line.
+  finance: ["home", "notices", "finance", "playingIdea"],
+  // Marknadsansvarig: the matches and the club's line; the app has no marketing pages yet.
+  marketing: ["home", "notices", "match", "playingIdea"],
   other: MENU_ITEMS,
 };
 
@@ -180,7 +180,7 @@ export function clubMenu({
    * to "Fler sidor": being admin gives no access to it.
    */
   canReadBoard?: boolean;
-  /** Ekonomi: the board's own members only, never a reader of Styrelse or an admin. */
+  /** Ekonomi: the board's own members and the Ekonom, never a reader of Styrelse or an admin. */
   canSeeFinance?: boolean;
   /** The parts the club has chosen to use (Inställningar › Funktioner). A part that is off is gone for everyone. */
   features?: readonly ClubFeature[];

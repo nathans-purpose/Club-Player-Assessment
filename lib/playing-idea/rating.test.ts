@@ -19,8 +19,8 @@ describe("playing-idea ratings", () => {
       ["attr:strength", true],
       ["attr:passing_long", false],
     ]);
-    expect(attributeRatings(profile, "CB", "fitness").map((r) => r.id)).toEqual(["attr:strength"]);
-    expect(attributeRatings(profile, "CB", "goalkeeping")).toEqual([]);
+    expect(attributeRatings(profile, "CB", "coaching").map((r) => r.id)).toEqual(["attr:heading", "attr:strength", "attr:passing_long"]);
+    expect(attributeRatings(profile, "CB", "board")).toEqual([]);
   });
 
   it("the bar is set on the important attributes", () => {

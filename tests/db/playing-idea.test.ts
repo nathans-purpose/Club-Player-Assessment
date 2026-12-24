@@ -44,8 +44,8 @@ beforeAll(async () => {
   }
   await setRole(u.board, "board");
   await setRole(u.sportingDirector, "sporting_director");
-  await setRole(u.gkCoach, "goalkeeper_coach");
-  await setRole(u.medical, "medical");
+  await setRole(u.gkCoach, "assistant_coach");
+  await setRole(u.medical, "marketing");
   teamId = (
     await db.query<{ id: string }>("insert into teams (club_id, name) values ($1, 'Herr') returning id", [clubId])
   ).rows[0].id;
@@ -61,13 +61,11 @@ describe("staff roles", () => {
     expect(rows.map((r) => r.key)).toEqual([
       "board",
       "sporting_director",
-      "scout",
+      "recruitment",
       "head_coach",
       "assistant_coach",
-      "goalkeeper_coach",
-      "fitness_coach",
-      "analyst",
-      "medical",
+      "finance",
+      "marketing",
     ]);
     const creator = await db.query(
       "select r.key from club_members m join staff_roles r on r.id = m.staff_role_id where m.user_id = $1",
@@ -87,11 +85,11 @@ describe("staff roles", () => {
   it("admins add and remove their own roles but cannot remove built-in ones", async () => {
     await asUser(db, u.admin, async (q) => {
       const { rows } = await q<{ id: string }>(
-        "insert into staff_roles (club_id, name, level, area) values ($1, 'Videoanalytiker', 3, 'analysis') returning id",
+        "insert into staff_roles (club_id, name, level, area) values ($1, 'Videoanalytiker', 3, 'scouting') returning id",
         [clubId],
       );
       expect((await q("delete from staff_roles where id = $1", [rows[0].id])).rowCount).toBe(1);
-      expect((await q("delete from staff_roles where club_id = $1 and key = 'scout'", [clubId])).rowCount).toBe(0);
+      expect((await q("delete from staff_roles where club_id = $1 and key = 'recruitment'", [clubId])).rowCount).toBe(0);
     });
   });
 
@@ -115,7 +113,7 @@ describe("staff roles", () => {
     const token = (
       await db.query<{ token: string }>(
         `insert into invites (club_id, email, role, staff_role_id, created_by)
-         values ($1, 'new@example.test', 'leader', (select id from staff_roles where club_id = $1 and key = 'scout'), $2)
+         values ($1, 'new@example.test', 'leader', (select id from staff_roles where club_id = $1 and key = 'recruitment'), $2)
          returning token`,
         [clubId, u.admin],
       )
@@ -125,7 +123,7 @@ describe("staff roles", () => {
       "select r.key from club_members m join staff_roles r on r.id = m.staff_role_id where m.user_id = $1",
       [newcomer],
     );
-    expect(rows[0].key).toBe("scout");
+    expect(rows[0].key).toBe("recruitment");
   });
 
   it("a role from another club cannot be given to a member", async () => {
@@ -174,20 +172,14 @@ describe("writing the playing idea", () => {
     ).rejects.toThrow(/row-level security/);
   });
 
-  it("the goalkeeper coach answers only the goalkeeper's questions", async () => {
-    await asUser(db, u.gkCoach, (q) =>
-      q(
+  it("a Hjälptränare answers the game's questions, the goalkeeper's too", async () => {
+    await asUser(db, u.gkCoach, async (q) => {
+      await q(
         "insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'game.gk_distribution', 'game', 'long')",
         [teamId],
-      ),
-    );
-    await expect(
-      asUser(db, u.gkCoach, (q) =>
-        q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'game.tempo', 'game', 'high')", [
-          teamId,
-        ]),
-      ),
-    ).rejects.toThrow(/row-level security/);
+      );
+      await q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'game.tempo', 'game', 'high')", [teamId]);
+    });
   });
 
   it("the author is always the one saving", async () => {
@@ -275,8 +267,8 @@ describe("who sees what", () => {
     expect(await bodies(u.coach)).toEqual(["Ungt lag"]);
   });
 
-  it("medical staff see none of it by default", async () => {
-    expect(await bodies(u.medical)).toEqual([]);
+  it("marketing sees only the open club line by default", async () => {
+    expect(await bodies(u.medical)).toEqual(["Ungt lag"]);
   });
 
   it("a hidden line cannot be found by updating or deleting it", async () => {

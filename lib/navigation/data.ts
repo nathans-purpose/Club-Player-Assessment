@@ -158,7 +158,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
       hasTeam: Boolean(team),
       canScout: access.scouting,
       canReadBoard: boardAccess.read,
-      canSeeFinance: boardAccess.board,
+      canSeeFinance: boardAccess.finance,
       features: context.club.features,
     }),
     // Someone who may only look at this team has nothing to do here.

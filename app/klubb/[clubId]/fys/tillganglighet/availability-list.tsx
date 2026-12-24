@@ -42,7 +42,7 @@ export function AvailabilityList({
       <h2 id="availability" className="sr-only">
         Spelarnas status
       </h2>
-      {readOnly && <p className="mb-2 text-sm text-muted">Medicinskt ansvarig och admins ändrar statusen.</p>}
+      {readOnly && <p className="mb-2 text-sm text-muted">Tränare och admins ändrar statusen.</p>}
       <p role="alert" className="text-sm text-danger">
         {error}
       </p>

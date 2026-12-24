@@ -23,7 +23,7 @@ import {
   scoreKey,
 } from "@/lib/assessment/form";
 import { nextUnassessed } from "@/lib/calc";
-import { type AttributeKey, isAttributeKey, isPositionGroup, POSITION_GROUPS } from "@/lib/playing-idea/attributes";
+import { isAttributeKey, isPositionGroup } from "@/lib/playing-idea/attributes";
 import { loadStaff } from "@/lib/playing-idea/data";
 import { mayRate } from "@/lib/playing-idea/fit";
 import { attributeRatings, topScoreAttributes } from "@/lib/playing-idea/rating";
@@ -65,7 +65,7 @@ async function persist(
   const area = profile ? ((await loadStaff(context)).me?.area ?? null) : null;
   // A specialist's scores stay within their area (the fitness coach: physical).
   const attributeScores = payload.attributeScores?.filter(
-    (a) => isAttributeKey(a.key) && POSITION_GROUPS.some((g) => mayRate(area, g, a.key as AttributeKey)),
+    (a) => isAttributeKey(a.key) && mayRate(area),
   );
   if (submit) {
     // With a requirement profile the card asks the position's attributes;

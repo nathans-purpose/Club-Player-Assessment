@@ -52,13 +52,13 @@ export const FEATURE_COPY: Record<ClubFeature, { title: string; who: string; bod
   },
   training: {
     title: "Träning och fys",
-    who: "För klubbar med fystränare eller medicinsk personal",
+    who: "För klubbar som följer upp träning, fys och vem som kan spela",
     body: "Träningsnärvaro, fystester, vilka spelare som är spelbara och ålder i truppen.",
     menuLabel: "Träning",
   },
   match: {
     title: "Matcher",
-    who: "För klubbar med analytiker eller en tränare som följer upp matcher",
+    who: "För klubbar med rekryteringsteam eller en tränare som följer upp matcher",
     body: "Utvärdera varje match mot identiteten, betyg per spelare och mönster mot olika typer av motståndare.",
     menuLabel: "Match",
   },

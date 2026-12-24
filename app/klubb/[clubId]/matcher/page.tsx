@@ -41,7 +41,7 @@ async function Matches({ params }: Pick<PageProps<"/klubb/[clubId]/matcher">, "p
         />
         {!context.access.writeMatches && (
           <p className="mt-2 text-sm text-muted">
-            {t("matches.readOnly", "Analytiker, tränare och admins fyller i utvärderingarna. Du kan läsa dem.")}
+            {t("matches.readOnly", "Rekryteringsteamet, tränare och admins fyller i utvärderingarna. Du kan läsa dem.")}
           </p>
         )}
       </div>

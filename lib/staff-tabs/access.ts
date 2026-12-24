@@ -1,5 +1,5 @@
 // Who may do what in Matcher, Fys and Scouting. Mirrors the database's
-// can_write_matches(), can_write_fitness(), can_write_availability(),
+// can_write_matches(), can_write_fitness(), can_write_availability() (20270105000000_simpler_roles.sql),
 // can_scout(), set_player_details() and the squad_needs policy in
 // supabase/migrations/20261222200000_staff_tabs.sql. Admins may always write.
 
@@ -23,12 +23,12 @@ const has = (area: StaffArea | null, areas: StaffArea[]) => Boolean(area && area
 
 export function staffAccess(area: StaffArea | null, isAdmin: boolean): StaffAccess {
   return {
-    writeMatches: isAdmin || has(area, ["analysis", "coaching"]),
-    writeFitness: isAdmin || has(area, ["fitness", "coaching"]),
-    writeAvailability: isAdmin || has(area, ["medical"]),
+    writeMatches: isAdmin || has(area, ["scouting", "coaching"]),
+    writeFitness: isAdmin || has(area, ["coaching"]),
+    writeAvailability: isAdmin || has(area, ["coaching"]),
     scouting: isAdmin || has(area, ["scouting", "sporting", "board", "coaching"]),
     writeNeeds: isAdmin || has(area, ["sporting", "board", "coaching"]),
-    writeDetails: isAdmin || has(area, ["coaching", "sporting", "fitness", "board"]),
-    opponents: isAdmin || has(area, ["scouting", "analysis", "coaching", "sporting"]),
+    writeDetails: isAdmin || has(area, ["coaching", "sporting", "board"]),
+    opponents: isAdmin || has(area, ["scouting", "coaching", "sporting"]),
   };
 }

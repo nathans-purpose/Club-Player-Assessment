@@ -19,7 +19,12 @@ function withDatabase(url: string, database: string) {
  * Creates a fresh database with the Supabase shim, all migrations and,
  * optionally, the demo seed. Returns a superuser client connected to it.
  */
-export async function createTestDatabase({ seed = false, clubSignupOpen = true } = {}) {
+export async function createTestDatabase({
+  seed = false,
+  clubSignupOpen = true,
+  /** Stop before this migration file; `applyRest` runs it and the ones after (for testing a data migration). */
+  stopBefore,
+}: { seed?: boolean; clubSignupOpen?: boolean; stopBefore?: string } = {}) {
   const name = `rls_test_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const admin = new Client({ connectionString: serverUrl });
   await admin.connect();
@@ -31,9 +36,16 @@ export async function createTestDatabase({ seed = false, clubSignupOpen = true }
   await db.query(readFileSync(path.join(root, "tests/db/supabase-shim.sql"), "utf8"));
 
   const migrationsDir = path.join(root, "supabase/migrations");
-  for (const file of readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort()) {
+  const files = readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort();
+  const split = stopBefore ? files.indexOf(stopBefore) : -1;
+  if (stopBefore && split < 0) throw new Error(`No migration ${stopBefore}`);
+  const later = split >= 0 ? files.slice(split) : [];
+  for (const file of split >= 0 ? files.slice(0, split) : files) {
     await db.query(readFileSync(path.join(migrationsDir, file), "utf8"));
   }
+  const applyRest = async () => {
+    for (const file of later) await db.query(readFileSync(path.join(migrationsDir, file), "utf8"));
+  };
   if (seed) {
     await db.query(readFileSync(path.join(root, "supabase/seed.sql"), "utf8"));
   }
@@ -49,7 +61,7 @@ export async function createTestDatabase({ seed = false, clubSignupOpen = true }
     await c.end();
   };
 
-  return { db, drop };
+  return { db, drop, applyRest };
 }
 
 export async function createUser(db: Client, email: string, fullName = email) {
