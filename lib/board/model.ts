@@ -339,12 +339,12 @@ export function budgetTotals(lines: readonly BudgetLine[]) {
 }
 
 /**
- * Colours for the parts of the income and cost bars on Hem (TJ, 2026-12-24).
- * They name a row, never a rating, so the scale's red, yellow and green are
- * left out. Light and dark steps are checked for colour blindness and contrast.
+ * Colours for the parts of the income and cost bars on Hem (TJ, 2026-12-24):
+ * shades of the club's colour, darkest first, so the parts can be told apart
+ * without a rainbow. The rest ("Övrigt") is grey.
  */
 export const FINANCE_PART_COLORS = ["var(--part-1)", "var(--part-2)", "var(--part-3)", "var(--part-4)", "var(--part-5)"] as const;
-export const FINANCE_OTHER_COLOR = "var(--muted)";
+export const FINANCE_OTHER_COLOR = "color-mix(in srgb, var(--muted) 45%, var(--surface))";
 
 export type FinancePart = {
   key: string;

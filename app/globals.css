@@ -16,12 +16,12 @@
   --surface-muted: #eef1f4;
   --border: #dde1e6;
   --muted: #5a6169;
-  /* Parts of the income and cost bars on Hem: names, not ratings (no red/yellow/green). */
-  --part-1: #257de0;
-  --part-2: #f47230;
-  --part-3: #00b894;
-  --part-4: #6a4ce2;
-  --part-5: #ee7fac;
+  /* Parts of the income and cost bars on Hem: shades of the club's colour (TJ, 2026-12-24). */
+  --part-1: var(--primary);
+  --part-2: color-mix(in srgb, var(--primary) 78%, var(--surface));
+  --part-3: color-mix(in srgb, var(--primary) 60%, var(--surface));
+  --part-4: color-mix(in srgb, var(--primary) 44%, var(--surface));
+  --part-5: color-mix(in srgb, var(--primary) 30%, var(--surface));
   --primary: #1f5c3a;
   /* Text, links and focus rings in the brand colour; darker than --primary when that is too light to read. */
   --primary-ink: #1f5c3a;
@@ -80,11 +80,12 @@ html[data-theme="dark"] {
   --surface-muted: #141c21;
   --border: #212b31;
   --muted: #9aa6ad;
-  --part-1: #338ced;
-  --part-2: #e76624;
-  --part-3: #00a888;
-  --part-4: #9887ef;
-  --part-5: #e24d8b;
+  /* On the dark background the club colour's shades go towards light instead. */
+  --part-1: color-mix(in srgb, var(--primary) 88%, var(--foreground));
+  --part-2: color-mix(in srgb, var(--primary) 72%, var(--foreground));
+  --part-3: color-mix(in srgb, var(--primary) 56%, var(--foreground));
+  --part-4: color-mix(in srgb, var(--primary) 41%, var(--foreground));
+  --part-5: color-mix(in srgb, var(--primary) 27%, var(--foreground));
   --primary-ink: var(--primary-ink-dark);
   --danger: #f2555a;
   --glass: rgba(12, 18, 22, 0.78);
