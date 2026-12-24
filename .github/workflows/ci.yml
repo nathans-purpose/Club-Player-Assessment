@@ -59,7 +59,7 @@ jobs:
         run: |
           buckets="$(docker exec supabase_db_empty psql -U postgres -tAc "select string_agg(id, ',' order by id) from storage.buckets")"
           echo "$buckets"
-          test "$buckets" = "brand-imports,club-assets,club-crests,player-imports"
+          test "$buckets" = "brand-imports,club-assets,club-crests,finance-receipts,player-imports"
 
   e2e:
     name: End-to-end (local Supabase)
