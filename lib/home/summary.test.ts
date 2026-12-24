@@ -24,14 +24,14 @@ describe("homeCards", () => {
 });
 
 describe("homeLayout", () => {
-  it("gives the board its own five cards, Närmaste wide", () => {
+  it("gives the board its own five cards, Närmaste standing on the right", () => {
     const menu = ["home", "notices", "board", "finance", "datahub", "playingIdea", "season"] as const;
     expect(homeLayout(menu, "board")).toEqual([
       { card: "meetings", size: "small" },
       { card: "decisions", size: "small" },
-      { card: "wheel", size: "small" },
+      { card: "upcoming", size: "tall" },
       { card: "finance", size: "small" },
-      { card: "upcoming", size: "wide" },
+      { card: "wheel", size: "small" },
     ]);
     // Ekonomi only when the menu has it.
     expect(homeLayout(["home", "board"], "board").map((s) => s.card)).not.toContain("finance");

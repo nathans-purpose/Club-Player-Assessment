@@ -360,7 +360,7 @@ export function FinanceCard({
 
 export function UpcomingCard({ base, today, entries }: { base: string; today: string; entries: WheelEntry[] }) {
   const first = entries[0];
-  const shown = entries.slice(0, 8);
+  const shown = entries.slice(0, 10);
   return (
     <Card
       title={t("home.upcoming.title", "Närmaste")}
@@ -378,9 +378,10 @@ export function UpcomingCard({ base, today, entries }: { base: string; today: st
       {shown.length === 0 ? (
         <Empty>{t("home.upcoming.none", "Inget inlagt för det kommande året.")}</Empty>
       ) : (
-        <ol className="grid gap-x-6 md:grid-flow-col md:grid-cols-2 md:grid-rows-4">
+        // One column, standing over both rows on the right.
+        <ol className="flex flex-col">
           {shown.map((e, i) => (
-            <li key={e.key} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 border-b border-border py-1.5 last:border-b-0 md:[&:nth-child(4)]:border-b-0">
+            <li key={e.key} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 border-b border-border py-1.5 last:border-b-0">
               <span className="num text-sm leading-tight">
                 {when(e, today)}
                 {i === 0 && <span className="block font-sans text-[11px] font-normal text-muted">{daysLabel(daysUntil(e.date, today))}</span>}

@@ -48,18 +48,20 @@ export type HomeSlot = { card: HomeCard | BoardHomeCard; size: HomeSize };
 /**
  * The cards on Hem and their sizes, by the member's role (TJ, 2026-12-24).
  * The computer has room for six places, three by two.
- * - The board sees its own work: Möten, Beslut, Årshjul, Ekonomi and a wide
- *   Närmaste with the coming dates. Not the squad or the pitch.
+ * - The board sees its own work: Möten, Beslut, Årshjul, Ekonomi and a tall
+ *   Närmaste with the coming dates on the right. Not the squad or the pitch.
  * - The sporting director sees Scouting and Datahub (the pitch) tall, and
  *   Trupp and Match small on top of each other.
  * - Everyone else: the cards that follow the menu, all the same size.
  */
 export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): HomeSlot[] {
   if (area === "board" && menu.includes("board")) {
-    return BOARD_CARDS.filter((card) => card !== "finance" || menu.includes("finance")).map((card) => ({
-      card,
-      size: card === "upcoming" ? "wide" : "small",
-    }));
+    // Möten over Ekonomi, Beslut over Årshjul, and Närmaste standing over both rows on the right (TJ, 2026-12-24).
+    // In this order the grid fills row by row: the tall card takes the third column of both rows.
+    const order: BoardHomeCard[] = ["meetings", "decisions", "upcoming", "finance", "wheel"];
+    return order
+      .filter((card) => card !== "finance" || menu.includes("finance"))
+      .map((card) => ({ card, size: card === "upcoming" ? "tall" : "small" }));
   }
   const cards = homeCards(menu);
   if (area === "sporting") {
