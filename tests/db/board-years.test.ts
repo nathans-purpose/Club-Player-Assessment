@@ -90,7 +90,7 @@ describe("board years", () => {
       { year: Y - 1, reviewed: true },
       { year: Y, reviewed: false },
     ]);
-    const decisions = await db.query("select text, year, carried_from from board_decisions where club_id = $1 order by text", [clubId]);
+    const decisions = await db.query("select text, year, carried_from from board_decisions where club_id = $1 order by text collate \"C\"", [clubId]);
     expect(decisions.rows).toEqual([
       { text: "Klart", year: Y - 1, carried_from: null },
       { text: "Ägaren slutade", year: Y, carried_from: Y - 1 },
@@ -128,7 +128,7 @@ describe("board years", () => {
         ]),
       { commit: true },
     );
-    const decisions = await db.query("select text, year, carried_from, due_on::text, dropped_on is not null as dropped from board_decisions where club_id = $1 order by text", [clubId]);
+    const decisions = await db.query("select text, year, carried_from, due_on::text, dropped_on is not null as dropped from board_decisions where club_id = $1 order by text collate \"C\"", [clubId]);
     expect(decisions.rows).toEqual([
       { text: "Klart", year: Y - 1, carried_from: null, due_on: null, dropped: false },
       // Dropped: back in its own year, marked.
