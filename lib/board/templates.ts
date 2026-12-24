@@ -336,3 +336,24 @@ export function withBlanks(text: string): { text: string; blank: boolean }[] {
     .filter(Boolean)
     .map((part) => ({ text: part, blank: /^\[[^\]]+\]$/.test(part) }));
 }
+
+export type People = Pick<TemplateFacts, "chair" | "secretary" | "adjusters">;
+
+/**
+ * When the chair, secretary or adjusters change after a meeting is created,
+ * the template's sentences that name them follow. Only those exact sentences
+ * change; anything the board wrote itself stays as it is.
+ */
+export function refillPeople(text: string, kind: MeetingKind, before: People, after: People): string {
+  const base = { heldOn: "2000-01-01", previousOn: null, team: null };
+  let out = text;
+  for (const item of MEETING_TYPES[kind].items) {
+    for (const line of (item.notes ?? "").split("\n")) {
+      if (!/\[(Ordförande|Sekreterare|Justerare)\]/.test(line)) continue;
+      const was = fillTemplate(line, { ...base, ...before });
+      const now = fillTemplate(line, { ...base, ...after });
+      if (was !== now) out = out.split(was).join(now);
+    }
+  }
+  return out;
+}

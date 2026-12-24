@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blanks, fillTemplate, MEETING_KINDS, MEETING_TYPES, nextMeetingSentence, templateAgenda, withBlanks } from "./templates";
+import { blanks, fillTemplate, refillPeople, MEETING_KINDS, MEETING_TYPES, nextMeetingSentence, templateAgenda, withBlanks } from "./templates";
 
 const facts = { heldOn: "2027-02-10", chair: "Anna Berg", secretary: null, adjusters: "Omar Ali", previousOn: "2027-01-13", team: "Herr" };
 
@@ -53,5 +53,23 @@ describe("meeting templates", () => {
 
   it("writes the next meeting's sentence", () => {
     expect(nextMeetingSentence("board", "2027-03-10", "19:00", "Klubbstugan")).toBe("Nästa styrelsemöte hålls 10 mars 2027 kl. 19.00 i Klubbstugan.");
+  });
+});
+
+describe("changing who chairs after the meeting is made", () => {
+  const before = { chair: "Anna Berg", secretary: null, adjusters: "Omar Ali" };
+  it("updates the template's sentences, also blanks, and leaves the rest", () => {
+    const notes = "Ordförande Anna Berg hälsar alla välkomna och förklarar mötet öppnat. Anna Berg bjöd på kaffe.";
+    expect(refillPeople(notes, "board", before, { ...before, chair: "Per Ek" })).toBe(
+      "Ordförande Per Ek hälsar alla välkomna och förklarar mötet öppnat. Anna Berg bjöd på kaffe.",
+    );
+    const blank = "Ordförande [Ordförande] hälsar alla välkomna och förklarar mötet öppnat.";
+    expect(refillPeople(blank, "board", { ...before, chair: null }, before)).toBe(
+      "Ordförande Anna Berg hälsar alla välkomna och förklarar mötet öppnat.",
+    );
+    const annual = "Årsmötet väljer Anna Berg till mötesordförande och [Sekreterare] till mötessekreterare.";
+    expect(refillPeople(annual, "annual", before, { ...before, secretary: "Lisa Holm" })).toBe(
+      "Årsmötet väljer Anna Berg till mötesordförande och Lisa Holm till mötessekreterare.",
+    );
   });
 });
