@@ -348,10 +348,10 @@ export function FinanceCard({
                     className="grid h-6 content-center"
                     detail={<PartsList parts={parts} total={r.actual} budget={r.budget} of={of} />}
                   >
-                    <span className="relative block h-3 rounded-full bg-surface-muted">
+                    <span className="finance-track relative block h-3 rounded-full bg-surface-muted">
                       {share !== null && parts.length > 0 && (
                         // Each row's part of the bar, as big as its share; the whole fill is still the share of the budget.
-                        <span className="peek-bar flex h-full gap-0.5" style={{ width: pos(share) }}>
+                        <span className="flex h-full gap-0.5" style={{ width: pos(share) }}>
                           {parts.map((p) => (
                             <span
                               key={p.key}
