@@ -375,6 +375,8 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
     badge: t("nav.badge", "att göra"),
     showSubs: t("nav.showSubs", "Visa sidorna under {name}"),
     hideSubs: t("nav.hideSubs", "Dölj sidorna under {name}"),
+    quick: t("nav.quick", "Snabbmeny"),
+    fullMenu: t("nav.fullMenu", "Visa hela menyn"),
   };
   if (!mobile) return <SideMenu groups={groups} copy={copy} />;
   return (

@@ -90,11 +90,28 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   // it in the menu, and each item's arrow shows its pages without leaving.
   await openClubMenu(page);
   await expect(nav.getByRole("link", { name: "Ekonomi", exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Beslut", exact: true })).toHaveCount(0);
-  await nav.getByRole("button", { name: "Visa sidorna under Styrelse" }).click();
-  await nav.getByRole("link", { name: "Beslut", exact: true }).click();
-  await expect(page).toHaveURL(/\/styrelse\/beslut$/);
-  await openClubMenu(page);
-  await expect(nav.getByRole("link", { name: "Beslut", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link", { name: "Årshjul", exact: true })).toBeVisible();
+  if (testInfo.project.name === "desktop") {
+    await expect(nav.getByRole("link", { name: "Beslut", exact: true })).toHaveCount(0);
+    await nav.getByRole("button", { name: "Visa sidorna under Styrelse" }).click();
+    await nav.getByRole("link", { name: "Beslut", exact: true }).click();
+    await expect(page).toHaveURL(/\/styrelse\/beslut$/);
+    await openClubMenu(page);
+    await expect(nav.getByRole("link", { name: "Beslut", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Årshjul", exact: true })).toBeVisible();
+    // One item open at a time: opening Datahub's pages closes Styrelse's.
+    await nav.getByRole("button", { name: "Visa sidorna under Datahub" }).click();
+    await expect(nav.getByRole("link", { name: "Data", exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Årshjul", exact: true })).toHaveCount(0);
+  } else {
+    // The phone's menu keeps to the tiles: no pages under them.
+    await expect(nav.getByRole("link", { name: "Beslut", exact: true })).toHaveCount(0);
+    // On a phone, Meny first opens a narrow bar of symbols only; its arrow opens the whole menu.
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /^Meny/ }).click();
+    const quick = page.getByRole("navigation", { name: "Snabbmeny" });
+    await expect(quick.getByRole("link", { name: "Ekonomi" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Inställningar" }).filter({ visible: true })).toHaveCount(0);
+    await quick.getByRole("link", { name: "Ekonomi" }).click();
+    await expect(page).toHaveURL(/\/ekonomi$/);
+  }
 });

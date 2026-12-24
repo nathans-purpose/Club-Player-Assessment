@@ -31,6 +31,9 @@ export type NavCopy = {
   /** "Visa sidorna under {name}" / "Dölj …": the button that opens an item's pages in the menu. */
   showSubs: string;
   hideSubs: string;
+  /** The phone's narrow bar of symbols, and its arrow to the whole menu. */
+  quick: string;
+  fullMenu: string;
 };
 
 function useCurrent() {
@@ -62,17 +65,20 @@ export function SideMenu({
   const { clubId, isCurrent } = useCurrent();
   const pathname = usePathname();
   const search = useSearchParams();
-  // Which items show their pages: the current one by itself, others once their arrow is pressed.
-  const [toggled, setToggled] = useState<Partial<Record<MenuItem, boolean>>>({});
-  const [toggledFor, setToggledFor] = useState(pathname);
-  if (toggledFor !== pathname) {
-    setToggledFor(pathname);
-    setToggled({});
+  // One item shows its pages at a time (TJ, 2026-12-24): the current one by
+  // itself; opening another with its arrow closes the one that was open.
+  // Undefined means "follow the page", null that the person closed it.
+  const [openItem, setOpenItem] = useState<MenuItem | null | undefined>(undefined);
+  const [openFor, setOpenFor] = useState(pathname);
+  if (openFor !== pathname) {
+    setOpenFor(pathname);
+    setOpenItem(undefined);
   }
-  const subsOpen = (l: NavLink, current: boolean) => Boolean(l.subs?.length) && (toggled[l.item] ?? current);
+  const subsOpen = (l: NavLink, current: boolean) =>
+    Boolean(l.subs?.length) && (openItem === undefined ? current : openItem === l.item);
   const subIndex = (l: NavLink) =>
     l.subs ? currentSubPage(l.subs, `/klubb/${clubId}`, pathname, new URLSearchParams(search?.toString())) : null;
-  const subsId = (l: NavLink) => `menu-${tiles ? "tiles" : "rail"}-${l.item}`;
+  const subsId = (l: NavLink) => `menu-subs-${l.item}`;
 
   /** The small arrow beside an item that opens or closes its pages in the menu, without leaving the page. */
   const subsToggle = (l: NavLink, open: boolean, className: string) => (
@@ -81,7 +87,7 @@ export function SideMenu({
       aria-expanded={open}
       aria-controls={subsId(l)}
       aria-label={(open ? copy.hideSubs : copy.showSubs).replace("{name}", l.label)}
-      onClick={() => setToggled((t) => ({ ...t, [l.item]: !open }))}
+      onClick={() => setOpenItem(open ? null : l.item)}
       className={`flex items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink ${className}`}
     >
       <svg
@@ -159,10 +165,10 @@ export function SideMenu({
     );
   };
   const tile = (l: NavLink, current: boolean) => (
-    <li key={l.item} className="relative min-w-0">
+    <li key={l.item} className="min-w-0">
       <Link
         href={`/klubb/${clubId}/${l.path}`}
-        aria-current={current ? (subIndex(l) !== null ? "true" : "page") : undefined}
+        aria-current={current ? "page" : undefined}
         className={`relative flex min-h-[3.5rem] flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 py-1.5 text-center text-xs leading-tight font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
           current
             ? "border-[var(--glass-edge)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_18%,var(--surface)),color-mix(in_srgb,var(--accent)_8%,var(--surface)))] font-semibold"
@@ -180,52 +186,8 @@ export function SideMenu({
           </span>
         ) : null}
       </Link>
-      {l.subs?.length ? subsToggle(l, subsOpen(l, current), "absolute top-0 right-0 size-8") : null}
     </li>
   );
-  /** On a phone: an item's pages as a row of buttons under the row of tiles it stands in. */
-  const tileSubs = (l: NavLink) => {
-    const sub = subIndex(l);
-    return (
-      <li key={`${l.item}-subs`} className="col-span-3">
-        <ul
-          id={subsId(l)}
-          aria-label={l.label}
-          className="flex flex-wrap gap-1.5 rounded-2xl border border-border bg-surface-muted/40 p-1.5"
-        >
-          {l.subs!.map((s, i) => (
-            <li key={s.path}>
-              <Link
-                href={`/klubb/${clubId}/${s.path}`}
-                aria-current={i === sub ? "page" : undefined}
-                className={`inline-flex min-h-10 items-center rounded-full border px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
-                  i === sub
-                    ? "border-[var(--glass-edge)] bg-[color-mix(in_srgb,var(--primary)_16%,var(--surface))] font-semibold text-primary-ink"
-                    : "border-transparent bg-surface hover:bg-surface-muted"
-                }`}
-              >
-                {s.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </li>
-    );
-  };
-  /** The items of one group; on a phone, an open item's pages follow the row of tiles it stands in. */
-  const items = (links: NavLink[]) => {
-    if (!tiles) return links.map(link);
-    const out: ReactNode[] = [];
-    links.forEach((l, i) => {
-      out.push(link(l));
-      if (i % 3 === 2 || i === links.length - 1) {
-        for (const inRow of links.slice(i - (i % 3), i + 1)) {
-          if (subsOpen(inRow, isCurrent(inRow.path, inRow.also))) out.push(tileSubs(inRow));
-        }
-      }
-    });
-    return out;
-  };
   const list = tiles ? "grid grid-cols-3 gap-1.5" : "flex flex-col gap-0.5";
   const heading = (text: string) => (
     <p className={`rail-label ${tiles ? "mt-3" : "mt-5"} mb-1 px-3 text-xs font-medium whitespace-nowrap text-muted`}>{text}</p>
@@ -234,11 +196,11 @@ export function SideMenu({
 
   return (
     <nav aria-label={copy.label} className="flex flex-1 flex-col">
-      <ul className={list}>{items(groups.main)}</ul>
+      <ul className={list}>{groups.main.map(link)}</ul>
       {groups.club.length > 0 && (
         <>
           {heading(copy.club)}
-          <ul className={list}>{items(groups.club)}</ul>
+          <ul className={list}>{groups.club.map(link)}</ul>
         </>
       )}
       {groups.more.length > 0 && (
@@ -253,7 +215,7 @@ export function SideMenu({
               ▾
             </span>
           </summary>
-          <ul className={list}>{items(groups.more)}</ul>
+          <ul className={list}>{groups.more.map(link)}</ul>
         </details>
       )}
       {/* Only on a phone, where the drawer also stands in for the top bar. */}
@@ -299,7 +261,13 @@ export function MobileMenu({
   header?: ReactNode;
   footer?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  // The Meny button first opens a narrow bar of symbols for moving quickly
+  // between the pages; its arrow opens the whole menu with settings and the
+  // rest (TJ, 2026-12-24).
+  const [mode, setMode] = useState<"closed" | "quick" | "full">("closed");
+  const open = mode === "full";
+  const setOpen = (o: boolean) => setMode(o ? "full" : "closed");
+  const quick = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -311,6 +279,19 @@ export function MobileMenu({
     setShownFor(pathname);
     setOpen(false);
   }
+
+  useEffect(() => {
+    if (mode !== "quick") return;
+    quick.current?.querySelector<HTMLElement>("a[aria-current], a")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMode("closed");
+        button.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mode]);
 
   useEffect(() => {
     if (!open) return;
@@ -330,9 +311,9 @@ export function MobileMenu({
       <button
         ref={button}
         type="button"
-        aria-expanded={open}
+        aria-expanded={mode !== "closed"}
         aria-controls="club-menu"
-        onClick={() => setOpen(true)}
+        onClick={() => setMode("quick")}
         className="glass relative inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink max-sm:size-11 max-sm:justify-center max-sm:px-0"
       >
         <svg
@@ -353,6 +334,43 @@ export function MobileMenu({
           </span>
         )}
       </button>
+      {mode === "quick" && (
+        <div className="fixed inset-0 z-50">
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="absolute inset-0 bg-black/25"
+            onClick={() => setMode("closed")}
+          />
+          <div
+            ref={quick}
+            id="club-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label={copy.quick}
+            className="absolute top-2 bottom-2 left-2 flex w-[4.25rem] flex-col items-center rounded-[1.25rem] border border-border bg-surface py-3 shadow-xl"
+          >
+            <MetalSymbol className="mb-3 h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
+            <nav aria-label={copy.quick} className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto overscroll-contain px-1">
+              {[...groups.main, ...groups.club].map((l) => (
+                <QuickLink key={l.item} link={l} copy={copy} />
+              ))}
+            </nav>
+            {/* The whole menu: a soft arrow on the bar's right edge that nudges to the right. */}
+            <button
+              type="button"
+              aria-label={copy.fullMenu}
+              onClick={() => setMode("full")}
+              className="quick-more absolute top-1/2 -right-[1.375rem] flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-primary-ink shadow-lg focus-visible:outline-2 focus-visible:outline-primary-ink"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
       {open && (
         <div className="fixed inset-0 z-50">
           <button
@@ -413,5 +431,29 @@ export function MobileMenu({
         </div>
       )}
     </>
+  );
+}
+
+/** One page in the quick bar: its symbol only, the name for screen readers and on a long press. */
+function QuickLink({ link: l, copy }: { link: NavLink; copy: NavCopy }) {
+  const { clubId, isCurrent } = useCurrent();
+  const current = isCurrent(l.path, l.also);
+  return (
+    <Link
+      href={`/klubb/${clubId}/${l.path}`}
+      aria-current={current ? "page" : undefined}
+      aria-label={l.badge ? `${l.label}, ${l.badge} ${copy.badge}` : l.label}
+      title={l.label}
+      className={`relative flex size-12 shrink-0 items-center justify-center rounded-2xl border focus-visible:outline-2 focus-visible:outline-primary-ink ${
+        current
+          ? "border-[var(--glass-edge)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_18%,var(--surface)),color-mix(in_srgb,var(--accent)_8%,var(--surface)))]"
+          : "border-transparent hover:bg-surface-muted"
+      }`}
+    >
+      <span aria-hidden="true" className={`icon-tile size-9 ${current ? "" : "!text-muted"}`}>
+        <Icon item={l.item} />
+      </span>
+      {l.badge ? <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-danger ring-2 ring-surface" /> : null}
+    </Link>
   );
 }
