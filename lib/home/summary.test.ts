@@ -45,6 +45,8 @@ describe("homeLayout", () => {
       { card: "squad", size: "small" },
       { card: "match", size: "small" },
     ]);
+    // Reading Styrelse adds no fifth card: its meetings are in the calendar strip.
+    expect(homeLayout([...menu, "board"], "sporting").map((s) => s.card)).toEqual(["scouting", "pitch", "squad", "match"]);
   });
 
   it("keeps the menu's cards for other roles", () => {

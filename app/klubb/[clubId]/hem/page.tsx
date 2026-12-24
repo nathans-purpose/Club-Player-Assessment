@@ -21,6 +21,9 @@ import { budgetTotals, daysLabel, daysUntil, decisionCounts, filterDecisions, is
 import { BoardCard, ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
 import { DecisionsCard, FinanceCard, MeetingsCard, UpcomingCard, WheelCard } from "./board-cards";
 import { TodoStrip } from "./tile";
+import { CalendarStrip } from "./calendar-strip";
+import { buildCalendar, calendarDates, type CalendarShow } from "@/lib/home/calendar";
+import { loadCalendarRows } from "@/lib/home/calendar-data";
 
 export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 
@@ -48,8 +51,20 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   const base = `/klubb/${clubId}`;
   const todos = (nav?.notices ?? []).filter((n) => n.kind === "todo");
 
+  // The calendar strip at the bottom follows the menu: matches, training, Styrelse.
+  const today = new Date().toISOString().slice(0, 10);
+  const menu = nav?.menu.main ?? [];
+  const show: CalendarShow = {
+    matches: menu.includes("match"),
+    training: menu.includes("training"),
+    board: menu.includes("board"),
+    squad: menu.includes("squad"),
+    seasonPage: menu.includes("season"),
+  };
+  const stripDates = calendarDates(today);
+
   // Only what the member's cards need; the database decides what they may read.
-  const [overview, matches, training, scouted, idea, profile, staff, calendar, shape, board] = await Promise.all([
+  const [overview, matches, training, scouted, idea, profile, staff, calendar, shape, board, stripRows] = await Promise.all([
     (cards.has("squad") || cards.has("pitch")) && team && season ? loadOverview({ ...context, team, season }) : null,
     cards.has("match") && season ? loadMatchesWithReports(supabase, season.id) : null,
     cards.has("training") && team ? loadTraining(context.supabase, team.id, season) : null,
@@ -69,6 +84,14 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     cards.has("board") || boardTiles
       ? Promise.all([loadMeetings(supabase, clubId), loadDecisions(supabase, clubId), loadCalendarItems(supabase, clubId)])
       : null,
+    loadCalendarRows(supabase, {
+      clubId,
+      teamId: team?.id ?? null,
+      seasonId: season?.id ?? null,
+      from: stripDates[0],
+      to: stripDates[stripDates.length - 1],
+      show,
+    }),
   ]);
   // The board's own cards: the year wheel with the season's dates (like Årshjul), and this year's budget.
   const thisYear = new Date().getUTCFullYear();
@@ -78,8 +101,8 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
         cards.has("finance") ? loadBudget(supabase, clubId, thisYear) : null,
       ])
     : [null, null];
+  const stripDays = buildCalendar({ today, show, season: calendar, ...stripRows });
   // Where in the season we are and this month's training days, on one line under the heading.
-  const today = new Date().toISOString().slice(0, 10);
   const boardCard = board && cards.has("board") ? boardSummary(board, context.userId, today) : null;
   const wheel = board && boardTiles ? wheelEntries({ items: board[2], meetings: board[0], seasonDates: seasonWheelDates(wheelCalendar) }, today) : [];
   const period = calendar ? periodForMonth(calendar.periods, monthOf(today)) : null;
@@ -227,6 +250,8 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
             ))}
         </div>
       )}
+
+      <CalendarStrip base={base} days={stripDays} />
     </>
   );
 }

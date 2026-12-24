@@ -30,10 +30,16 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   for (const card of ["Truppen", "Matcher", "Träning och tillgänglighet", "Planen", "Scouting", "Klubben"]) {
     await expect(page.getByRole("heading", { name: card, level: 2, exact: true })).toBeVisible();
   }
+  // The calendar strip under the cards: two days back, today and the coming two weeks.
+  const calendar = page.getByTestId("home-calendar");
+  await expect(calendar).toBeVisible();
+  await expect(calendar.locator('li[aria-current="date"]')).toContainText("Idag");
+  await expect(calendar.locator("ol > li")).toHaveCount(16);
   if (testInfo.project.name === "mobile") {
-    // On a phone Hem is small tiles that fit one screen; pressing one opens its details in a sheet.
+    // On a phone Hem is small tiles that fit one screen, the calendar too; pressing a tile opens its details in a sheet.
     const lastTile = page.getByTestId("home-tile").last();
     expect((await lastTile.boundingBox())!.y + (await lastTile.boundingBox())!.height).toBeLessThan(812);
+    expect((await calendar.boundingBox())!.y + (await calendar.boundingBox())!.height).toBeLessThanOrEqual(812);
     await page.getByRole("button", { name: "Matcher: visa mer" }).click();
     const sheet = page.getByRole("dialog", { name: "Matcher" });
     await expect(sheet).toBeVisible();
@@ -88,6 +94,7 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await expect(page.getByRole("heading", { name: "Planen", level: 2, exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Matcher", level: 2, exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Träning och tillgänglighet", level: 2 })).toHaveCount(0);
+  await expect(page.getByTestId("home-calendar")).toBeVisible();
 
   // Ekonomi is an item of its own for the board. Styrelse's pages open under
   // it in the menu, and each item's arrow shows its pages without leaving.
