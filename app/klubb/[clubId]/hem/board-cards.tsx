@@ -138,7 +138,7 @@ export function DecisionsCard({
     <Card
       title={t("home.decisions.title", "Beslut")}
       href={href}
-      linkLabel={t("home.decisions.link", "Alla beslut")}
+      linkLabel={t("home.decisions.link", "Alla")}
       icon="board"
       compact={
         <TileValue value={counts.open} label={t("home.board.openShort", "öppna beslut")}>

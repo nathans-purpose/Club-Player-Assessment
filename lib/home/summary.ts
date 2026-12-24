@@ -9,7 +9,7 @@ import type { StaffArea } from "@/lib/playing-idea/staff";
 // Which cards a member sees
 // ---------------------------------------------------------------------------
 
-export const HOME_CARDS = ["board", "squad", "pitch", "match", "training", "scouting", "club"] as const;
+export const HOME_CARDS = ["board", "squad", "pitch", "tactics", "match", "training", "scouting", "table", "club"] as const;
 export type HomeCard = (typeof HOME_CARDS)[number];
 
 /**
@@ -31,6 +31,11 @@ export function homeCards(menu: readonly MenuItem[]): HomeCard[] {
         return has("training");
       case "scouting":
         return has("scouting");
+      // Taktik and Tabell are placed by the role layouts below, not in the plain list.
+      case "tactics":
+        return false;
+      case "table":
+        return has("table");
       case "club":
         return has("playingIdea") || has("season");
     }
@@ -38,7 +43,7 @@ export function homeCards(menu: readonly MenuItem[]): HomeCard[] {
 }
 
 /** The board's own cards on Hem: small versions of Styrelse's pages and Ekonomi. */
-export const BOARD_CARDS = ["meetings", "decisions", "wheel", "finance", "upcoming"] as const;
+export const BOARD_CARDS = ["meetings", "decisions", "wheel", "finance", "upcoming", "meetingsDecisions"] as const;
 export type BoardHomeCard = (typeof BOARD_CARDS)[number];
 
 /** How big a card is on Hem: one place, two places side by side (wide) or two on top of each other (tall). */
@@ -47,32 +52,67 @@ export type HomeSlot = { card: HomeCard | BoardHomeCard; size: HomeSize };
 
 /**
  * The cards on Hem and their sizes, by the member's role (TJ, 2026-12-24).
- * The computer has room for six places, three by two.
- * - The board sees its own work: Möten, Beslut, Årshjul, Ekonomi and a tall
- *   Närmaste with the coming dates on the right. Not the squad or the pitch.
- * - The sporting director sees Scouting and Datahub (the pitch) tall, and
- *   Trupp and Match small on top of each other.
+ * The computer has room for six places, three by two; the grid fills row by
+ * row, and a tall card takes its column in both rows.
+ *
+ * With Tabell turned on (TJ, 2026-12-24, late):
+ * - Head coach and assistant coaches: Taktik standing on the left, Match over
+ *   Träning och tillgänglighet in the middle, Tabell standing on the right.
+ * - Sporting director and the recruitment team: Scouting over Trupp, Datahub
+ *   standing in the middle, Tabell over Match on the right.
+ * - The board: Möten and Beslut sharing one place, Årshjul over Närmaste,
+ *   Tabell over Match; Ekonomi under Möten and Beslut.
+ * Without Tabell there is no Tabell card at all, and each role keeps the
+ * layout it had before:
+ * - The board: Möten, Beslut, Årshjul, Ekonomi and a tall Närmaste.
+ * - The sporting director: Scouting and Datahub tall, Trupp and Match small.
  * - Everyone else: the cards that follow the menu, all the same size.
  */
 export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): HomeSlot[] {
+  const table = menu.includes("table");
+  const small = (card: HomeCard | BoardHomeCard): HomeSlot => ({ card, size: "small" });
+  const tall = (card: HomeCard | BoardHomeCard): HomeSlot => ({ card, size: "tall" });
   if (area === "board" && menu.includes("board")) {
-    // Möten over Ekonomi, Beslut over Årshjul, and Närmaste standing over both rows on the right (TJ, 2026-12-24).
-    // In this order the grid fills row by row: the tall card takes the third column of both rows.
+    const finance = menu.includes("finance");
+    if (table) {
+      // Row by row: Möten+Beslut, Årshjul, Tabell / Ekonomi, Närmaste, Match.
+      return [small("meetingsDecisions"), small("wheel"), small("table"), ...(finance ? [small("finance")] : []), small("upcoming"), small("match")];
+    }
+    // Möten over Ekonomi, Beslut over Årshjul, and Närmaste standing over both rows on the right.
     const order: BoardHomeCard[] = ["meetings", "decisions", "upcoming", "finance", "wheel"];
-    return order
-      .filter((card) => card !== "finance" || menu.includes("finance"))
-      .map((card) => ({ card, size: card === "upcoming" ? "tall" : "small" }));
+    return order.filter((card) => card !== "finance" || finance).map((card) => (card === "upcoming" ? tall(card) : small(card)));
   }
   const cards = homeCards(menu);
-  if (area === "sporting") {
-    // Scouting and Datahub both over two rows, Trupp and Match on top of each other in the third column (TJ, 2026-12-24).
+  const has = (card: HomeCard) => cards.includes(card);
+  if (area === "sporting" || (area === "scouting" && table)) {
+    if (table) {
+      // Row by row: Scouting, Datahub (tall), Tabell / Trupp, Match.
+      return [
+        ...(has("scouting") ? [small("scouting")] : []),
+        ...(has("pitch") ? [tall("pitch")] : []),
+        small("table"),
+        ...(has("squad") ? [small("squad")] : []),
+        ...(has("match") ? [small("match")] : []),
+      ];
+    }
+    // Scouting and Datahub both over two rows, Trupp and Match on top of each other in the third column.
+    // No Styrelsen card even when the club lets the sporting director read Styrelse: the board's
+    // meetings and dates are in the calendar strip under the cards instead.
     const size: Partial<Record<HomeCard, HomeSize>> = { scouting: "tall", pitch: "tall", squad: "small", match: "small" };
-    // No Styrelsen card even when the club lets the sporting director read Styrelse: it would need a third
-    // row, and the board's meetings and dates are in the calendar strip under the cards instead.
     const order: HomeCard[] = ["scouting", "pitch", "squad", "match"];
-    return order.filter((card) => cards.includes(card)).map((card) => ({ card, size: size[card] ?? "small" }));
+    return order.filter(has).map((card) => ({ card, size: size[card] ?? "small" }));
   }
-  return cards.map((card) => ({ card, size: "small" }));
+  if (area === "coaching" && table) {
+    // Row by row: Taktik (tall), Match, Tabell (tall) / Träning. Without Taktik the
+    // pitch (Planen) stands there; without Match or Träning, Trupp takes the place.
+    const left: HomeCard = menu.includes("tactics") ? "tactics" : "pitch";
+    const middle = (["match", "training", "squad"] as const).filter(has).slice(0, 2);
+    return [tall(left), ...(middle[0] ? [small(middle[0])] : []), tall("table"), ...middle.slice(1).map(small)];
+  }
+  // Six places: with Tabell on, Klubben gives way so the grid stays even.
+  const plain = cards.filter((card) => card !== "table");
+  if (has("table")) return [...(plain.length >= 6 ? plain.filter((c) => c !== "club") : plain).slice(0, 5), "table" as const].map(small);
+  return plain.map(small);
 }
 
 // ---------------------------------------------------------------------------

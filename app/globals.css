@@ -885,3 +885,25 @@ html[data-theme="dark"] {
     animation: none;
   }
 }
+
+/*
+ * Hem on a computer screen that is tall enough: the cards end exactly at the
+ * bottom of the window for every role (TJ, 2026-12-25), so a tall card such as
+ * Datahub's pitch can't push the calendar strip below the edge. On a lower
+ * window the cards keep their natural height instead of being cut.
+ */
+@media (min-width: 1280px) and (min-height: 860px) {
+  .home-page {
+    max-height: calc(100dvh - 3.75rem - 5px);
+  }
+  .home-page .home-grid {
+    min-height: 0;
+    flex-basis: 0;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  .home-tile,
+  .home-tile > * {
+    min-height: 0;
+  }
+}

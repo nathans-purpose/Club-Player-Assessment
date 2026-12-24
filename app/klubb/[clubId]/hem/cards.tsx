@@ -548,10 +548,21 @@ export function MatchCard({ base, summary }: { base: string; summary: MatchSumma
           label={t("home.match.points", "poäng på {n} matcher").replace("{n}", String(summary.played))}
           hint={`${summary.wins} V · ${summary.draws} O · ${summary.losses} F`}
         />
-        <Big
-          value={`${summary.goalsFor}–${summary.goalsAgainst}`}
-          label={t("home.match.goals", "gjorda–insläppta mål")}
-        />
+        {/* The next opponent while there are matches left; the goals once the season is over (TJ). */}
+        {summary.next ? (
+          <div className="min-w-0">
+            <div className="truncate text-lg font-semibold leading-tight" title={summary.next.opponent}>
+              {summary.next.opponent}
+            </div>
+            <div className="mt-1 text-[13px] text-muted">{t("home.match.nextOpponent", "nästa motståndare")}</div>
+            {summary.next.playedOn && <div className="text-[13px] text-muted">{formatDate(summary.next.playedOn)}</div>}
+          </div>
+        ) : (
+          <Big
+            value={`${summary.goalsFor}–${summary.goalsAgainst}`}
+            label={t("home.match.goals", "gjorda–insläppta mål")}
+          />
+        )}
       </div>
       <div className="flex items-center gap-2">
         <span className="text-sm text-muted">{t("home.match.form", "Form")}</span>
@@ -580,7 +591,6 @@ export function MatchCard({ base, summary }: { base: string; summary: MatchSumma
         </ol>
       </div>
       <GoalDifferenceChart base={base} summary={summary} label={t("home.match.chart", "Målskillnad match för match")} />
-      {summary.next && <NextMatch next={summary.next} />}
     </Card>
   );
 }

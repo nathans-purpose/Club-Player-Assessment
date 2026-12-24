@@ -80,7 +80,7 @@ export function FeaturePicker({
               {/* The example picture: the card this part puts on Hem. */}
               <span
                 aria-hidden="true"
-                className={`hidden w-32 shrink-0 transition-opacity @lg:block ${on(f) ? "" : "opacity-40 grayscale"}`}
+                className={`hidden w-32 shrink-0 transition-[filter] @lg:block ${on(f) ? "" : "grayscale"}`}
               >
                 <MiniCard kind={f} copy={copy} />
               </span>
@@ -319,6 +319,18 @@ function MiniCard({ kind, copy }: { kind: CardKind; copy: FeaturePickerCopy }) {
               </div>
             ))}
           </div>
+        </MiniFrame>
+      );
+    case "table":
+      return (
+        <MiniFrame title={copy.features.table.title}>
+          {[1, 2, 3, 4].map((place) => (
+            <div key={place} className={`flex items-center gap-1 rounded px-0.5 text-[9px] leading-tight ${place === 3 ? "bg-surface-muted font-bold" : ""}`}>
+              <span className="w-2 text-muted">{place}</span>
+              <div className={`${BAR} flex-1 bg-surface-muted`} />
+              <span>{[42, 39, 37, 33][place - 1]}</span>
+            </div>
+          ))}
         </MiniFrame>
       );
     case "club":

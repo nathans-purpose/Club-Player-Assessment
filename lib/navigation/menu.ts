@@ -22,6 +22,8 @@ export const MENU_ITEMS = [
   "scouting",
   "training",
   "match",
+  // The league and cup tables (TJ, 2026-12-24): an optional part, for every role.
+  "table",
   "playingIdea",
   "season",
 ] as const;
@@ -38,6 +40,7 @@ export const MENU_PATHS: Record<MenuItem, string> = {
   scouting: "scouting",
   training: "fys",
   match: "matcher",
+  table: "tabell",
   board: "styrelse",
   finance: "ekonomi",
   staff: "personal",
@@ -59,6 +62,7 @@ export const MENU_LABELS: Record<MenuItem, string> = {
   scouting: "Scouting",
   training: "Träning",
   match: "Match",
+  table: "Tabell",
   board: "Styrelse",
   finance: "Ekonomi",
   staff: "Personal",
@@ -152,16 +156,17 @@ export const CLUB_ITEMS: readonly MenuItem[] = ["playingIdea", "season"];
 // What each role works with. Coaches (and roles without an area) see everything.
 const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
   // The board's menu is its own work (TJ, 2026-12-23): the squad in numbers stays, the daily sporting pages go.
-  board: ["home", "notices", "board", "finance", "staff", "datahub", "playingIdea", "season"],
-  sporting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea", "season"],
+  // Tabell is for everyone in the club, the board too (TJ, 2026-12-24).
+  board: ["home", "notices", "board", "finance", "staff", "datahub", "table", "playingIdea", "season"],
+  sporting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea", "season"],
   coaching: MENU_ITEMS,
   // Rekryteringsteam (scouts and analysts, TJ 2026-12-24): coming opponents and match evaluations live under Match.
-  scouting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea"],
-  medical: ["home", "notices", "training"],
+  scouting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea"],
+  medical: ["home", "notices", "training", "table"],
   // Ekonom: the budget under Ekonomi (canSeeFinance) and the club's line.
-  finance: ["home", "notices", "finance", "playingIdea"],
+  finance: ["home", "notices", "finance", "table", "playingIdea"],
   // Marknadsansvarig: the matches and the club's line; the app has no marketing pages yet.
-  marketing: ["home", "notices", "match", "playingIdea"],
+  marketing: ["home", "notices", "match", "table", "playingIdea"],
   other: MENU_ITEMS,
 };
 
@@ -195,7 +200,7 @@ export function clubMenu({
   const exists = (item: MenuItem) =>
     !isMenuItemOff(item, features) &&
     (item === "board" || item === "staff" ? canReadBoard : item === "finance" ? canSeeFinance : true) &&
-    (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" || item === "tactics" || item === "datahub" ? hasTeam : true);
+    (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" || item === "tactics" || item === "datahub" || item === "table" ? hasTeam : true);
   const mine = new Set<MenuItem>(area ? BY_AREA[area] : MENU_ITEMS);
   // A reader of Styrelse (e.g. the sporting director) has it in the menu too.
   if (canReadBoard) {
