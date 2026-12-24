@@ -16,7 +16,7 @@ import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
 import { loadAvailability, loadMatchesWithReports, loadSessions, seasonWindow } from "@/lib/staff-tabs/data";
 import { loadHomeShape } from "@/lib/tactics/home-shape";
-import { loadBudget, loadCalendarItems, loadDecisions, loadMeetings } from "@/lib/board/data";
+import { loadBoardYear, loadBudget, loadCalendarItems, loadDecisions, loadMeetings } from "@/lib/board/data";
 import { daysLabel, daysUntil, decisionCounts, filterDecisions, isLate, monthName, seasonWheelDates, shortDate, splitMeetings, wheelEntries } from "@/lib/board/model";
 import { BoardCard, ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
 import { DecisionsCard, FinanceCard, MeetingsCard, UpcomingCard, WheelCard } from "./board-cards";
@@ -82,7 +82,13 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     loadSeasonCalendar(supabase, season?.id),
     cards.has("pitch") && team ? loadHomeShape(supabase, team.id) : null,
     cards.has("board") || boardTiles
-      ? Promise.all([loadMeetings(supabase, clubId), loadDecisions(supabase, clubId), loadCalendarItems(supabase, clubId)])
+      ? loadBoardYear(clubId).then(({ current }) =>
+          Promise.all([
+            loadMeetings(supabase, clubId),
+            loadDecisions(supabase, clubId, { year: current }),
+            loadCalendarItems(supabase, clubId, current),
+          ]),
+        )
       : null,
     loadCalendarRows(supabase, {
       clubId,
@@ -94,11 +100,12 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     }),
   ]);
   // The board's own cards: the year wheel with the season's dates (like Årshjul), and this year's budget.
-  const thisYear = new Date().getUTCFullYear();
+  const boardYear = boardTiles ? await loadBoardYear(clubId) : null;
+  const thisYear = boardYear?.current ?? new Date().getUTCFullYear();
   const [wheelCalendar, budget] = boardTiles
     ? await Promise.all([
         context.activeSeason?.id === season?.id ? calendar : loadSeasonCalendar(supabase, context.activeSeason?.id),
-        cards.has("finance") ? loadBudget(supabase, clubId, thisYear) : null,
+        cards.has("finance") ? loadBudget(supabase, clubId, thisYear, today, boardYear?.startMonth) : null,
       ])
     : [null, null];
   const stripDays = buildCalendar({ today, show, season: calendar, ...stripRows });
@@ -189,6 +196,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
                     year={thisYear}
                     lines={budget?.lines ?? []}
                     actualThrough={budget?.actualThrough ?? null}
+                    startMonth={boardYear?.startMonth}
                   />
                 )}
                 {slot.card === "upcoming" && <UpcomingCard base={base} today={today} entries={wheel} />}

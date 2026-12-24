@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { APP_NAME } from "@/lib/config";
-import { loadAgenda, loadDecisions, loadMeetings, loadMemberNames, requireBoard } from "@/lib/board/data";
+import { loadAgenda, loadBoardYear, loadDecisions, loadMeetings, loadMemberNames, requireBoard } from "@/lib/board/data";
+import { boardYearLabel, boardYearRange } from "@/lib/board/year";
 import { type AgendaItem, type Decision, type Meeting, longDate, MONTHS_SHORT, names, splitMeetings } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
 import {
@@ -37,14 +38,19 @@ async function Meetings({ params, searchParams }: Props) {
   const context = await requireBoard(clubId);
   const { supabase, access, userId } = context;
   const today = new Date().toISOString().slice(0, 10);
-  const meetings = await loadMeetings(supabase, clubId);
-  const { upcoming, past } = splitMeetings(meetings, today);
-  const creating = access.board && query.nytt === "1";
+  const [meetings, year] = await Promise.all([loadMeetings(supabase, clubId), loadBoardYear(clubId)]);
+  // Coming meetings always show; the earlier ones are the chosen year's.
+  const range = boardYearRange(year.viewed, year.startMonth);
+  const inYear = meetings.filter((m) => m.heldOn >= range.from && m.heldOn <= range.to);
+  const split = splitMeetings(year.past ? inYear : meetings, today);
+  const upcoming = year.past ? [] : split.upcoming;
+  const past = year.past ? split.past : split.past.filter((m) => m.heldOn >= range.from);
+  const creating = access.board && !year.past && query.nytt === "1";
   const chosen =
     meetings.find((m) => m.id === query.mote) ?? (creating ? null : (upcoming[0] ?? past[0] ?? null));
   const editing = Boolean(chosen && access.board && query.redigera === "1");
   const [agenda, decisions, people] = chosen
-    ? await Promise.all([loadAgenda(supabase, chosen.id), loadDecisions(supabase, clubId, chosen.id), loadMemberNames(supabase, clubId)])
+    ? await Promise.all([loadAgenda(supabase, chosen.id), loadDecisions(supabase, clubId, { meetingId: chosen.id }), loadMemberNames(supabase, clubId)])
     : [[], [], await loadMemberNames(supabase, clubId)];
   const base = `/klubb/${clubId}/styrelse`;
   const counts = new Map<string, number>();
@@ -60,7 +66,7 @@ async function Meetings({ params, searchParams }: Props) {
           <h2 id="meetings" className="font-semibold">
             {t("board.meetings.title", "Möten")}
           </h2>
-          {access.board && (
+          {access.board && !year.past && (
             <Link href={`${base}?nytt=1`} className={linkButton}>
               + {t("board.meetings.new", "Nytt möte")}
             </Link>
@@ -74,7 +80,9 @@ async function Meetings({ params, searchParams }: Props) {
           </p>
         )}
         <MeetingGroup title={t("board.meetings.upcoming", "Kommande")} meetings={upcoming} chosen={chosen?.id} base={base} counts={counts} />
-        <MeetingGroup title={t("board.meetings.past", "Tidigare")} meetings={past} chosen={chosen?.id} base={base} counts={counts} />
+        <MeetingGroup
+          title={year.past ? boardYearLabel(year.viewed, year.startMonth) : t("board.meetings.pastYear", "Tidigare i år")}
+          meetings={past} chosen={chosen?.id} base={base} counts={counts} />
       </section>
 
       <section aria-label={chosen ? `${chosen.title} ${longDate(chosen.heldOn)}` : t("board.meetings.new", "Nytt möte")} className="card flex min-w-0 flex-col p-5">

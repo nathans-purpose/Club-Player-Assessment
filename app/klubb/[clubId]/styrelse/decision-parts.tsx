@@ -74,10 +74,10 @@ export function StatusButtons({
   today: string;
 }) {
   const late = isLate(decision, today);
-  if (!canChange) {
+  if (!canChange || decision.dropped) {
     return (
       <span className={`text-xs font-semibold ${late ? "text-danger" : "text-muted"}`}>
-        {late ? STATUS_LABELS.late : STATUS_LABELS[decision.status]}
+        {decision.dropped ? STATUS_LABELS.dropped : late ? STATUS_LABELS.late : STATUS_LABELS[decision.status]}
       </span>
     );
   }

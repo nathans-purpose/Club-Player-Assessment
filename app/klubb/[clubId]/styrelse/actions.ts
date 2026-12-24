@@ -1,11 +1,22 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { loadClubContext } from "@/lib/assessment/data";
-import { loadBoardAccess } from "@/lib/board/data";
+import { boardYearCookie, loadBoardAccess, loadBoardYear } from "@/lib/board/data";
 import { isMeetingKind, MEETING_TYPES, type MeetingKind, nextMeetingSentence, refillPeople, templateAgenda } from "@/lib/board/templates";
 import { BUDGET_TEMPLATE, CALENDAR_TEMPLATE, isDecisionLink, isDecisionStatus } from "@/lib/board/model";
+import {
+  type BudgetStart,
+  boardYearRange,
+  type DecisionChoice,
+  type GoalNext,
+  type GoalOutcome,
+  isBudgetStart,
+  isGoalNext,
+  isGoalOutcome,
+} from "@/lib/board/year";
 
 // Styrelse's saves. The database lets only the board write
 // (supabase/migrations/20270103000000_board.sql); these check it first so a
@@ -296,7 +307,12 @@ export async function deleteCalendarItem(clubId: string, itemId: string) {
 export async function applyCalendarTemplate(clubId: string) {
   const context = await board(clubId);
   if (!context) return;
-  const { count } = await context.supabase.from("board_calendar_items").select("id", { count: "exact", head: true }).eq("club_id", clubId);
+  const { current } = await loadBoardYear(clubId);
+  const { count } = await context.supabase
+    .from("board_calendar_items")
+    .select("id", { count: "exact", head: true })
+    .eq("club_id", clubId)
+    .eq("year", current);
   if (count) return;
   await context.supabase.from("board_calendar_items").insert(CALENDAR_TEMPLATE.map((i) => ({ ...i, club_id: clubId })));
   refresh();
@@ -362,18 +378,156 @@ export async function saveBudget(clubId: string, year: number, form: FormData) {
 export async function startBudgetYear(clubId: string, year: number) {
   const context = await finance(clubId);
   if (!context || !Number.isInteger(year)) return;
-  const { supabase } = context;
+  if (await createBudgetYear(context.supabase, clubId, year, "same")) redirect(`/klubb/${clubId}/ekonomi?ar=${year}&redigera=1`);
+}
+
+/**
+ * A year's budget rows, from last year's rows and amounts ("same"), last
+ * year's rows with no amounts ("rows"), or the template. Nothing happens when
+ * the year already has rows. True when rows were made.
+ */
+async function createBudgetYear(
+  supabase: NonNullable<Awaited<ReturnType<typeof loadClubContext>>>["supabase"],
+  clubId: string,
+  year: number,
+  start: BudgetStart,
+): Promise<boolean> {
   const { count } = await supabase.from("board_budget_lines").select("id", { count: "exact", head: true }).eq("club_id", clubId).eq("year", year);
-  if (count) return;
-  const { data: previous } = await supabase
-    .from("board_budget_lines")
-    .select("kind, name, budget, position")
-    .eq("club_id", clubId)
-    .eq("year", year - 1)
-    .order("position");
+  if (count) return false;
+  const { data: previous } =
+    start === "template"
+      ? { data: [] }
+      : await supabase.from("board_budget_lines").select("kind, name, budget, position").eq("club_id", clubId).eq("year", year - 1).order("position");
   const rows = previous?.length
-    ? previous.map((l) => ({ club_id: clubId, year, kind: l.kind, name: l.name, budget: l.budget, position: l.position }))
+    ? previous.map((l) => ({ club_id: clubId, year, kind: l.kind, name: l.name, budget: start === "same" ? l.budget : 0, position: l.position }))
     : BUDGET_TEMPLATE.map((l, i) => ({ club_id: clubId, year, kind: l.kind, name: l.name, budget: 0, position: i + 1 }));
-  await supabase.from("board_budget_lines").insert(rows);
-  redirect(`/klubb/${clubId}/ekonomi?ar=${year}&redigera=1`);
+  const { error } = await supabase.from("board_budget_lines").insert(rows);
+  return !error;
+}
+
+// ---------------------------------------------------------------------------
+// The board's year
+// ---------------------------------------------------------------------------
+
+/** Look at an earlier board year (for an hour), or back at the current one. */
+export async function viewBoardYear(clubId: string, year: number | null, back: string) {
+  const store = await cookies();
+  if (year === null) store.delete(boardYearCookie(clubId));
+  else if (Number.isInteger(year)) store.set(boardYearCookie(clubId), String(year), { path: "/", maxAge: 60 * 60, sameSite: "lax", httpOnly: true });
+  redirect(back.startsWith(`/klubb/${clubId}/`) ? back : base(clubId));
+}
+
+export async function setBoardYearStart(clubId: string, form: FormData) {
+  const context = await board(clubId);
+  if (!context) return;
+  const month = Number(form.get("month"));
+  if (!Number.isInteger(month) || month < 1 || month > 12) return;
+  await context.supabase.rpc("set_board_year_start", { p_club_id: clubId, p_month: month });
+  refresh();
+}
+
+export type StartYearInput = {
+  year: number;
+  decisions: { id: string; action: DecisionChoice; dueOn: string | null }[];
+  calendar: { title: string; month: number; day: number | null; kind: "board" | "finance"; note: string | null }[];
+  meetings: string[];
+  meetingTime: string | null;
+  meetingPlace: string | null;
+  goals: { id: string; teamId: string; text: string; outcome: GoalOutcome | null; next: GoalNext; rewrite: string | null }[];
+  newGoals: { teamId: string; text: string }[];
+  budget: BudgetStart | "none";
+};
+
+/**
+ * The board's review of a new year (Starta styrelseåret): decisions and the
+ * wheel in one go in the database, then meetings, goals and the budget.
+ */
+export async function startBoardYear(clubId: string, input: StartYearInput): Promise<{ ok: boolean; message?: string }> {
+  const context = await board(clubId);
+  if (!context) return { ok: false, message: "Bara styrelsen kan starta ett nytt år." };
+  const { supabase } = context;
+  const year = Number(input.year);
+  if (!Number.isInteger(year)) return { ok: false, message: "Okänt år." };
+  const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const isId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
+
+  const decisions = (input.decisions ?? [])
+    .filter((d) => isId(d.id) && ["carry", "done", "drop"].includes(d.action))
+    .map((d) => ({ id: d.id, action: d.action, due_on: isDate(d.dueOn) ? d.dueOn : null }));
+  const calendar = (input.calendar ?? [])
+    .filter((i) => typeof i.title === "string" && i.title.trim() && Number.isInteger(i.month) && i.month >= 1 && i.month <= 12)
+    .map((i) => ({
+      title: i.title.trim().slice(0, 80),
+      month: i.month,
+      day: Number.isInteger(i.day) && i.day! >= 1 && i.day! <= 31 ? i.day : null,
+      kind: i.kind === "finance" ? "finance" : "board",
+      note: typeof i.note === "string" && i.note.trim() ? i.note.trim().slice(0, 120) : null,
+    }));
+  const { error } = await supabase.rpc("start_board_year", {
+    p_club_id: clubId,
+    p_year: year,
+    p_decisions: decisions,
+    p_calendar: calendar,
+  });
+  if (error) return { ok: false, message: "Det gick inte att starta året. Ladda om sidan och försök igen." };
+
+  // Meetings: the board's ordinary agenda, at the time and place chosen.
+  const { from, to } = boardYearRange(year, (await loadBoardYear(clubId)).startMonth);
+  const days = [...new Set((input.meetings ?? []).filter(isDate))].filter((d) => d >= from && d <= to).sort();
+  if (days.length) {
+    const { data: existing } = await supabase.from("board_meetings").select("held_on").eq("club_id", clubId).gte("held_on", from).lte("held_on", to);
+    const taken = new Set((existing ?? []).map((m) => m.held_on as string));
+    const startsAt = typeof input.meetingTime === "string" && /^\d{2}:\d{2}$/.test(input.meetingTime) ? input.meetingTime : null;
+    const place = typeof input.meetingPlace === "string" && input.meetingPlace.trim() ? input.meetingPlace.trim().slice(0, 80) : null;
+    const { data: team } = await supabase.from("teams").select("name").eq("club_id", clubId).order("created_at").limit(1).maybeSingle();
+    const fresh = days.filter((d) => !taken.has(d));
+    let previousOn: string | null = null;
+    for (const heldOn of fresh) {
+      const { data: meeting } = await supabase
+        .from("board_meetings")
+        .insert({ club_id: clubId, kind: "board", title: MEETING_TYPES.board.label, held_on: heldOn, starts_at: startsAt, place })
+        .select("id")
+        .single();
+      if (!meeting) continue;
+      const items = templateAgenda("board", {
+        heldOn,
+        chair: null,
+        secretary: null,
+        adjusters: null,
+        previousOn,
+        team: (team?.name as string | undefined) ?? null,
+      });
+      if (items.length) await supabase.from("board_agenda_items").insert(items.map((i) => ({ ...i, meeting_id: meeting.id })));
+      previousOn = heldOn;
+    }
+  }
+
+  // Goals: how each went is kept for the year; then kept, rewritten or ended in Identitet.
+  const { data: teams } = await supabase.from("teams").select("id").eq("club_id", clubId);
+  const teamIds = new Set((teams ?? []).map((t) => t.id as string));
+  for (const g of input.goals ?? []) {
+    if (!isId(g.id) || !teamIds.has(g.teamId) || !isGoalNext(g.next)) continue;
+    const { data: note } = await supabase.from("playing_idea_notes").select("body").eq("id", g.id).eq("team_id", g.teamId).eq("part", "goals").maybeSingle();
+    if (!note) continue;
+    await supabase.from("board_goal_reviews").insert({
+      club_id: clubId,
+      year: year - 1,
+      team_id: g.teamId,
+      text: String(note.body).slice(0, 500),
+      outcome: isGoalOutcome(g.outcome) ? g.outcome : null,
+      next: g.next,
+    });
+    const rewrite = typeof g.rewrite === "string" ? g.rewrite.trim().slice(0, 500) : "";
+    if (g.next === "rewrite" && rewrite) await supabase.from("playing_idea_notes").update({ body: rewrite }).eq("id", g.id).eq("team_id", g.teamId);
+    if (g.next === "end") await supabase.from("playing_idea_notes").delete().eq("id", g.id).eq("team_id", g.teamId);
+  }
+  for (const g of input.newGoals ?? []) {
+    const body = typeof g.text === "string" ? g.text.trim().slice(0, 500) : "";
+    if (body && teamIds.has(g.teamId)) await supabase.from("playing_idea_notes").insert({ team_id: g.teamId, part: "goals", body });
+  }
+
+  if (isBudgetStart(input.budget)) await createBudgetYear(supabase, clubId, year, input.budget);
+
+  (await cookies()).delete(boardYearCookie(clubId));
+  return { ok: true };
 }

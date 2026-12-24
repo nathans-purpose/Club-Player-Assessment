@@ -7,11 +7,12 @@ import { addDays, DATE_LABELS, dateOf, type DateKind, type SeasonCalendar } from
 
 export type DecisionStatus = "not_started" | "in_progress" | "done";
 export const DECISION_STATUSES: readonly DecisionStatus[] = ["not_started", "in_progress", "done"];
-export const STATUS_LABELS: Record<DecisionStatus | "late", string> = {
+export const STATUS_LABELS: Record<DecisionStatus | "late" | "dropped", string> = {
   not_started: "Ej påbörjat",
   in_progress: "Pågår",
   done: "Klart",
   late: "Försenat",
+  dropped: "Lades ner",
 };
 
 export type DecisionLink = "goals" | "club_line" | "recruitment" | "finance";
@@ -74,16 +75,27 @@ export type Decision = {
   linkedTo: DecisionLink | null;
   boardOnly: boolean;
   createdAt: string;
+  /** The board year it belongs to now (lib/board/year.ts). */
+  year: number;
+  /** The year it was first taken in, when it has followed into later years. */
+  carriedFrom: number | null;
+  /** Dropped at a year's review; it then stays in its old year. */
+  dropped: boolean;
 };
 
-/** A decision past its date and not done. */
-export function isLate(d: Pick<Decision, "status" | "dueOn">, today: string): boolean {
-  return d.status !== "done" && d.dueOn !== null && d.dueOn < today;
+/** Not done and not dropped. */
+export function isOpen(d: Pick<Decision, "status"> & { dropped?: boolean }): boolean {
+  return d.status !== "done" && !d.dropped;
 }
 
-/** What a decision's status pill says: late wins over the stored status. */
-export function shownStatus(d: Pick<Decision, "status" | "dueOn">, today: string): DecisionStatus | "late" {
-  return isLate(d, today) ? "late" : d.status;
+/** A decision past its date and not done. */
+export function isLate(d: Pick<Decision, "status" | "dueOn"> & { dropped?: boolean }, today: string): boolean {
+  return isOpen(d) && d.dueOn !== null && d.dueOn < today;
+}
+
+/** What a decision's status pill says: dropped and late win over the stored status. */
+export function shownStatus(d: Pick<Decision, "status" | "dueOn"> & { dropped?: boolean }, today: string): DecisionStatus | "late" | "dropped" {
+  return d.dropped ? "dropped" : isLate(d, today) ? "late" : d.status;
 }
 
 export type DecisionFilter = "open" | "mine" | "late" | "done";
@@ -94,9 +106,9 @@ export function filterDecisions(decisions: readonly Decision[], filter: Decision
   const keep = decisions.filter((d) => {
     switch (filter) {
       case "open":
-        return d.status !== "done";
+        return isOpen(d);
       case "mine":
-        return d.status !== "done" && d.ownerId === userId;
+        return isOpen(d) && d.ownerId === userId;
       case "late":
         return isLate(d, today);
       case "done":
@@ -118,7 +130,7 @@ export type DecisionCounts = Record<DecisionFilter, number> & {
 
 export function decisionCounts(decisions: readonly Decision[], userId: string, today: string): DecisionCounts {
   const year = today.slice(0, 4);
-  const open = decisions.filter((d) => d.status !== "done");
+  const open = decisions.filter(isOpen);
   const late = open.filter((d) => isLate(d, today));
   return {
     open: open.length,
@@ -279,6 +291,39 @@ export function wheelEntries(
   return entries.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, "sv"));
 }
 
+/**
+ * One whole board year as it was: the year's own wheel items on their dates
+ * in that year, and its meetings. For looking back at an earlier year.
+ */
+export function yearEntries(
+  items: readonly CalendarItem[],
+  meetings: readonly Pick<Meeting, "id" | "title" | "heldOn">[],
+  range: { from: string; to: string },
+): WheelEntry[] {
+  const startMonth = Number(range.from.slice(5, 7));
+  const year = Number(range.from.slice(0, 4));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const entries: WheelEntry[] = [
+    ...items.map((i) => {
+      const y = i.month >= startMonth ? year : year + 1;
+      const last = new Date(Date.UTC(y, i.month, 0)).getUTCDate();
+      return {
+        key: `item-${i.id}`,
+        title: i.title,
+        date: `${y}-${pad(i.month)}-${pad(Math.min(i.day ?? last, last))}`,
+        exact: i.day !== null,
+        kind: i.kind,
+        note: i.note,
+        itemId: i.id,
+      };
+    }),
+    ...meetings
+      .filter((m) => m.heldOn >= range.from && m.heldOn <= range.to)
+      .map((m) => ({ key: `meeting-${m.id}`, title: m.title, date: m.heldOn, exact: true, kind: "board" as const, note: null })),
+  ];
+  return entries.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, "sv"));
+}
+
 /** A starting year wheel for a Swedish sports club. Every row can be changed or removed. */
 export const CALENDAR_TEMPLATE: readonly Omit<CalendarItem, "id">[] = [
   { title: "Budget för året klar", month: 1, day: 31, kind: "finance", note: null },
@@ -333,17 +378,21 @@ export function lineActual(manual: number | null, entries: readonly Pick<Finance
  * How far the outcome runs when nobody has said: with entries this year, up to
  * this month; a past year with entries runs to December.
  */
-export function impliedThrough(year: number, today: string, hasEntries: boolean): number | null {
+export function impliedThrough(year: number, today: string, hasEntries: boolean, startMonth = 1): number | null {
   if (!hasEntries) return null;
-  const thisYear = Number(today.slice(0, 4));
-  if (year < thisYear) return 12;
+  const m = Number(today.slice(5, 7));
+  const thisYear = Number(today.slice(0, 4)) - (m >= startMonth ? 0 : 1);
+  if (year < thisYear) return startMonth === 1 ? 12 : startMonth - 1;
   if (year > thisYear) return null;
-  return Number(today.slice(5, 7));
+  return m;
 }
 
-/** How far through the year the actual figures run: 11 = to the end of November. */
-export function expectedShare(actualThrough: number | null): number | null {
-  return actualThrough ? actualThrough / 12 : null;
+/**
+ * How far through the year the actual figures run: 11 = to the end of
+ * November, which is 11/12 of a calendar year but 5/12 of one starting in July.
+ */
+export function expectedShare(actualThrough: number | null, startMonth = 1): number | null {
+  return actualThrough ? (((actualThrough - startMonth + 12) % 12) + 1) / 12 : null;
 }
 
 export type LineTone = "good" | "behind" | "bad";
