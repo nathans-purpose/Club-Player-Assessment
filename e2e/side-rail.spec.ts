@@ -33,7 +33,8 @@ test("the side menu folds to icons, opens on hover and can be kept open", async 
   const nav = page.getByRole("navigation", { name: "Klubbens sidor" });
   await nav.hover();
   await expect(panel).toHaveAttribute("data-open", "");
-  await expect.poll(async () => (await panel.boundingBox())!.width).toBeGreaterThan(200);
+  // Open is far wider than the icon rail; Hem's smaller text on a low window (13 px root) makes it about 198 px.
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBeGreaterThan(180);
   await expect(nav.getByRole("link", { name: "Trupp" })).toBeVisible();
   expect((await main.boundingBox())!.x).toBe(left);
   await page.mouse.move(900, 500);
@@ -48,7 +49,8 @@ test("the side menu folds to icons, opens on hover and can be kept open", async 
   await expect.poll(async () => (await main.boundingBox())!.x).toBeGreaterThan(15 * rem);
   await page.reload();
   await expect(page.getByRole("button", { name: "Minimera menyn" })).toBeVisible();
-  await expect.poll(async () => (await panel.boundingBox())!.width).toBeGreaterThan(200);
+  // Open is far wider than the icon rail; Hem's smaller text on a low window (13 px root) makes it about 198 px.
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBeGreaterThan(180);
   await page.getByRole("button", { name: "Minimera menyn" }).click();
   await page.mouse.move(900, 500);
   await expect.poll(async () => (await panel.boundingBox())!.width).toBeLessThan(80);

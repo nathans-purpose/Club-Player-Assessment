@@ -18,7 +18,11 @@ export function CalendarStrip({ base, days }: { base: string; days: CalendarDay[
         {t("home.calendar.title", "Kalender")}
       </h2>
       {empty && <p className="px-1 pb-1 text-xs text-muted">{t("home.calendar.empty", "Inget inplanerat de närmaste två veckorna.")}</p>}
-      <ol className="home-calendar-days -mx-1 grid snap-x snap-mandatory auto-cols-[calc((100%-1rem)/5)] grid-flow-col gap-1 overflow-x-auto px-1 sm:auto-cols-[minmax(4.75rem,1fr)] sm:snap-none">
+      {/* Focusable, so the days that slide in from the side can be reached with the keyboard too. */}
+      <ol
+        tabIndex={0}
+        aria-labelledby="home-calendar"
+        className="home-calendar-days focus-visible:outline-2 focus-visible:outline-primary-ink -mx-1 grid snap-x snap-mandatory auto-cols-[calc((100%-1rem)/5)] grid-flow-col gap-1 overflow-x-auto px-1 sm:auto-cols-[minmax(4.75rem,1fr)] sm:snap-none">
         {days.map((day, i) => (
           <Day key={day.date} base={base} day={day} first={i === 0} />
         ))}
