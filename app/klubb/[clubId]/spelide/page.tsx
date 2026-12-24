@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
 import { requireClubMember } from "@/lib/assessment/data";
+import { loadBoardAccess, loadBudget } from "@/lib/board/data";
+import { budgetTotals } from "@/lib/board/model";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { findClashes } from "@/lib/playing-idea/clashes";
@@ -9,7 +11,7 @@ import { loadPlayingIdea, loadStaff, loadStoredProfile, myWritableParts } from "
 import { buildProfile } from "@/lib/playing-idea/profile";
 import { canReadPart, PART_LABELS, PART_OWNERS, PART_SLUGS, type Part } from "@/lib/playing-idea/staff";
 import { IdentityHeader } from "./header";
-import { AnswerRows, ChosenList, EmptyPart, FormationPitch, IdeaTile, LevelBars, NoteLines, ProfileList } from "./overview";
+import { AnswerRows, BudgetSummary, ChosenList, EmptyPart, FormationPitch, IdeaTile, LevelBars, NoteLines, ProfileList } from "./overview";
 
 export const metadata: Metadata = { title: `Identitet – ${APP_NAME}` };
 
@@ -35,11 +37,15 @@ async function PlayingIdea({ params }: Pick<PageProps<"/klubb/[clubId]/spelide">
   if (!team) {
     return <EditableText as="p" className="card p-4" {...te("settings.noTeam", "Klubben har inget lag ännu.")} />;
   }
-  const [staff, idea, stored] = await Promise.all([
+  const thisYear = new Date().getUTCFullYear();
+  const [staff, idea, stored, access] = await Promise.all([
     loadStaff(context),
     loadPlayingIdea(supabase, team.id),
     loadStoredProfile(supabase, team.id),
+    loadBoardAccess(clubId),
   ]);
+  // Only the board and the Ekonom get the budget (RLS and Ekonomi's own check).
+  const budget = access.finance ? await loadBudget(supabase, clubId, thisYear) : null;
   const writable = myWritableParts(context, staff);
   const reads = (part: Part) => writable.includes(part) || canReadPart(staff.me, part, staff.rules);
   const base = `/klubb/${clubId}/spelide`;
@@ -71,32 +77,37 @@ async function PlayingIdea({ params }: Pick<PageProps<"/klubb/[clubId]/spelide">
       ),
     });
   }
-  // Goals and finance are both the board's free text: one tile, each half shown only to those who may read it.
+  // The board's goals, and beside them the club's budget from the Ekonomi page,
+  // for those who keep it (the board and the Ekonom); nobody writes it twice.
   const goals = reads("goals");
-  const finance = reads("finance");
-  if (goals || finance) {
-    const first: Part = goals ? "goals" : "finance";
+  const money = budget && budget.lines.length > 0 ? budget : null;
+  if (goals || budget) {
     top.push({
       key: "goals",
       node: (
-        <IdeaTile title={goals && finance ? "Mål och ekonomi" : PART_LABELS[first]} {...tile(first)}>
-          {(goals && notesOf("goals").length > 0) || (finance && notesOf("finance").length > 0) ? (
-            <>
-              {goals && (
-                <div className="flex flex-col gap-1">
-                  {finance && <h3 className="text-xs font-medium text-muted">{PART_LABELS.goals}</h3>}
-                  {notesOf("goals").length > 0 ? <NoteLines notes={notesOf("goals")} /> : <p className="text-sm text-muted">–</p>}
-                </div>
+        <IdeaTile
+          title={goals && budget ? "Mål och ekonomi" : goals ? PART_LABELS.goals : "Ekonomi"}
+          {...(goals ? tile("goals") : { owner: "Styrelsen", href: `/klubb/${clubId}/ekonomi`, mine: false })}
+        >
+          {goals && (
+            <div className="flex flex-col gap-1">
+              {budget && <h3 className="text-xs font-medium text-muted">{PART_LABELS.goals}</h3>}
+              {notesOf("goals").length > 0 ? (
+                <NoteLines notes={notesOf("goals")} max={budget ? 2 : 4} />
+              ) : budget ? (
+                <p className="text-sm text-muted">{mine("goals") ? "Inte ifyllt ännu." : "Inte ifyllt ännu. Styrelsen fyller i."}</p>
+              ) : (
+                <EmptyPart {...tile("goals")} />
               )}
-              {finance && (
-                <div className="flex flex-col gap-1">
-                  {goals && <h3 className="text-xs font-medium text-muted">{PART_LABELS.finance}</h3>}
-                  {notesOf("finance").length > 0 ? <NoteLines notes={notesOf("finance")} max={2} /> : <p className="text-sm text-muted">–</p>}
-                </div>
-              )}
-            </>
-          ) : (
-            <EmptyPart {...tile(first)} />
+            </div>
+          )}
+          {budget && (
+            <BudgetSummary
+              clubId={clubId}
+              year={thisYear}
+              totals={money ? budgetTotals(money.lines) : null}
+              heading={goals}
+            />
           )}
         </IdeaTile>
       ),

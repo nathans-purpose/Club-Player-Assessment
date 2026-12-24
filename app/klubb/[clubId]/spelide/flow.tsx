@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { PART_LABELS, PART_SLUGS, PARTS, type Part } from "@/lib/playing-idea/staff";
+import { IDEA_PARTS, PART_LABELS, PART_SLUGS, type Part } from "@/lib/playing-idea/staff";
 
 // A member's way through Identitet: only the parts their role fills in, one
 // page after the other. A coach goes through how the team plays, formation and
@@ -21,7 +21,7 @@ export const GAME_FLOW: FlowStep[] = [
 /** The pages of the given parts, in the order the overview shows them. */
 export function flowSteps(parts: readonly Part[], onboarding = false): FlowStep[] {
   if (onboarding) return GAME_FLOW;
-  return PARTS.filter((p) => parts.includes(p)).flatMap((part) =>
+  return IDEA_PARTS.filter((p) => parts.includes(p)).flatMap((part) =>
     part === "game" ? GAME_FLOW : [{ key: PART_SLUGS[part], label: PART_LABELS[part] }],
   );
 }

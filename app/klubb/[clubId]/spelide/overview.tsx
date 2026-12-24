@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { AttributeKey, Importance, PositionGroup } from "@/lib/playing-idea/attributes";
 import { ATTRIBUTES, POSITION_GROUP_LABELS, POSITION_GROUPS } from "@/lib/playing-idea/attributes";
 import { DEFAULT_FORMATION, findTacticalRole, FORMATIONS, isFormation, SLOT_SHORT } from "@/lib/playing-idea/formations";
+import { kronor } from "@/lib/board/model";
 import { effectiveValue, FORMATION_IN, FORMATION_OUT, QUESTIONS, roleKey, type Answers } from "@/lib/playing-idea/questions";
 
 // The pieces of Identitet's overview: one tile per part, showing what has been
@@ -254,7 +255,74 @@ export function ProfileList({ profile }: { profile: Record<PositionGroup, Partia
   );
 }
 
-/** Free-text lines (goals, finance) as a short list. */
+/**
+ * This year's budget from the Ekonomi page: the result so far, and income and
+ * costs against the budget as two bars. Filled in on Ekonomi, never here.
+ */
+export function BudgetSummary({
+  clubId,
+  year,
+  totals,
+  heading,
+}: {
+  clubId: string;
+  year: number;
+  totals: { income: number; incomeBudget: number; expense: number; expenseBudget: number; result: number; resultBudget: number } | null;
+  /** Shown under Mål, so it needs a small heading of its own. */
+  heading: boolean;
+}) {
+  const rows = totals
+    ? [
+        { key: "income", label: "Intäkter", actual: totals.income, budget: totals.incomeBudget },
+        { key: "expense", label: "Kostnader", actual: totals.expense, budget: totals.expenseBudget },
+      ]
+    : [];
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-2">
+        {heading ? <h3 className="text-xs font-medium text-muted">Ekonomi {year}</h3> : <span className="text-xs text-muted">{year}</span>}
+        <Link
+          href={`/klubb/${clubId}/ekonomi`}
+          className="-my-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
+        >
+          Till Ekonomi <span aria-hidden="true">↗</span>
+        </Link>
+      </div>
+      {!totals ? (
+        <p className="text-sm text-muted">Ingen budget för {year} ännu.</p>
+      ) : (
+        <>
+          <p className="text-sm">
+            <span className={`num font-semibold ${totals.result >= 0 ? "text-primary-ink" : "text-danger"}`}>{kronor(totals.result, { sign: true })}</span>
+            <span className="text-muted"> resultat · budget {kronor(totals.resultBudget, { sign: true })}</span>
+          </p>
+          {rows.map((r) => {
+            const share = r.budget > 0 ? Math.min(r.actual / r.budget, 1) : 0;
+            return (
+              <div key={r.key} className="flex flex-col gap-1">
+                <div className="flex justify-between gap-2 text-[13px]">
+                  <span className="text-muted">{r.label}</span>
+                  <span className="num">
+                    {kronor(r.actual)} <span className="text-muted">av {kronor(r.budget)}</span>
+                  </span>
+                </div>
+                <div
+                  role="img"
+                  aria-label={`${r.label}: ${Math.round((r.budget > 0 ? r.actual / r.budget : 0) * 100)} procent av budget`}
+                  className="h-1.5 overflow-hidden rounded-full bg-surface-muted"
+                >
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${share * 100}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Free-text lines (goals, notes) as a short list. */
 export function NoteLines({ notes, max = 3 }: { notes: { id: string; body: string; maxLevel?: 1 | 2 | null }[]; max?: number }) {
   const shown = notes.slice(0, max);
   return (

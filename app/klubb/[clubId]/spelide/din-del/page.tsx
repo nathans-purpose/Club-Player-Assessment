@@ -3,11 +3,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
+import { loadBoardAccess, loadBudget } from "@/lib/board/data";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { loadPlayingIdea, loadStaff, loadStoredProfile, myWritableParts } from "@/lib/playing-idea/data";
 import { partProgress } from "@/lib/playing-idea/questions";
-import { canReadPart, PART_LABELS, PART_OWNERS, PART_SLUGS, PART_WRITERS, PARTS, type Part } from "@/lib/playing-idea/staff";
+import { canReadPart, IDEA_PARTS, PART_LABELS, PART_OWNERS, PART_SLUGS, PART_WRITERS, type Part } from "@/lib/playing-idea/staff";
 import { IdentityHeader } from "../header";
 
 export const metadata: Metadata = { title: `Din del – Identitet – ${APP_NAME}` };
@@ -26,7 +27,7 @@ export default function MinePage({ params }: PageProps<"/klubb/[clubId]/spelide/
 const STEP_TEXT: Record<string, string> = {
   club_line: "Ambition, ungt eller erfaret, egna produkter.",
   goals: "Klubbens mål, i egna ord.",
-  finance: "Budget och ekonomi, i egna ord.",
+  finance: "Budget och utfall, fylls i på Ekonomi-sidan.",
   squad: "Ålder, bredd per position, egna eller värvade.",
   game: "Med och utan boll, omställningar och fasta situationer.",
   planen: "Formation med och utan boll, och rollen på varje position.",
@@ -42,11 +43,14 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
   const { supabase, club, team } = context;
   const base = `/klubb/${clubId}/spelide`;
   if (!team) redirect(base);
-  const [staff, idea, stored] = await Promise.all([
+  const thisYear = new Date().getUTCFullYear();
+  const [staff, idea, stored, access] = await Promise.all([
     loadStaff(context),
     loadPlayingIdea(supabase, team.id),
     loadStoredProfile(supabase, team.id),
+    loadBoardAccess(clubId),
   ]);
+  const budget = access.finance ? await loadBudget(supabase, clubId, thisYear) : null;
   const writable = myWritableParts(context, staff);
   if (writable.length === 0) redirect(base);
   const me = staff.me;
@@ -70,6 +74,20 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
           : status(false, notes(part) > 0),
       detail: count,
     };
+    // The board's budget is kept on the Ekonomi page: a step that leads there, after the goals.
+    if (part === "goals" && budget && own.includes("goals")) {
+      return [
+        main,
+        {
+          key: "finance",
+          label: "Ekonomi",
+          text: STEP_TEXT.finance!,
+          href: `/klubb/${clubId}/ekonomi`,
+          status: budget.lines.length > 0 ? "done" : "todo",
+          detail: budget.lines.length > 0 ? `Budget ${thisYear}` : `Ingen budget för ${thisYear}`,
+        },
+      ];
+    }
     if (part !== "game") return [main];
     const hasFormation = Boolean(idea.answers["game.formation_in"]);
     return [
@@ -85,14 +103,15 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
       },
     ];
   };
-  const ordered = (parts: Part[]) => PARTS.filter((p) => parts.includes(p)).flatMap(stepsOf);
+  const ordered = (parts: Part[]) => IDEA_PARTS.filter((p) => parts.includes(p)).flatMap(stepsOf);
   const ownSteps = ordered(own);
   const standInSteps = ordered(standIn);
-  const all = [...ownSteps, ...standInSteps];
+  // Progress and "Fortsätt" follow the role's own parts; standing in is a choice of its own below.
+  const all = ownSteps.length > 0 ? ownSteps : standInSteps;
   const next = all.find((s) => s.status !== "done");
   const gameStarted = Object.keys(idea.answers).some((k) => k.startsWith("game."));
   // The other roles' parts the member may read: named here, filled in elsewhere.
-  const others = PARTS.filter((p) => !writable.includes(p) && canReadPart(me, p, staff.rules)).map((part) => ({
+  const others = IDEA_PARTS.filter((p) => !writable.includes(p) && canReadPart(me, p, staff.rules)).map((part) => ({
     part,
     started: Object.keys(idea.answers).some((k) => k.startsWith(`${part}.`)) || notes(part) > 0,
   }));
@@ -131,8 +150,8 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
           {ownSteps.length > 0 && <StepList title={me?.name ?? "Din roll"} steps={ownSteps} start={1} />}
           {standInSteps.length > 0 && (
             <StepList
-              title={t("idea.mine.standIn", "Ingen har rollen ännu, så du fyller i som admin")}
-              note={[...new Set(standIn.map((p) => PART_OWNERS[p]))].join(", ")}
+              title={t("idea.mine.standIn", "Om du vill: delar där ingen har rollen ännu")}
+              note={t("idea.mine.standInNote", "Du är admin och kan fylla i dem tills någon får rollen.")}
               steps={standInSteps}
               start={ownSteps.length + 1}
             />

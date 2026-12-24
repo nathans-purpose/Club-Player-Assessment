@@ -424,12 +424,11 @@ export const FORMATION_OUT = "game.formation_out";
 export const roleKey = (slot: string) => `game.role.${slot}`;
 
 /** Parts that hold free-text lines (goals, notes) beside or instead of questions. */
-export const NOTE_PARTS: Part[] = ["club_line", "goals", "finance", "squad", "game"];
+export const NOTE_PARTS: Part[] = ["club_line", "goals", "squad", "game"];
 
 export const NOTE_PROMPTS: Partial<Record<Part, string>> = {
   club_line: "Något mer klubben står för?",
   goals: "Skriv ett mål, till exempel ”Topp 3 2027”.",
-  finance: "Budget, löner, försäljningar …",
   squad: "Något mer om truppen?",
   game: "Beskriv identiteten med egna ord.",
 };

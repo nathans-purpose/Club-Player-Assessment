@@ -5,7 +5,7 @@ import { FORMATIONS, SLOT_KEYS, TACTICAL_ROLES } from "./formations";
 import { PRESETS } from "./presets";
 import { buildProfile, profileRows, slotRoles } from "./profile";
 import { effectiveValue, FORMATION_IN, partProgress, QUESTIONS, SECTIONS } from "./questions";
-import { canWriteAnswer, maxLevelChoices, writableParts } from "./staff";
+import { canWriteAnswer, maxLevelChoices, ownParts, writableParts } from "./staff";
 
 describe("questions", () => {
   it("every detail derives one of its own options", () => {
@@ -148,18 +148,27 @@ describe("slot labels", () => {
 });
 
 describe("writableParts", () => {
-  it("a role fills in its own parts only", () => {
-    expect(writableParts({ myArea: "coaching", isAdmin: false, heldAreas: ["coaching"] })).toEqual(["game", "physical"]);
-    expect(writableParts({ myArea: "board", isAdmin: false, heldAreas: [] })).toEqual(["club_line", "goals", "finance"]);
+  it("a role fills in its own parts only, and never the old free-text finance", () => {
+    expect(writableParts({ myArea: "coaching", isAdmin: false, heldAreas: ["coaching"] })).toEqual(["squad", "game", "physical"]);
+    expect(writableParts({ myArea: "sporting", isAdmin: false, heldAreas: ["sporting"] })).toEqual(["squad", "game", "physical"]);
+    expect(writableParts({ myArea: "board", isAdmin: false, heldAreas: [] })).toEqual(["club_line", "goals"]);
     expect(writableParts({ myArea: "medical", isAdmin: false, heldAreas: [] })).toEqual([]);
   });
 
   it("an admin also fills in the parts nobody in the club holds a role for", () => {
-    expect(writableParts({ myArea: "coaching", isAdmin: true, heldAreas: ["coaching", "board"] })).toEqual([
+    expect(writableParts({ myArea: "coaching", isAdmin: true, heldAreas: ["coaching"] })).toEqual([
+      "club_line",
+      "goals",
       "squad",
       "game",
       "physical",
     ]);
-    expect(writableParts({ myArea: null, isAdmin: true, heldAreas: ["coaching", "board", "sporting"] })).toEqual([]);
+    expect(writableParts({ myArea: null, isAdmin: true, heldAreas: ["coaching", "board"] })).toEqual([]);
+  });
+
+  it("the thread through the steps follows only the role's own parts", () => {
+    expect(ownParts("board")).toEqual(["club_line", "goals"]);
+    expect(ownParts("coaching")).toEqual(["squad", "game", "physical"]);
+    expect(ownParts("marketing")).toEqual([]);
   });
 });

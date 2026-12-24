@@ -5,7 +5,7 @@ import type { Staff } from "@/lib/playing-idea/data";
 import {
   canWritePart,
   PART_LABELS,
-  PARTS,
+  IDEA_PARTS,
   STAFF_AREA_LABELS,
   STAFF_AREAS,
   STAFF_LEVEL_LABELS,
@@ -109,7 +109,7 @@ export function RolesSettings({
               </tr>
             </thead>
             <tbody>
-              {PARTS.map((part) => (
+              {IDEA_PARTS.map((part) => (
                 <tr key={part} className="border-t border-border">
                   <th scope="row" className="p-2 text-left font-medium">
                     {PART_LABELS[part]}

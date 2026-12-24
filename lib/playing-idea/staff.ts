@@ -1,4 +1,4 @@
-// Staff roles and the parts of the playing idea. Mirrors the database:
+// Staff roles and the parts of the playing idea. Mirrors the database (writers: 20270110000000_identity_writers.sql):
 // staff_roles.area / level and part_writer_areas() in
 // supabase/migrations/20261221000000_playing_idea.sql.
 
@@ -65,6 +65,13 @@ export const STAFF_ROLE_DESCRIPTIONS: Record<string, string> = {
 export const PARTS = ["club_line", "goals", "finance", "squad", "game", "physical"] as const;
 export type Part = (typeof PARTS)[number];
 
+/**
+ * The parts Identitet shows and fills in. Finance was a free-text part; the
+ * club's budget now lives on the Ekonomi page, so Identitet shows its figures
+ * from there instead (TJ 2026-12-24). The part stays in the database's lists.
+ */
+export const IDEA_PARTS: readonly Part[] = PARTS.filter((p) => p !== "finance");
+
 export function isPart(value: unknown): value is Part {
   return typeof value === "string" && (PARTS as readonly string[]).includes(value);
 }
@@ -83,9 +90,9 @@ export const PART_WRITERS: Record<Part, readonly StaffArea[]> = {
   club_line: ["board"],
   goals: ["board"],
   finance: ["board"],
-  squad: ["sporting"],
-  game: ["coaching"],
-  physical: ["coaching"],
+  squad: ["sporting", "coaching"],
+  game: ["coaching", "sporting"],
+  physical: ["coaching", "sporting"],
 };
 
 export function canWritePart(area: StaffArea | null | undefined, part: Part): boolean {
@@ -97,9 +104,9 @@ export const PART_OWNERS: Record<Part, string> = {
   club_line: "Styrelsen",
   goals: "Styrelsen",
   finance: "Styrelsen",
-  squad: "Sportchefen",
-  game: "Tränarna",
-  physical: "Tränarna",
+  squad: "Sportchef och tränare",
+  game: "Tränare och sportchef",
+  physical: "Tränare och sportchef",
 };
 
 /**
@@ -112,11 +119,16 @@ export function writableParts(input: {
   isAdmin: boolean;
   heldAreas: readonly StaffArea[];
 }): Part[] {
-  return PARTS.filter(
+  return IDEA_PARTS.filter(
     (part) =>
       canWritePart(input.myArea, part) ||
       (input.isAdmin && !PART_WRITERS[part].some((area) => input.heldAreas.includes(area))),
   );
+}
+
+/** The parts a role fills in itself, in order: the thread "Spara och fortsätt" follows, never further. */
+export function ownParts(area: StaffArea | null | undefined): Part[] {
+  return IDEA_PARTS.filter((part) => canWritePart(area, part));
 }
 
 /** Like the database's can_write_answer(): a role writes every question of the parts it writes. */

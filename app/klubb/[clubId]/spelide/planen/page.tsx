@@ -5,7 +5,7 @@ import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { loadPlayingIdea, loadStaff, myWritableParts } from "@/lib/playing-idea/data";
-import { canReadPart, PART_OWNERS } from "@/lib/playing-idea/staff";
+import { canReadPart, ownParts, PART_OWNERS } from "@/lib/playing-idea/staff";
 import { FlowBack, FlowTrail, flowSteps, onboardingNextFrom } from "../flow";
 import { FlowFooter } from "../flow-footer";
 import { RoleBanner } from "../role-banner";
@@ -30,7 +30,8 @@ async function PitchRoles({ params, searchParams }: PageProps<"/klubb/[clubId]/s
   const writable = myWritableParts(context, staff);
   const canWrite = writable.includes("game");
   if (!canWrite && !canReadPart(staff.me, "game", staff.rules)) notFound();
-  const steps = flowSteps(writable, Boolean(onboardingNext));
+  // "Spara och fortsätt" follows only the role's own parts; a part filled in as a stand-in only closes.
+  const steps = flowSteps(ownParts(staff.me?.area), Boolean(onboardingNext));
 
   return (
     <>

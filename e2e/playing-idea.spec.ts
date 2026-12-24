@@ -78,7 +78,7 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await expectNoHorizontalScroll(page);
   await page.getByRole("navigation", { name: "Identitetens vyer" }).getByRole("link", { name: "Din del" }).click();
   await expect(page.getByText(/Du fyller i som/)).toContainText("Huvudtränare");
-  await expect(page.getByRole("heading", { name: "Ingen har rollen ännu, så du fyller i som admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Om du vill: delar där ingen har rollen ännu" })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await page.getByRole("link", { name: /^Spelet Med och utan boll/ }).click();
   await pressed(page, "Hur tar ni er framåt?", "Långt mot en target");
@@ -171,8 +171,8 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await expect(page.getByText("Ungt lag", { exact: true })).toBeVisible();
   await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli", { exact: true })).toBeVisible();
 
-  // The board's finance too, while nobody holds the role. Who else reads or
-  // writes which part is covered in tests/db/playing-idea.test.ts.
+  // The budget is kept on the Ekonomi page, not in Identitet: old links lead there.
+  // Who else reads or writes which part is covered in tests/db/playing-idea.test.ts.
   await page.goto(`/klubb/${clubId}/spelide/ekonomi`);
-  await expect(page.getByText("Ingen i klubben har rollen ännu, så du fyller i som admin.")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/klubb/${clubId}/ekonomi$`));
 });
