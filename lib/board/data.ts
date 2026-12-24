@@ -12,6 +12,7 @@ import {
   isDecisionStatus,
   type Meeting,
 } from "./model";
+import { isMeetingKind } from "./templates";
 
 type Supabase = ClubContext["supabase"];
 
@@ -57,7 +58,7 @@ export async function requireBoard(clubId: string, { boardOnly = false } = {}): 
 export async function loadMeetings(supabase: Supabase, clubId: string): Promise<Meeting[]> {
   const { data } = await supabase
     .from("board_meetings")
-    .select("id, title, held_on, starts_at, place, attendees, absent, adjusters, minutes_done")
+    .select("id, title, held_on, starts_at, place, attendees, absent, adjusters, minutes_done, kind, chair, secretary")
     .eq("club_id", clubId)
     .order("held_on", { ascending: false });
   return (data ?? []).map((m) => ({
@@ -70,13 +71,16 @@ export async function loadMeetings(supabase: Supabase, clubId: string): Promise<
     absent: (m.absent as string | null) ?? null,
     adjusters: (m.adjusters as string | null) ?? null,
     minutesDone: Boolean(m.minutes_done),
+    kind: isMeetingKind(m.kind) ? m.kind : "board",
+    chair: (m.chair as string | null) ?? null,
+    secretary: (m.secretary as string | null) ?? null,
   }));
 }
 
 export async function loadAgenda(supabase: Supabase, meetingId: string): Promise<AgendaItem[]> {
   const { data } = await supabase
     .from("board_agenda_items")
-    .select("id, meeting_id, position, title, notes, board_only")
+    .select("id, meeting_id, position, title, notes, guide, board_only")
     .eq("meeting_id", meetingId)
     .order("position")
     .order("created_at");
@@ -86,6 +90,7 @@ export async function loadAgenda(supabase: Supabase, meetingId: string): Promise
     position: i.position as number,
     title: i.title as string,
     notes: (i.notes as string | null) ?? null,
+    guide: (i.guide as string | null) ?? null,
     boardOnly: Boolean(i.board_only),
   }));
 }
