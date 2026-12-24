@@ -93,7 +93,7 @@ describe("year wheel", () => {
 });
 
 describe("finances", () => {
-  const line = (over: Partial<BudgetLine>): BudgetLine => ({ id: "l", kind: "income", name: "Rad", budget: 100_000, actual: null, position: 0, ...over });
+  const line = (over: Partial<BudgetLine>): BudgetLine => ({ id: "l", kind: "income", name: "Rad", budget: 100_000, actual: null, manual: null, entryCount: 0, position: 0, ...over });
 
   it("judges income against where it should be by now, and costs against the year's budget", () => {
     const expected = 11 / 12;

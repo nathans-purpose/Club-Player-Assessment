@@ -9,6 +9,7 @@ import {
   type BudgetKind,
   type BudgetLine,
   budgetTotals,
+  type FinanceEntry,
   expectedShare,
   kronor,
   lineTone,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
 import { saveBudget, startBudgetYear } from "../styrelse/actions";
+import { DeleteEntry, NewEntry, ReceiptIcon } from "./entry-form";
 import { buttonPrimary, buttonQuiet, LockPill } from "../styrelse/ui";
 
 export const metadata: Metadata = { title: `Ekonomi – ${APP_NAME}` };
@@ -28,8 +30,10 @@ const TONE_COLORS: Record<LineTone, string> = { good: "var(--scale-high)", behin
 const KIND_LABELS: Record<BudgetKind, string> = { income: "Intäkter", expense: "Kostnader" };
 
 // Ekonomi: the year's budget against what has come in and gone out, row by
-// row. Filled in by hand, e.g. by the treasurer once a month; the books stay
-// in the club's own bookkeeping. Only the board and the Ekonom see it.
+// row. During the year, payments are added one at a time as entries ("Ny
+// post", with a receipt if there is one); a row's outcome is what was typed
+// in by hand plus its entries. The books stay in the club's own
+// bookkeeping. Only the board and the Ekonom see it.
 export default function FinancePage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
@@ -48,6 +52,9 @@ async function Finance({ params, searchParams }: Props) {
   const year = Number.isInteger(asked) && asked > 2000 && asked < 2100 ? asked : thisYear;
   const [budget, people] = await Promise.all([loadBudget(supabase, clubId, year), loadMemberNames(supabase, clubId)]);
   const editing = query.redigera === "1" && budget.lines.length > 0;
+  const showEntries = !editing && query.vy === "poster" && budget.lines.length > 0;
+  const entryLines = budget.lines.map(({ id, kind, name }) => ({ id, kind, name }));
+  const onlyLine = showEntries ? budget.lines.find((l) => l.id === query.rad) : undefined;
   const expected = expectedShare(budget.actualThrough);
   const totals = budgetTotals(budget.lines);
   const deviations = biggestDeviations(budget.lines, expected);
@@ -96,11 +103,33 @@ async function Finance({ params, searchParams }: Props) {
       <section aria-label={`${t("board.tab.finance", "Ekonomi")} ${year}`} className="card flex-1 p-5 pt-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
+            {budget.lines.length > 0 && !editing && (
+              <nav aria-label={t("board.finance.view", "Visa")} className="mr-2 flex rounded-full bg-surface-muted p-1">
+                {[
+                  { key: "budget", label: t("board.finance.viewBudget", "Budget"), href: `${base}?ar=${year}`, current: !showEntries },
+                  {
+                    key: "poster",
+                    label: `${t("board.finance.viewEntries", "Poster")} (${budget.entries.length})`,
+                    href: `${base}?ar=${year}&vy=poster`,
+                    current: showEntries,
+                  },
+                ].map((v) => (
+                  <Link
+                    key={v.key}
+                    href={v.href}
+                    aria-current={v.current ? "page" : undefined}
+                    className={`inline-flex min-h-8 items-center rounded-full px-3.5 text-sm font-semibold ${v.current ? "bg-surface shadow-sm" : "text-muted hover:text-foreground"}`}
+                  >
+                    {v.label}
+                  </Link>
+                ))}
+              </nav>
+            )}
             <nav aria-label={t("board.finance.year", "År")} className="flex gap-2">
               {years.map((y) => (
                 <Link
                   key={y}
-                  href={`${base}?ar=${y}`}
+                  href={`${base}?ar=${y}${showEntries ? "&vy=poster" : ""}`}
                   aria-current={y === year ? "page" : undefined}
                   className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm ${
                     y === year ? "border-primary bg-primary font-semibold text-on-primary" : "border-border bg-surface hover:bg-surface-muted"
@@ -120,9 +149,17 @@ async function Finance({ params, searchParams }: Props) {
               </span>
             )}
             {budget.lines.length > 0 && !editing && (
-              <Link href={`${base}?ar=${year}&redigera=1`} className={buttonPrimary}>
-                {t("board.finance.edit", "Fyll i budget och utfall")}
-              </Link>
+              <>
+                <Link href={`${base}?ar=${year}&redigera=1`} className={buttonQuiet}>
+                  {t("board.finance.edit", "Ändra budget")}
+                </Link>
+                <span className="max-sm:hidden">
+                  <NewEntry clubId={clubId} year={year} lines={entryLines} />
+                </span>
+                <span className="sm:hidden">
+                  <NewEntry clubId={clubId} year={year} lines={entryLines} floating />
+                </span>
+              </>
             )}
           </div>
         </div>
@@ -139,11 +176,27 @@ async function Finance({ params, searchParams }: Props) {
             </form>
           </div>
         ) : editing ? (
-          <EditForm clubId={clubId} year={year} lines={budget.lines} actualThrough={budget.actualThrough} cancel={`${base}?ar=${year}`} />
+          <EditForm clubId={clubId} year={year} lines={budget.lines} actualThrough={budget.storedThrough} cancel={`${base}?ar=${year}`} />
+        ) : showEntries ? (
+          <EntryList
+            clubId={clubId}
+            entries={onlyLine ? budget.entries.filter((e) => e.lineId === onlyLine.id) : budget.entries}
+            lines={budget.lines}
+            onlyLine={onlyLine}
+            allHref={`${base}?ar=${year}&vy=poster`}
+            people={people}
+            today={today}
+          />
         ) : (
           <div className="grid gap-7 lg:grid-cols-2">
             {(["income", "expense"] as const).map((kind) => (
-              <LineTable key={kind} kind={kind} lines={budget.lines.filter((l) => l.kind === kind)} expected={expected} />
+              <LineTable
+                key={kind}
+                kind={kind}
+                lines={budget.lines.filter((l) => l.kind === kind)}
+                expected={expected}
+                entriesHref={`${base}?ar=${year}&vy=poster&rad=`}
+              />
             ))}
           </div>
         )}
@@ -161,7 +214,18 @@ function Kpi({ value, label, tone }: { value: string; label: string; tone?: stri
   );
 }
 
-function LineTable({ kind, lines, expected }: { kind: BudgetKind; lines: BudgetLine[]; expected: number | null }) {
+function LineTable({
+  kind,
+  lines,
+  expected,
+  entriesHref,
+}: {
+  kind: BudgetKind;
+  lines: BudgetLine[];
+  expected: number | null;
+  /** Ends with "rad=": the row's id is added to show its entries. */
+  entriesHref: string;
+}) {
   const budget = lines.reduce((s, l) => s + l.budget, 0);
   const actual = lines.reduce((s, l) => s + (l.actual ?? 0), 0);
   const MAX = 1.15;
@@ -183,7 +247,18 @@ function LineTable({ kind, lines, expected }: { kind: BudgetKind; lines: BudgetL
           const share = l.actual !== null && l.budget > 0 ? l.actual / l.budget : null;
           return (
             <tr key={l.id} className="border-t border-border">
-              <td className="px-2 py-3">{l.name}</td>
+              <td className="px-2 py-3">
+                {l.entryCount > 0 ? (
+                  <Link href={`${entriesHref}${l.id}`} className="group inline-flex items-baseline gap-1.5 hover:text-primary-ink">
+                    <span className="group-hover:underline">{l.name}</span>
+                    <span className="text-xs text-muted">
+                      {l.entryCount} {l.entryCount === 1 ? t("board.finance.entry", "post") : t("board.finance.entries", "poster")}
+                    </span>
+                  </Link>
+                ) : (
+                  l.name
+                )}
+              </td>
               <td className="num px-2 py-3 text-right whitespace-nowrap">{kronor(l.budget).replace(" kr", "")}</td>
               <td className="num px-2 py-3 text-right whitespace-nowrap">{l.actual === null ? "–" : kronor(l.actual).replace(" kr", "")}</td>
               <td className="px-2 py-3">
@@ -244,7 +319,7 @@ function EditForm({
               <tr className="text-xs text-muted">
                 <th scope="col" className="px-1 pb-2 text-left font-medium">{KIND_LABELS[kind]}</th>
                 <th scope="col" className="w-32 px-1 pb-2 text-right font-medium">{t("board.finance.budget", "Budget")}</th>
-                <th scope="col" className="w-32 px-1 pb-2 text-right font-medium">{t("board.finance.actual", "Utfall")}</th>
+                <th scope="col" className="w-32 px-1 pb-2 text-right font-medium">{t("board.finance.manual", "Utfall för hand")}</th>
                 <th scope="col" className="w-10 px-1 pb-2 text-center font-medium"><span aria-hidden="true">×</span><span className="sr-only">{t("board.remove", "Ta bort")}</span></th>
               </tr>
             </thead>
@@ -260,10 +335,17 @@ function EditForm({
                       <input name={`budget-${l.id}`} defaultValue={l.budget || ""} inputMode="numeric" aria-label={`${l.name}, ${t("board.finance.budget", "budget")}`} className={money} />
                     </td>
                     <td className="p-1">
-                      <input name={`actual-${l.id}`} defaultValue={l.actual ?? ""} inputMode="numeric" aria-label={`${l.name}, ${t("board.finance.actual", "utfall")}`} className={money} />
+                      <input name={`actual-${l.id}`} defaultValue={l.manual ?? ""} inputMode="numeric" aria-label={`${l.name}, ${t("board.finance.actual", "utfall")}`} className={money} />
                     </td>
                     <td className="p-1 text-center">
-                      <input type="checkbox" name={`remove-${l.id}`} aria-label={`${t("board.remove", "Ta bort")} ${l.name}`} className="size-4 accent-[var(--danger)]" />
+                      {l.entryCount > 0 ? (
+                        <span title={t("board.finance.hasEntries", "Raden har poster. Ta bort dem först.")} className="text-xs text-muted">
+                          {l.entryCount}
+                          <span className="sr-only"> {t("board.finance.entries", "poster")}</span>
+                        </span>
+                      ) : (
+                        <input type="checkbox" name={`remove-${l.id}`} aria-label={`${t("board.remove", "Ta bort")} ${l.name}`} className="size-4 accent-[var(--danger)]" />
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -285,6 +367,11 @@ function EditForm({
           </table>
         ))}
       </div>
+      {lines.some((l) => l.entryCount > 0) && (
+        <p className="text-xs text-muted">
+          {t("board.finance.manualHint", "Utfallet för en rad är det ni fyller i här plus radens poster. Lämna fältet tomt om allt finns som poster.")}
+        </p>
+      )}
       <div className="flex gap-2">
         <button className={buttonPrimary}>{t("board.save", "Spara")}</button>
         <Link href={cancel} className={buttonQuiet}>
@@ -292,5 +379,129 @@ function EditForm({
         </Link>
       </div>
     </form>
+  );
+}
+
+function EntryList({
+  clubId,
+  entries,
+  lines,
+  onlyLine,
+  allHref,
+  people,
+  today,
+}: {
+  clubId: string;
+  entries: FinanceEntry[];
+  lines: BudgetLine[];
+  onlyLine: BudgetLine | undefined;
+  allHref: string;
+  people: { userId: string; name: string }[];
+  today: string;
+}) {
+  const byId = new Map(lines.map((l) => [l.id, l]));
+  const signed = (e: FinanceEntry) => (byId.get(e.lineId)?.kind === "expense" ? -e.amount : e.amount);
+  const sum = entries.reduce((s, e) => s + signed(e), 0);
+  const receiptLink = (e: FinanceEntry) =>
+    e.receiptType ? (
+      <a
+        href={`/klubb/${clubId}/ekonomi/kvitto/${e.id}`}
+        target="_blank"
+        rel="noopener"
+        aria-label={`${t("board.finance.openReceipt", "Öppna kvittot")}: ${e.description}`}
+        className="inline-grid size-8 shrink-0 place-items-center rounded-full text-primary-ink hover:bg-surface-muted"
+      >
+        <ReceiptIcon />
+      </a>
+    ) : null;
+  const money = (value: number) => <span className={`num whitespace-nowrap ${value < 0 ? "" : "text-primary-ink"}`}>{kronor(value, { sign: true })}</span>;
+
+  return (
+    <div className="flex flex-col gap-3">
+      {onlyLine && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="inline-flex items-center gap-2 rounded-full bg-tile px-3 py-1 font-semibold">
+            {onlyLine.name}
+            <Link href={allHref} aria-label={t("board.finance.showAll", "Visa alla poster")} className="text-muted hover:text-foreground">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </Link>
+          </span>
+          {onlyLine.manual !== null && (
+            <span className="text-xs text-muted">{t("board.finance.plusManual", "Plus {sum} ifyllt för hand").replace("{sum}", kronor(onlyLine.manual))}</span>
+          )}
+        </div>
+      )}
+      {entries.length === 0 ? (
+        <p className="rounded-xl bg-surface-muted p-4 text-sm text-muted">
+          {t("board.finance.noEntries", "Inga poster ännu. Tryck på Ny post när en sponsor betalar eller ni köper något, och lägg till kvittot.")}
+        </p>
+      ) : (
+        <>
+          {/* Phone: one entry per line, the amount at the right. */}
+          <ul className="flex flex-col text-sm sm:hidden">
+            {entries.map((e) => (
+              <li key={e.id} className="flex items-center gap-2 border-t border-border py-2.5 first:border-t-0">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="truncate">{e.description}</span>
+                    {money(signed(e))}
+                  </div>
+                  <div className="truncate text-xs text-muted">
+                    {shortDate(e.date, today)} · {byId.get(e.lineId)?.name}
+                  </div>
+                </div>
+                {receiptLink(e) ?? <span className="size-8 shrink-0" />}
+                <DeleteEntry clubId={clubId} entryId={e.id} description={e.description} />
+              </li>
+            ))}
+            <li className="flex justify-between border-t-[1.5px] border-muted/50 py-2.5 pr-20 font-semibold">
+              {t("board.finance.sumEntries", "Summa poster")}
+              <span className="num">{kronor(sum, { sign: true })}</span>
+            </li>
+          </ul>
+          <table className="w-full border-collapse text-sm max-sm:hidden">
+            <thead>
+              <tr className="text-xs text-muted">
+                <th scope="col" className="px-2 pb-2 text-left font-medium">{t("board.finance.date", "Datum")}</th>
+                <th scope="col" className="px-2 pb-2 text-left font-medium">{t("board.finance.what", "Vad")}</th>
+                <th scope="col" className="px-2 pb-2 text-left font-medium">{t("board.finance.row", "Rad")}</th>
+                <th scope="col" className="px-2 pb-2 text-right font-medium">{t("board.finance.amount", "Belopp")}</th>
+                <th scope="col" className="px-2 pb-2 text-center font-medium">{t("board.finance.receipt", "Kvitto")}</th>
+                <th scope="col" className="w-10 px-1 pb-2"><span className="sr-only">{t("board.remove", "Ta bort")}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((e) => {
+                const by = people.find((p) => p.userId === e.createdBy)?.name;
+                return (
+                  <tr key={e.id} className="border-t border-border">
+                    <td className="num px-2 py-2.5 whitespace-nowrap text-muted">{shortDate(e.date, today)}</td>
+                    <td className="px-2 py-2.5">
+                      <div>{e.description}</div>
+                      {by && <div className="text-xs text-muted">{by}</div>}
+                    </td>
+                    <td className="px-2 py-2.5">{byId.get(e.lineId)?.name}</td>
+                    <td className="px-2 py-2.5 text-right">{money(signed(e))}</td>
+                    <td className="px-2 py-2.5 text-center">
+                      {receiptLink(e) ?? <span className="text-muted" aria-label={t("board.finance.noReceipt", "Inget kvitto")}>–</span>}
+                    </td>
+                    <td className="px-1 py-2.5 text-center">
+                      <DeleteEntry clubId={clubId} entryId={e.id} description={e.description} />
+                    </td>
+                  </tr>
+                );
+              })}
+              <tr className="border-t-[1.5px] border-muted/50 font-semibold">
+                <td className="px-2 py-2.5" colSpan={3}>{t("board.finance.sumEntries", "Summa poster")}</td>
+                <td className="num px-2 py-2.5 text-right whitespace-nowrap">{kronor(sum, { sign: true })}</td>
+                <td colSpan={2} />
+              </tr>
+            </tbody>
+          </table>
+        </>
+      )}
+    </div>
   );
 }

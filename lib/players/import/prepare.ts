@@ -19,7 +19,7 @@ function loadImage(file: Blob): Promise<HTMLImageElement> {
 }
 
 /** Redraws a photo as a JPEG no larger than IMAGE_MAX_SIDE. This also drops EXIF data such as GPS position. */
-async function toJpeg(file: Blob): Promise<Blob> {
+export async function toJpeg(file: Blob): Promise<Blob> {
   const img = await loadImage(file);
   const scale = Math.min(1, IMAGE_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
   const canvas = document.createElement("canvas");
