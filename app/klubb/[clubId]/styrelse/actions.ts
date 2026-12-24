@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { loadClubContext } from "@/lib/assessment/data";
 import { loadBoardAccess } from "@/lib/board/data";
-import { isMeetingKind, MEETING_TYPES, type MeetingKind, nextMeetingSentence, templateAgenda } from "@/lib/board/templates";
+import { isMeetingKind, MEETING_TYPES, type MeetingKind, nextMeetingSentence, refillPeople, templateAgenda } from "@/lib/board/templates";
 import { BUDGET_TEMPLATE, CALENDAR_TEMPLATE, isDecisionLink, isDecisionStatus } from "@/lib/board/model";
 
 // Styrelse's saves. The database lets only the board write
@@ -72,7 +72,28 @@ export async function saveMeeting(clubId: string, form: FormData) {
     secretary: text(form, "secretary", 80),
   };
   if (meetingId) {
+    const { data: before } = await supabase
+      .from("board_meetings")
+      .select("kind, chair, secretary, adjusters")
+      .eq("id", meetingId)
+      .eq("club_id", clubId)
+      .maybeSingle();
     await supabase.from("board_meetings").update(row).eq("id", meetingId).eq("club_id", clubId);
+    // The template's sentences that name the chair, secretary or adjusters follow the change.
+    if (before && isMeetingKind(before.kind)) {
+      const was = { chair: before.chair as string | null, secretary: before.secretary as string | null, adjusters: before.adjusters as string | null };
+      const now = { chair: row.chair, secretary: row.secretary, adjusters: row.adjusters };
+      if (was.chair !== now.chair || was.secretary !== now.secretary || was.adjusters !== now.adjusters) {
+        const { data: items } = await supabase.from("board_agenda_items").select("id, notes").eq("meeting_id", meetingId);
+        await Promise.all(
+          (items ?? []).flatMap((i) => {
+            const notes = (i.notes as string | null) ?? "";
+            const next = refillPeople(notes, before.kind, was, now);
+            return next === notes ? [] : [supabase.from("board_agenda_items").update({ notes: next.slice(0, 4000) }).eq("id", i.id).eq("meeting_id", meetingId)];
+          }),
+        );
+      }
+    }
     redirect(`${base(clubId)}?mote=${meetingId}`);
   }
   const kind: MeetingKind = isMeetingKind(kindRaw) ? kindRaw : "board";

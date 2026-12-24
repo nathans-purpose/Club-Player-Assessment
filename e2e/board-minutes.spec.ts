@@ -42,6 +42,12 @@ test("a board meeting starts from a template and its minutes hold up", async ({ 
   await expect(page.getByText(/luckor kvar att fylla i/)).toBeVisible();
   await expect(page.getByText(/aldrig varför/)).toBeVisible();
 
+  // Changing the chair afterwards changes the opening sentence too.
+  await page.getByRole("link", { name: "Redigera" }).click();
+  await page.getByLabel("Ordförande").fill("Per Ek");
+  await page.getByRole("button", { name: "Spara" }).click();
+  await expect(page.getByText("Ordförande Per Ek hälsar alla välkomna och förklarar mötet öppnat.")).toBeVisible();
+
   await page.getByRole("link", { name: "Protokoll som PDF" }).click();
   const minutes = page.locator("article.minutes");
   await expect(minutes.getByRole("heading", { name: `Styrelseprotokoll – ${club}`, level: 1 })).toBeVisible();
