@@ -17,7 +17,7 @@ import { daysAgo } from "@/lib/staff-tabs/fitness";
 import { loadAvailability, loadMatchesWithReports, loadSessions, seasonWindow } from "@/lib/staff-tabs/data";
 import { loadHomeShape } from "@/lib/tactics/home-shape";
 import { loadBudget, loadCalendarItems, loadDecisions, loadMeetings } from "@/lib/board/data";
-import { budgetTotals, daysLabel, daysUntil, decisionCounts, filterDecisions, isLate, monthName, seasonWheelDates, shortDate, splitMeetings, wheelEntries } from "@/lib/board/model";
+import { daysLabel, daysUntil, decisionCounts, filterDecisions, isLate, monthName, seasonWheelDates, shortDate, splitMeetings, wheelEntries } from "@/lib/board/model";
 import { BoardCard, ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
 import { DecisionsCard, FinanceCard, MeetingsCard, UpcomingCard, WheelCard } from "./board-cards";
 import { TodoStrip } from "./tile";
@@ -187,9 +187,8 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
                   <FinanceCard
                     base={base}
                     year={thisYear}
-                    totals={budgetTotals(budget?.lines ?? [])}
+                    lines={budget?.lines ?? []}
                     actualThrough={budget?.actualThrough ?? null}
-                    hasBudget={(budget?.lines.length ?? 0) > 0}
                   />
                 )}
                 {slot.card === "upcoming" && <UpcomingCard base={base} today={today} entries={wheel} />}

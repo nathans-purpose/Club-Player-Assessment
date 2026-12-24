@@ -16,6 +16,12 @@
   --surface-muted: #eef1f4;
   --border: #dde1e6;
   --muted: #5a6169;
+  /* Parts of the income and cost bars on Hem: names, not ratings (no red/yellow/green). */
+  --part-1: #257de0;
+  --part-2: #f47230;
+  --part-3: #00b894;
+  --part-4: #6a4ce2;
+  --part-5: #ee7fac;
   --primary: #1f5c3a;
   /* Text, links and focus rings in the brand colour; darker than --primary when that is too light to read. */
   --primary-ink: #1f5c3a;
@@ -74,6 +80,11 @@ html[data-theme="dark"] {
   --surface-muted: #141c21;
   --border: #212b31;
   --muted: #9aa6ad;
+  --part-1: #338ced;
+  --part-2: #e76624;
+  --part-3: #00a888;
+  --part-4: #9887ef;
+  --part-5: #e24d8b;
   --primary-ink: var(--primary-ink-dark);
   --danger: #f2555a;
   --glass: rgba(12, 18, 22, 0.78);
@@ -281,8 +292,16 @@ html:not([data-theme="dark"]) .brand-on-dark {
   .peek[data-tip] {
     position: relative;
   }
+  /* Parts of a bar that show their own label under the mouse (e.g. Ekonomi on Hem). */
+  .part[data-tip] {
+    position: relative;
+  }
+  .part[data-tip]:hover {
+    filter: brightness(1.12);
+  }
   .peek[data-tip]:hover::after,
-  .peek[data-tip]:focus-visible::after {
+  .peek[data-tip]:focus-visible::after,
+  .part[data-tip]:hover::after {
     content: attr(data-tip);
     position: absolute;
     bottom: calc(100% + 6px);

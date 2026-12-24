@@ -338,6 +338,65 @@ export function budgetTotals(lines: readonly BudgetLine[]) {
   };
 }
 
+/**
+ * Colours for the parts of the income and cost bars on Hem (TJ, 2026-12-24).
+ * They name a row, never a rating, so the scale's red, yellow and green are
+ * left out. Light and dark steps are checked for colour blindness and contrast.
+ */
+export const FINANCE_PART_COLORS = ["var(--part-1)", "var(--part-2)", "var(--part-3)", "var(--part-4)", "var(--part-5)"] as const;
+export const FINANCE_OTHER_COLOR = "var(--muted)";
+
+export type FinancePart = {
+  key: string;
+  name: string;
+  color: string;
+  actual: number;
+  budget: number;
+  /** Share of everything that has come in (or gone out) so far, 0–1. */
+  ofTotal: number;
+  /** The rows behind "Övrigt". */
+  rows: { name: string; actual: number; budget: number }[];
+};
+
+/**
+ * One bar's parts: each row's actual amount, in the order the rows have on
+ * Ekonomi. The five rows with the largest budget get a colour of their own
+ * (so a colour stays with its row all year); the rest are put together as
+ * "Övrigt". Rows with nothing in yet are left out.
+ */
+export function financeParts(lines: readonly BudgetLine[], kind: BudgetKind, otherLabel = "Övrigt"): FinancePart[] {
+  const rows = lines.filter((l) => l.kind === kind).sort((a, b) => a.position - b.position);
+  const total = rows.reduce((s, l) => s + (l.actual ?? 0), 0);
+  const own = new Set(
+    [...rows]
+      .sort((a, b) => b.budget - a.budget || a.position - b.position)
+      .slice(0, rows.length > FINANCE_PART_COLORS.length ? FINANCE_PART_COLORS.length : rows.length)
+      .map((l) => l.id),
+  );
+  const parts: FinancePart[] = [];
+  let colour = 0;
+  for (const l of rows) {
+    if (!own.has(l.id)) continue;
+    const c = FINANCE_PART_COLORS[colour++];
+    if (!l.actual) continue;
+    parts.push({ key: l.id, name: l.name, color: c, actual: l.actual, budget: l.budget, ofTotal: total > 0 ? l.actual / total : 0, rows: [] });
+  }
+  const rest = rows.filter((l) => !own.has(l.id));
+  const restActual = rest.reduce((s, l) => s + (l.actual ?? 0), 0);
+  if (restActual > 0) {
+    parts.push({
+      key: "other",
+      name: otherLabel,
+      color: FINANCE_OTHER_COLOR,
+      actual: restActual,
+      budget: rest.reduce((s, l) => s + l.budget, 0),
+      ofTotal: restActual / total,
+      rows: rest.filter((l) => l.actual).map((l) => ({ name: l.name, actual: l.actual!, budget: l.budget })),
+    });
+  }
+  return parts;
+}
+
 /** The rows furthest from plan, by kronor against where they should be by now. */
 export function biggestDeviations(lines: readonly BudgetLine[], expected: number | null, count = 3) {
   const share = expected ?? 1;
