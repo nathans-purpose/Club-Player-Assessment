@@ -10,7 +10,7 @@ import {
   type Importance,
   type PositionGroup,
 } from "./attributes";
-import { FORMATIONS, findTacticalRole, isFormation } from "./formations";
+import { DEFAULT_FORMATION, DEFAULT_ROLE, FORMATIONS, findTacticalRole, isFormation } from "./formations";
 import { effectiveValue, FORMATION_IN, FORMATION_OUT, QUESTIONS, roleKey, type Answers } from "./questions";
 
 export type Profile = Record<PositionGroup, Partial<Record<AttributeKey, Importance>>>;
@@ -147,4 +147,15 @@ export function profileRows(profile: Profile) {
       .filter(([key]) => ATTRIBUTE_KEYS.includes(key))
       .map(([attribute_key, importance]) => ({ position_group: group, attribute_key, importance })),
   );
+}
+
+/**
+ * A starting profile for places that need attributes before the club has
+ * chosen anything (a scout report): the default formation with its default
+ * roles. Never shown as the club's answer in Identitet.
+ */
+export function defaultProfile(): Profile {
+  const answers: Answers = { [FORMATION_IN]: DEFAULT_FORMATION };
+  for (const slot of FORMATIONS[DEFAULT_FORMATION]) answers[roleKey(slot.key)] = DEFAULT_ROLE[slot.group];
+  return buildProfile(answers).profile;
 }

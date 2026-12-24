@@ -3,7 +3,7 @@ import { ATTRIBUTE_KEYS, MAX_ATTRIBUTES_PER_GROUP, POSITION_GROUPS } from "./att
 import { findClashes } from "./clashes";
 import { FORMATIONS, SLOT_KEYS, TACTICAL_ROLES } from "./formations";
 import { PRESETS, presetAnswers } from "./presets";
-import { buildProfile, profileRows, slotRoles } from "./profile";
+import { buildProfile, defaultProfile, profileRows, slotRoles } from "./profile";
 import { effectiveValue, FORMATION_IN, partProgress, QUESTIONS, SECTIONS, suggestedValue } from "./questions";
 import { canWriteAnswer, maxLevelChoices, ownParts, writableParts } from "./staff";
 
@@ -113,6 +113,11 @@ describe("requirement profile", () => {
   it("suggests nothing when nothing is answered", () => {
     expect(profileRows(buildProfile({}).profile)).toHaveLength(0);
     expect(slotRoles({})).toHaveLength(0);
+  });
+
+  it("a scout report still gets a starting profile for every position", () => {
+    const rows = profileRows(defaultProfile());
+    expect(new Set(rows.map((r) => r.position_group))).toEqual(new Set(POSITION_GROUPS));
   });
 
   it("uses the slots of both formations", () => {
