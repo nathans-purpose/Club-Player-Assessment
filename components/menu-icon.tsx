@@ -68,6 +68,13 @@ const ICONS: Record<MenuItem, ReactNode> = {
       <path d="M6 12v6M10 12v6M14 12v6M18 12v6M3.5 20.5h17" />
     </>
   ),
+  // Ekonomi: a stack of coins.
+  finance: (
+    <>
+      <ellipse cx="12" cy="6.5" rx="6.5" ry="2.5" {...soft} />
+      <path d="M5.5 6.5v4c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-4M5.5 10.5v4c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-4M5.5 14.5v3c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-3" />
+    </>
+  ),
   playingIdea: (
     <>
       <path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z" {...soft} />

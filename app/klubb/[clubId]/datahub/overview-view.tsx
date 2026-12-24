@@ -32,6 +32,12 @@ export function OverviewView({
   copy: OverviewCopy;
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
+  // A link in the side menu (Data, Planen och laget) changes the address while the page stays: follow it.
+  const [shownFor, setShownFor] = useState(initialTab);
+  if (shownFor !== initialTab) {
+    setShownFor(initialTab);
+    setTab(initialTab);
+  }
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: "total", descending: true });
   const [quickView, setQuickView] = useState<QuickViewState | null>(null);
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ overview: null, data: null });

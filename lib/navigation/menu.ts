@@ -9,9 +9,11 @@ import { ALL_FEATURES, isMenuItemOff, type ClubFeature } from "@/lib/settings/fe
 export const MENU_ITEMS = [
   "home",
   "notices",
-  // The board's own part: meetings, decisions, year wheel, finances. Right
-  // after Notiser, as it is the board's daily work.
+  // The board's own part: meetings, decisions, year wheel. Right after
+  // Notiser, as it is the board's daily work. Ekonomi is an item of its own
+  // (TJ, 2026-12-24), for the board only.
   "board",
+  "finance",
   "squad",
   "datahub",
   "tactics",
@@ -35,6 +37,7 @@ export const MENU_PATHS: Record<MenuItem, string> = {
   training: "fys",
   match: "matcher",
   board: "styrelse",
+  finance: "ekonomi",
   playingIdea: "spelide",
   season: "sasong",
 };
@@ -54,9 +57,89 @@ export const MENU_LABELS: Record<MenuItem, string> = {
   training: "Träning",
   match: "Match",
   board: "Styrelse",
+  finance: "Ekonomi",
   playingIdea: "Spelidé",
   season: "Säsong",
 };
+
+/** A page under a menu item: the same pages as the tabs on the item's own pages. */
+export type MenuSubPage = {
+  /** Under /klubb/[clubId]/; may end in a query, e.g. "datahub?flik=data". */
+  path: string;
+  /** The text key the page's own tab uses, so an edited text changes in both places. */
+  key: string;
+  label: string;
+};
+
+/**
+ * The pages under each item, shown in the menu below the item (TJ, 2026-12-24):
+ * a page can be chosen straight from the menu as well as from the tabs on the
+ * page. Same order and names as the tabs.
+ */
+export const MENU_SUBPAGES: Partial<Record<MenuItem, readonly MenuSubPage[]>> = {
+  board: [
+    { path: "styrelse", key: "board.tab.meetings", label: "Möten" },
+    { path: "styrelse/beslut", key: "board.tab.decisions", label: "Beslut" },
+    { path: "styrelse/arshjul", key: "board.tab.year", label: "Årshjul" },
+  ],
+  squad: [
+    { path: "trupp", key: "squad.tab.list", label: "Truppen" },
+    { path: "spelare", key: "squad.tab.assess", label: "Bedöm spelare" },
+    { path: "faststall", key: "squad.tab.confirm", label: "Fastställ truppen" },
+    { path: "alder", key: "squad.tab.details", label: "Ålder och kontrakt" },
+  ],
+  datahub: [
+    { path: "datahub", key: "overview.tab.overview", label: "Planen och laget" },
+    { path: "datahub?flik=data", key: "overview.tab.data", label: "Data" },
+  ],
+  tactics: [
+    { path: "taktik", key: "tactics.tabLineup", label: "Laguppställning" },
+    { path: "taktik?flik=tavla", key: "tactics.tabBoard", label: "Taktiktavla" },
+  ],
+  scouting: [
+    { path: "scouting", key: "scouting.tab.board", label: "Spelare" },
+    { path: "scouting/planering", key: "scouting.tab.plan", label: "Kommande säsonger" },
+  ],
+  training: [
+    { path: "fys", key: "fitness.tab.overview", label: "Översikt" },
+    { path: "fys/narvaro", key: "fitness.tab.attendance", label: "Närvaro" },
+    { path: "fys/fystest", key: "fitness.tab.tests", label: "Fystest" },
+    { path: "fys/tillganglighet", key: "fitness.tab.availability", label: "Tillgänglighet" },
+  ],
+  match: [
+    { path: "matcher", key: "matches.tab.list", label: "Matcher" },
+    { path: "matcher/monster", key: "matches.tab.patterns", label: "Mönster över säsongen" },
+    { path: "matcher/motstandare", key: "matches.tab.opponents", label: "Motståndare" },
+  ],
+};
+
+/**
+ * Which of an item's pages is open: the one whose path matches the address
+ * most closely (Beslut on /styrelse/beslut, Möten on /styrelse/moten/…), with
+ * its query too (Data on /datahub?flik=data). Null when none matches.
+ */
+export function currentSubPage(
+  subs: readonly { path: string }[],
+  base: string,
+  pathname: string,
+  search: URLSearchParams,
+): number | null {
+  let best: number | null = null;
+  let bestScore = -1;
+  subs.forEach((sub, i) => {
+    const [path, query = ""] = sub.path.split("?");
+    const href = `${base}/${path}`;
+    if (pathname !== href && !pathname.startsWith(`${href}/`)) return;
+    const wanted = [...new URLSearchParams(query)];
+    if (!wanted.every(([k, v]) => search.get(k) === v)) return;
+    const score = path.length * 10 + wanted.length;
+    if (score > bestScore) {
+      best = i;
+      bestScore = score;
+    }
+  });
+  return best;
+}
 
 /** Items that belong to the club as a whole rather than the daily work; shown under "Klubben". */
 export const CLUB_ITEMS: readonly MenuItem[] = ["playingIdea", "season"];
@@ -64,7 +147,7 @@ export const CLUB_ITEMS: readonly MenuItem[] = ["playingIdea", "season"];
 // What each role works with. Coaches (and roles without an area) see everything.
 const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
   // The board's menu is its own work (TJ, 2026-12-23): the squad in numbers stays, the daily sporting pages go.
-  board: ["home", "notices", "board", "datahub", "playingIdea", "season"],
+  board: ["home", "notices", "board", "finance", "datahub", "playingIdea", "season"],
   sporting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea", "season"],
   coaching: MENU_ITEMS,
   goalkeeping: ["home", "notices", "squad", "datahub", "tactics", "training", "match", "playingIdea"],
@@ -84,6 +167,7 @@ export function clubMenu({
   hasTeam,
   canScout,
   canReadBoard = false,
+  canSeeFinance = false,
   features = ALL_FEATURES,
 }: {
   area: StaffArea | null;
@@ -96,17 +180,20 @@ export function clubMenu({
    * to "Fler sidor": being admin gives no access to it.
    */
   canReadBoard?: boolean;
+  /** Ekonomi: the board's own members only, never a reader of Styrelse or an admin. */
+  canSeeFinance?: boolean;
   /** The parts the club has chosen to use (Inställningar › Funktioner). A part that is off is gone for everyone. */
   features?: readonly ClubFeature[];
 }): Menu {
   // Datahub, Taktik, Scouting, Träning and Match need a team; Scouting also needs the right to scout.
   const exists = (item: MenuItem) =>
     !isMenuItemOff(item, features) &&
-    (item === "board" ? canReadBoard : true) &&
+    (item === "board" ? canReadBoard : item === "finance" ? canSeeFinance : true) &&
     (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" || item === "tactics" || item === "datahub" ? hasTeam : true);
   const mine = new Set<MenuItem>(area ? BY_AREA[area] : MENU_ITEMS);
   // A reader of Styrelse (e.g. the sporting director) has it in the menu too.
   if (canReadBoard) mine.add("board");
+  if (canSeeFinance) mine.add("finance");
   const main = MENU_ITEMS.filter((item) => exists(item) && mine.has(item));
   const more = isAdmin ? MENU_ITEMS.filter((item) => exists(item) && !mine.has(item)) : [];
   return { main, more };

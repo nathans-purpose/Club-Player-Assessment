@@ -23,7 +23,7 @@ export const LINK_PATHS: Record<DecisionLink, string> = {
   goals: "spelide/mal",
   club_line: "spelide/klubbens-linje",
   recruitment: "sasong",
-  finance: "styrelse/ekonomi",
+  finance: "ekonomi",
 };
 
 export function isDecisionStatus(v: unknown): v is DecisionStatus {

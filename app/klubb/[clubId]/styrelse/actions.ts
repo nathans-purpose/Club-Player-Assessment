@@ -279,7 +279,7 @@ export async function saveBudget(clubId: string, year: number, form: FormData) {
       { club_id: clubId, year, actual_through: through >= 1 && through <= 12 ? through : null, updated_by: context.userId },
       { onConflict: "club_id,year" },
     );
-  redirect(`${base(clubId)}/ekonomi?ar=${year}`);
+  redirect(`/klubb/${clubId}/ekonomi?ar=${year}`);
 }
 
 /** Starts a year from last year's rows and budget, or from the usual rows of a club. */
@@ -299,5 +299,5 @@ export async function startBudgetYear(clubId: string, year: number) {
     ? previous.map((l) => ({ club_id: clubId, year, kind: l.kind, name: l.name, budget: l.budget, position: l.position }))
     : BUDGET_TEMPLATE.map((l, i) => ({ club_id: clubId, year, kind: l.kind, name: l.name, budget: 0, position: i + 1 }));
   await supabase.from("board_budget_lines").insert(rows);
-  redirect(`${base(clubId)}/ekonomi?ar=${year}&redigera=1`);
+  redirect(`/klubb/${clubId}/ekonomi?ar=${year}&redigera=1`);
 }

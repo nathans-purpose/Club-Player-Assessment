@@ -489,6 +489,10 @@ body:has(.club-page) > .site-footer {
   html:not([data-menu="pinned"]) .club-rail-panel:not([data-open]) .rail-label {
     opacity: 0;
   }
+  /* Folded to icons there is no room for an item's arrow: it comes back when the menu opens. */
+  html:not([data-menu="pinned"]) .club-rail-panel:not([data-open]) .rail-hide {
+    visibility: hidden;
+  }
   html:not([data-menu="pinned"]) .club-rail-panel:not([data-open]) .rail-dot {
     display: flex;
   }
@@ -788,5 +792,24 @@ html[data-theme="dark"] {
   }
   .feature-row::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* The phone's quick bar: its small arrow to the whole menu blinks softly. */
+@keyframes quick-blink {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+.quick-more {
+  animation: quick-blink 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-more {
+    animation: none;
   }
 }

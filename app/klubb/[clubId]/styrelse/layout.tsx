@@ -3,8 +3,8 @@ import { loadBoardAccess } from "@/lib/board/data";
 import { t } from "@/lib/i18n";
 import { SectionTabs } from "../section-tabs";
 
-// Styrelse: the board's meetings, decisions, year wheel and finances. Each
-// page checks who may read it; the tabs only hide Ekonomi from readers.
+// Styrelse: the board's meetings, decisions and year wheel. Each page checks
+// who may read it. Ekonomi is a menu item of its own (../ekonomi).
 export default function BoardLayout({ children, params }: LayoutProps<"/klubb/[clubId]/styrelse">) {
   return (
     <main className="mx-auto flex w-full flex-col gap-4 px-4 py-4">
@@ -30,7 +30,6 @@ async function Tabs({ params }: Pick<LayoutProps<"/klubb/[clubId]/styrelse">, "p
           { path: "", label: t("board.tab.meetings", "Möten") },
           { path: "beslut", label: t("board.tab.decisions", "Beslut") },
           { path: "arshjul", label: t("board.tab.year", "Årshjul") },
-          ...(access.board ? [{ path: "ekonomi", label: t("board.tab.finance", "Ekonomi") }] : []),
         ]}
       />
     </div>

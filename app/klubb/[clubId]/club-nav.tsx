@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MenuIcon as Icon } from "@/components/menu-icon";
 import { MetalSymbol } from "@/components/metal-logo";
-import type { MenuItem } from "@/lib/navigation/menu";
+import { currentSubPage, type MenuItem } from "@/lib/navigation/menu";
 
-export type NavLink = { item: MenuItem; path: string; also?: readonly string[]; label: string; badge?: number };
+export type NavSubLink = { path: string; label: string };
+export type NavLink = {
+  item: MenuItem;
+  path: string;
+  also?: readonly string[];
+  label: string;
+  badge?: number;
+  /** The item's own pages (Möten, Beslut, Årshjul under Styrelse): shown under it in the menu. */
+  subs?: NavSubLink[];
+};
 export type NavGroups = { main: NavLink[]; club: NavLink[]; more: NavLink[] };
 export type NavCopy = {
   label: string;
@@ -19,6 +28,12 @@ export type NavCopy = {
   open: string;
   close: string;
   badge: string;
+  /** "Visa sidorna under {name}" / "Dölj …": the button that opens an item's pages in the menu. */
+  showSubs: string;
+  hideSubs: string;
+  /** The phone's narrow bar of symbols, and its arrow to the whole menu. */
+  quick: string;
+  fullMenu: string;
 };
 
 function useCurrent() {
@@ -48,34 +63,104 @@ export function SideMenu({
   tiles?: boolean;
 }) {
   const { clubId, isCurrent } = useCurrent();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  // One item shows its pages at a time (TJ, 2026-12-24): the current one by
+  // itself; opening another with its arrow closes the one that was open.
+  // Undefined means "follow the page", null that the person closed it.
+  const [openItem, setOpenItem] = useState<MenuItem | null | undefined>(undefined);
+  const [openFor, setOpenFor] = useState(pathname);
+  if (openFor !== pathname) {
+    setOpenFor(pathname);
+    setOpenItem(undefined);
+  }
+  const subsOpen = (l: NavLink, current: boolean) =>
+    Boolean(l.subs?.length) && (openItem === undefined ? current : openItem === l.item);
+  const subIndex = (l: NavLink) =>
+    l.subs ? currentSubPage(l.subs, `/klubb/${clubId}`, pathname, new URLSearchParams(search?.toString())) : null;
+  const subsId = (l: NavLink) => `menu-subs-${l.item}`;
+
+  /** The small arrow beside an item that opens or closes its pages in the menu, without leaving the page. */
+  const subsToggle = (l: NavLink, open: boolean, className: string) => (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={subsId(l)}
+      aria-label={(open ? copy.hideSubs : copy.showSubs).replace("{name}", l.label)}
+      onClick={() => setOpenItem(open ? null : l.item)}
+      className={`flex items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink ${className}`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className={`size-4 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </button>
+  );
+
   const link = (l: NavLink) => {
     const current = isCurrent(l.path, l.also);
     if (tiles) return tile(l, current);
+    const open = subsOpen(l, current);
+    const sub = subIndex(l);
     return (
       <li key={l.item}>
-        <Link
-          href={`/klubb/${clubId}/${l.path}`}
-          aria-current={current ? "page" : undefined}
-          className={`flex min-h-11 items-center gap-3 overflow-hidden rounded-2xl border px-1.5 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
-            current
-              ? "border-[var(--glass-edge)] bg-[linear-gradient(100deg,color-mix(in_srgb,var(--primary)_16%,var(--surface)),color-mix(in_srgb,var(--accent)_7%,var(--surface)))] font-semibold"
-              : "border-transparent hover:bg-surface-muted"
-          }`}
-        >
-          {/* Just the icon; in the club colour on the current page. */}
-          <span className={`icon-tile relative size-9 ${current ? "" : "!text-muted"}`}>
-            <Icon item={l.item} />
-            {/* While the menu is folded to icons, a count shows as a dot on the icon. */}
-            {l.badge ? <span aria-hidden="true" className="rail-dot absolute top-1 right-1 size-2.5 rounded-full bg-danger ring-2 ring-surface" /> : null}
-          </span>
-          <span className="rail-label flex-1 whitespace-nowrap">{l.label}</span>
-          {l.badge ? (
-            <span className="rail-label mr-1.5 min-w-6 rounded-full bg-danger px-1.5 text-center text-xs font-bold tabular-nums text-white">
-              {l.badge}
-              <span className="sr-only"> {copy.badge}</span>
+        <div className="relative">
+          <Link
+            href={`/klubb/${clubId}/${l.path}`}
+            aria-current={current ? (sub !== null ? "true" : "page") : undefined}
+            className={`flex min-h-11 items-center gap-3 overflow-hidden rounded-2xl border px-1.5 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
+              l.subs?.length ? "pr-10" : ""
+            } ${
+              current
+                ? "border-[var(--glass-edge)] bg-[linear-gradient(100deg,color-mix(in_srgb,var(--primary)_16%,var(--surface)),color-mix(in_srgb,var(--accent)_7%,var(--surface)))] font-semibold"
+                : "border-transparent hover:bg-surface-muted"
+            }`}
+          >
+            {/* Just the icon; in the club colour on the current page. */}
+            <span className={`icon-tile relative size-9 ${current ? "" : "!text-muted"}`}>
+              <Icon item={l.item} />
+              {/* While the menu is folded to icons, a count shows as a dot on the icon. */}
+              {l.badge ? <span aria-hidden="true" className="rail-dot absolute top-1 right-1 size-2.5 rounded-full bg-danger ring-2 ring-surface" /> : null}
             </span>
-          ) : null}
-        </Link>
+            <span className="rail-label flex-1 whitespace-nowrap">{l.label}</span>
+            {l.badge ? (
+              <span className="rail-label mr-1.5 min-w-6 rounded-full bg-danger px-1.5 text-center text-xs font-bold tabular-nums text-white">
+                {l.badge}
+                <span className="sr-only"> {copy.badge}</span>
+              </span>
+            ) : null}
+          </Link>
+          {l.subs?.length ? subsToggle(l, open, "rail-hide absolute top-1/2 right-1.5 size-8 -translate-y-1/2") : null}
+        </div>
+        {open && l.subs && (
+          // Folded to icons, each page is a dot under the item's icon; open, the dots get their names.
+          <ul id={subsId(l)} className="mt-0.5 mb-1 flex flex-col">
+            {l.subs.map((s, i) => (
+              <li key={s.path}>
+                <Link
+                  href={`/klubb/${clubId}/${s.path}`}
+                  aria-current={i === sub ? "page" : undefined}
+                  className={`flex min-h-9 items-center gap-3 overflow-hidden rounded-xl px-1.5 text-[13px] pointer-coarse:min-h-11 focus-visible:outline-2 focus-visible:outline-primary-ink ${
+                    i === sub ? "font-semibold text-primary-ink" : "text-muted hover:bg-surface-muted hover:text-foreground"
+                  }`}
+                >
+                  <span aria-hidden="true" className="flex w-9 shrink-0 items-center justify-center">
+                    <span className={`rounded-full ${i === sub ? "size-2 bg-primary" : "size-1.5 bg-current opacity-50"}`} />
+                  </span>
+                  <span className="rail-label truncate whitespace-nowrap">{s.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </li>
     );
   };
@@ -176,7 +261,13 @@ export function MobileMenu({
   header?: ReactNode;
   footer?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  // The Meny button first opens a narrow bar of symbols for moving quickly
+  // between the pages; its arrow opens the whole menu with settings and the
+  // rest (TJ, 2026-12-24).
+  const [mode, setMode] = useState<"closed" | "quick" | "full">("closed");
+  const open = mode === "full";
+  const setOpen = (o: boolean) => setMode(o ? "full" : "closed");
+  const quick = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -188,6 +279,19 @@ export function MobileMenu({
     setShownFor(pathname);
     setOpen(false);
   }
+
+  useEffect(() => {
+    if (mode !== "quick") return;
+    quick.current?.querySelector<HTMLElement>("a[aria-current], a")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMode("closed");
+        button.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mode]);
 
   useEffect(() => {
     if (!open) return;
@@ -207,9 +311,9 @@ export function MobileMenu({
       <button
         ref={button}
         type="button"
-        aria-expanded={open}
+        aria-expanded={mode !== "closed"}
         aria-controls="club-menu"
-        onClick={() => setOpen(true)}
+        onClick={() => setMode("quick")}
         className="glass relative inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink max-sm:size-11 max-sm:justify-center max-sm:px-0"
       >
         <svg
@@ -230,6 +334,43 @@ export function MobileMenu({
           </span>
         )}
       </button>
+      {mode === "quick" && (
+        <div className="fixed inset-0 z-50">
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="absolute inset-0 bg-black/25"
+            onClick={() => setMode("closed")}
+          />
+          <div
+            ref={quick}
+            id="club-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label={copy.quick}
+            className="absolute top-2 bottom-2 left-2 flex w-[4.75rem] flex-col items-start rounded-[1.25rem] border border-border bg-surface py-3 pl-2 shadow-xl"
+          >
+            <MetalSymbol className="mb-3 ml-[0.4rem] h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
+            <nav aria-label={copy.quick} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
+              {[...groups.main, ...groups.club].map((l) => (
+                <QuickLink key={l.item} link={l} copy={copy} />
+              ))}
+            </nav>
+            {/* The whole menu: just a small arrow on the bar's right edge that blinks softly. */}
+            <button
+              type="button"
+              aria-label={copy.fullMenu}
+              onClick={() => setMode("full")}
+              className="absolute top-1/2 right-0 flex h-11 w-6 -translate-y-1/2 items-center justify-center rounded-lg text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="quick-more size-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
       {open && (
         <div className="fixed inset-0 z-50">
           <button
@@ -290,5 +431,29 @@ export function MobileMenu({
         </div>
       )}
     </>
+  );
+}
+
+/** One page in the quick bar: its symbol only, the name for screen readers and on a long press. */
+function QuickLink({ link: l, copy }: { link: NavLink; copy: NavCopy }) {
+  const { clubId, isCurrent } = useCurrent();
+  const current = isCurrent(l.path, l.also);
+  return (
+    <Link
+      href={`/klubb/${clubId}/${l.path}`}
+      aria-current={current ? "page" : undefined}
+      aria-label={l.badge ? `${l.label}, ${l.badge} ${copy.badge}` : l.label}
+      title={l.label}
+      className={`relative flex size-12 shrink-0 items-center justify-center rounded-2xl border focus-visible:outline-2 focus-visible:outline-primary-ink ${
+        current
+          ? "border-[var(--glass-edge)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_18%,var(--surface)),color-mix(in_srgb,var(--accent)_8%,var(--surface)))]"
+          : "border-transparent hover:bg-surface-muted"
+      }`}
+    >
+      <span aria-hidden="true" className={`icon-tile size-9 ${current ? "" : "!text-muted"}`}>
+        <Icon item={l.item} />
+      </span>
+      {l.badge ? <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-danger ring-2 ring-surface" /> : null}
+    </Link>
   );
 }
