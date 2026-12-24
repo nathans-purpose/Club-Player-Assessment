@@ -9,11 +9,14 @@ import { isMenuItemOff } from "@/lib/settings/features";
 import { confirmWindow, dateOf, formatSeasonDate } from "@/lib/season/calendar";
 import { canConfirmSquad, loadSeasonCalendar, loadSquadDecisions } from "@/lib/season/calendar-data";
 import { nextSeason, startState } from "@/lib/season/chapter";
+import type { StaffArea } from "@/lib/playing-idea/staff";
 import { clubMenu, type Menu } from "./menu";
 import { buildNotices, type Notice } from "./notices";
 
 export type ClubNavData = {
   isAdmin: boolean;
+  /** What the member's staff role works with; Hem lays its cards out by it. */
+  area: StaffArea | null;
   roleName: string | null;
   /** The signed-in person's name (or e-mail), shown with the role at the bottom of the menu. */
   personName: string | null;
@@ -146,6 +149,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
 
   return {
     isAdmin,
+    area,
     roleName: role?.name ?? null,
     personName: (me.data?.full_name as string | null) || null,
     menu: clubMenu({

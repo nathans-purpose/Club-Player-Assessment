@@ -80,9 +80,12 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await page.keyboard.press("Escape");
   await goToClubPage(page, "Hem");
   await expect(page.getByRole("heading", { name: "Hem", level: 1 })).toBeVisible();
-  // Hem follows the role too: the board gets no Matcher or Träning card.
-  await expect(page.getByRole("heading", { name: "Styrelsen", level: 2, exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Truppen", level: 2, exact: true })).toBeVisible();
+  // Hem follows the role too: the board sees its own work (TJ, 2026-12-24), not the squad, the pitch, Matcher or Träning.
+  for (const card of ["Möten", "Beslut", "Årshjul", "Ekonomi", "Närmaste"]) {
+    await expect(page.getByRole("heading", { name: card, level: 2, exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole("heading", { name: "Truppen", level: 2, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Planen", level: 2, exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Matcher", level: 2, exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Träning och tillgänglighet", level: 2 })).toHaveCount(0);
 

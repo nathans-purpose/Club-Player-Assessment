@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { APP_NAME } from "@/lib/config";
 import { loadCalendarItems, loadMeetings, requireBoard } from "@/lib/board/data";
 import {
+  CALENDAR_KIND_COLORS,
   CALENDAR_KIND_LABELS,
   type CalendarItem,
   type CalendarKind,
@@ -11,12 +12,12 @@ import {
   daysUntil,
   monthName,
   MONTHS_SHORT,
+  seasonWheelDates,
   shortDate,
   wheelEntries,
   type WheelEntry,
 } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
-import { addDays, DATE_LABELS, dateOf, type DateKind } from "@/lib/season/calendar";
 import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { applyCalendarTemplate, deleteCalendarItem, saveCalendarItem } from "../actions";
 import { buttonPrimary, buttonQuiet, field, label, linkButton } from "../ui";
@@ -25,11 +26,7 @@ export const metadata: Metadata = { title: `Årshjul – Styrelse – ${APP_NAME
 
 type Props = PageProps<"/klubb/[clubId]/styrelse/arshjul">;
 
-const KIND_COLORS: Record<CalendarKind, string> = {
-  board: "var(--primary)",
-  finance: "var(--scale-mid)",
-  season: "#2f8f88",
-};
+const KIND_COLORS = CALENDAR_KIND_COLORS;
 
 // Årshjul: what happens in the club's year, as a wheel, and the next things
 // in a list beside it. The board's own items come back every year; meetings
@@ -52,15 +49,7 @@ async function Year({ params, searchParams }: Props) {
     loadMeetings(supabase, clubId),
     loadSeasonCalendar(supabase, activeSeason?.id),
   ]);
-  const seasonDates: { key: string; title: string; date: string; exact: boolean }[] = [];
-  if (calendar) {
-    for (const kind of ["preseason_start", "league_start", "league_end"] as DateKind[]) {
-      const d = dateOf(calendar, kind);
-      if (d) seasonDates.push({ key: kind, title: DATE_LABELS[kind], date: d.date, exact: d.exact });
-    }
-    const league = dateOf(calendar, "league_start");
-    if (league) seasonDates.push({ key: "confirm", title: "Fastställ truppen", date: addDays(league.date, -calendar.confirmDays), exact: league.exact });
-  }
+  const seasonDates = seasonWheelDates(calendar);
   const entries = wheelEntries({ items, meetings, seasonDates }, today);
   const next = entries.slice(0, 9);
   const editing = access.board ? items.find((i) => i.id === query.andra) : undefined;

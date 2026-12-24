@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeCards, matchSummary, scoutingSummary, trainingSummary } from "./summary";
+import { homeCards, homeLayout, matchSummary, scoutingSummary, trainingSummary } from "./summary";
 
 describe("homeCards", () => {
   it("follows the menu", () => {
@@ -20,6 +20,39 @@ describe("homeCards", () => {
     ]);
     // Medical staff: only Träning.
     expect(homeCards(["home", "notices", "training"])).toEqual(["training"]);
+  });
+});
+
+describe("homeLayout", () => {
+  it("gives the board its own five cards, Närmaste wide", () => {
+    const menu = ["home", "notices", "board", "finance", "datahub", "playingIdea", "season"] as const;
+    expect(homeLayout(menu, "board")).toEqual([
+      { card: "meetings", size: "small" },
+      { card: "decisions", size: "small" },
+      { card: "wheel", size: "small" },
+      { card: "finance", size: "small" },
+      { card: "upcoming", size: "wide" },
+    ]);
+    // Ekonomi only when the menu has it.
+    expect(homeLayout(["home", "board"], "board").map((s) => s.card)).not.toContain("finance");
+  });
+
+  it("gives the sporting director a tall Scouting and a wide Datahub", () => {
+    const menu = ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea", "season"] as const;
+    expect(homeLayout(menu, "sporting")).toEqual([
+      { card: "scouting", size: "tall" },
+      { card: "pitch", size: "wide" },
+      { card: "squad", size: "small" },
+      { card: "match", size: "small" },
+    ]);
+  });
+
+  it("keeps the menu's cards for other roles", () => {
+    expect(homeLayout(["home", "squad", "match"], "coaching")).toEqual([
+      { card: "squad", size: "small" },
+      { card: "pitch", size: "small" },
+      { card: "match", size: "small" },
+    ]);
   });
 });
 
