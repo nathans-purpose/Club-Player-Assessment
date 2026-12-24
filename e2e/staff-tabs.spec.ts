@@ -133,7 +133,7 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await page.getByRole("button", { name: "Lägg till" }).click();
   await expect(page.getByRole("heading", { name: /Påhittad Mittback/, level: 1 })).toBeVisible();
   await expect(visible(page, /Spelaren är under 18/)).toBeVisible();
-  await page.getByLabel("Match").fill("Exempel BK – Testlaget");
+  await page.getByLabel("Match", { exact: true }).fill("Exempel BK – Testlaget");
   await page.getByRole("group", { name: "Huvudspel" }).getByRole("button", { name: "8", exact: true }).click();
   await page.getByLabel("Kort omdöme").fill("Stark i luften.");
   await page.getByRole("button", { name: "Spara rapporten" }).click();
