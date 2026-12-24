@@ -293,6 +293,20 @@ html:not([data-theme="dark"]) .brand-on-dark {
   .peek[data-tip] {
     position: relative;
   }
+  /*
+   * Ekonomi's bars on Hem grow in height instead of with scaleY, because the
+   * parts' labels sit inside the bar and a scale would stretch the text too.
+   */
+  .peek .finance-track {
+    transition:
+      height 150ms ease,
+      filter 150ms ease;
+  }
+  .peek:hover .finance-track,
+  .peek:focus-visible .finance-track {
+    height: 1.0625rem;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--glow-1) 70%, transparent));
+  }
   /* Parts of a bar that show their own label under the mouse (e.g. Ekonomi on Hem). */
   .part[data-tip] {
     position: relative;
@@ -336,7 +350,8 @@ html:not([data-theme="dark"]) .brand-on-dark {
   @media (prefers-reduced-motion: reduce) {
     .peek,
     .peek .peek-bar,
-    .peek .peek-dot {
+    .peek .peek-dot,
+    .peek .finance-track {
       transition: none;
     }
   }
