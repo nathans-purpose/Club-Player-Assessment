@@ -115,9 +115,9 @@ async function Decisions({ params, searchParams }: Props) {
               <thead>
                 <tr className="text-left text-xs text-muted">
                   <th scope="col" className="px-2.5 pb-2 font-medium">{t("board.decision", "Beslut")}</th>
-                  <th scope="col" className="px-2.5 pb-2 font-medium">{t("board.decision.owner", "Ansvarig")}</th>
-                  <th scope="col" className="px-2.5 pb-2 font-medium">{t("board.decision.due", "Senast")}</th>
-                  <th scope="col" className="px-2.5 pb-2 font-medium">{t("board.status", "Status")}</th>
+                  <th scope="col" className="hidden px-2.5 pb-2 font-medium sm:table-cell">{t("board.decision.owner", "Ansvarig")}</th>
+                  <th scope="col" className="hidden px-2.5 pb-2 font-medium sm:table-cell">{t("board.decision.due", "Senast")}</th>
+                  <th scope="col" className="hidden px-2.5 pb-2 font-medium sm:table-cell">{t("board.status", "Status")}</th>
                   {access.board && <th scope="col" className="px-2.5 pb-2"><span className="sr-only">{t("board.edit", "Ändra")}</span></th>}
                 </tr>
               </thead>
@@ -126,6 +126,12 @@ async function Decisions({ params, searchParams }: Props) {
                   const meeting = d.meetingId ? meetingOf.get(d.meetingId) : null;
                   const owner = d.ownerId ? nameOf.get(d.ownerId) : null;
                   const late = d.status !== "done" && d.dueOn !== null && d.dueOn < today;
+                  const when =
+                    d.status === "done" && d.doneOn
+                      ? `${t("board.decisions.doneOn", "klart")} ${shortDate(d.doneOn, today)}`
+                      : d.dueOn
+                        ? shortDate(d.dueOn, today)
+                        : "–";
                   return (
                     <tr key={d.id} className="border-t border-border align-middle">
                       <td className="px-2.5 py-3">
@@ -145,8 +151,15 @@ async function Decisions({ params, searchParams }: Props) {
                           )}
                           {d.linkedTo && <LinkTo clubId={clubId} link={d.linkedTo} />}
                         </span>
+                        {/* On a phone the owner and date sit under the decision instead of in columns. */}
+                        <span className="mt-0.5 block text-xs text-muted sm:hidden">
+                          {owner ?? "–"} · <span className={`num ${late ? "text-danger" : ""}`}>{when}</span>
+                        </span>
+                        <span className="mt-2 block sm:hidden">
+                          <StatusButtons clubId={clubId} decision={d} canChange={access.board || d.ownerId === userId} today={today} />
+                        </span>
                       </td>
-                      <td className="px-2.5 py-3 whitespace-nowrap">
+                      <td className="hidden px-2.5 py-3 whitespace-nowrap sm:table-cell">
                         {owner ? (
                           <span className="inline-flex items-center">
                             <Initials name={owner} />
@@ -156,10 +169,8 @@ async function Decisions({ params, searchParams }: Props) {
                           <span className="text-muted">–</span>
                         )}
                       </td>
-                      <td className={`num px-2.5 py-3 whitespace-nowrap ${late ? "text-danger" : ""}`}>
-                        {d.status === "done" && d.doneOn ? `${t("board.decisions.doneOn", "klart")} ${shortDate(d.doneOn, today)}` : d.dueOn ? shortDate(d.dueOn, today) : "–"}
-                      </td>
-                      <td className="px-2.5 py-3">
+                      <td className={`num hidden px-2.5 py-3 whitespace-nowrap sm:table-cell ${late ? "text-danger" : ""}`}>{when}</td>
+                      <td className="hidden px-2.5 py-3 sm:table-cell">
                         <StatusButtons clubId={clubId} decision={d} canChange={access.board || d.ownerId === userId} today={today} />
                       </td>
                       {access.board && (
