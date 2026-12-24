@@ -85,4 +85,16 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await expect(page.getByRole("heading", { name: "Truppen", level: 2, exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Matcher", level: 2, exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Träning och tillgänglighet", level: 2 })).toHaveCount(0);
+
+  // Ekonomi is an item of its own for the board. Styrelse's pages open under
+  // it in the menu, and each item's arrow shows its pages without leaving.
+  await openClubMenu(page);
+  await expect(nav.getByRole("link", { name: "Ekonomi", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Beslut", exact: true })).toHaveCount(0);
+  await nav.getByRole("button", { name: "Visa sidorna under Styrelse" }).click();
+  await nav.getByRole("link", { name: "Beslut", exact: true }).click();
+  await expect(page).toHaveURL(/\/styrelse\/beslut$/);
+  await openClubMenu(page);
+  await expect(nav.getByRole("link", { name: "Beslut", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Årshjul", exact: true })).toBeVisible();
 });

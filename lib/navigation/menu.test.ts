@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clubMenu } from "./menu";
+import { clubMenu, currentSubPage, MENU_SUBPAGES } from "./menu";
 
 const base = { isAdmin: false, hasTeam: true, canScout: true };
 
@@ -11,10 +11,11 @@ describe("clubMenu", () => {
   });
 
   it("follows the role: the board gets its own part, the squad in numbers and the club pages", () => {
-    expect(clubMenu({ ...base, area: "board", canReadBoard: true }).main).toEqual([
+    expect(clubMenu({ ...base, area: "board", canReadBoard: true, canSeeFinance: true }).main).toEqual([
       "home",
       "notices",
       "board",
+      "finance",
       "datahub",
       "playingIdea",
       "season",
@@ -37,6 +38,12 @@ describe("clubMenu", () => {
     expect(clubMenu({ ...base, area: "sporting", canReadBoard: true }).main).toContain("board");
   });
 
+  it("gives Ekonomi its own item, for the board's members only", () => {
+    expect(clubMenu({ ...base, area: "sporting", canReadBoard: true }).main).not.toContain("finance");
+    expect(clubMenu({ ...base, area: "coaching", isAdmin: true }).more).not.toContain("finance");
+    expect(clubMenu({ ...base, area: "board", canReadBoard: true, canSeeFinance: true }).main).toContain("finance");
+  });
+
   it("leaves out the team pages when the club has no team, and Scouting without the right to scout", () => {
     expect(clubMenu({ ...base, area: "coaching", hasTeam: false }).main).toEqual([
       "home",
@@ -47,5 +54,27 @@ describe("clubMenu", () => {
     ]);
     expect(clubMenu({ ...base, area: "analysis", canScout: false, isAdmin: false }).more).toEqual([]);
     expect(clubMenu({ ...base, area: null, canScout: false }).main).not.toContain("scouting");
+  });
+});
+
+describe("currentSubPage", () => {
+  const at = (item: keyof typeof MENU_SUBPAGES, url: string) => {
+    const { pathname, searchParams } = new URL(url, "https://x");
+    return currentSubPage(MENU_SUBPAGES[item]!, "/klubb/c", pathname, searchParams);
+  };
+
+  it("picks the page that matches the address most closely", () => {
+    expect(at("board", "/klubb/c/styrelse")).toBe(0);
+    expect(at("board", "/klubb/c/styrelse/beslut")).toBe(1);
+    // A meeting of its own is part of Möten.
+    expect(at("board", "/klubb/c/styrelse/moten/42")).toBe(0);
+    expect(at("match", "/klubb/c/matcher/motstandare/7")).toBe(2);
+    expect(at("board", "/klubb/c/trupp")).toBeNull();
+  });
+
+  it("follows a tab kept in the query", () => {
+    expect(at("datahub", "/klubb/c/datahub")).toBe(0);
+    expect(at("datahub", "/klubb/c/datahub?flik=data")).toBe(1);
+    expect(at("tactics", "/klubb/c/taktik?flik=tavla")).toBe(1);
   });
 });

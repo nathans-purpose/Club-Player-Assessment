@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MenuIcon as Icon } from "@/components/menu-icon";
 import { MetalSymbol } from "@/components/metal-logo";
-import type { MenuItem } from "@/lib/navigation/menu";
+import { currentSubPage, type MenuItem } from "@/lib/navigation/menu";
 
-export type NavLink = { item: MenuItem; path: string; also?: readonly string[]; label: string; badge?: number };
+export type NavSubLink = { path: string; label: string };
+export type NavLink = {
+  item: MenuItem;
+  path: string;
+  also?: readonly string[];
+  label: string;
+  badge?: number;
+  /** The item's own pages (Möten, Beslut, Årshjul under Styrelse): shown under it in the menu. */
+  subs?: NavSubLink[];
+};
 export type NavGroups = { main: NavLink[]; club: NavLink[]; more: NavLink[] };
 export type NavCopy = {
   label: string;
@@ -19,6 +28,9 @@ export type NavCopy = {
   open: string;
   close: string;
   badge: string;
+  /** "Visa sidorna under {name}" / "Dölj …": the button that opens an item's pages in the menu. */
+  showSubs: string;
+  hideSubs: string;
 };
 
 function useCurrent() {
@@ -48,42 +60,109 @@ export function SideMenu({
   tiles?: boolean;
 }) {
   const { clubId, isCurrent } = useCurrent();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  // Which items show their pages: the current one by itself, others once their arrow is pressed.
+  const [toggled, setToggled] = useState<Partial<Record<MenuItem, boolean>>>({});
+  const [toggledFor, setToggledFor] = useState(pathname);
+  if (toggledFor !== pathname) {
+    setToggledFor(pathname);
+    setToggled({});
+  }
+  const subsOpen = (l: NavLink, current: boolean) => Boolean(l.subs?.length) && (toggled[l.item] ?? current);
+  const subIndex = (l: NavLink) =>
+    l.subs ? currentSubPage(l.subs, `/klubb/${clubId}`, pathname, new URLSearchParams(search?.toString())) : null;
+  const subsId = (l: NavLink) => `menu-${tiles ? "tiles" : "rail"}-${l.item}`;
+
+  /** The small arrow beside an item that opens or closes its pages in the menu, without leaving the page. */
+  const subsToggle = (l: NavLink, open: boolean, className: string) => (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={subsId(l)}
+      aria-label={(open ? copy.hideSubs : copy.showSubs).replace("{name}", l.label)}
+      onClick={() => setToggled((t) => ({ ...t, [l.item]: !open }))}
+      className={`flex items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink ${className}`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className={`size-4 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </button>
+  );
+
   const link = (l: NavLink) => {
     const current = isCurrent(l.path, l.also);
     if (tiles) return tile(l, current);
+    const open = subsOpen(l, current);
+    const sub = subIndex(l);
     return (
       <li key={l.item}>
-        <Link
-          href={`/klubb/${clubId}/${l.path}`}
-          aria-current={current ? "page" : undefined}
-          className={`flex min-h-11 items-center gap-3 overflow-hidden rounded-2xl border px-1.5 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
-            current
-              ? "border-[var(--glass-edge)] bg-[linear-gradient(100deg,color-mix(in_srgb,var(--primary)_16%,var(--surface)),color-mix(in_srgb,var(--accent)_7%,var(--surface)))] font-semibold"
-              : "border-transparent hover:bg-surface-muted"
-          }`}
-        >
-          {/* Just the icon; in the club colour on the current page. */}
-          <span className={`icon-tile relative size-9 ${current ? "" : "!text-muted"}`}>
-            <Icon item={l.item} />
-            {/* While the menu is folded to icons, a count shows as a dot on the icon. */}
-            {l.badge ? <span aria-hidden="true" className="rail-dot absolute top-1 right-1 size-2.5 rounded-full bg-danger ring-2 ring-surface" /> : null}
-          </span>
-          <span className="rail-label flex-1 whitespace-nowrap">{l.label}</span>
-          {l.badge ? (
-            <span className="rail-label mr-1.5 min-w-6 rounded-full bg-danger px-1.5 text-center text-xs font-bold tabular-nums text-white">
-              {l.badge}
-              <span className="sr-only"> {copy.badge}</span>
+        <div className="relative">
+          <Link
+            href={`/klubb/${clubId}/${l.path}`}
+            aria-current={current ? (sub !== null ? "true" : "page") : undefined}
+            className={`flex min-h-11 items-center gap-3 overflow-hidden rounded-2xl border px-1.5 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
+              l.subs?.length ? "pr-10" : ""
+            } ${
+              current
+                ? "border-[var(--glass-edge)] bg-[linear-gradient(100deg,color-mix(in_srgb,var(--primary)_16%,var(--surface)),color-mix(in_srgb,var(--accent)_7%,var(--surface)))] font-semibold"
+                : "border-transparent hover:bg-surface-muted"
+            }`}
+          >
+            {/* Just the icon; in the club colour on the current page. */}
+            <span className={`icon-tile relative size-9 ${current ? "" : "!text-muted"}`}>
+              <Icon item={l.item} />
+              {/* While the menu is folded to icons, a count shows as a dot on the icon. */}
+              {l.badge ? <span aria-hidden="true" className="rail-dot absolute top-1 right-1 size-2.5 rounded-full bg-danger ring-2 ring-surface" /> : null}
             </span>
-          ) : null}
-        </Link>
+            <span className="rail-label flex-1 whitespace-nowrap">{l.label}</span>
+            {l.badge ? (
+              <span className="rail-label mr-1.5 min-w-6 rounded-full bg-danger px-1.5 text-center text-xs font-bold tabular-nums text-white">
+                {l.badge}
+                <span className="sr-only"> {copy.badge}</span>
+              </span>
+            ) : null}
+          </Link>
+          {l.subs?.length ? subsToggle(l, open, "rail-hide absolute top-1/2 right-1.5 size-8 -translate-y-1/2") : null}
+        </div>
+        {open && l.subs && (
+          // Folded to icons, each page is a dot under the item's icon; open, the dots get their names.
+          <ul id={subsId(l)} className="mt-0.5 mb-1 flex flex-col">
+            {l.subs.map((s, i) => (
+              <li key={s.path}>
+                <Link
+                  href={`/klubb/${clubId}/${s.path}`}
+                  aria-current={i === sub ? "page" : undefined}
+                  className={`flex min-h-9 items-center gap-3 overflow-hidden rounded-xl px-1.5 text-[13px] pointer-coarse:min-h-11 focus-visible:outline-2 focus-visible:outline-primary-ink ${
+                    i === sub ? "font-semibold text-primary-ink" : "text-muted hover:bg-surface-muted hover:text-foreground"
+                  }`}
+                >
+                  <span aria-hidden="true" className="flex w-9 shrink-0 items-center justify-center">
+                    <span className={`rounded-full ${i === sub ? "size-2 bg-primary" : "size-1.5 bg-current opacity-50"}`} />
+                  </span>
+                  <span className="rail-label truncate whitespace-nowrap">{s.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </li>
     );
   };
   const tile = (l: NavLink, current: boolean) => (
-    <li key={l.item} className="min-w-0">
+    <li key={l.item} className="relative min-w-0">
       <Link
         href={`/klubb/${clubId}/${l.path}`}
-        aria-current={current ? "page" : undefined}
+        aria-current={current ? (subIndex(l) !== null ? "true" : "page") : undefined}
         className={`relative flex min-h-[3.5rem] flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 py-1.5 text-center text-xs leading-tight font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
           current
             ? "border-[var(--glass-edge)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_18%,var(--surface)),color-mix(in_srgb,var(--accent)_8%,var(--surface)))] font-semibold"
@@ -101,8 +180,52 @@ export function SideMenu({
           </span>
         ) : null}
       </Link>
+      {l.subs?.length ? subsToggle(l, subsOpen(l, current), "absolute top-0 right-0 size-8") : null}
     </li>
   );
+  /** On a phone: an item's pages as a row of buttons under the row of tiles it stands in. */
+  const tileSubs = (l: NavLink) => {
+    const sub = subIndex(l);
+    return (
+      <li key={`${l.item}-subs`} className="col-span-3">
+        <ul
+          id={subsId(l)}
+          aria-label={l.label}
+          className="flex flex-wrap gap-1.5 rounded-2xl border border-border bg-surface-muted/40 p-1.5"
+        >
+          {l.subs!.map((s, i) => (
+            <li key={s.path}>
+              <Link
+                href={`/klubb/${clubId}/${s.path}`}
+                aria-current={i === sub ? "page" : undefined}
+                className={`inline-flex min-h-10 items-center rounded-full border px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
+                  i === sub
+                    ? "border-[var(--glass-edge)] bg-[color-mix(in_srgb,var(--primary)_16%,var(--surface))] font-semibold text-primary-ink"
+                    : "border-transparent bg-surface hover:bg-surface-muted"
+                }`}
+              >
+                {s.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </li>
+    );
+  };
+  /** The items of one group; on a phone, an open item's pages follow the row of tiles it stands in. */
+  const items = (links: NavLink[]) => {
+    if (!tiles) return links.map(link);
+    const out: ReactNode[] = [];
+    links.forEach((l, i) => {
+      out.push(link(l));
+      if (i % 3 === 2 || i === links.length - 1) {
+        for (const inRow of links.slice(i - (i % 3), i + 1)) {
+          if (subsOpen(inRow, isCurrent(inRow.path, inRow.also))) out.push(tileSubs(inRow));
+        }
+      }
+    });
+    return out;
+  };
   const list = tiles ? "grid grid-cols-3 gap-1.5" : "flex flex-col gap-0.5";
   const heading = (text: string) => (
     <p className={`rail-label ${tiles ? "mt-3" : "mt-5"} mb-1 px-3 text-xs font-medium whitespace-nowrap text-muted`}>{text}</p>
@@ -111,11 +234,11 @@ export function SideMenu({
 
   return (
     <nav aria-label={copy.label} className="flex flex-1 flex-col">
-      <ul className={list}>{groups.main.map(link)}</ul>
+      <ul className={list}>{items(groups.main)}</ul>
       {groups.club.length > 0 && (
         <>
           {heading(copy.club)}
-          <ul className={list}>{groups.club.map(link)}</ul>
+          <ul className={list}>{items(groups.club)}</ul>
         </>
       )}
       {groups.more.length > 0 && (
@@ -130,7 +253,7 @@ export function SideMenu({
               ▾
             </span>
           </summary>
-          <ul className={list}>{groups.more.map(link)}</ul>
+          <ul className={list}>{items(groups.more)}</ul>
         </details>
       )}
       {/* Only on a phone, where the drawer also stands in for the top bar. */}

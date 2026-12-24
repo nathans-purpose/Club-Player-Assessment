@@ -9,7 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
 import { MetalSymbol } from "@/components/metal-logo";
 import { loadAppliedTheme } from "@/lib/identity/data";
-import { CLUB_ITEMS, MENU_ALSO, MENU_LABELS, MENU_PATHS, type MenuItem } from "@/lib/navigation/menu";
+import { CLUB_ITEMS, MENU_ALSO, MENU_LABELS, MENU_PATHS, MENU_SUBPAGES, type MenuItem } from "@/lib/navigation/menu";
 import { loadClubNav } from "@/lib/navigation/data";
 import { namePath } from "@/lib/profile";
 import { todoCount } from "@/lib/navigation/notices";
@@ -357,6 +357,7 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
     also: MENU_ALSO[item],
     label: t(`nav.menu.${item}`, MENU_LABELS[item]),
     badge: item === "notices" && todo ? todo : undefined,
+    subs: MENU_SUBPAGES[item]?.map((sub) => ({ path: sub.path, label: t(sub.key, sub.label) })),
   });
   const groups: NavGroups = {
     main: nav.menu.main.filter((i) => !CLUB_ITEMS.includes(i)).map(toLink),
@@ -372,6 +373,8 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
     open: t("nav.open", "Meny"),
     close: t("nav.close", "Stäng"),
     badge: t("nav.badge", "att göra"),
+    showSubs: t("nav.showSubs", "Visa sidorna under {name}"),
+    hideSubs: t("nav.hideSubs", "Dölj sidorna under {name}"),
   };
   if (!mobile) return <SideMenu groups={groups} copy={copy} />;
   return (

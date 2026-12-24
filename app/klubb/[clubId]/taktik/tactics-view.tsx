@@ -40,6 +40,7 @@ export function TacticsView({
   idea,
   canWrite,
   format,
+  initialTab = "lineup",
   copy,
 }: {
   clubId: string;
@@ -48,6 +49,8 @@ export function TacticsView({
   idea: IdeaShape;
   canWrite: boolean;
   format: Format;
+  /** From the address (?flik=tavla), so the menu's Taktiktavla opens the board. */
+  initialTab?: Tab;
   copy: TacticsCopy;
 }) {
   const playerById = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
@@ -82,7 +85,21 @@ export function TacticsView({
   );
   const [currentId, setCurrentId] = useState(tactics[0]!.id);
   const tactic = tactics.find((t) => t.id === currentId) ?? tactics[0]!;
-  const [tab, setTab] = useState<Tab>("lineup");
+  const [tab, setTab] = useState<Tab>(initialTab);
+  // A link in the side menu changes the address while the page stays: follow it.
+  const [shownFor, setShownFor] = useState(initialTab);
+  if (shownFor !== initialTab) {
+    setShownFor(initialTab);
+    setTab(initialTab);
+  }
+  function selectTab(next: Tab) {
+    setTab(next);
+    // Keep the tab in the address, so a reload, a shared link and the menu show it.
+    const url = new URL(window.location.href);
+    if (next === "board") url.searchParams.set("flik", "tavla");
+    else url.searchParams.delete("flik");
+    window.history.replaceState(window.history.state, "", url);
+  }
   const [save, setSave] = useState<Record<string, SaveState>>(() =>
     initial.length || !canWrite ? {} : { [tactics[0]!.id]: "dirty" },
   );
@@ -190,7 +207,7 @@ export function TacticsView({
       event.key === "ArrowRight" ? TABS[(index + 1) % TABS.length] : event.key === "ArrowLeft" ? TABS[(index + TABS.length - 1) % TABS.length] : null;
     if (!next) return;
     event.preventDefault();
-    setTab(next);
+    selectTab(next);
     tabRefs.current[next]?.focus();
   }
 
@@ -345,7 +362,7 @@ export function TacticsView({
                 aria-selected={tab === id}
                 aria-controls={`${baseId}-panel-${id}`}
                 tabIndex={tab === id ? 0 : -1}
-                onClick={() => setTab(id)}
+                onClick={() => selectTab(id)}
                 onKeyDown={onTabKey}
                 className={`min-h-11 rounded-md px-3 text-sm font-semibold lg:min-h-9 max-sm:flex-1 max-sm:px-2 max-sm:text-[13px] focus-visible:outline-2 focus-visible:outline-primary-ink ${
                   tab === id ? "bg-surface text-primary-ink shadow-sm" : "text-muted hover:text-foreground"
