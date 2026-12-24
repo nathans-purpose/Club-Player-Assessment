@@ -1,6 +1,6 @@
-// The playing idea's questions. Each section starts with one basic question;
-// its details are filled in from that answer until someone changes them, so a
-// club can start with a few clicks and go as deep as it wants.
+// The playing idea's questions. Each section starts with one basic question
+// and has details to go deeper. Nothing is chosen until someone answers: a
+// detail's derive() is only a suggestion shown beside it (TJ, 2026-12-24).
 
 import { findTacticalRole, isFormation, slotGroup } from "./formations";
 import type { Part } from "./staff";
@@ -12,7 +12,7 @@ export type Question = {
   key: string;
   label: string;
   options: Option[];
-  /** For details: the value implied by the answers so far (usually the section's basic question). */
+  /** For details: the value the answers so far suggest. Shown as a hint, never as an answer. */
   derive?: (answers: Answers) => string | undefined;
 };
 
@@ -62,7 +62,7 @@ const withBall: Section = {
     options: [
       o("long", "Långt mot en target"),
       o("direct", "Mest direkt"),
-      o("mixed", "Blandat"),
+      o("mixed", "Både kort och långt"),
       o("short", "Mest kort"),
       o("possession", "Kort genom mitten"),
     ],
@@ -71,13 +71,13 @@ const withBall: Section = {
     {
       key: "game.build_up",
       label: "Uppspel bakifrån",
-      options: three("through_press", "mixed", "direct", ["Spela genom pressen", "Blandat", "Direkt"]),
+      options: three("through_press", "mixed", "direct", ["Spela genom pressen", "Genom pressen eller direkt", "Direkt"]),
       derive: from(STYLE, { long: "direct", direct: "direct", mixed: "mixed", short: "through_press", possession: "through_press" }),
     },
     {
       key: "game.gk_distribution",
       label: "Målvaktens utspark",
-      options: three("short", "mixed", "long", ["Kort", "Blandat", "Långt"]),
+      options: three("short", "mixed", "long", ["Kort", "Kort och långt", "Långt"]),
       derive: from(STYLE, { long: "long", direct: "long", mixed: "mixed", short: "short", possession: "short" }),
     },
     {
@@ -92,7 +92,7 @@ const withBall: Section = {
       options: [
         o("much_shorter", "Mycket korta"),
         o("shorter", "Korta"),
-        o("balanced", "Blandat"),
+        o("balanced", "Korta och direkta"),
         o("direct", "Direkta"),
         o("much_direct", "Mycket direkta"),
       ],
@@ -125,31 +125,31 @@ const withBall: Section = {
     {
       key: "game.crosses",
       label: "Inlägg",
-      options: three("low", "mixed", "high", ["Låga", "Blandat", "Höga"]),
+      options: three("low", "mixed", "high", ["Låga", "Låga och höga", "Höga"]),
       derive: from(STYLE, { long: "high", direct: "high", mixed: "mixed", short: "low", possession: "low" }),
     },
     {
       key: "game.dribbling",
       label: "Dribblingar",
-      options: three("fewer", "balanced", "more", ["Färre", "Balans", "Fler"]),
+      options: three("fewer", "balanced", "more", ["Färre än vanligt", "Som vanligt", "Fler än vanligt"]),
       derive: from(STYLE, { long: "fewer", direct: "balanced", mixed: "balanced", short: "balanced", possession: "more" }),
     },
     {
       key: "game.long_shots",
       label: "Skott utifrån",
-      options: three("fewer", "balanced", "more", ["Färre", "Balans", "Fler"]),
+      options: three("fewer", "balanced", "more", ["Färre än vanligt", "Som vanligt", "Fler än vanligt"]),
       derive: from(STYLE, { long: "more", direct: "balanced", mixed: "balanced", short: "fewer", possession: "fewer" }),
     },
     {
       key: "game.patience",
       label: "I sista tredjedelen",
-      options: three("work_in", "balanced", "early", ["Spela in i straffområdet", "Balans", "Avsluta tidigt"]),
+      options: three("work_in", "balanced", "early", ["Spela in i straffområdet", "Spela in eller avsluta efter läge", "Avsluta tidigt"]),
       derive: from(STYLE, { long: "early", direct: "early", mixed: "balanced", short: "work_in", possession: "work_in" }),
     },
     {
       key: "game.freedom",
       label: "Spelarnas frihet",
-      options: three("disciplined", "balanced", "free", ["Disciplinerat", "Balans", "Fritt"]),
+      options: three("disciplined", "balanced", "free", ["Disciplinerat", "Viss frihet", "Fritt"]),
       derive: from(STYLE, { long: "disciplined", direct: "balanced", mixed: "balanced", short: "balanced", possession: "free" }),
     },
   ],
@@ -205,13 +205,13 @@ const withoutBall: Section = {
     {
       key: "game.cross_defending",
       label: "Mot inlägg",
-      options: three("hold", "balanced", "contest", ["Stanna i position", "Balans", "Gå ut och bryta"]),
+      options: three("hold", "balanced", "contest", ["Stanna i position", "Går ut när det går att nå", "Gå ut och bryta"]),
       derive: from(BLOCK, { low: "hold", mid: "balanced", high: "contest" }),
     },
     {
       key: "game.marking",
       label: "Markering",
-      options: three("zonal", "mixed", "man", ["Zon", "Blandat", "Man"]),
+      options: three("zonal", "mixed", "man", ["Zon", "Zon och man", "Man"]),
       derive: from(BLOCK, { low: "zonal", mid: "zonal", high: "mixed" }),
     },
   ],
@@ -225,13 +225,13 @@ const transitions: Section = {
   basic: {
     key: TRANSITION,
     label: "Vad gör ni när ni vinner bollen?",
-    options: three("keep", "mixed", "counter", ["Lugnar ner, behåller bollen", "Blandat", "Snabbt på djupet direkt"]),
+    options: three("keep", "mixed", "counter", ["Lugnar ner, behåller bollen", "Kontrar när det finns läge", "Snabbt på djupet direkt"]),
   },
   details: [
     {
       key: "game.transition_defence",
       label: "När ni tappar bollen",
-      options: three("regroup", "mixed", "counter_press", ["Faller hem", "Blandat", "Återerövrar direkt"]),
+      options: three("regroup", "mixed", "counter_press", ["Faller hem", "Pressar kort, sedan hem", "Återerövrar direkt"]),
       derive: (a) =>
         a[BLOCK] === "high" ? "counter_press" : a[BLOCK] === "low" ? "regroup" : from(TRANSITION, { keep: "counter_press", mixed: "mixed", counter: "regroup" })(a),
     },
@@ -244,7 +244,7 @@ const transitions: Section = {
     {
       key: "game.first_pass",
       label: "Första passningen efter bollvinst",
-      options: three("safe", "mixed", "forward", ["Säker", "Blandat", "Framåt direkt"]),
+      options: three("safe", "mixed", "forward", ["Säker", "Framåt om det är öppet", "Framåt direkt"]),
       derive: from(TRANSITION, { keep: "safe", mixed: "mixed", counter: "forward" }),
     },
   ],
@@ -264,13 +264,13 @@ const setPieces: Section = {
     {
       key: "game.corners_attack",
       label: "Hörnor framåt",
-      options: [o("near", "Främre stolpen"), o("far", "Bortre stolpen"), o("short", "Korta"), o("mixed", "Blandat")],
+      options: [o("near", "Främre stolpen"), o("far", "Bortre stolpen"), o("short", "Korta"), o("mixed", "Varierar stolpe och korta")],
       derive: from(SET_PIECES, { low: "short", normal: "mixed", high: "far" }),
     },
     {
       key: "game.corners_defence",
       label: "Hörnor bakåt",
-      options: three("zonal", "mixed", "man", ["Zon", "Blandat", "Man"]),
+      options: three("zonal", "mixed", "man", ["Zon", "Zon och man", "Man"]),
       derive: from(SET_PIECES, { low: "zonal", normal: "mixed", high: "mixed" }),
     },
     {
@@ -300,13 +300,13 @@ const squad: Section = {
   basic: {
     key: "squad.age_profile",
     label: "Vilken ålder vill ni ha i truppen?",
-    options: three("young", "mixed", "experienced", ["Ung", "Blandad", "Erfaren"]),
+    options: three("young", "mixed", "experienced", ["Ung", "Unga och erfarna", "Erfaren"]),
   },
   details: [
     {
       key: "squad.recruitment",
       label: "Hur fyller ni truppen",
-      options: three("develop", "mixed", "sign", ["Utvecklar egna", "Blandat", "Värvar"]),
+      options: three("develop", "mixed", "sign", ["Utvecklar egna", "Utvecklar och värvar", "Värvar"]),
       derive: from("squad.age_profile", { young: "develop", mixed: "mixed", experienced: "sign" }),
     },
     {
@@ -344,7 +344,7 @@ const clubLine: Section = {
     {
       key: "club_line.age",
       label: "Ungt eller erfaret lag",
-      options: three("young", "mixed", "experienced", ["Ungt", "Blandat", "Erfaret"]),
+      options: three("young", "mixed", "experienced", ["Ungt", "Unga och erfarna", "Erfaret"]),
       derive: from("club_line.ambition", { stay: "experienced", mid: "young", top: "mixed", promotion: "mixed" }),
     },
     {
@@ -356,13 +356,12 @@ const clubLine: Section = {
     {
       key: "club_line.style",
       label: "Hur ska laget uppfattas",
-      options: three("results", "mixed", "entertaining", ["Resultat först", "Både och", "Underhållande"]),
-      derive: () => "mixed",
+      options: [o("results", "Resultat först"), o("entertaining", "Underhållande")],
     },
     {
       key: "club_line.development",
       label: "Utveckling eller resultat",
-      options: three("development", "balanced", "results", ["Utveckling", "Balans", "Resultat"]),
+      options: three("development", "balanced", "results", ["Utveckling", "Lika viktiga", "Resultat"]),
       derive: from("club_line.ambition", { stay: "results", mid: "development", top: "balanced", promotion: "results" }),
     },
   ],
@@ -424,20 +423,30 @@ export const FORMATION_OUT = "game.formation_out";
 export const roleKey = (slot: string) => `game.role.${slot}`;
 
 /** Parts that hold free-text lines (goals, notes) beside or instead of questions. */
-export const NOTE_PARTS: Part[] = ["club_line", "goals", "finance", "squad", "game"];
+export const NOTE_PARTS: Part[] = ["club_line", "goals", "squad", "game"];
 
 export const NOTE_PROMPTS: Partial<Record<Part, string>> = {
   club_line: "Något mer klubben står för?",
   goals: "Skriv ett mål, till exempel ”Topp 3 2027”.",
-  finance: "Budget, löner, försäljningar …",
   squad: "Något mer om truppen?",
   game: "Beskriv identiteten med egna ord.",
 };
 
-/** The value a question has: the answer if given, else what the basic answer implies. */
+/** The answer someone chose, if it is still one of the question's options. Nothing is preselected. */
 export function effectiveValue(question: Question, answers: Answers): string | undefined {
-  return answers[question.key] ?? question.derive?.(answers);
+  const value = answers[question.key];
+  return question.options.some((o) => o.value === value) ? value : undefined;
 }
+
+/** What the answers so far suggest for a detail, shown beside it until someone answers. */
+export function suggestedValue(question: Question, answers: Answers): string | undefined {
+  if (answers[question.key] !== undefined) return undefined;
+  const value = question.derive?.(answers);
+  return question.options.some((o) => o.value === value) ? value : undefined;
+}
+
+/** Shown wherever a question has no answer yet. */
+export const NOT_CHOSEN = "Ej vald";
 
 /** Whether a stored value is one of the question's options. */
 export function isValidAnswer(questionKey: string, value: string): boolean {
@@ -450,19 +459,17 @@ export function optionLabel(questionKey: string, value: string | undefined): str
   return QUESTIONS[questionKey]?.options.find((opt) => opt.value === value)?.label;
 }
 
-/** Counts for a part: how many questions have a value, and how many were changed by hand. */
-export function partProgress(part: Part, answers: Answers): { answered: number; total: number; changed: number } {
+/** Counts for a part: how many of its questions someone has answered. */
+export function partProgress(part: Part, answers: Answers): { answered: number; total: number } {
   let answered = 0;
   let total = 0;
-  let changed = 0;
   for (const section of sectionsOf(part)) {
     for (const q of [section.basic, ...section.details]) {
       total += 1;
       if (effectiveValue(q, answers) !== undefined) answered += 1;
-      if (q !== section.basic && answers[q.key] !== undefined && answers[q.key] !== q.derive?.(answers)) changed += 1;
     }
   }
-  return { answered, total, changed };
+  return { answered, total };
 }
 
 /**

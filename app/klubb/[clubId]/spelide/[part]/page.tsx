@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { authorName, loadPlayingIdea, loadStaff, myWritableParts } from "@/lib/playing-idea/data";
 import { NOTE_PARTS, NOTE_PROMPTS, sectionsOf } from "@/lib/playing-idea/questions";
-import { canReadPart, maxLevelChoices, PART_LABELS, PART_OWNERS, PART_SLUGS, partFromSlug } from "@/lib/playing-idea/staff";
+import { canReadPart, maxLevelChoices, ownParts, PART_LABELS, PART_OWNERS, PART_SLUGS, partFromSlug } from "@/lib/playing-idea/staff";
 import { FlowBack, FlowTrail, flowSteps, onboardingNextFrom } from "../flow";
 import { FlowFooter } from "../flow-footer";
 import { NotesEditor } from "../notes-editor";
@@ -27,6 +27,8 @@ async function PartEditor({ params, searchParams }: PageProps<"/klubb/[clubId]/s
   const { clubId, part: slug } = await params;
   const { next } = await searchParams;
   const onboardingNext = onboardingNextFrom(clubId, next);
+  // The budget has its own page now; old links to Identitet's finance part go there.
+  if (slug === PART_SLUGS.finance) redirect(`/klubb/${clubId}/ekonomi`);
   const part = partFromSlug(slug);
   if (!part) notFound();
   const context = await requireClubMember(clubId);
@@ -38,7 +40,8 @@ async function PartEditor({ params, searchParams }: PageProps<"/klubb/[clubId]/s
   const canWrite = writable.includes(part);
   // A part the member may not read does not exist for them.
   if (!canWrite && !canReadPart(me, part, staff.rules)) notFound();
-  const steps = flowSteps(writable, Boolean(onboardingNext));
+  // "Spara och fortsätt" follows only the role's own parts; a part filled in as a stand-in only closes.
+  const steps = flowSteps(ownParts(staff.me), Boolean(onboardingNext));
   const step = part === "game" ? "spelet" : PART_SLUGS[part];
   const levels = me && staff.mayRestrict[part] ? maxLevelChoices(me.level) : [null];
   const sections = sectionsOf(part);

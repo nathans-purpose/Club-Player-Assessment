@@ -6,6 +6,7 @@ import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { loadPlayingIdea, loadStaff, loadStoredProfile, myWritableParts } from "@/lib/playing-idea/data";
 import { buildProfile } from "@/lib/playing-idea/profile";
+import { ownParts } from "@/lib/playing-idea/staff";
 import { FlowBack, FlowTrail, flowSteps, onboardingNextFrom } from "../flow";
 import { ProfileEditor } from "./profile-editor";
 
@@ -32,7 +33,8 @@ async function Profile({ params, searchParams }: PageProps<"/klubb/[clubId]/spel
   const suggestion = buildProfile(idea.answers);
   const writable = myWritableParts(context, staff);
   const canEdit = context.role === "admin" || writable.includes("game");
-  const steps = flowSteps(writable, Boolean(onboardingNext));
+  // "Spara och fortsätt" follows only the role's own parts; a part filled in as a stand-in only closes.
+  const steps = flowSteps(ownParts(staff.me), Boolean(onboardingNext));
 
   return (
     <>

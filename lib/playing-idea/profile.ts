@@ -78,16 +78,20 @@ const BOOSTS: Boost[] = [
   },
 ];
 
-/** The slots on the pitch, with and without the ball, each with its role. */
+/**
+ * The slots on the pitch, with and without the ball, each with its chosen
+ * role (undefined until someone picks one). No formation chosen: no slots.
+ */
 export function slotRoles(answers: Answers) {
-  const formationIn = isFormation(answers[FORMATION_IN]) ? answers[FORMATION_IN] : DEFAULT_FORMATION;
+  if (!isFormation(answers[FORMATION_IN])) return [];
+  const formationIn = answers[FORMATION_IN];
   const formationOut = isFormation(answers[FORMATION_OUT]) ? answers[FORMATION_OUT] : formationIn;
   const seen = new Set<string>();
   const slots = [...FORMATIONS[formationIn], ...FORMATIONS[formationOut]].filter((s) =>
     seen.has(s.key) ? false : (seen.add(s.key), true),
   );
   return slots.map((slot) => {
-    const role = findTacticalRole(slot.group, answers[roleKey(slot.key)]) ?? findTacticalRole(slot.group, DEFAULT_ROLE[slot.group])!;
+    const role = findTacticalRole(slot.group, answers[roleKey(slot.key)]);
     return { slot, role };
   });
 }
@@ -109,6 +113,7 @@ export function buildProfile(answers: Answers): { profile: Profile; reasons: Rea
   };
 
   for (const { slot, role } of slotRoles(answers)) {
+    if (!role) continue;
     for (const [key, importance] of Object.entries(role.attributes) as [AttributeKey, Importance][]) {
       set(slot.group, key, importance);
     }
@@ -142,4 +147,15 @@ export function profileRows(profile: Profile) {
       .filter(([key]) => ATTRIBUTE_KEYS.includes(key))
       .map(([attribute_key, importance]) => ({ position_group: group, attribute_key, importance })),
   );
+}
+
+/**
+ * A starting profile for places that need attributes before the club has
+ * chosen anything (a scout report): the default formation with its default
+ * roles. Never shown as the club's answer in Identitet.
+ */
+export function defaultProfile(): Profile {
+  const answers: Answers = { [FORMATION_IN]: DEFAULT_FORMATION };
+  for (const slot of FORMATIONS[DEFAULT_FORMATION]) answers[roleKey(slot.key)] = DEFAULT_ROLE[slot.group];
+  return buildProfile(answers).profile;
 }

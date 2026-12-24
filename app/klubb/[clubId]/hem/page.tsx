@@ -10,7 +10,7 @@ import { loadClubNav } from "@/lib/navigation/data";
 import { loadOverview } from "@/lib/overview-data";
 import { loadPlayingIdea, loadStaff, loadStoredProfile } from "@/lib/playing-idea/data";
 import { partProgress } from "@/lib/playing-idea/questions";
-import { canReadPart, PART_LABELS, PART_SLUGS, PARTS } from "@/lib/playing-idea/staff";
+import { canReadPart, IDEA_PARTS, PART_LABELS, PART_SLUGS } from "@/lib/playing-idea/staff";
 import { monthOf, periodForMonth, seasonStatusLine, weekLabel } from "@/lib/season/calendar";
 import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
@@ -234,7 +234,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
                     base={base}
                     showIdea={nav?.menu.main.includes("playingIdea") ?? false}
                     showSeason={nav?.menu.main.includes("season") ?? false}
-                    parts={PARTS.filter((part) => staff && canReadPart(staff.me, part, staff.rules))
+                    parts={IDEA_PARTS.filter((part) => staff && canReadPart(staff.me, part, staff.rules))
                       .map((part) => ({
                         label: PART_LABELS[part],
                         href: `${base}/spelide/${PART_SLUGS[part]}`,

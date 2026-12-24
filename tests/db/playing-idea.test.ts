@@ -173,6 +173,45 @@ describe("writing the playing idea", () => {
     ).rejects.toThrow(/row-level security/);
   });
 
+  it("the sporting director and the coaches share the squad, the game and the physical profile", async () => {
+    await asUser(db, u.sportingDirector, async (q) => {
+      await q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'game.block', 'game', 'high')", [teamId]);
+      await q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'physical.speed', 'physical', 'high')", [teamId]);
+    });
+    await asUser(db, u.coach, (q) =>
+      q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.age_profile', 'squad', 'young')", [teamId]),
+    );
+    // Club line, goals and finance stay the board's alone.
+    for (const part of ["club_line", "goals", "finance"]) {
+      await expect(
+        asUser(db, u.sportingDirector, (q) => q("insert into playing_idea_notes (team_id, part, body) values ($1, $2, 'x')", [teamId, part])),
+      ).rejects.toThrow(/row-level security/);
+    }
+  });
+
+  it("of the coaches only the head coach fills in the squad; a Hjälptränare reads it", async () => {
+    await expect(
+      asUser(db, u.gkCoach, (q) =>
+        q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.size', 'squad', 'large')", [teamId]),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      asUser(db, u.gkCoach, (q) => q("insert into playing_idea_notes (team_id, part, body) values ($1, 'squad', 'x')", [teamId])),
+    ).rejects.toThrow(/row-level security/);
+    await asUser(
+      db,
+      u.coach,
+      (q) => q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.depth', 'squad', 'two')", [teamId]),
+      { commit: true },
+    );
+    const seen = await asUser(db, u.gkCoach, async (q) => {
+      const { rows } = await q("select value from playing_idea_answers where team_id = $1 and question_key = 'squad.depth'", [teamId]);
+      return rows.length;
+    });
+    expect(seen).toBe(1);
+    await asUser(db, u.coach, (q) => q("delete from playing_idea_answers where team_id = $1 and question_key = 'squad.depth'", [teamId]), { commit: true });
+  });
+
   it("a Hjälptränare answers the game's questions, the goalkeeper's too", async () => {
     await asUser(db, u.gkCoach, async (q) => {
       await q(
@@ -333,9 +372,9 @@ describe("save_position_profile", () => {
   });
 
   it("refuses others", async () => {
-    await expect(
-      asUser(db, u.sportingDirector, (q) => q("select save_position_profile($1, $2::jsonb)", [teamId, rows])),
-    ).rejects.toThrow(/Only coaches and admins/);
+    await expect(asUser(db, u.board, (q) => q("select save_position_profile($1, $2::jsonb)", [teamId, rows]))).rejects.toThrow(
+      /Only coaches and admins/,
+    );
   });
 });
 
@@ -378,7 +417,7 @@ describe("an admin stands in for a part nobody holds", () => {
     await db.query("delete from club_members where club_id = $1 and user_id = $2", [smallClub, formerBoard]);
   });
 
-  it("the admin, a head coach, writes the board's and the sporting director's parts", async () => {
+  it("the admin, a head coach, writes the board's part and the squad", async () => {
     await asUser(db, owner, async (q) => {
       await q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.age_profile', 'squad', 'young')", [
         smallTeam,
@@ -398,28 +437,22 @@ describe("an admin stands in for a part nobody holds", () => {
     const leader = await createUser(db, "small-leader@example.test");
     await db.query("insert into club_members (club_id, user_id, role) values ($1, $2, 'leader')", [smallClub, leader]);
     await expect(
-      asUser(db, leader, (q) =>
-        q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.age_profile', 'squad', 'young')", [
-          smallTeam,
-        ]),
-      ),
+      asUser(db, leader, (q) => q("insert into playing_idea_notes (team_id, part, body) values ($1, 'goals', 'Topp 3')", [smallTeam])),
     ).rejects.toThrow(/row-level security/);
   });
 
   it("stops standing in once someone holds the role", async () => {
     await db.query(
       `insert into club_members (club_id, user_id, role, staff_role_id)
-       values ($1, $2, 'leader', (select id from staff_roles where club_id = $1 and key = 'sporting_director'))`,
+       values ($1, $2, 'leader', (select id from staff_roles where club_id = $1 and key = 'board'))`,
       [smallClub, director],
     );
     await expect(
-      asUser(db, owner, (q) =>
-        q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.age_profile', 'squad', 'young')", [
-          smallTeam,
-        ]),
-      ),
+      asUser(db, owner, (q) => q("insert into playing_idea_notes (team_id, part, body) values ($1, 'goals', 'Topp 3')", [smallTeam])),
     ).rejects.toThrow(/row-level security/);
-    // The board's part still has nobody, so the admin keeps writing it.
-    await asUser(db, owner, (q) => q("insert into playing_idea_notes (team_id, part, body) values ($1, 'goals', 'Topp 3')", [smallTeam]));
+    // The squad is the head coach's own part now, so the admin keeps writing it.
+    await asUser(db, owner, (q) =>
+      q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.age_profile', 'squad', 'young')", [smallTeam]),
+    );
   });
 });

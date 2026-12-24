@@ -74,7 +74,8 @@ export function FlowFooter({
   } else if (onboardingNext) {
     primary = { label: "Spara och fortsätt med spelarna →", short: "Spara och fortsätt", href: onboardingNext };
   } else {
-    primary = { label: "Spara och stäng", short: "Spara och stäng", href: overview };
+    // A part filled in as a stand-in, outside the role's own thread: back to Din del.
+    primary = { label: "Spara och stäng", short: "Spara och stäng", href: at < 0 ? `${overview}/din-del` : overview };
   }
 
   const button = (action: Action, className: string) => (

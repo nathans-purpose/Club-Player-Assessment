@@ -69,7 +69,7 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await page.getByRole("button", { name: /^Spara \d+ spelare$/ }).click();
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/ledare$/);
 
-  // Spelet: the basic answer from the style, details that follow it.
+  // Spelet: the ready-made style answered the basic question and its details.
   // The overview shows what has been chosen; Din del holds only the admin's own
   // parts, and the parts nobody in the new club has a role for yet.
   await page.goto(`/klubb/${clubId}/spelide`);
@@ -78,17 +78,18 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await expectNoHorizontalScroll(page);
   await page.getByRole("navigation", { name: "Identitetens vyer" }).getByRole("link", { name: "Din del" }).click();
   await expect(page.getByText(/Du fyller i som/)).toContainText("Huvudtränare");
-  await expect(page.getByRole("heading", { name: "Ingen har rollen ännu, så du fyller i som admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Om du vill: delar där ingen har rollen ännu" })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await page.getByRole("link", { name: /^Spelet Med och utan boll/ }).click();
   await pressed(page, "Hur tar ni er framåt?", "Långt mot en target");
-  await page.getByRole("button", { name: /^Fördjupa \(12 detaljer/ }).first().click();
+  // The details were answered too, so they are open from the start.
+  await expect(page.getByRole("button", { name: /^Dölj fördjupningen \(12 detaljer, 12 besvarade\)/ }).first()).toBeVisible();
   await pressed(page, "Målvaktens utspark", "Långt");
-  await page.getByRole("group", { name: "Dribblingar" }).getByRole("button", { name: "Fler" }).click();
-  await pressed(page, "Dribblingar", "Fler");
-  await expect(page.getByRole("button", { name: "Återställ" })).toBeVisible();
-  await page.getByRole("button", { name: "Återställ" }).click();
-  await pressed(page, "Dribblingar", "Färre");
+  await page.getByRole("group", { name: "Dribblingar", exact: true }).getByRole("button", { name: "Fler än vanligt" }).click();
+  await pressed(page, "Dribblingar", "Fler än vanligt");
+  // Taking an answer away leaves the question not chosen: nothing is preselected.
+  await page.getByRole("button", { name: "Ta bort svaret på Dribblingar" }).click();
+  await expect(page.getByRole("group", { name: "Dribblingar", exact: true }).getByRole("button", { pressed: true })).toHaveCount(0);
   await expectNoHorizontalScroll(page);
   await page.screenshot({ path: testInfo.outputPath("spelet.png"), fullPage: true });
 
@@ -171,8 +172,8 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await expect(page.getByText("Ungt lag", { exact: true })).toBeVisible();
   await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli", { exact: true })).toBeVisible();
 
-  // The board's finance too, while nobody holds the role. Who else reads or
-  // writes which part is covered in tests/db/playing-idea.test.ts.
+  // The budget is kept on the Ekonomi page, not in Identitet: old links lead there.
+  // Who else reads or writes which part is covered in tests/db/playing-idea.test.ts.
   await page.goto(`/klubb/${clubId}/spelide/ekonomi`);
-  await expect(page.getByText("Ingen i klubben har rollen ännu, så du fyller i som admin.")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/klubb/${clubId}/ekonomi$`));
 });

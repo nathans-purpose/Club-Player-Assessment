@@ -3,7 +3,7 @@ import { cache } from "react";
 import { loadPlayers, requireClubMember, type ClubContext, type Player } from "@/lib/assessment/data";
 import { isAttributeKey, POSITION_GROUPS, type PositionGroup } from "@/lib/playing-idea/attributes";
 import { loadStoredProfile, type StoredProfile } from "@/lib/playing-idea/data";
-import { buildProfile } from "@/lib/playing-idea/profile";
+import { defaultProfile } from "@/lib/playing-idea/profile";
 import { isStaffArea, type StaffArea } from "@/lib/playing-idea/staff";
 import { isPositionCode, type PositionCode } from "@/lib/positions";
 import { staffAccess, type StaffAccess } from "./access";
@@ -374,9 +374,9 @@ export async function loadScouted(supabase: Supabase, teamId: string, id?: strin
   );
 }
 
-/** The stored requirement profile, or the one the default playing idea gives. */
+/** The stored requirement profile, or a starting one from the default formation and roles. */
 export async function loadProfileOrDefault(supabase: Supabase, teamId: string): Promise<StoredProfile> {
-  return (await loadStoredProfile(supabase, teamId)) ?? buildProfile({}).profile;
+  return (await loadStoredProfile(supabase, teamId)) ?? defaultProfile();
 }
 
 export async function loadNeeds(supabase: Supabase, teamId: string): Promise<Map<string, number>> {

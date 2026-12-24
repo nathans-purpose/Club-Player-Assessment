@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { loadClubContext } from "@/lib/assessment/data";
 import { isAttributeKey, isPositionGroup, MAX_ATTRIBUTES_PER_GROUP } from "@/lib/playing-idea/attributes";
 import { loadStaff, myWritableParts } from "@/lib/playing-idea/data";
-import { findPreset } from "@/lib/playing-idea/presets";
+import { findPreset, presetAnswers } from "@/lib/playing-idea/presets";
 import { validateAnswer } from "@/lib/playing-idea/questions";
 import { isPart, maxLevelChoices, type MaxLevel, type Part } from "@/lib/playing-idea/staff";
 
@@ -66,7 +66,7 @@ export async function applyPreset(clubId: string, presetKey: string): Promise<Ac
   const preset = findPreset(presetKey);
   const w = await writer(clubId);
   if (!preset || !w) return { ok: false, message: FAILED };
-  const rows = Object.entries(preset.answers)
+  const rows = Object.entries(presetAnswers(preset))
     .filter(([key, value]) => w.writes(key.split(".")[0]) && validateAnswer(key, value))
     .map(([question_key, value]) => ({ team_id: w.team.id, question_key, part: question_key.split(".")[0], value, max_level: null }));
   if (rows.length === 0) return { ok: false, message: NOT_YOURS };

@@ -1,8 +1,9 @@
 // Ready-made playing styles: a quick start that fills in the basic questions,
-// a formation and roles. Details then follow from the basic answers.
+// a formation and roles. Choosing one is an answer, so its details are saved
+// too, from what the basic answers suggest (presetAnswers).
 
 import type { Answers } from "./questions";
-import { FORMATION_IN, FORMATION_OUT, roleKey } from "./questions";
+import { FORMATION_IN, FORMATION_OUT, GAME_SECTIONS, roleKey } from "./questions";
 
 export type Preset = { key: string; name: string; description: string; answers: Answers };
 
@@ -134,4 +135,14 @@ export const PRESETS: Preset[] = [
 
 export function findPreset(key: string): Preset | undefined {
   return PRESETS.find((p) => p.key === key);
+}
+
+/** Everything a preset answers: its own answers and the details they suggest. */
+export function presetAnswers(preset: Preset): Answers {
+  const answers: Answers = { ...preset.answers };
+  for (const q of GAME_SECTIONS.flatMap((s) => s.details)) {
+    const value = answers[q.key] ?? q.derive?.(answers);
+    if (value !== undefined && q.options.some((o) => o.value === value)) answers[q.key] = value;
+  }
+  return answers;
 }
