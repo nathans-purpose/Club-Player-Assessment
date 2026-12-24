@@ -16,6 +16,12 @@
   --surface-muted: #eef1f4;
   --border: #dde1e6;
   --muted: #5a6169;
+  /* Parts of the income and cost bars on Hem: shades of the club's colour (TJ, 2026-12-24). */
+  --part-1: var(--primary);
+  --part-2: color-mix(in srgb, var(--primary) 78%, var(--surface));
+  --part-3: color-mix(in srgb, var(--primary) 60%, var(--surface));
+  --part-4: color-mix(in srgb, var(--primary) 44%, var(--surface));
+  --part-5: color-mix(in srgb, var(--primary) 30%, var(--surface));
   --primary: #1f5c3a;
   /* Text, links and focus rings in the brand colour; darker than --primary when that is too light to read. */
   --primary-ink: #1f5c3a;
@@ -74,6 +80,12 @@ html[data-theme="dark"] {
   --surface-muted: #141c21;
   --border: #212b31;
   --muted: #9aa6ad;
+  /* On the dark background the club colour's shades go towards light instead. */
+  --part-1: color-mix(in srgb, var(--primary) 88%, var(--foreground));
+  --part-2: color-mix(in srgb, var(--primary) 72%, var(--foreground));
+  --part-3: color-mix(in srgb, var(--primary) 56%, var(--foreground));
+  --part-4: color-mix(in srgb, var(--primary) 41%, var(--foreground));
+  --part-5: color-mix(in srgb, var(--primary) 27%, var(--foreground));
   --primary-ink: var(--primary-ink-dark);
   --danger: #f2555a;
   --glass: rgba(12, 18, 22, 0.78);
@@ -281,8 +293,16 @@ html:not([data-theme="dark"]) .brand-on-dark {
   .peek[data-tip] {
     position: relative;
   }
+  /* Parts of a bar that show their own label under the mouse (e.g. Ekonomi on Hem). */
+  .part[data-tip] {
+    position: relative;
+  }
+  .part[data-tip]:hover {
+    filter: brightness(1.12);
+  }
   .peek[data-tip]:hover::after,
-  .peek[data-tip]:focus-visible::after {
+  .peek[data-tip]:focus-visible::after,
+  .part[data-tip]:hover::after {
     content: attr(data-tip);
     position: absolute;
     bottom: calc(100% + 6px);

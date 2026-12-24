@@ -1,10 +1,15 @@
 import Link from "next/link";
+import { Peek } from "@/components/peek";
 import {
+  type BudgetLine,
+  budgetTotals,
   CALENDAR_KIND_COLORS,
   CALENDAR_KIND_LABELS,
   type CalendarKind,
   daysLabel,
   daysUntil,
+  type FinancePart,
+  financeParts,
   kronor,
   monthName,
   MONTHS_SHORT,
@@ -274,22 +279,23 @@ function MiniWheel({ entries, today }: { entries: WheelEntry[]; today: string })
 export function FinanceCard({
   base,
   year,
-  totals,
+  lines,
   actualThrough,
-  hasBudget,
 }: {
   base: string;
   year: number;
-  totals: { income: number; expense: number; incomeBudget: number; expenseBudget: number; result: number; resultBudget: number };
+  lines: BudgetLine[];
   actualThrough: number | null;
-  hasBudget: boolean;
 }) {
+  const totals = budgetTotals(lines);
+  const hasBudget = lines.length > 0;
   const expected = actualThrough ? actualThrough / 12 : null;
   const MAX = 1.15;
   const pos = (share: number) => `${(Math.min(share, MAX) / MAX) * 100}%`;
+  const other = t("home.finance.other", "Övrigt");
   const rows = [
-    { key: "income", label: t("home.finance.income", "Intäkter"), actual: totals.income, budget: totals.incomeBudget },
-    { key: "expense", label: t("home.finance.expenses", "Kostnader"), actual: totals.expense, budget: totals.expenseBudget },
+    { key: "income" as const, label: t("home.finance.income", "Intäkter"), actual: totals.income, budget: totals.incomeBudget },
+    { key: "expense" as const, label: t("home.finance.expenses", "Kostnader"), actual: totals.expense, budget: totals.expenseBudget },
   ];
   return (
     <Card
@@ -319,12 +325,15 @@ export function FinanceCard({
               {t("home.finance.result", "resultat hittills")} ({t("home.finance.budget", "budget")} {kronor(totals.resultBudget, { sign: true })})
             </div>
           </div>
-          <ul className="flex flex-col gap-2.5">
+          <ul className="flex flex-col gap-1">
             {rows.map((r) => {
               const share = r.budget > 0 ? r.actual / r.budget : null;
               const over = r.key === "expense" ? share !== null && share > 1 : share !== null && expected !== null && share < expected * 0.8;
+              const parts = financeParts(lines, r.key, other);
+              const of = r.key === "income" ? t("home.finance.ofIncome", "av intäkterna") : t("home.finance.ofExpenses", "av kostnaderna");
+              const tip = (p: FinancePart) => `${p.name}: ${kronor(p.actual)} · ${percent(p.ofTotal)} ${of}`;
               return (
-                <li key={r.key} className="flex flex-col gap-1">
+                <li key={r.key} className="flex flex-col">
                   <div className="flex justify-between gap-3 text-sm">
                     <span>{r.label}</span>
                     <span className="num">
@@ -332,13 +341,33 @@ export function FinanceCard({
                       {share !== null && <span className={`ml-1.5 ${over ? "text-danger" : "text-muted"}`}>{Math.round(share * 100)} %</span>}
                     </span>
                   </div>
-                  <div className="relative h-2.5 rounded-full bg-surface-muted" aria-hidden="true">
-                    {share !== null && (
-                      <div className="h-full rounded-full" style={{ width: pos(share), background: over ? "var(--scale-low)" : "var(--scale-high)" }} />
-                    )}
-                    {expected !== null && expected < 1 && <span className="absolute -top-0.5 -bottom-0.5 w-px bg-muted" style={{ left: pos(expected) }} />}
-                    <span className="absolute -top-1 -bottom-1 w-0.5 rounded bg-foreground" style={{ left: pos(1) }} />
-                  </div>
+                  <Peek
+                    label={`${r.label}: ${t("home.finance.partsLabel", "visa vad som ingår")}`}
+                    title={`${r.label} ${year}`}
+                    closeLabel={t("home.tile.close", "Stäng")}
+                    className="grid h-6 content-center"
+                    detail={<PartsList parts={parts} total={r.actual} budget={r.budget} of={of} />}
+                  >
+                    <span className="relative block h-3 rounded-full bg-surface-muted">
+                      {share !== null && parts.length > 0 && (
+                        // Each row's part of the bar, as big as its share; the whole fill is still the share of the budget.
+                        <span className="peek-bar flex h-full gap-0.5" style={{ width: pos(share) }}>
+                          {parts.map((p) => (
+                            <span
+                              key={p.key}
+                              data-tip={tip(p)}
+                              className="part h-full first:rounded-l-full last:rounded-r-full"
+                              style={{ flex: `${p.actual} 1 0`, minWidth: 2, background: p.color }}
+                            />
+                          ))}
+                        </span>
+                      )}
+                      {expected !== null && expected < 1 && (
+                        <span className="pointer-events-none absolute -top-0.5 -bottom-0.5 w-px bg-muted" style={{ left: pos(expected) }} />
+                      )}
+                      <span className="pointer-events-none absolute -top-1 -bottom-1 w-0.5 rounded bg-foreground" style={{ left: pos(1) }} />
+                    </span>
+                  </Peek>
                 </li>
               );
             })}
@@ -351,6 +380,45 @@ export function FinanceCard({
         </>
       )}
     </Card>
+  );
+}
+
+const percent = (share: number) => `${Math.round(share * 100)} %`;
+
+/** What a bar holds, row by row, when it is pressed: the table behind the colours. */
+function PartsList({ parts, total, budget, of }: { parts: FinancePart[]; total: number; budget: number; of: string }) {
+  if (parts.length === 0) return <p className="text-sm text-muted">{t("home.finance.nothingYet", "Inget utfall ifyllt ännu.")}</p>;
+  return (
+    <>
+      <ul className="flex flex-col">
+        {parts.map((p) => (
+          <li key={p.key} className="border-b border-border py-1.5 last:border-b-0">
+            <div className="grid grid-cols-[0.75rem_1fr_auto_3rem] items-center gap-2 text-sm">
+              <span className="size-2.5 rounded-full" style={{ background: p.color }} aria-hidden="true" />
+              <span className="min-w-0 truncate">{p.name}</span>
+              <span className="num whitespace-nowrap">{kronor(p.actual)}</span>
+              <span className="num text-right text-muted">{percent(p.ofTotal)}</span>
+            </div>
+            {p.rows.length > 0 && (
+              <ul className="mt-0.5 pl-5 text-xs text-muted">
+                {p.rows.map((row) => (
+                  <li key={row.name} className="flex justify-between gap-2">
+                    <span className="truncate">{row.name}</span>
+                    <span className="num whitespace-nowrap">{kronor(row.actual)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted">
+        {t("home.finance.partsNote", "Procent {of}. Totalt {total} av budgeterade {budget}.")
+          .replace("{of}", of)
+          .replace("{total}", kronor(total))
+          .replace("{budget}", kronor(budget))}
+      </p>
+    </>
   );
 }
 

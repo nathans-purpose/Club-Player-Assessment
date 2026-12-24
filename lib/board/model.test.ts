@@ -4,6 +4,9 @@ import {
   budgetTotals,
   type BudgetLine,
   decisionCounts,
+  FINANCE_OTHER_COLOR,
+  FINANCE_PART_COLORS,
+  financeParts,
   type Decision,
   filterDecisions,
   kronor,
@@ -115,6 +118,26 @@ describe("finances", () => {
       ["Kiosk", 16_300, true],
       ["Resor", 12_500, false],
     ]);
+  });
+
+  it("splits a bar into coloured parts by share, folding small rows into Övrigt", () => {
+    const costs = [10, 50, 40, 30, 20, 5, 4].map((budget, i) =>
+      line({ id: `c${i}`, kind: "expense", name: `Kostnad ${i}`, position: i, budget: budget * 1000, actual: i === 2 ? null : budget * 500 }),
+    );
+    const parts = financeParts([...costs, line({ id: "in", actual: 1 })], "expense");
+    // The five largest budgets keep a colour in row order; the row with nothing in yet is not drawn but keeps its colour.
+    expect(parts.map((p) => [p.name, p.color])).toEqual([
+      ["Kostnad 0", FINANCE_PART_COLORS[0]],
+      ["Kostnad 1", FINANCE_PART_COLORS[1]],
+      ["Kostnad 3", FINANCE_PART_COLORS[3]],
+      ["Kostnad 4", FINANCE_PART_COLORS[4]],
+      ["Övrigt", FINANCE_OTHER_COLOR],
+    ]);
+    const total = (10 + 50 + 30 + 20 + 5 + 4) * 500;
+    expect(parts[1].ofTotal).toBeCloseTo(25_000 / total);
+    expect(parts.reduce((s, p) => s + p.ofTotal, 0)).toBeCloseTo(1);
+    expect(parts[4]).toMatchObject({ actual: 4_500, rows: [{ name: "Kostnad 5" }, { name: "Kostnad 6" }] });
+    expect(financeParts([], "income")).toEqual([]);
   });
 
   it("writes kronor the Swedish way", () => {
