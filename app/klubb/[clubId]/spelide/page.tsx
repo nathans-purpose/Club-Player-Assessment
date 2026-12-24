@@ -9,7 +9,7 @@ import { loadPlayingIdea, loadStaff, loadStoredProfile, myWritableParts } from "
 import { buildProfile } from "@/lib/playing-idea/profile";
 import { canReadPart, PART_LABELS, PART_OWNERS, PART_SLUGS, type Part } from "@/lib/playing-idea/staff";
 import { IdentityHeader } from "./header";
-import { AnswerRows, EmptyPart, FormationPitch, IdeaTile, LevelBars, NoteLines, OptionTrack, ProfileList } from "./overview";
+import { AnswerRows, ChosenList, EmptyPart, FormationPitch, IdeaTile, LevelBars, NoteLines, ProfileList } from "./overview";
 
 export const metadata: Metadata = { title: `Identitet – ${APP_NAME}` };
 
@@ -172,16 +172,12 @@ async function PlayingIdea({ params }: Pick<PageProps<"/klubb/[clubId]/spelide">
         {game && (
           <IdeaTile title={PART_LABELS.game} {...tile("game")} href={`${base}/spelet`} className="lg:col-span-7">
             {gameStarted ? (
-              <div className="flex flex-1 flex-col gap-4 sm:flex-row">
-                <div className="flex min-w-0 flex-col sm:basis-3/5">
-                  <FormationPitch answers={idea.answers} />
-                </div>
-                <div className="flex min-w-0 flex-col justify-center gap-2.5 sm:basis-2/5 short:gap-1.5">
-                  {["game.style", "game.block", "game.transition_attack", "game.set_piece_focus", "game.tempo", "game.line_height"].map((key) => (
-                    <OptionTrack key={key} questionKey={key} answers={idea.answers} />
-                  ))}
-                </div>
-              </div>
+              <FormationPitch answers={idea.answers}>
+                <ChosenList
+                  keys={["game.style", "game.block", "game.transition_attack", "game.set_piece_focus", "game.tempo", "game.line_height"]}
+                  answers={idea.answers}
+                />
+              </FormationPitch>
             ) : (
               <EmptyPart owner={PART_OWNERS.game} href={`${base}/kom-igang`} mine={mine("game")} />
             )}

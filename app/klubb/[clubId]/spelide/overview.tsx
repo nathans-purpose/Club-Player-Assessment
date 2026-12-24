@@ -137,14 +137,35 @@ export function OptionTrack({ questionKey, answers, label }: { questionKey: stri
   );
 }
 
+/** Only what has been chosen, as short labelled chips on one or two lines (Spelet). */
+export function ChosenList({ keys, answers }: { keys: string[]; answers: Answers }) {
+  const chosen = keys.flatMap((key) => {
+    const q = QUESTIONS[key];
+    const value = q && effectiveValue(q, answers);
+    const label = q?.options.find((o) => o.value === value)?.label;
+    return label ? [{ key, name: SHORT_LABELS[key] ?? q.label, label }] : [];
+  });
+  if (chosen.length === 0) return null;
+  return (
+    <dl className="flex flex-wrap gap-1.5 text-[13px]">
+      {chosen.map((c) => (
+        <div key={c.key} className="flex items-baseline gap-1.5 rounded-full bg-surface-muted px-2.5 py-1">
+          <dt className="text-muted">{c.name}</dt>
+          <dd className="font-medium">{c.label}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** The formation with the ball on a small horizontal pitch, each slot named by its role. */
-export function FormationPitch({ answers }: { answers: Answers }) {
+export function FormationPitch({ answers, children }: { answers: Answers; children?: ReactNode }) {
   const chosen = answers[FORMATION_IN];
   const formation = isFormation(chosen) ? chosen : DEFAULT_FORMATION;
   const out = answers[FORMATION_OUT];
   const label = `${formation} med boll${isFormation(out) && out !== formation ? `, ${out} utan boll` : ""}`;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       <p className="text-sm">
         <span className="num text-lg font-semibold">{formation}</span>
         <span className="text-muted"> med boll</span>
@@ -156,6 +177,7 @@ export function FormationPitch({ answers }: { answers: Answers }) {
           </>
         )}
       </p>
+      {children}
       <div role="img" aria-label={label} className="relative min-h-36 flex-1 overflow-hidden rounded-xl bg-pitch">
         <svg viewBox="0 0 100 68" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
           <g fill="none" stroke="var(--pitch-line)" strokeWidth="1" className="[&>*]:[vector-effect:non-scaling-stroke]">
