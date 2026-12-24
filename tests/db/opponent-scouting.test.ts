@@ -58,12 +58,12 @@ beforeAll(async () => {
   for (const id of [u.coach, u.analyst, u.scout, u.sporting, u.board, u.medical, u.fitness]) {
     await db.query("insert into club_members (club_id, user_id, role) values ($1, $2, 'leader')", [clubId, id]);
   }
-  await setRole(u.analyst, "analyst");
-  await setRole(u.scout, "scout");
+  await setRole(u.analyst, "recruitment");
+  await setRole(u.scout, "recruitment");
   await setRole(u.sporting, "sporting_director");
   await setRole(u.board, "board");
-  await setRole(u.medical, "medical");
-  await setRole(u.fitness, "fitness_coach");
+  await setRole(u.medical, "marketing");
+  await setRole(u.fitness, "finance");
 
   teamId = (await db.query<{ id: string }>("insert into teams (club_id, name) values ($1, 'Herr') returning id", [clubId])).rows[0].id;
   otherTeamId = (await db.query<{ id: string }>("insert into teams (club_id, name) values ($1, 'Dam') returning id", [clubId])).rows[0].id;
@@ -119,7 +119,7 @@ describe("live reports", () => {
     );
   });
 
-  it("coaches, analysts and the sporting director read it; board, medical and fitness do not", async () => {
+  it("coaches, the recruitment team and the sporting director read it; board, marketing and Ekonom do not", async () => {
     for (const who of [u.coach, u.analyst, u.sporting, u.admin]) {
       const { rows } = await asUser(db, who, (q) => q("select id from opponent_report_events"));
       expect(rows).toHaveLength(2);

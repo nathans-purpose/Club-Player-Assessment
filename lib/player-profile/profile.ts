@@ -112,12 +112,12 @@ export function profileColumns(input: {
           name: ATTRIBUTES[k].name,
           question: ATTRIBUTES[k].question,
           importance: wanted[k] ?? null,
-          editable: mayRate(area, rateAs, k),
+          editable: mayRate(area),
         }));
       // Goalkeeping only for a goalkeeper, or where someone has scored it.
       if (attributeGroup === "goalkeeping" && rateAs !== "GK" && rows.length === 0) return [];
       const addable = keys
-        .filter((k) => !shown.has(k) && mayRate(area, rateAs, k))
+        .filter((k) => !shown.has(k) && mayRate(area))
         .map((k) => ({ key: attributeRatingKey(k), name: ATTRIBUTES[k].name }));
       if (rows.length === 0 && addable.length === 0) return [];
       return [{ id: attributeGroup, title: ATTRIBUTE_GROUP_LABELS[attributeGroup], rows, addable }];

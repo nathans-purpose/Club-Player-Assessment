@@ -15,6 +15,12 @@ async function board(clubId: string) {
   return context && access.board ? context : null;
 }
 
+/** Ekonomi is kept by the board and the club's Ekonom. */
+async function finance(clubId: string) {
+  const [context, access] = await Promise.all([loadClubContext(clubId), loadBoardAccess(clubId)]);
+  return context && access.finance ? context : null;
+}
+
 const text = (form: FormData, key: string, max: number) => {
   const v = String(form.get(key) ?? "").trim();
   return v ? v.slice(0, max) : null;
@@ -232,7 +238,7 @@ export async function applyCalendarTemplate(clubId: string) {
 
 /** Saves the whole year's table at once: names, budget and actual per row, and how far the actual runs. */
 export async function saveBudget(clubId: string, year: number, form: FormData) {
-  const context = await board(clubId);
+  const context = await finance(clubId);
   if (!context || !Number.isInteger(year)) return;
   const { supabase } = context;
   const { data: existing } = await supabase.from("board_budget_lines").select("id").eq("club_id", clubId).eq("year", year);
@@ -284,7 +290,7 @@ export async function saveBudget(clubId: string, year: number, form: FormData) {
 
 /** Starts a year from last year's rows and budget, or from the usual rows of a club. */
 export async function startBudgetYear(clubId: string, year: number) {
-  const context = await board(clubId);
+  const context = await finance(clubId);
   if (!context || !Number.isInteger(year)) return;
   const { supabase } = context;
   const { count } = await supabase.from("board_budget_lines").select("id", { count: "exact", head: true }).eq("club_id", clubId).eq("year", year);

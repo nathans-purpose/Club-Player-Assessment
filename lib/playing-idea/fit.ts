@@ -54,18 +54,15 @@ export function profileAttributes(profile: GroupProfile): { key: AttributeKey; i
 }
 
 /**
- * Which attributes a staff role rates. Specialists rate their own area only:
- * the fitness coach the physical attributes, the goalkeeper coach goalkeepers.
- * Medical staff and the board do not rate players. Without a role, all.
+ * Which attributes a staff role rates: the board, medical staff, the Ekonom
+ * and marketing do not rate players; everyone else rates all. Without a role, all.
  */
-export function mayRate(area: StaffArea | null, group: PositionGroup, key: AttributeKey): boolean {
+export function mayRate(area: StaffArea | null): boolean {
   switch (area) {
-    case "fitness":
-      return ATTRIBUTES[key].group === "physical";
-    case "goalkeeping":
-      return group === "GK";
-    case "medical":
     case "board":
+    case "medical":
+    case "finance":
+    case "marketing":
       return false;
     default:
       return true;

@@ -126,11 +126,10 @@ describe("clashes", () => {
 });
 
 describe("staff", () => {
-  it("the goalkeeper coach answers only goalkeeper questions", () => {
-    expect(canWriteAnswer("goalkeeping", "game.gk_distribution")).toBe(true);
-    expect(canWriteAnswer("goalkeeping", "game.role.gk")).toBe(true);
-    expect(canWriteAnswer("goalkeeping", "game.tempo")).toBe(false);
+  it("coaches answer every question of the game, others none", () => {
+    expect(canWriteAnswer("coaching", "game.gk_distribution")).toBe(true);
     expect(canWriteAnswer("coaching", "game.tempo")).toBe(true);
+    expect(canWriteAnswer("scouting", "game.tempo")).toBe(false);
     expect(canWriteAnswer("board", "game.tempo")).toBe(false);
   });
 

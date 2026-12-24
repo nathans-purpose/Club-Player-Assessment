@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
-import { loadBudget, loadMemberNames, requireBoard } from "@/lib/board/data";
+import { loadBudget, loadMemberNames, requireFinance } from "@/lib/board/data";
 import {
   biggestDeviations,
   type BudgetKind,
@@ -29,7 +29,7 @@ const KIND_LABELS: Record<BudgetKind, string> = { income: "Intäkter", expense: 
 
 // Ekonomi: the year's budget against what has come in and gone out, row by
 // row. Filled in by hand, e.g. by the treasurer once a month; the books stay
-// in the club's own bookkeeping. Only the board sees it.
+// in the club's own bookkeeping. Only the board and the Ekonom see it.
 export default function FinancePage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
@@ -41,7 +41,7 @@ export default function FinancePage({ params, searchParams }: Props) {
 async function Finance({ params, searchParams }: Props) {
   const { clubId } = await params;
   const query = await searchParams;
-  const { supabase } = await requireBoard(clubId, { boardOnly: true });
+  const { supabase } = await requireFinance(clubId);
   const today = new Date().toISOString().slice(0, 10);
   const thisYear = Number(today.slice(0, 4));
   const asked = Number(query.ar);
@@ -110,7 +110,7 @@ async function Finance({ params, searchParams }: Props) {
                 </Link>
               ))}
             </nav>
-            <LockPill>{t("board.boardOnly", "Bara styrelsen")}</LockPill>
+            <LockPill>{t("board.financeOnly", "Bara styrelsen och ekonom")}</LockPill>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {budget.actualThrough && (

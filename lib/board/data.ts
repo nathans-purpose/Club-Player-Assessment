@@ -20,22 +20,33 @@ export type BoardAccess = {
   read: boolean;
   /** On the board: writes everything and sees board-only lines and the finances. */
   board: boolean;
+  /** Keeps Ekonomi: the board and the club's Ekonom (can_manage_finance()). */
+  finance: boolean;
 };
 
 /** What the signed-in member may do in Styrelse. Being admin alone gives nothing. */
 export const loadBoardAccess = cache(async (clubId: string): Promise<BoardAccess> => {
   const context = await loadClubContext(clubId);
-  if (!context) return { read: false, board: false };
+  if (!context) return { read: false, board: false, finance: false };
   const role = await loadMyStaffRole(context);
   const board = role?.area === "board";
-  if (board) return { read: true, board };
+  if (board) return { read: true, board, finance: true };
+  const finance = role?.area === "finance";
   const { data } = await context.supabase.rpc("can_read_board", { p_club_id: clubId });
-  return { read: data === true, board: false };
+  return { read: data === true, board: false, finance };
 });
 
 export type BoardContext = ClubContext & { access: BoardAccess };
 
 /** For Styrelse's pages: others get a 404, as if the page did not exist. */
+/** For Ekonomi: the board and the Ekonom; others get a 404. */
+export async function requireFinance(clubId: string): Promise<BoardContext> {
+  const context = await requireClubMember(clubId);
+  const access = await loadBoardAccess(clubId);
+  if (!access.finance) notFound();
+  return { ...context, access };
+}
+
 export async function requireBoard(clubId: string, { boardOnly = false } = {}): Promise<BoardContext> {
   const context = await requireClubMember(clubId);
   const access = await loadBoardAccess(clubId);

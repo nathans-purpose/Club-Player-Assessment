@@ -20,10 +20,11 @@ describe("clubMenu", () => {
       "playingIdea",
       "season",
     ]);
+    // Rekryteringsteam: scouting, and as analysts tactics and Match.
+    expect(clubMenu({ ...base, area: "scouting" }).main).toEqual(["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea"]);
     expect(clubMenu({ ...base, area: "medical", canScout: false }).main).toEqual(["home", "notices", "training"]);
-    expect(clubMenu({ ...base, area: "analysis" }).main).toEqual(["home", "notices", "squad", "datahub", "tactics", "match", "playingIdea"]);
-    // Scouts also watch coming opponents, under Match.
-    expect(clubMenu({ ...base, area: "scouting" }).main).toEqual(["home", "notices", "squad", "datahub", "scouting", "match", "playingIdea"]);
+    expect(clubMenu({ ...base, area: "finance", canScout: false, canSeeFinance: true }).main).toEqual(["home", "notices", "finance", "playingIdea"]);
+    expect(clubMenu({ ...base, area: "marketing", canScout: false }).main).toEqual(["home", "notices", "match", "playingIdea"]);
   });
 
   it("moves an admin's other pages to Fler sidor instead of hiding them", () => {
@@ -52,7 +53,7 @@ describe("clubMenu", () => {
       "playingIdea",
       "season",
     ]);
-    expect(clubMenu({ ...base, area: "analysis", canScout: false, isAdmin: false }).more).toEqual([]);
+    expect(clubMenu({ ...base, area: "marketing", canScout: false, isAdmin: false }).more).toEqual([]);
     expect(clubMenu({ ...base, area: null, canScout: false }).main).not.toContain("scouting");
   });
 });
