@@ -349,22 +349,22 @@ export function MobileMenu({
             role="dialog"
             aria-modal="true"
             aria-label={copy.quick}
-            className="absolute top-2 bottom-2 left-2 flex w-[4.25rem] flex-col items-center rounded-[1.25rem] border border-border bg-surface py-3 shadow-xl"
+            className="absolute top-2 bottom-2 left-2 flex w-[4.75rem] flex-col items-start rounded-[1.25rem] border border-border bg-surface py-3 pl-2 shadow-xl"
           >
-            <MetalSymbol className="mb-3 h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
-            <nav aria-label={copy.quick} className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto overscroll-contain px-1">
+            <MetalSymbol className="mb-3 ml-[0.4rem] h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
+            <nav aria-label={copy.quick} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
               {[...groups.main, ...groups.club].map((l) => (
                 <QuickLink key={l.item} link={l} copy={copy} />
               ))}
             </nav>
-            {/* The whole menu: a soft arrow on the bar's right edge that nudges to the right. */}
+            {/* The whole menu: just a small arrow on the bar's right edge that blinks softly. */}
             <button
               type="button"
               aria-label={copy.fullMenu}
               onClick={() => setMode("full")}
-              className="quick-more absolute top-1/2 -right-[1.375rem] flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-primary-ink shadow-lg focus-visible:outline-2 focus-visible:outline-primary-ink"
+              className="absolute top-1/2 right-0 flex h-11 w-6 -translate-y-1/2 items-center justify-center rounded-lg text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="quick-more size-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 6l6 6-6 6" />
               </svg>
             </button>

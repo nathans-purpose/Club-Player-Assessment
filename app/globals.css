@@ -795,22 +795,18 @@ html[data-theme="dark"] {
   }
 }
 
-/* The phone's quick bar: its arrow to the whole menu nudges gently to the right. */
-@keyframes quick-nudge {
+/* The phone's quick bar: its small arrow to the whole menu blinks softly. */
+@keyframes quick-blink {
   0%,
-  60%,
   100% {
-    transform: translate(0, -50%);
+    opacity: 0.85;
   }
-  75% {
-    transform: translate(4px, -50%);
-  }
-  90% {
-    transform: translate(0, -50%);
+  50% {
+    opacity: 0.25;
   }
 }
 .quick-more {
-  animation: quick-nudge 2.4s ease-in-out infinite;
+  animation: quick-blink 2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .quick-more {
