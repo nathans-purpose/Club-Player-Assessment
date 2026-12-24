@@ -52,9 +52,10 @@ const RULES: Rule[] = [
 ];
 
 export function findClashes(answers: Answers): Clash[] {
+  // Only answers someone chose: a suggestion is never an answer.
   const value = (key: string) => {
     const q = QUESTIONS[key];
-    return q ? effectiveValue(q, onlyPart(answers, key)) : undefined;
+    return q ? effectiveValue(q, answers) : undefined;
   };
   return RULES.flatMap((rule) => {
     const a = value(rule.a);
@@ -62,12 +63,6 @@ export function findClashes(answers: Answers): Clash[] {
     if (a === undefined || b === undefined || !rule.clash(a, b)) return [];
     return [{ text: rule.text(a, b), parts: [rule.a.split(".")[0] as Part, rule.b.split(".")[0] as Part] }];
   });
-}
-
-// A detail's implied value may only come from its own part's answers.
-function onlyPart(answers: Answers, key: string): Answers {
-  const part = key.split(".")[0];
-  return Object.fromEntries(Object.entries(answers).filter(([k]) => k.startsWith(`${part}.`)));
 }
 
 export function clashPartsLabel(clash: Clash): string {

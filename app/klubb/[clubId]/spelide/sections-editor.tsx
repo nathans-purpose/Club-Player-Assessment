@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { effectiveValue, SECTIONS, type Answers, type Question } from "@/lib/playing-idea/questions";
+import { effectiveValue, NOT_CHOSEN, optionLabel, SECTIONS, suggestedValue, type Answers, type Question } from "@/lib/playing-idea/questions";
 import { MAX_LEVEL_LABELS, type MaxLevel } from "@/lib/playing-idea/staff";
 import { saveAnswer } from "./actions";
 import { card, segment, segments } from "./ui";
@@ -18,8 +18,8 @@ type Props = {
 };
 
 /**
- * One card per section: the basic question first, then its details. A detail
- * shows the value implied by the basic answer until someone changes it.
+ * One card per section: the basic question first, then its details. Nothing is
+ * chosen until someone answers; a detail names what the basic answer suggests.
  */
 export function SectionsEditor({ clubId, sections, answers: initial, maxLevels: initialLevels, authors, canWrite, levels }: Props) {
   const [answers, setAnswers] = useState<Answers>(initial);
@@ -63,10 +63,8 @@ export function SectionsEditor({ clubId, sections, answers: initial, maxLevels: 
         </p>
       )}
       {SECTIONS.filter((s) => sections.includes(s.key)).map((section) => {
-        const changed = section.details.filter(
-          (q) => answers[q.key] !== undefined && answers[q.key] !== q.derive?.(answers),
-        ).length;
-        const expanded = open[section.key] ?? changed > 0;
+        const answered = section.details.filter((q) => effectiveValue(q, answers) !== undefined).length;
+        const expanded = open[section.key] ?? answered > 0;
         return (
           <section key={section.key} className={card} aria-labelledby={`section-${section.key}`}>
             <h2 id={`section-${section.key}`} className="text-lg font-semibold">
@@ -93,7 +91,7 @@ export function SectionsEditor({ clubId, sections, answers: initial, maxLevels: 
               className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary-ink underline"
             >
               {expanded ? "Dölj fördjupningen" : "Fördjupa"} ({section.details.length} detaljer
-              {changed > 0 ? `, ${changed} ändrade` : ""})
+              {answered > 0 ? `, ${answered} besvarade` : ""})
             </button>
             {expanded && (
               <div id={`details-${section.key}`} className="mt-1 flex flex-col divide-y divide-border">
@@ -137,10 +135,8 @@ function QuestionRow({
   onSave: (key: string, value: string | null, level?: MaxLevel) => void;
   basic?: boolean;
 }) {
-  const stored = answers[question.key];
-  const derived = question.derive?.(answers);
   const value = effectiveValue(question, answers);
-  const isChanged = !basic && stored !== undefined && stored !== derived;
+  const suggestion = optionLabel(question.key, suggestedValue(question, answers));
   const labelId = `q-${question.key.replace(/\./g, "-")}`;
 
   return (
@@ -150,15 +146,11 @@ function QuestionRow({
           {question.label}
         </span>
         <span className="text-xs text-muted">
-          {basic
-            ? stored === undefined
-              ? "Inte besvarad"
-              : author && `Ifyllt av ${author}`
-            : isChanged
-              ? `Ändrad${author ? ` av ${author}` : ""}`
-              : derived !== undefined
-                ? "Från grundfrågan"
-                : "Svara på grundfrågan först, eller välj själv"}
+          {value !== undefined
+            ? author && `Ifyllt av ${author}`
+            : suggestion
+              ? `${NOT_CHOSEN} · förslag: ${suggestion}`
+              : NOT_CHOSEN}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -176,21 +168,22 @@ function QuestionRow({
             </button>
           ))}
         </div>
-        {canWrite && isChanged && (
+        {canWrite && value !== undefined && (
           <button
             type="button"
             onClick={() => onSave(question.key, null)}
             className="min-h-11 px-2 text-sm underline"
           >
-            Återställ
+            Ta bort svaret
+            <span className="sr-only"> på {question.label}</span>
           </button>
         )}
-        {canWrite && levels.length > 1 && stored !== undefined && (
+        {canWrite && levels.length > 1 && value !== undefined && (
           <label className="flex items-center gap-1 text-sm">
             <span className="sr-only">Vem ser svaret på {question.label}</span>
             <select
               value={String(maxLevel)}
-              onChange={(e) => onSave(question.key, stored, e.target.value === "null" ? null : (Number(e.target.value) as 1 | 2))}
+              onChange={(e) => onSave(question.key, value ?? null, e.target.value === "null" ? null : (Number(e.target.value) as 1 | 2))}
               className={`min-h-11 rounded-lg border px-2 ${maxLevel ? "border-danger/50 bg-danger/10" : "border-border bg-surface"}`}
             >
               {levels.map((l) => (

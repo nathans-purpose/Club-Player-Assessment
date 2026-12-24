@@ -31,7 +31,7 @@ async function PitchRoles({ params, searchParams }: PageProps<"/klubb/[clubId]/s
   const canWrite = writable.includes("game");
   if (!canWrite && !canReadPart(staff.me, "game", staff.rules)) notFound();
   // "Spara och fortsätt" follows only the role's own parts; a part filled in as a stand-in only closes.
-  const steps = flowSteps(ownParts(staff.me?.area), Boolean(onboardingNext));
+  const steps = flowSteps(ownParts(staff.me), Boolean(onboardingNext));
 
   return (
     <>

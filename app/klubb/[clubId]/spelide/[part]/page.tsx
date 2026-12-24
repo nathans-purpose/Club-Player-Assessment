@@ -41,7 +41,7 @@ async function PartEditor({ params, searchParams }: PageProps<"/klubb/[clubId]/s
   // A part the member may not read does not exist for them.
   if (!canWrite && !canReadPart(me, part, staff.rules)) notFound();
   // "Spara och fortsätt" follows only the role's own parts; a part filled in as a stand-in only closes.
-  const steps = flowSteps(ownParts(staff.me?.area), Boolean(onboardingNext));
+  const steps = flowSteps(ownParts(staff.me), Boolean(onboardingNext));
   const step = part === "game" ? "spelet" : PART_SLUGS[part];
   const levels = me && staff.mayRestrict[part] ? maxLevelChoices(me.level) : [null];
   const sections = sectionsOf(part);

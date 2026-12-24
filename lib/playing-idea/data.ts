@@ -2,7 +2,7 @@ import "server-only";
 import type { ClubContext } from "@/lib/assessment/data";
 import { isAttributeKey, isPositionGroup, type AttributeKey, type Importance, type PositionGroup } from "./attributes";
 import type { Answers } from "./questions";
-import { isPart, writableParts, isStaffArea, isStaffLevel, type MaxLevel, type Part, type StaffArea, type StaffRole } from "./staff";
+import { isPart, writableParts, isStaffArea, isStaffLevel, type MaxLevel, type Part, type StaffRole } from "./staff";
 
 type Supabase = ClubContext["supabase"];
 
@@ -108,14 +108,14 @@ export async function loadStoredProfile(supabase: Supabase, teamId: string): Pro
   return profile;
 }
 
-/** The staff areas someone in the club holds, for writableParts(). */
-export function heldAreas(staff: Staff): StaffArea[] {
-  return [...new Set(staff.members.flatMap((m) => staff.roles.find((r) => r.id === m.roleId)?.area ?? []))];
+/** The roles someone in the club holds, for writableParts(). */
+export function heldRoles(staff: Staff): StaffRole[] {
+  return staff.roles.filter((r) => staff.members.some((m) => m.roleId === r.id));
 }
 
 /** The parts the signed-in member fills in (see writableParts). */
 export function myWritableParts(context: Pick<ClubContext, "role">, staff: Staff): Part[] {
-  return writableParts({ myArea: staff.me?.area, isAdmin: context.role === "admin", heldAreas: heldAreas(staff) });
+  return writableParts({ myRole: staff.me, isAdmin: context.role === "admin", heldRoles: heldRoles(staff) });
 }
 
 /** Display names of the people who wrote answers, for "Ifyllt av". */

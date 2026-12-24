@@ -189,6 +189,29 @@ describe("writing the playing idea", () => {
     }
   });
 
+  it("of the coaches only the head coach fills in the squad; a Hjälptränare reads it", async () => {
+    await expect(
+      asUser(db, u.gkCoach, (q) =>
+        q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.size', 'squad', 'large')", [teamId]),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      asUser(db, u.gkCoach, (q) => q("insert into playing_idea_notes (team_id, part, body) values ($1, 'squad', 'x')", [teamId])),
+    ).rejects.toThrow(/row-level security/);
+    await asUser(
+      db,
+      u.coach,
+      (q) => q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.depth', 'squad', 'two')", [teamId]),
+      { commit: true },
+    );
+    const seen = await asUser(db, u.gkCoach, async (q) => {
+      const { rows } = await q("select value from playing_idea_answers where team_id = $1 and question_key = 'squad.depth'", [teamId]);
+      return rows.length;
+    });
+    expect(seen).toBe(1);
+    await asUser(db, u.coach, (q) => q("delete from playing_idea_answers where team_id = $1 and question_key = 'squad.depth'", [teamId]), { commit: true });
+  });
+
   it("a Hjälptränare answers the game's questions, the goalkeeper's too", async () => {
     await asUser(db, u.gkCoach, async (q) => {
       await q(

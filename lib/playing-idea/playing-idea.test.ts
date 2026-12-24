@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ATTRIBUTE_KEYS, MAX_ATTRIBUTES_PER_GROUP, POSITION_GROUPS } from "./attributes";
 import { findClashes } from "./clashes";
 import { FORMATIONS, SLOT_KEYS, TACTICAL_ROLES } from "./formations";
-import { PRESETS } from "./presets";
+import { PRESETS, presetAnswers } from "./presets";
 import { buildProfile, profileRows, slotRoles } from "./profile";
-import { effectiveValue, FORMATION_IN, partProgress, QUESTIONS, SECTIONS } from "./questions";
+import { effectiveValue, FORMATION_IN, partProgress, QUESTIONS, SECTIONS, suggestedValue } from "./questions";
 import { canWriteAnswer, maxLevelChoices, ownParts, writableParts } from "./staff";
 
 describe("questions", () => {
@@ -26,18 +26,29 @@ describe("questions", () => {
     for (const s of SECTIONS) for (const q of [s.basic, ...s.details]) expect(q.key.startsWith(`${s.part}.`)).toBe(true);
   });
 
-  it("a detail follows the basic answer until it is changed", () => {
+  it("nothing is preselected: a detail only suggests until someone answers", () => {
     const q = QUESTIONS["game.gk_distribution"];
     expect(effectiveValue(q, {})).toBeUndefined();
-    expect(effectiveValue(q, { "game.style": "long" })).toBe("long");
+    expect(effectiveValue(q, { "game.style": "long" })).toBeUndefined();
+    expect(suggestedValue(q, { "game.style": "long" })).toBe("long");
     expect(effectiveValue(q, { "game.style": "long", "game.gk_distribution": "short" })).toBe("short");
+    expect(suggestedValue(q, { "game.style": "long", "game.gk_distribution": "short" })).toBeUndefined();
   });
 
-  it("counts answered and hand-changed details", () => {
+  it("an answer no longer among the options counts as not chosen", () => {
+    expect(effectiveValue(QUESTIONS["club_line.style"], { "club_line.style": "mixed" })).toBeUndefined();
+    expect(QUESTIONS["club_line.style"].options.map((o) => o.value)).toEqual(["results", "entertaining"]);
+  });
+
+  it("counts only answered questions", () => {
     expect(partProgress("game", {}).answered).toBe(0);
-    const p = partProgress("game", { "game.style": "long", "game.dribbling": "more" });
-    expect(p.changed).toBe(1);
-    expect(p.answered).toBe(1 + 12);
+    expect(partProgress("game", { "game.style": "long", "game.dribbling": "more" }).answered).toBe(2);
+  });
+
+  it("a ready-made style answers its details too", () => {
+    const direct = presetAnswers(PRESETS.find((p) => p.key === "direct")!);
+    expect(direct["game.gk_distribution"]).toBe("long");
+    expect(partProgress("game", direct).answered).toBeGreaterThan(20);
   });
 });
 
@@ -64,7 +75,7 @@ describe("formations and roles", () => {
         if (!key.startsWith("game.role.")) continue;
         const slot = slots.find((s) => `game.role.${s.slot.key}` === key);
         expect(slot, `${preset.key} ${key}`).toBeDefined();
-        expect(slot!.role.key, `${preset.key} ${key}`).toBe(value);
+        expect(slot!.role?.key, `${preset.key} ${key}`).toBe(value);
       }
     }
   });
@@ -99,10 +110,9 @@ describe("requirement profile", () => {
     }
   });
 
-  it("works with nothing answered, from the default formation and roles", () => {
-    const rows = profileRows(buildProfile({}).profile);
-    expect(rows.length).toBeGreaterThan(0);
-    expect(new Set(rows.map((r) => r.position_group))).toEqual(new Set(POSITION_GROUPS));
+  it("suggests nothing when nothing is answered", () => {
+    expect(profileRows(buildProfile({}).profile)).toHaveLength(0);
+    expect(slotRoles({})).toHaveLength(0);
   });
 
   it("uses the slots of both formations", () => {
@@ -117,20 +127,32 @@ describe("clashes", () => {
     expect(findClashes({ "club_line.age": "young" })).toHaveLength(0);
   });
 
-  it("uses implied details within a part, never across parts", () => {
-    // club_line.age follows ambition 'stay' → experienced; squad young → clash.
-    expect(findClashes({ "club_line.ambition": "stay", "squad.age_profile": "young" })).toHaveLength(1);
+  it("uses only chosen answers, never suggestions", () => {
+    // club_line.age is only suggested by ambition 'stay', so no clash.
+    expect(findClashes({ "club_line.ambition": "stay", "squad.age_profile": "young" })).toHaveLength(0);
     // physical.intensity is not answered, so no clash with the game's press.
     expect(findClashes({ "game.block": "high" })).toHaveLength(0);
   });
 });
 
+const HEAD = { area: "coaching", key: "head_coach" } as const;
+const ASSISTANT = { area: "coaching", key: "assistant_coach" } as const;
+const SPORTING = { area: "sporting", key: "sporting_director" } as const;
+const BOARD = { area: "board", key: "board" } as const;
+const role = (area: "medical" | "marketing" | "scouting") => ({ area, key: null });
+
 describe("staff", () => {
   it("coaches answer every question of the game, others none", () => {
-    expect(canWriteAnswer("coaching", "game.gk_distribution")).toBe(true);
-    expect(canWriteAnswer("coaching", "game.tempo")).toBe(true);
-    expect(canWriteAnswer("scouting", "game.tempo")).toBe(false);
-    expect(canWriteAnswer("board", "game.tempo")).toBe(false);
+    expect(canWriteAnswer(HEAD, "game.gk_distribution")).toBe(true);
+    expect(canWriteAnswer(ASSISTANT, "game.tempo")).toBe(true);
+    expect(canWriteAnswer(role("scouting"), "game.tempo")).toBe(false);
+    expect(canWriteAnswer(BOARD, "game.tempo")).toBe(false);
+  });
+
+  it("of the coaches only the head coach fills in the squad", () => {
+    expect(canWriteAnswer(HEAD, "squad.size")).toBe(true);
+    expect(canWriteAnswer(SPORTING, "squad.size")).toBe(true);
+    expect(canWriteAnswer(ASSISTANT, "squad.size")).toBe(false);
   });
 
   it("authors can only hide answers from levels below them", () => {
@@ -149,26 +171,24 @@ describe("slot labels", () => {
 
 describe("writableParts", () => {
   it("a role fills in its own parts only, and never the old free-text finance", () => {
-    expect(writableParts({ myArea: "coaching", isAdmin: false, heldAreas: ["coaching"] })).toEqual(["squad", "game", "physical"]);
-    expect(writableParts({ myArea: "sporting", isAdmin: false, heldAreas: ["sporting"] })).toEqual(["squad", "game", "physical"]);
-    expect(writableParts({ myArea: "board", isAdmin: false, heldAreas: [] })).toEqual(["club_line", "goals"]);
-    expect(writableParts({ myArea: "medical", isAdmin: false, heldAreas: [] })).toEqual([]);
+    expect(writableParts({ myRole: HEAD, isAdmin: false, heldRoles: [HEAD] })).toEqual(["squad", "game", "physical"]);
+    expect(writableParts({ myRole: ASSISTANT, isAdmin: false, heldRoles: [HEAD, ASSISTANT] })).toEqual(["game", "physical"]);
+    expect(writableParts({ myRole: SPORTING, isAdmin: false, heldRoles: [SPORTING] })).toEqual(["squad", "game", "physical"]);
+    expect(writableParts({ myRole: BOARD, isAdmin: false, heldRoles: [] })).toEqual(["club_line", "goals"]);
+    expect(writableParts({ myRole: role("medical"), isAdmin: false, heldRoles: [] })).toEqual([]);
   });
 
   it("an admin also fills in the parts nobody in the club holds a role for", () => {
-    expect(writableParts({ myArea: "coaching", isAdmin: true, heldAreas: ["coaching"] })).toEqual([
-      "club_line",
-      "goals",
-      "squad",
-      "game",
-      "physical",
-    ]);
-    expect(writableParts({ myArea: null, isAdmin: true, heldAreas: ["coaching", "board"] })).toEqual([]);
+    expect(writableParts({ myRole: HEAD, isAdmin: true, heldRoles: [HEAD] })).toEqual(["club_line", "goals", "squad", "game", "physical"]);
+    expect(writableParts({ myRole: null, isAdmin: true, heldRoles: [HEAD, BOARD] })).toEqual([]);
+    // An assistant coach alone does not fill the squad, so the admin may.
+    expect(writableParts({ myRole: null, isAdmin: true, heldRoles: [ASSISTANT, BOARD] })).toEqual(["squad"]);
   });
 
   it("the thread through the steps follows only the role's own parts", () => {
-    expect(ownParts("board")).toEqual(["club_line", "goals"]);
-    expect(ownParts("coaching")).toEqual(["squad", "game", "physical"]);
-    expect(ownParts("marketing")).toEqual([]);
+    expect(ownParts(BOARD)).toEqual(["club_line", "goals"]);
+    expect(ownParts(HEAD)).toEqual(["squad", "game", "physical"]);
+    expect(ownParts(ASSISTANT)).toEqual(["game", "physical"]);
+    expect(ownParts(role("marketing"))).toEqual([]);
   });
 });

@@ -52,11 +52,11 @@ export type StaffRole = {
 
 /** What a built-in role does, shown when inviting and in settings. */
 export const STAFF_ROLE_DESCRIPTIONS: Record<string, string> = {
-  board: "Klubbens linje: ambition, ungt eller erfaret, egna produkter, mål och ekonomi.",
-  sporting_director: "Truppen: ålder, bredd per position, egna eller värvade.",
+  board: "Klubbens linje och mål: ambition, ungt eller erfaret, egna produkter. Ekonomin under Ekonomi.",
+  sporting_director: "Truppen: ålder, bredd per position, egna eller värvade. Spelet och fysen tillsammans med tränarna.",
   recruitment: "Scouting och analys: letar spelare som passar, läser motståndare och utvärderar matcher.",
-  head_coach: "Spelet: med och utan boll, omställningar, fasta situationer, formation och roller.",
-  assistant_coach: "Spelet tillsammans med huvudtränaren, även målvakter och fys.",
+  head_coach: "Spelet: med och utan boll, omställningar, fasta situationer, formation och roller. Truppen med sportchefen.",
+  assistant_coach: "Spelet och fysen tillsammans med huvudtränaren. Läser truppen.",
   medical: "Vem som är tillgänglig, aldrig varför. Ser inget av identiteten som standard.",
   finance: "Klubbens budget och utfall under Ekonomi, tillsammans med styrelsen.",
   marketing: "Marknadsföring: läser klubbens linje och ser matcherna.",
@@ -95,8 +95,24 @@ export const PART_WRITERS: Record<Part, readonly StaffArea[]> = {
   physical: ["coaching", "sporting"],
 };
 
+/** Whether an area's roles take part in a part: they read it always, and most of them write it (roleWritesPart). */
 export function canWritePart(area: StaffArea | null | undefined, part: Part): boolean {
   return Boolean(area && PART_WRITERS[part].includes(area));
+}
+
+/**
+ * Parts only one role of an area writes: of the coaches, only the head coach
+ * fills in Truppen (TJ, 2026-12-24). The others read it.
+ */
+const ONLY_ROLE: Partial<Record<Part, Partial<Record<StaffArea, string>>>> = {
+  squad: { coaching: "head_coach" },
+};
+
+/** Whether a role writes a part. Mirrors the database's role_writes_part(). */
+export function roleWritesPart(role: Pick<StaffRole, "area" | "key"> | null | undefined, part: Part): boolean {
+  if (!role || !canWritePart(role.area, part)) return false;
+  const only = ONLY_ROLE[part]?.[role.area];
+  return only === undefined || role.key === only;
 }
 
 /** Who fills in each part, in plain words. */
@@ -104,7 +120,7 @@ export const PART_OWNERS: Record<Part, string> = {
   club_line: "Styrelsen",
   goals: "Styrelsen",
   finance: "Styrelsen",
-  squad: "Sportchef och tränare",
+  squad: "Sportchef och huvudtränare",
   game: "Tränare och sportchef",
   physical: "Tränare och sportchef",
 };
@@ -115,26 +131,26 @@ export const PART_OWNERS: Record<Part, string> = {
  * a role for (is_part_stand_in), so a small club can still fill in all of it.
  */
 export function writableParts(input: {
-  myArea: StaffArea | null | undefined;
+  myRole: Pick<StaffRole, "area" | "key"> | null | undefined;
   isAdmin: boolean;
-  heldAreas: readonly StaffArea[];
+  heldRoles: readonly Pick<StaffRole, "area" | "key">[];
 }): Part[] {
   return IDEA_PARTS.filter(
     (part) =>
-      canWritePart(input.myArea, part) ||
-      (input.isAdmin && !PART_WRITERS[part].some((area) => input.heldAreas.includes(area))),
+      roleWritesPart(input.myRole, part) ||
+      (input.isAdmin && !input.heldRoles.some((role) => roleWritesPart(role, part))),
   );
 }
 
 /** The parts a role fills in itself, in order: the thread "Spara och fortsätt" follows, never further. */
-export function ownParts(area: StaffArea | null | undefined): Part[] {
-  return IDEA_PARTS.filter((part) => canWritePart(area, part));
+export function ownParts(role: Pick<StaffRole, "area" | "key"> | null | undefined): Part[] {
+  return IDEA_PARTS.filter((part) => roleWritesPart(role, part));
 }
 
 /** Like the database's can_write_answer(): a role writes every question of the parts it writes. */
-export function canWriteAnswer(area: StaffArea | null | undefined, questionKey: string): boolean {
+export function canWriteAnswer(role: Pick<StaffRole, "area" | "key"> | null | undefined, questionKey: string): boolean {
   const part = questionKey.split(".")[0];
-  return isPart(part) && canWritePart(area, part);
+  return isPart(part) && roleWritesPart(role, part);
 }
 
 /**
