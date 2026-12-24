@@ -91,6 +91,22 @@ describe("board", () => {
     );
   });
 
+  it("a meeting has a type, a chair and a secretary, and points carry an on-screen guide", async () => {
+    await asUser(db, u.board, async (q) => {
+      const m = (
+        await q<{ id: string; kind: string }>(
+          "insert into board_meetings (club_id, held_on, kind, chair, secretary) values ($1, '2027-03-11', 'annual', 'Anna', 'Omar') returning id, kind",
+          [clubId],
+        )
+      ).rows[0];
+      expect(m.kind).toBe("annual");
+      await q("insert into board_agenda_items (meeting_id, title, guide) values ($1, 'Val', 'Valberedningen föreslår namnen.')", [m.id]);
+      await expect(q("insert into board_meetings (club_id, held_on, kind) values ($1, '2027-03-11', 'party')", [clubId])).rejects.toThrow();
+    });
+    // Meetings from before the types are board meetings.
+    expect((await db.query("select kind from board_meetings where id = $1", [meetingId])).rows[0].kind).toBe("board");
+  });
+
   it("other members, admins included, see nothing until they are given reading rights", async () => {
     for (const user of [u.admin, u.sporting, u.coach, u.outsider]) {
       await asUser(db, user, async (q) => {

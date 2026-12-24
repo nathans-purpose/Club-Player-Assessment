@@ -7,6 +7,7 @@ import { loadAgenda, loadDecisions, loadMeetings, loadMemberNames, requireBoard 
 import { longDate, names, shortDate } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
 import { buttonPrimary, buttonQuiet } from "../../../ui";
+import { blanks, MEETING_TYPES } from "@/lib/board/templates";
 import { PrintButton } from "./print-button";
 
 export const metadata: Metadata = { title: `Protokoll – ${APP_NAME}` };
@@ -43,6 +44,20 @@ async function Minutes({ params, searchParams }: Props) {
   const today = new Date().toISOString().slice(0, 10);
   const present = names(meeting.attendees);
   const away = names(meeting.absent);
+  const type = MEETING_TYPES[meeting.kind];
+  const left = items.reduce((n, i) => n + blanks(i.title).length + blanks(i.notes).length, 0);
+  const adjusters = names(meeting.adjusters)
+    .flatMap((n) => n.split(/\s+och\s+/i))
+    .map((n) => n.replace(/^och\s+/i, "").trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  const signLine = (name: string | null, role: string) => (
+    <div className="break-inside-avoid">
+      <div className="h-10 border-b border-[#14171a]" />
+      <p className="mt-1">{name || "\u00a0"}</p>
+      <p className="text-xs text-[#5a6169]">{role}</p>
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-[#eef1f4] print:static print:bg-white">
@@ -60,18 +75,36 @@ async function Minutes({ params, searchParams }: Props) {
         )}
         <PrintButton label={t("board.minutes.print", "Spara som PDF eller skriv ut")} className={buttonPrimary} />
       </div>
+      {left > 0 && (
+        <p role="status" className="mx-auto mt-3 max-w-[52rem] rounded-lg bg-[#fff4d6] px-4 py-2 text-sm text-[#6b5310] print:hidden">
+          {left === 1
+            ? t("board.minutes.blankOne", "1 lucka inom [hakparentes] är inte ifylld. Fyll i den under Möten innan protokollet delas.")
+            : `${left} ${t("board.minutes.blanks", "luckor inom [hakparentes] är inte ifyllda. Fyll i dem under Möten innan protokollet delas.")}`}
+        </p>
+      )}
       <article className="minutes mx-auto my-4 max-w-[52rem] bg-white px-14 py-12 text-[13.5px] leading-relaxed text-[#14171a] shadow-[0_8px_40px_-12px_rgba(0,0,0,0.25)]">
         <header className="border-b border-[#dde1e6] pb-4">
-          <p className="text-xs tracking-wide text-[#5a6169] uppercase">{club.name}</p>
-          <h1 className="mt-1 text-2xl font-semibold">
-            {t("board.minutes.title", "Protokoll")}: {meeting.title}
+          <h1 className="text-2xl font-semibold">
+            {type.protocolTitle} – {club.name}
           </h1>
-          <p className="mt-1 text-[#5a6169]">
-            {[longDate(meeting.heldOn), meeting.startsAt, meeting.place].filter(Boolean).join(" · ")}
-          </p>
+          {meeting.title !== type.label && <p className="mt-1 font-semibold">{meeting.title}</p>}
           {full && <p className="mt-2 text-xs font-semibold text-[#c62f34]">{t("board.minutes.internal", "Styrelsens kopia: innehåller punkter som bara är för styrelsen.")}</p>}
         </header>
         <dl className="mt-4 grid grid-cols-[8rem_1fr] gap-y-1">
+          <dt className="text-[#5a6169]">{t("board.minutes.date", "Datum")}</dt>
+          <dd>{longDate(meeting.heldOn)}</dd>
+          {meeting.startsAt && (
+            <>
+              <dt className="text-[#5a6169]">{t("board.minutes.time", "Tid")}</dt>
+              <dd>{t("board.minutes.at", "Kl.")} {meeting.startsAt.replace(":", ".")}</dd>
+            </>
+          )}
+          {meeting.place && (
+            <>
+              <dt className="text-[#5a6169]">{t("board.minutes.place", "Plats")}</dt>
+              <dd>{meeting.place}</dd>
+            </>
+          )}
           {present.length > 0 && (
             <>
               <dt className="text-[#5a6169]">{t("board.minutes.present", "Närvarande")}</dt>
@@ -89,14 +122,14 @@ async function Minutes({ params, searchParams }: Props) {
           {items.map((item, i) => {
             const taken = decisions.filter((d) => d.agendaItemId === item.id && (full || !d.boardOnly));
             return (
-              <li key={item.id} className="grid grid-cols-[2rem_1fr] break-inside-avoid">
-                <span className="font-semibold">§{i + 1}</span>
+              <li key={item.id} className="grid grid-cols-[2.5rem_1fr] break-inside-avoid">
+                <span className="font-semibold">§ {i + 1}</span>
                 <div>
                   <h2 className="font-semibold">{item.title}</h2>
                   {item.notes && <p className="whitespace-pre-line">{item.notes}</p>}
                   {taken.map((d) => (
                     <p key={d.id} className="mt-1">
-                      <strong>{t("board.minutes.decided", "Styrelsen beslutade")}</strong> {d.text.replace(/\.?$/, ".")}
+                      <strong>{type.body} {t("board.minutes.decided", "beslutade")}</strong> {d.text.replace(/\.?$/, ".")}
                       {(d.ownerId || d.dueOn) && (
                         <span className="text-[#5a6169]">
                           {" "}
@@ -113,12 +146,14 @@ async function Minutes({ params, searchParams }: Props) {
             );
           })}
         </ol>
-        <footer className="mt-14 grid grid-cols-2 gap-10 break-inside-avoid">
-          {(names(meeting.adjusters).length ? names(meeting.adjusters).map((n) => n.replace(/^och\s+/i, "")) : ["", ""]).flatMap((n) => n.split(/\s+och\s+/i)).slice(0, 4).map((n, i) => (
-            <div key={i}>
-              <div className="h-10 border-b border-[#14171a]" />
-              <p className="mt-1 text-xs text-[#5a6169]">{n ? `${t("board.minutes.adjuster", "Justeras")}: ${n}` : t("board.minutes.adjuster", "Justeras")}</p>
-            </div>
+        <footer className="mt-14 grid grid-cols-2 gap-x-10 gap-y-8 break-inside-avoid">
+          <div className="col-span-2 -mb-4 text-xs font-semibold tracking-wide text-[#5a6169] uppercase">{t("board.minutes.byMinutes", "Vid protokollet")}</div>
+          {signLine(meeting.secretary, type.secretaryTitle)}
+          <div />
+          <div className="col-span-2 -mb-4 text-xs font-semibold tracking-wide text-[#5a6169] uppercase">{t("board.minutes.adjusted", "Justeras")}</div>
+          {signLine(meeting.chair, type.chairTitle)}
+          {(adjusters.length ? adjusters : [""]).map((n, i) => (
+            <div key={i}>{signLine(n, t("board.minutes.adjusterTitle", "Justerare"))}</div>
           ))}
         </footer>
       </article>

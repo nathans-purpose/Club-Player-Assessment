@@ -13,6 +13,7 @@ import {
   saveMeeting,
   setMinutesDone,
 } from "./actions";
+import { blanks, isMeetingKind, MEETING_KINDS, MEETING_TYPES, type MeetingKind, withBlanks } from "@/lib/board/templates";
 import { DecisionForm, DecisionLine } from "./decision-parts";
 import { area, buttonPrimary, buttonQuiet, field, label, linkButton, LockPill } from "./ui";
 
@@ -77,12 +78,22 @@ async function Meetings({ params, searchParams }: Props) {
       </section>
 
       <section aria-label={chosen ? `${chosen.title} ${longDate(chosen.heldOn)}` : t("board.meetings.new", "Nytt möte")} className="card flex min-w-0 flex-col p-5">
-        {creating || editing ? (
-          <MeetingForm clubId={clubId} meeting={editing ? chosen : null} />
+        {creating && !isMeetingKind(query.typ) ? (
+          <KindChooser base={base} />
+        ) : creating || editing ? (
+          <MeetingForm
+            clubId={clubId}
+            meeting={editing ? chosen : null}
+            kind={editing && chosen ? chosen.kind : isMeetingKind(query.typ) ? query.typ : "board"}
+            earlier={meetings}
+          />
         ) : chosen ? (
           <>
             <MeetingHead clubId={clubId} meeting={chosen} isBoard={access.board} base={base} />
-            <h3 className="mt-5 text-xs font-medium text-muted">{t("board.agenda.title", "Dagordning")}</h3>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <h3 className="text-xs font-medium text-muted">{t("board.agenda.title", "Dagordning")}</h3>
+              {access.board && <BlankCount agenda={agenda} />}
+            </div>
             <ol className="flex flex-col">
               {agenda.map((item, i) => (
                 <AgendaRow
@@ -154,6 +165,9 @@ function MeetingGroup({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{m.title}</span>
+                  {m.title !== MEETING_TYPES[m.kind].label && m.kind !== "other" && (
+                    <span className="block truncate text-[11px] text-muted">{MEETING_TYPES[m.kind].label}</span>
+                  )}
                   <span className="block truncate text-xs text-muted">
                     {[m.startsAt, n ? `${n} beslut` : null].filter(Boolean).join(" · ") || m.place}
                   </span>
@@ -175,7 +189,16 @@ function MeetingGroup({
 function MeetingHead({ clubId, meeting, isBoard, base }: { clubId: string; meeting: Meeting; isBoard: boolean; base: string }) {
   const present = names(meeting.attendees);
   const away = names(meeting.absent);
-  const line = [meeting.startsAt, meeting.place, meeting.adjusters ? `Justeras av ${meeting.adjusters}` : null].filter(Boolean).join(" · ");
+  const type = MEETING_TYPES[meeting.kind];
+  const line = [
+    meeting.startsAt,
+    meeting.place,
+    meeting.chair ? `${type.chairTitle}: ${meeting.chair}` : null,
+    meeting.secretary ? `${type.secretaryTitle}: ${meeting.secretary}` : null,
+    meeting.adjusters ? `Justeras av ${meeting.adjusters}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
@@ -261,7 +284,9 @@ function AgendaRow({
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2">
-              <h4 className="font-semibold">{item.title}</h4>
+              <h4 className="font-semibold">
+                <WithBlanks text={item.title} />
+              </h4>
               {item.boardOnly && <LockPill>{t("board.boardOnly", "Bara styrelsen")}</LockPill>}
               {isBoard && (
                 <span className="ml-auto flex items-center gap-1 text-xs">
@@ -289,7 +314,12 @@ function AgendaRow({
                 </span>
               )}
             </div>
-            {item.notes && <p className="mt-0.5 text-sm whitespace-pre-line text-foreground/80">{item.notes}</p>}
+            {item.notes && (
+              <p className="mt-0.5 text-sm whitespace-pre-line text-foreground/80">
+                <WithBlanks text={item.notes} />
+              </p>
+            )}
+            {isBoard && item.guide && <Guide text={item.guide} />}
           </>
         )}
         {decisions.map((d) => (
@@ -324,8 +354,12 @@ function AgendaForm({ clubId, meetingId, item, cancel }: { clubId: string; meeti
       </label>
       <label className={label}>
         {t("board.agenda.notes", "Anteckningar")}
-        <textarea name="notes" rows={3} maxLength={4000} defaultValue={item?.notes ?? ""} className={area} />
+        <textarea name="notes" rows={Math.min(8, Math.max(3, (item?.notes ?? "").split("\n").length + 1))} maxLength={4000} defaultValue={item?.notes ?? ""} className={area} />
       </label>
+      {item?.guide && <Guide text={item.guide} />}
+      {item && blanks(item.notes).length + blanks(item.title).length > 0 && (
+        <p className="text-xs text-muted">{t("board.agenda.blanksHint", "Skriv över det som står inom [hakparentes] och ta bort parenteserna.")}</p>
+      )}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="board_only" defaultChecked={item?.boardOnly} className="size-4 accent-[var(--primary)]" />
         {t("board.boardOnlyHint", "Bara styrelsen (visas inte för andra som får läsa, och kommer inte med i PDF:en som delas)")}
@@ -342,16 +376,60 @@ function AgendaForm({ clubId, meetingId, item, cancel }: { clubId: string; meeti
   );
 }
 
-function MeetingForm({ clubId, meeting }: { clubId: string; meeting: Meeting | null }) {
-  const back = `/klubb/${clubId}/styrelse${meeting ? `?mote=${meeting.id}` : ""}`;
+function KindChooser({ base }: { base: string }) {
+  return (
+    <div className="flex max-w-3xl flex-col gap-3">
+      <h2 className="text-lg font-semibold">{t("board.meetings.whichKind", "Vad är det för möte?")}</h2>
+      <p className="text-sm text-muted">
+        {t(
+          "board.meetings.whichKindHint",
+          "Välj typ, så får mötet en färdig dagordning med det protokollet brukar säga. Allt går att ändra, ta bort eller lägga till efteråt.",
+        )}
+      </p>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {MEETING_KINDS.map((kind) => {
+          const type = MEETING_TYPES[kind];
+          return (
+            <li key={kind}>
+              <Link
+                href={`${base}?nytt=1&typ=${kind}`}
+                className="flex h-full flex-col gap-1 rounded-xl border border-border bg-surface p-4 hover:border-primary hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+              >
+                <span className="font-semibold">{type.label}</span>
+                <span className="text-sm text-muted">{type.about}</span>
+                {kind !== "other" && (
+                  <span className="mt-1 text-xs text-muted">
+                    {type.items.length} {t("board.meetings.points", "punkter")}
+                    {kind === "annual" || kind === "extra_annual" ? ` · ${t("board.meetings.rf", "enligt RF:s stadgemall")}` : ""}
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <Link href={base} className={`${buttonQuiet} self-start`}>
+        {t("board.cancel", "Avbryt")}
+      </Link>
+    </div>
+  );
+}
+
+function MeetingForm({ clubId, meeting, kind, earlier }: { clubId: string; meeting: Meeting | null; kind: MeetingKind; earlier: Meeting[] }) {
+  const base = `/klubb/${clubId}/styrelse`;
+  const back = meeting ? `${base}?mote=${meeting.id}` : `${base}?nytt=1`;
+  const type = MEETING_TYPES[kind];
   return (
     <form action={saveMeeting.bind(null, clubId)} className="flex max-w-2xl flex-col gap-3">
-      <h2 className="text-lg font-semibold">{meeting ? t("board.meetings.editTitle", "Ändra mötet") : t("board.meetings.new", "Nytt möte")}</h2>
+      <h2 className="text-lg font-semibold">
+        {meeting ? t("board.meetings.editTitle", "Ändra mötet") : `${t("board.meetings.new", "Nytt möte")}: ${type.label}`}
+      </h2>
       {meeting && <input type="hidden" name="id" value={meeting.id} />}
+      <input type="hidden" name="kind" value={kind} />
       <div className="grid gap-3 sm:grid-cols-[1fr_10rem_7rem]">
         <label className={label}>
           {t("board.meetings.kind", "Möte")}
-          <input name="title" maxLength={80} defaultValue={meeting?.title ?? "Styrelsemöte"} className={field} />
+          <input name="title" maxLength={80} defaultValue={meeting?.title ?? (kind === "other" ? "" : type.label)} required className={field} />
         </label>
         <label className={label}>
           {t("board.meetings.date", "Datum")}
@@ -364,26 +442,47 @@ function MeetingForm({ clubId, meeting }: { clubId: string; meeting: Meeting | n
       </div>
       <label className={label}>
         {t("board.meetings.place", "Plats")}
-        <input name="place" maxLength={80} defaultValue={meeting?.place ?? ""} className={field} />
+        <input name="place" maxLength={80} defaultValue={meeting?.place ?? ""} placeholder="Klubbstugan / Digitalt" className={field} />
       </label>
       <label className={label}>
         {t("board.meetings.attendees", "Närvarande (skriv namnen med komma emellan)")}
         <input name="attendees" maxLength={400} defaultValue={meeting?.attendees ?? ""} className={field} />
       </label>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <label className={label}>
+        {t("board.meetings.absentField", "Frånvarande")}
+        <input name="absent" maxLength={400} defaultValue={meeting?.absent ?? ""} className={field} />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-3">
         <label className={label}>
-          {t("board.meetings.absentField", "Frånvarande")}
-          <input name="absent" maxLength={400} defaultValue={meeting?.absent ?? ""} className={field} />
+          {type.chairTitle}
+          <input name="chair" maxLength={80} defaultValue={meeting?.chair ?? ""} className={field} />
+        </label>
+        <label className={label}>
+          {type.secretaryTitle}
+          <input name="secretary" maxLength={80} defaultValue={meeting?.secretary ?? ""} className={field} />
         </label>
         <label className={label}>
           {t("board.meetings.adjusters", "Justeras av")}
           <input name="adjusters" maxLength={160} defaultValue={meeting?.adjusters ?? ""} className={field} />
         </label>
       </div>
+      {!meeting && kind === "other" && earlier.length > 0 && (
+        <label className={label}>
+          {t("board.meetings.copyFrom", "Utgå från dagordningen i ett tidigare möte (valfritt)")}
+          <select name="copy_from" defaultValue="" className={field}>
+            <option value="">{t("board.meetings.copyNone", "Nej, börja med en tom dagordning")}</option>
+            {earlier.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.title} {longDate(m.heldOn)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="flex flex-wrap gap-2">
-        <button className={buttonPrimary}>{t("board.save", "Spara")}</button>
+        <button className={buttonPrimary}>{meeting ? t("board.save", "Spara") : t("board.meetings.create", "Skapa mötet")}</button>
         <Link href={back} className={buttonQuiet}>
-          {t("board.cancel", "Avbryt")}
+          {meeting ? t("board.cancel", "Avbryt") : `← ${t("board.meetings.otherKind", "Annan typ")}`}
         </Link>
         {meeting && (
           <button formAction={deleteMeeting.bind(null, clubId, meeting.id)} className={`${buttonQuiet} ml-auto text-danger`}>
@@ -391,12 +490,62 @@ function MeetingForm({ clubId, meeting }: { clubId: string; meeting: Meeting | n
           </button>
         )}
       </div>
-      {!meeting && (
-        <p className="text-xs text-muted">
-          {t("board.meetings.newHint", "Mötet får en dagordning med de vanliga punkterna. Lägg till fler när mötet är skapat.")}
-        </p>
+      {!meeting && kind !== "other" && (
+        <details className="rounded-xl border border-border bg-surface p-3 text-sm">
+          <summary className="cursor-pointer font-semibold">
+            {t("board.meetings.preview", "Dagordningen mötet får")} ({type.items.length} {t("board.meetings.points", "punkter")})
+          </summary>
+          <ol className="mt-2 list-decimal pl-6 text-muted">
+            {type.items.map((i) => (
+              <li key={i.title}>{i.title.replace("[Laget]", "laget")}</li>
+            ))}
+          </ol>
+          <p className="mt-2 text-xs text-muted">
+            {t("board.meetings.previewHint", "Namnen och datumen du fyller i här skrivs in i protokollets meningar. Resten står inom [hakparentes] tills du fyller i det.")}
+          </p>
+        </details>
       )}
     </form>
   );
 }
 
+function WithBlanks({ text }: { text: string }) {
+  return (
+    <>
+      {withBlanks(text).map((part, i) =>
+        part.blank ? (
+          <mark key={i} className="rounded bg-[color-mix(in_srgb,var(--scale-mid)_35%,transparent)] px-0.5 text-inherit">
+            {part.text}
+          </mark>
+        ) : (
+          part.text
+        ),
+      )}
+    </>
+  );
+}
+
+function Guide({ text }: { text: string }) {
+  return (
+    <p className="mt-1 flex gap-1.5 text-xs text-muted">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-px size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5M12 8h.01" />
+      </svg>
+      <span>
+        <span className="sr-only">{t("board.agenda.tip", "Tips")}: </span>
+        {text}
+      </span>
+    </p>
+  );
+}
+
+function BlankCount({ agenda }: { agenda: AgendaItem[] }) {
+  const left = agenda.reduce((n, i) => n + blanks(i.title).length + blanks(i.notes).length, 0);
+  if (!left) return null;
+  return (
+    <span className="rounded-full bg-[color-mix(in_srgb,var(--scale-mid)_32%,var(--surface))] px-2.5 py-0.5 text-xs font-semibold text-[#6b5310] dark:text-[#f1d48a]">
+      {left === 1 ? t("board.agenda.blankOne", "1 lucka kvar att fylla i") : `${left} ${t("board.agenda.blanks", "luckor kvar att fylla i")}`}
+    </span>
+  );
+}

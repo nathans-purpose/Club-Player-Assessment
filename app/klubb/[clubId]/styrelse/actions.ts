@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { loadClubContext } from "@/lib/assessment/data";
 import { loadBoardAccess } from "@/lib/board/data";
+import { isMeetingKind, MEETING_TYPES, type MeetingKind, nextMeetingSentence, templateAgenda } from "@/lib/board/templates";
 import { BUDGET_TEMPLATE, CALENDAR_TEMPLATE, isDecisionLink, isDecisionStatus } from "@/lib/board/model";
 
 // Styrelse's saves. The database lets only the board write
@@ -54,31 +55,79 @@ const base = (clubId: string) => `/klubb/${clubId}/styrelse`;
 export async function saveMeeting(clubId: string, form: FormData) {
   const context = await board(clubId);
   if (!context) return;
+  const { supabase } = context;
   const meetingId = id(form, "id");
   const heldOn = date(form, "held_on");
   if (!heldOn) return;
+  const kindRaw = String(form.get("kind") ?? "");
   const row = {
-    title: text(form, "title", 80) ?? "Styrelsemöte",
+    title: text(form, "title", 80) ?? (isMeetingKind(kindRaw) ? MEETING_TYPES[kindRaw].label : "Styrelsemöte"),
     held_on: heldOn,
     starts_at: time(form, "starts_at"),
     place: text(form, "place", 80),
     attendees: text(form, "attendees", 400),
     absent: text(form, "absent", 400),
     adjusters: text(form, "adjusters", 160),
+    chair: text(form, "chair", 80),
+    secretary: text(form, "secretary", 80),
   };
   if (meetingId) {
-    await context.supabase.from("board_meetings").update(row).eq("id", meetingId).eq("club_id", clubId);
+    await supabase.from("board_meetings").update(row).eq("id", meetingId).eq("club_id", clubId);
     redirect(`${base(clubId)}?mote=${meetingId}`);
   }
-  const { data } = await context.supabase.from("board_meetings").insert({ ...row, club_id: clubId }).select("id").single();
-  // A new meeting starts with the usual first and last points.
+  const kind: MeetingKind = isMeetingKind(kindRaw) ? kindRaw : "board";
+  const { data } = await supabase.from("board_meetings").insert({ ...row, kind, club_id: clubId }).select("id").single();
   if (data) {
-    await context.supabase.from("board_agenda_items").insert([
-      { meeting_id: data.id, position: 1, title: "Mötets öppnande" },
-      { meeting_id: data.id, position: 2, title: "Föregående protokoll" },
-      { meeting_id: data.id, position: 90, title: "Övriga frågor" },
-      { meeting_id: data.id, position: 99, title: "Nästa möte" },
-    ]);
+    // The board's last meeting before this one: its date goes into "Föregående
+    // protokoll", and its "Nästa möte" learns this meeting's date if still blank.
+    const boardKinds = ["board", "constituent"];
+    const { data: earlier } = await supabase
+      .from("board_meetings")
+      .select("id, held_on")
+      .eq("club_id", clubId)
+      .in("kind", boardKinds.includes(kind) ? boardKinds : [kind])
+      .lt("held_on", heldOn)
+      .order("held_on", { ascending: false })
+      .limit(1);
+    const previous = earlier?.[0] ?? null;
+    const copyFrom = id(form, "copy_from");
+    let items: { position: number; title: string; notes: string | null; guide: string | null }[];
+    if (kind === "other" && copyFrom) {
+      // The points of an earlier meeting, without what was written under them.
+      const { data: old } = await supabase
+        .from("board_agenda_items")
+        .select("position, title, guide, board_meetings!inner(club_id)")
+        .eq("meeting_id", copyFrom)
+        .eq("board_meetings.club_id", clubId)
+        .order("position");
+      items = (old ?? []).map((i) => ({ position: i.position as number, title: i.title as string, notes: null, guide: (i.guide as string | null) ?? null }));
+    } else {
+      const { data: team } = await supabase.from("teams").select("name").eq("club_id", clubId).order("created_at").limit(1).maybeSingle();
+      items = templateAgenda(kind, {
+        heldOn,
+        chair: row.chair,
+        secretary: row.secretary,
+        adjusters: row.adjusters,
+        previousOn: (previous?.held_on as string | undefined) ?? null,
+        team: (team?.name as string | undefined) ?? null,
+      });
+    }
+    if (items.length) await supabase.from("board_agenda_items").insert(items.map((i) => ({ ...i, meeting_id: data.id })));
+    if (previous && boardKinds.includes(kind)) {
+      const { data: next } = await supabase
+        .from("board_agenda_items")
+        .select("id, notes")
+        .eq("meeting_id", previous.id)
+        .eq("title", "Nästa möte")
+        .maybeSingle();
+      if (next && (!next.notes || String(next.notes).includes("[Datum]"))) {
+        await supabase
+          .from("board_agenda_items")
+          .update({ notes: nextMeetingSentence(kind, heldOn, row.starts_at, row.place) })
+          .eq("id", next.id)
+          .eq("meeting_id", previous.id);
+      }
+    }
   }
   redirect(data ? `${base(clubId)}?mote=${data.id}` : base(clubId));
 }

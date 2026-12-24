@@ -2,6 +2,7 @@
 // functions that turn stored rows into what the pages show; the database
 // decides who may read what (supabase/migrations/20270103000000_board.sql).
 
+import type { MeetingKind } from "./templates";
 import { addDays, DATE_LABELS, dateOf, type DateKind, type SeasonCalendar } from "@/lib/season/calendar";
 
 export type DecisionStatus = "not_started" | "in_progress" | "done";
@@ -45,6 +46,9 @@ export type Meeting = {
   absent: string | null;
   adjusters: string | null;
   minutesDone: boolean;
+  kind: MeetingKind;
+  chair: string | null;
+  secretary: string | null;
 };
 
 export type AgendaItem = {
@@ -53,6 +57,8 @@ export type AgendaItem = {
   position: number;
   title: string;
   notes: string | null;
+  /** Help for whoever writes the minutes, from the template. Never printed. */
+  guide: string | null;
   boardOnly: boolean;
 };
 
