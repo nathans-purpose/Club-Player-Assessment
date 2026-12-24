@@ -65,7 +65,9 @@ export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): H
   if (area === "sporting") {
     // Scouting and Datahub both over two rows, Trupp and Match on top of each other in the third column (TJ, 2026-12-24).
     const size: Partial<Record<HomeCard, HomeSize>> = { scouting: "tall", pitch: "tall", squad: "small", match: "small" };
-    const order: HomeCard[] = ["scouting", "pitch", "squad", "match", "board"];
+    // No Styrelsen card even when the club lets the sporting director read Styrelse: it would need a third
+    // row, and the board's meetings and dates are in the calendar strip under the cards instead.
+    const order: HomeCard[] = ["scouting", "pitch", "squad", "match"];
     return order.filter((card) => cards.includes(card)).map((card) => ({ card, size: size[card] ?? "small" }));
   }
   return cards.map((card) => ({ card, size: "small" }));
