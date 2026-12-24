@@ -80,7 +80,7 @@ export function FeaturePicker({
               {/* The example picture: the card this part puts on Hem. */}
               <span
                 aria-hidden="true"
-                className={`hidden w-32 shrink-0 transition-opacity @lg:block ${on(f) ? "" : "opacity-40 grayscale"}`}
+                className={`hidden w-32 shrink-0 transition-[filter] @lg:block ${on(f) ? "" : "grayscale"}`}
               >
                 <MiniCard kind={f} copy={copy} />
               </span>
