@@ -89,6 +89,6 @@ test("a club describes its season and confirms the squad before the league start
   await page.goto(`/klubb/${clubId}/installningar/roller`);
   await expect(page.getByRole("checkbox", { name: "Huvudtränare får fastställa truppen" })).toBeChecked();
   // Controlled by the saved setting, so it ticks once the server has answered.
-  await page.getByRole("checkbox", { name: "Assisterande tränare får fastställa truppen" }).click();
-  await expect(page.getByRole("checkbox", { name: "Assisterande tränare får fastställa truppen" })).toBeChecked();
+  await page.getByRole("checkbox", { name: "Hjälptränare får fastställa truppen" }).click();
+  await expect(page.getByRole("checkbox", { name: "Hjälptränare får fastställa truppen" })).toBeChecked();
 });
