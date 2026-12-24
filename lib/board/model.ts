@@ -298,7 +298,48 @@ export const CALENDAR_TEMPLATE: readonly Omit<CalendarItem, "id">[] = [
 // ---------------------------------------------------------------------------
 
 export type BudgetKind = "income" | "expense";
-export type BudgetLine = { id: string; kind: BudgetKind; name: string; budget: number; actual: number | null; position: number };
+export type BudgetLine = {
+  id: string;
+  kind: BudgetKind;
+  name: string;
+  budget: number;
+  /** The outcome: what was typed in by hand plus the entries; null when neither exists. */
+  actual: number | null;
+  /** The part typed in by hand in "Fyll i budget och utfall". */
+  manual: number | null;
+  /** How many entries the row has during the year. */
+  entryCount: number;
+  position: number;
+};
+
+/** One payment in or out during the year, on a budget row (board_finance_entries). */
+export type FinanceEntry = {
+  id: string;
+  lineId: string;
+  date: string;
+  amount: number;
+  description: string;
+  receiptType: string | null;
+  createdBy: string | null;
+};
+
+/** A row's outcome: the hand-typed figure plus its entries (null when it has neither). */
+export function lineActual(manual: number | null, entries: readonly Pick<FinanceEntry, "amount">[]): number | null {
+  if (manual === null && entries.length === 0) return null;
+  return (manual ?? 0) + entries.reduce((s, e) => s + e.amount, 0);
+}
+
+/**
+ * How far the outcome runs when nobody has said: with entries this year, up to
+ * this month; a past year with entries runs to December.
+ */
+export function impliedThrough(year: number, today: string, hasEntries: boolean): number | null {
+  if (!hasEntries) return null;
+  const thisYear = Number(today.slice(0, 4));
+  if (year < thisYear) return 12;
+  if (year > thisYear) return null;
+  return Number(today.slice(5, 7));
+}
 
 /** How far through the year the actual figures run: 11 = to the end of November. */
 export function expectedShare(actualThrough: number | null): number | null {

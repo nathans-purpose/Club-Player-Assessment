@@ -1,0 +1,119 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Client } from "pg";
+import { asUser, createTestDatabase, createUser } from "./helpers";
+
+// Ekonomi's entries during the year (TJ, 2026-12-24): the board and the
+// Ekonom add them; nobody else reads or writes them, not even an admin or a
+// role that may read Styrelse. An entry belongs to a row of the same club,
+// and a row with entries cannot be removed.
+
+let db: Client;
+let drop: () => Promise<void>;
+let clubId: string;
+let otherClubId: string;
+let lineId: string;
+let otherLineId: string;
+
+const u = {} as Record<"admin" | "board" | "ekonom" | "sporting" | "outsider", string>;
+
+async function setRole(club: string, userId: string, key: string) {
+  await db.query(
+    `update club_members set staff_role_id = (select id from staff_roles where club_id = $1 and key = $3)
+     where club_id = $1 and user_id = $2`,
+    [club, userId, key],
+  );
+}
+
+async function newClub(admin: string, slug: string) {
+  return asUser(
+    db,
+    admin,
+    async (q) => (await q<{ id: string }>("insert into clubs (name, slug, created_by) values ($1, $1, $2) returning id", [slug, admin])).rows[0].id,
+    { commit: true },
+  );
+}
+
+beforeAll(async () => {
+  ({ db, drop } = await createTestDatabase());
+  for (const key of ["admin", "board", "ekonom", "sporting", "outsider"] as const) u[key] = await createUser(db, `${key}@example.test`);
+  clubId = await newClub(u.admin, "kassaklubb");
+  for (const id of [u.board, u.ekonom, u.sporting]) {
+    await db.query("insert into club_members (club_id, user_id, role) values ($1, $2, 'leader')", [clubId, id]);
+  }
+  await setRole(clubId, u.admin, "head_coach");
+  await setRole(clubId, u.board, "board");
+  await setRole(clubId, u.ekonom, "finance");
+  await setRole(clubId, u.sporting, "sporting_director");
+  // The club lets the sporting director read Styrelse: still no finances.
+  await db.query(
+    "insert into club_permissions (club_id, permission, staff_role_id) select $1, 'read_board', id from staff_roles where club_id = $1 and key = 'sporting_director'",
+    [clubId],
+  );
+  lineId = (
+    await db.query<{ id: string }>(
+      "insert into board_budget_lines (club_id, year, kind, name, budget, actual) values ($1, 2027, 'income', 'Sponsorer', 100000, 20000) returning id",
+      [clubId],
+    )
+  ).rows[0].id;
+  otherClubId = await newClub(u.outsider, "annanklubb");
+  await setRole(otherClubId, u.outsider, "board");
+  otherLineId = (
+    await db.query<{ id: string }>(
+      "insert into board_budget_lines (club_id, year, kind, name, budget) values ($1, 2027, 'expense', 'Material', 5000) returning id",
+      [otherClubId],
+    )
+  ).rows[0].id;
+});
+
+afterAll(async () => {
+  await drop?.();
+});
+
+const add = (who: string, club: string, line: string, receipt: string | null = null) =>
+  asUser(db, who, (q) =>
+    q(
+      `insert into board_finance_entries (club_id, line_id, entry_date, amount, description, receipt_path, receipt_type)
+       values ($1, $2, '2027-03-01', 15000, 'Ny sponsor: Byggfirman', $3, $4)`,
+      [club, line, receipt, receipt ? "image/jpeg" : null],
+    ),
+  );
+
+describe("finance entries", () => {
+  it("the board and the Ekonom add entries", async () => {
+    expect((await add(u.board, clubId, lineId, `${clubId}/2027/a.jpg`)).rowCount).toBe(1);
+    expect((await add(u.ekonom, clubId, lineId)).rowCount).toBe(1);
+    // One kept for the removal test below.
+    await db.query("insert into board_finance_entries (club_id, line_id, amount, description) values ($1, $2, 5000, 'Kiosk')", [clubId, lineId]);
+  });
+
+  it("an admin outside the board, a reader of Styrelse and another club cannot", async () => {
+    for (const who of [u.admin, u.sporting, u.outsider]) await expect(add(who, clubId, lineId)).rejects.toThrow(/row-level security/);
+    for (const who of [u.admin, u.sporting, u.outsider]) {
+      const rows = await asUser(db, who, (q) => q("select id from board_finance_entries"));
+      expect(rows.rowCount).toBe(0);
+    }
+  });
+
+  it("an entry must belong to a row of its own club, and a receipt to the club's folder", async () => {
+    await expect(add(u.board, clubId, otherLineId)).rejects.toThrow(/foreign key/);
+    await expect(add(u.board, clubId, lineId, `${otherClubId}/2027/a.jpg`)).rejects.toThrow(/check constraint/);
+  });
+
+  it("a row with entries cannot be removed", async () => {
+    await expect(asUser(db, u.board, (q) => q("delete from board_budget_lines where id = $1", [lineId]))).rejects.toThrow(/foreign key/);
+  });
+});
+
+describe("deleting the club", () => {
+  it("tells an admin outside the board that there are receipts, and nobody else", async () => {
+    await db.query(
+      "insert into board_finance_entries (club_id, line_id, amount, description, receipt_path, receipt_type) values ($1, $2, 900, 'Bollar', $3, 'application/pdf')",
+      [clubId, lineId, `${clubId}/2027/b.pdf`],
+    );
+    const ask = (who: string) =>
+      asUser(db, who, async (q) => (await q<{ ok: boolean }>("select club_has_finance_receipts($1) as ok", [clubId])).rows[0].ok);
+    expect(await ask(u.admin)).toBe(true);
+    expect(await ask(u.sporting)).toBe(false);
+    expect(await ask(u.outsider)).toBe(false);
+  });
+});

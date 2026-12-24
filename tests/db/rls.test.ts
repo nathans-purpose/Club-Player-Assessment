@@ -221,7 +221,16 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
   await db.query("insert into board_agenda_items (meeting_id, title) values ($1, 'Ekonomi')", [boardMeetingId]);
   await db.query("insert into board_decisions (club_id, meeting_id, text) values ($1, $2, 'Budget')", [clubId, boardMeetingId]);
   await db.query("insert into board_calendar_items (club_id, title, month) values ($1, 'Årsmöte', 3)", [clubId]);
-  await db.query("insert into board_budget_lines (club_id, year, kind, name, budget) values ($1, 2026, 'income', 'Sponsorer', 1000)", [clubId]);
+  const budgetLineId = (
+    await db.query<{ id: string }>(
+      "insert into board_budget_lines (club_id, year, kind, name, budget) values ($1, 2026, 'income', 'Sponsorer', 1000) returning id",
+      [clubId],
+    )
+  ).rows[0].id;
+  await db.query("insert into board_finance_entries (club_id, line_id, entry_date, amount, description) values ($1, $2, '2026-05-01', 500, 'Ny sponsor')", [
+    clubId,
+    budgetLineId,
+  ]);
   await db.query("insert into board_budget_years (club_id, year, actual_through) values ($1, 2026, 11)", [clubId]);
   const staffId = (await db.query<{ id: string }>("insert into club_staff (club_id, name) values ($1, 'Kalle Materialare') returning id", [clubId]))
     .rows[0].id;
@@ -351,6 +360,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   board_calendar_items: (c) => ["select count(*) from board_calendar_items where club_id = $1", [c.clubId]],
   board_budget_lines: (c) => ["select count(*) from board_budget_lines where club_id = $1", [c.clubId]],
   board_budget_years: (c) => ["select count(*) from board_budget_years where club_id = $1", [c.clubId]],
+  board_finance_entries: (c) => ["select count(*) from board_finance_entries where club_id = $1", [c.clubId]],
   club_staff: (c) => ["select count(*) from club_staff where club_id = $1", [c.clubId]],
   club_staff_pay: (c) => ["select count(*) from club_staff_pay where club_id = $1", [c.clubId]],
   season_rosters: (c) => ["select count(*) from season_rosters where season_id = $1", [c.seasonId]],

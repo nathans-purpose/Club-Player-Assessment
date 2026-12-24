@@ -8,8 +8,11 @@ import {
   type BudgetLine,
   type CalendarItem,
   type Decision,
+  type FinanceEntry,
+  impliedThrough,
   isDecisionLink,
   isDecisionStatus,
+  lineActual,
   type Meeting,
 } from "./model";
 import { isMeetingKind } from "./templates";
@@ -140,8 +143,8 @@ export async function loadCalendarItems(supabase: Supabase, clubId: string): Pro
   }));
 }
 
-export async function loadBudget(supabase: Supabase, clubId: string, year: number) {
-  const [{ data: lines }, { data: meta }, { data: years }] = await Promise.all([
+export async function loadBudget(supabase: Supabase, clubId: string, year: number, today = new Date().toISOString().slice(0, 10)) {
+  const [{ data: lines }, { data: meta }, { data: years }, entries] = await Promise.all([
     supabase
       .from("board_budget_lines")
       .select("id, kind, name, budget, actual, position")
@@ -151,23 +154,54 @@ export async function loadBudget(supabase: Supabase, clubId: string, year: numbe
       .order("created_at"),
     supabase.from("board_budget_years").select("actual_through, updated_by, updated_at").eq("club_id", clubId).eq("year", year).maybeSingle(),
     supabase.from("board_budget_lines").select("year").eq("club_id", clubId),
+    loadFinanceEntries(supabase, clubId, year),
   ]);
+  const byLine = Map.groupBy(entries, (e) => e.lineId);
+  const stored = (meta?.actual_through as number | null) ?? null;
   return {
-    lines: (lines ?? []).map(
-      (l): BudgetLine => ({
+    lines: (lines ?? []).map((l): BudgetLine => {
+      const manual = l.actual === null ? null : Number(l.actual);
+      const own = byLine.get(l.id as string) ?? [];
+      return {
         id: l.id as string,
         kind: l.kind === "expense" ? "expense" : "income",
         name: l.name as string,
         budget: Number(l.budget),
-        actual: l.actual === null ? null : Number(l.actual),
+        actual: lineActual(manual, own),
+        manual,
+        entryCount: own.length,
         position: l.position as number,
-      }),
-    ),
-    actualThrough: (meta?.actual_through as number | null) ?? null,
+      };
+    }),
+    entries,
+    actualThrough: stored ?? impliedThrough(year, today, entries.length > 0),
+    /** The month typed in by hand, for the edit form. */
+    storedThrough: stored,
     updatedBy: (meta?.updated_by as string | null) ?? null,
     updatedAt: (meta?.updated_at as string | null) ?? null,
     years: [...new Set((years ?? []).map((y) => y.year as number))].sort((a, b) => b - a),
   };
+}
+
+/** The year's entries, newest first. Only the board and the Ekonom get any (RLS). */
+export async function loadFinanceEntries(supabase: Supabase, clubId: string, year: number): Promise<FinanceEntry[]> {
+  const { data } = await supabase
+    .from("board_finance_entries")
+    .select("id, line_id, entry_date, amount, description, receipt_type, created_by")
+    .eq("club_id", clubId)
+    .gte("entry_date", `${year}-01-01`)
+    .lte("entry_date", `${year}-12-31`)
+    .order("entry_date", { ascending: false })
+    .order("created_at", { ascending: false });
+  return (data ?? []).map((e) => ({
+    id: e.id as string,
+    lineId: e.line_id as string,
+    date: e.entry_date as string,
+    amount: Number(e.amount),
+    description: e.description as string,
+    receiptType: (e.receipt_type as string | null) ?? null,
+    createdBy: (e.created_by as string | null) ?? null,
+  }));
 }
 
 /** Names of the club's members, by user id; never their addresses. */

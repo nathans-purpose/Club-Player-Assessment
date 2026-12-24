@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 export type DataActionResult = { ok: boolean; message?: string };
 
 // Every bucket keeps a club's files under <club_id>/.
-const CLUB_BUCKETS = ["club-crests", "club-assets", "player-imports", "brand-imports"] as const;
+const CLUB_BUCKETS = ["club-crests", "club-assets", "player-imports", "brand-imports", "finance-receipts"] as const;
 
 async function adminContext(clubId: string) {
   const context = isUuid(clubId) ? await loadClubContext(clubId) : null;
@@ -68,6 +68,17 @@ export async function deleteClub(clubId: string, confirmName: string): Promise<D
   if (!context) return { ok: false, message: "Klubben kunde inte raderas." };
   if (confirmName.trim() !== context.club.name.trim()) {
     return { ok: false, message: "Namnet stämmer inte med klubbens namn." };
+  }
+
+  // Receipts in Ekonomi are read only by the board and the Ekonom; an admin outside them cannot remove them.
+  const { data: finance } = await context.supabase.rpc("can_manage_finance", { p_club_id: clubId });
+  if (finance !== true) {
+    const { data: receipts } = await context.supabase.rpc("club_has_finance_receipts", { p_club_id: clubId });
+    if (receipts === true)
+      return {
+        ok: false,
+        message: "Klubben har kvitton i Ekonomi som bara styrelsen och ekonom kan ta bort. Be någon av dem ta bort posterna först.",
+      };
   }
 
   for (const id of CLUB_BUCKETS) {
