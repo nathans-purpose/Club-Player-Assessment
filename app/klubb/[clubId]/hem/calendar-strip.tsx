@@ -38,7 +38,7 @@ function Day({ base, day, first }: { base: string; day: CalendarDay; first: bool
   const label = `${WEEKDAY_SHORT[day.weekday]} ${dayNum}${month ? ` ${month}` : ""}`;
   return (
     <li
-      className={`relative flex min-w-0 snap-start flex-col gap-0.5 rounded-xl px-1 py-0.5 ${day.isToday ? "bg-surface-muted ring-1 ring-primary" : ""} ${day.isPast ? "opacity-60" : ""} ${day.weekday === 1 && !day.isToday ? "border-l border-border" : ""}`}
+      className={`relative flex min-w-0 snap-start flex-col gap-0.5 rounded-xl px-1 py-0.5 ${day.isToday ? "bg-surface-muted ring-1 ring-primary" : ""} ${day.weekday === 1 && !day.isToday ? "border-l border-border" : ""}`}
       aria-current={day.isToday ? "date" : undefined}
     >
       <div className={`flex items-baseline gap-1 whitespace-nowrap px-0.5 text-[11px] leading-tight ${day.isToday ? "font-semibold text-primary-ink" : "text-muted"}`}>
@@ -49,7 +49,8 @@ function Day({ base, day, first }: { base: string; day: CalendarDay; first: bool
           </>
         ) : (
           <span>
-            <span className={day.weekday >= 6 ? "text-danger/80" : ""}>{WEEKDAY_SHORT[day.weekday]}</span> <span className="num text-foreground">{dayNum}</span>
+            <span className={day.weekday >= 6 && !day.isPast ? "text-danger" : ""}>{WEEKDAY_SHORT[day.weekday]}</span>{" "}
+            <span className={`num ${day.isPast ? "" : "text-foreground"}`}>{dayNum}</span>
             {month && <span> {month}</span>}
           </span>
         )}
