@@ -85,7 +85,7 @@ export function RolesSettings({
 
       <section className={card} aria-labelledby="matrix">
         <h2 id="matrix" className="text-lg font-semibold">
-          Vem ser vad i spelidén
+          Vem ser vad i identiteten
         </h2>
         <p className="mt-1 max-w-prose text-sm text-muted">
           Bocka i vilka roller som får läsa varje del. Den som fyller i en del ser den alltid. Längst till höger väljer du om den
@@ -216,7 +216,7 @@ export function RolesSettings({
           Roller
         </h2>
         <p className="mt-1 max-w-prose text-sm text-muted">
-          Nivå 1 är högst. Området bestämmer vilken del av spelidén rollen fyller i. De inbyggda rollerna kan byta namn, och ni kan
+          Nivå 1 är högst. Området bestämmer vilken del av identiteten rollen fyller i. De inbyggda rollerna kan byta namn, och ni kan
           lägga till egna.
         </p>
         <ul className="mt-2 flex flex-col divide-y divide-border">

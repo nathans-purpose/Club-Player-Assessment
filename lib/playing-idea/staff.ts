@@ -62,7 +62,7 @@ export const STAFF_ROLE_DESCRIPTIONS: Record<string, string> = {
   goalkeeper_coach: "Målvaktens roll och uppspel.",
   fitness_coach: "Den fysiska profilen: tempo, snabbhet, uthållighet, styrka.",
   analyst: "Läser spelet och den fysiska profilen.",
-  medical: "Ser inget av spelidén som standard.",
+  medical: "Ser inget av identiteten som standard.",
 };
 
 export const PARTS = ["club_line", "goals", "finance", "squad", "game", "physical"] as const;

@@ -32,7 +32,7 @@ export function RoleBanner({ staff, clubId, isAdmin }: { staff: Staff; clubId: s
       <span className="text-muted">
         {own.length > 0
           ? t("idea.role.yourParts", "Du fyller i {parts}. Resten fylls i av andra roller.").replace("{parts}", own.join(" och "))
-          : t("idea.role.readOnly", "Din roll läser spelidén men fyller inte i någon del.")}
+          : t("idea.role.readOnly", "Din roll läser identiteten men fyller inte i någon del.")}
       </span>
     </p>
   );

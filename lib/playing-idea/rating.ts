@@ -1,7 +1,7 @@
 // How the playing-idea attributes plug into the assessment: on the card they
 // are ratings like categories (key "attr:<attribute>"), and in summaries
 // (Översikt, Samlad bedömning) they are grouped into one category per
-// attribute group: "Spelidé: Teknik", "Spelidé: Fysik" and so on.
+// attribute group: "Identitet: Teknik", "Identitet: Fysik" and so on.
 
 import { attributeRatingKey, type FormCategory } from "../assessment/form";
 import type { Category, ScoreRow } from "../calc";
@@ -46,7 +46,7 @@ export function ideaCategories(profile: Profile | null): Category[] {
   return ATTRIBUTE_GROUPS.filter((group) => ATTRIBUTE_KEYS.some((k) => ATTRIBUTES[k].group === group && used.has(k))).map(
     (group) => ({
       id: ideaCategoryId(group),
-      name: `Spelidé: ${ATTRIBUTE_GROUP_LABELS[group]}`,
+      name: `Identitet: ${ATTRIBUTE_GROUP_LABELS[group]}`,
       isActive: true,
       subcategories: ATTRIBUTE_KEYS.filter((k) => ATTRIBUTES[k].group === group).map((k) => ({
         id: attributeRatingKey(k),

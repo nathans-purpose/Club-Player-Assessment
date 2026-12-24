@@ -33,7 +33,7 @@ export function StartMethods({
       <p className={card}>
         Spelet fylls i av klubbens tränare. Din roll fyller i sin egen del på{" "}
         <Link href={base} className="underline">
-          Spelidé
+          Identitet
         </Link>
         .
       </p>
@@ -79,7 +79,7 @@ export function StartMethods({
           <span className={`${tag} self-start`}>Egna ord</span>
           <h2 className="text-lg font-semibold">Skriv eller prata</h2>
           <p className="text-sm text-muted">
-            Beskriv spelidén med egna ord, skriv eller prata in. Texten sparas i Spelet, och sedan går ni igenom frågorna med den
+            Beskriv identiteten med egna ord, skriv eller prata in. Texten sparas i Spelet, och sedan går ni igenom frågorna med den
             som stöd.
           </p>
           <button
@@ -129,7 +129,7 @@ export function StartMethods({
           }}
         >
           <label htmlFor="idea-text" className="text-lg font-semibold">
-            Er spelidé med egna ord
+            Er identitet med egna ord
           </label>
           <textarea
             id="idea-text"

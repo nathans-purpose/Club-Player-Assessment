@@ -61,7 +61,7 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
           className="mt-1 max-w-prose text-muted"
           {...te(
             "scouting.intro",
-            "Spelare utanför truppen som ni har sett under säsongen. Varje spelare jämförs med kravprofilen för sin position, så det syns vem som passar spelidén.",
+            "Spelare utanför truppen som ni har sett under säsongen. Varje spelare jämförs med kravprofilen för sin position, så det syns vem som passar identiteten.",
           )}
         />
       </div>
@@ -130,7 +130,7 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
                             .join(" · ")}
                         </span>
                         <span className="mt-2 flex items-center gap-2 text-xs text-muted">
-                          {t("scouting.fit", "Passar spelidén")}
+                          {t("scouting.fit", "Passar identiteten")}
                           <span className="h-1.5 flex-1 overflow-hidden rounded bg-surface-muted" aria-hidden>
                             <span className="block h-full bg-primary" style={{ width: `${fit ?? 0}%` }} />
                           </span>

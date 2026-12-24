@@ -77,7 +77,7 @@ export function ScoutedSummary({
           <div className="flex items-end justify-between gap-3">
             <div>
               <h2 id="fit" className="text-sm font-semibold text-muted">
-                {t("scouting.fitTitle", "Passar spelidén")}
+                {t("scouting.fitTitle", "Passar identiteten")}
               </h2>
               <p className="text-3xl font-extrabold leading-none text-primary-ink">{fit === null ? "–" : `${fit} %`}</p>
             </div>

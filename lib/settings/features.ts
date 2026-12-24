@@ -1,5 +1,5 @@
 // The optional parts of the app a club can choose. Trupp, Hem, Notiser and
-// Spelidé are the core and always there; the parts below can be turned off
+// Identitet are the core and always there; the parts below can be turned off
 // when the club has nobody doing that work, and on again later. Turning a part
 // off only hides it: saved data stays (clubs.features).
 
@@ -41,7 +41,7 @@ export const FEATURE_COPY: Record<ClubFeature, { title: string; who: string; bod
   tactics: {
     title: "Taktik",
     who: "För tränare som vill ta ut laget och visa hur ni spelar",
-    body: "Laguppställning med roller och avbytare utifrån spelidén, och en taktiktavla där ni ritar löpningar, passningar och ytor steg för steg.",
+    body: "Laguppställning med roller och avbytare utifrån identiteten, och en taktiktavla där ni ritar löpningar, passningar och ytor steg för steg.",
     menuLabel: "Taktik",
   },
   scouting: {
@@ -59,7 +59,7 @@ export const FEATURE_COPY: Record<ClubFeature, { title: string; who: string; bod
   match: {
     title: "Matcher",
     who: "För klubbar med analytiker eller en tränare som följer upp matcher",
-    body: "Utvärdera varje match mot spelidén, betyg per spelare och mönster mot olika typer av motståndare.",
+    body: "Utvärdera varje match mot identiteten, betyg per spelare och mönster mot olika typer av motståndare.",
     menuLabel: "Match",
   },
   season: {

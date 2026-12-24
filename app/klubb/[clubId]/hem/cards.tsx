@@ -344,7 +344,7 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
   // Like Datahub's default: everyone who can play a position counts. Each
   // position's colour compares its players with the number the club wants.
   const coverage = new Map(overview.pitch.map((s) => [s.code as string, s.coverage]));
-  // With a formation (Taktik or Spelidé) the dots stand where the players do,
+  // With a formation (Taktik or Identitet) the dots stand where the players do,
   // halfway between their place with and without the ball (Sammanlagt).
   // Without one, every marked position at its usual place.
   const spots = (
@@ -881,7 +881,7 @@ export function ScoutingCard({
 }
 
 // ---------------------------------------------------------------------------
-// Klubben: Spelidé and Säsong
+// Klubben: Identitet and Säsong
 // ---------------------------------------------------------------------------
 
 export function ClubCard({
@@ -904,12 +904,12 @@ export function ClubCard({
     <Card
       title={title}
       href={showIdea ? `${base}/spelide` : `${base}/sasong`}
-      linkLabel={showIdea ? t("nav.menu.playingIdea", "Spelidé") : t("nav.menu.season", "Säsong")}
+      linkLabel={showIdea ? t("nav.menu.playingIdea", "Identitet") : t("nav.menu.season", "Säsong")}
       compact={
         showIdea ? (
           <TileValue
             value={formatPercent(total ? (answered / total) * 100 : null)}
-            label={t("home.club.tileIdea", "spelidé")}
+            label={t("home.club.tileIdea", "identitet")}
           >
             <span className="text-[11px] text-muted">
               {t("home.club.profile", "kravprofil")}: {hasProfile ? t("home.club.yes", "Klar") : t("home.club.no", "Saknas")}
@@ -925,14 +925,14 @@ export function ClubCard({
           <div className="grid grid-cols-2 gap-3">
             <Big
               value={formatPercent(total ? (answered / total) * 100 : null)}
-              label={t("home.club.idea", "av spelidén ifylld")}
+              label={t("home.club.idea", "av identiteten ifylld")}
             />
             <Big
               value={hasProfile ? t("home.club.yes", "Klar") : t("home.club.no", "Saknas")}
               label={t("home.club.profile", "kravprofil")}
             />
           </div>
-          <ul className="-mx-1.5 flex flex-col gap-0.5" aria-label={t("home.club.parts", "Spelidén del för del")}>
+          <ul className="-mx-1.5 flex flex-col gap-0.5" aria-label={t("home.club.parts", "Identiteten del för del")}>
             {parts.map((p) => {
               const content = (
                 <>

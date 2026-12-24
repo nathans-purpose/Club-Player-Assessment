@@ -129,7 +129,7 @@ async function Scouted({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
         <div className="flex flex-col gap-6">
           <section aria-labelledby="fit" className={card}>
             <h2 id="fit" className="text-lg font-semibold">
-              {t("scouting.fitTitle", "Passar spelidén")}
+              {t("scouting.fitTitle", "Passar identiteten")}
             </h2>
             <p className="text-4xl font-extrabold text-primary-ink">{fit === null ? "–" : `${fit} %`}</p>
             <p className="text-sm text-muted">
@@ -158,7 +158,7 @@ async function Scouted({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
               </tbody>
             </table>
             <p className="mt-2 text-xs text-muted">
-              {t("scouting.profileFrom", "Egenskaperna kommer från kravprofilen i Spelidé.")}{" "}
+              {t("scouting.profileFrom", "Egenskaperna kommer från kravprofilen i Identitet.")}{" "}
               <Link href={`/klubb/${clubId}/spelide/kravprofil`} className="underline">
                 {t("scouting.profileLink", "Kravprofil")}
               </Link>

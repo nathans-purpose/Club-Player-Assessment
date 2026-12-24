@@ -372,7 +372,7 @@ const physical: Section = {
   key: "physical",
   part: "physical",
   title: "Fysisk profil",
-  intro: "Vad spelidén kräver av kroppen.",
+  intro: "Vad identiteten kräver av kroppen.",
   basic: {
     key: "physical.intensity",
     label: "Hur intensivt spelar ni?",
@@ -431,7 +431,7 @@ export const NOTE_PROMPTS: Partial<Record<Part, string>> = {
   goals: "Skriv ett mål, till exempel ”Topp 3 2027”.",
   finance: "Budget, löner, försäljningar …",
   squad: "Något mer om truppen?",
-  game: "Beskriv spelidén med egna ord.",
+  game: "Beskriv identiteten med egna ord.",
 };
 
 /** The value a question has: the answer if given, else what the basic answer implies. */

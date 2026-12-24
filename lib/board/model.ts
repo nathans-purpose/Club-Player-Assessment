@@ -13,8 +13,8 @@ export const STATUS_LABELS: Record<DecisionStatus | "late", string> = {
 
 export type DecisionLink = "goals" | "club_line" | "recruitment" | "finance";
 export const LINK_LABELS: Record<DecisionLink, string> = {
-  goals: "Spelidé, Mål",
-  club_line: "Spelidé, Klubbens linje",
+  goals: "Identitet, Mål",
+  club_line: "Identitet, Klubbens linje",
   recruitment: "Säsong, rekrytering",
   finance: "Ekonomi",
 };

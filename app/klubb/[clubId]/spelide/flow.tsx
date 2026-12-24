@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-// The coach's way through Spelidé, one page after the other: how the team plays,
+// The coach's way through Identitet, one page after the other: how the team plays,
 // then formation and roles, then the requirement profile the players are
 // assessed on. Every answer saves as it is given, so each page ends with
 // "Spara och fortsätt" to the next one and "Spara och stäng" out.
@@ -23,14 +23,14 @@ export function flowHref(clubId: string, step: FlowStep, onboardingNext: string 
   return onboardingNext ? `${path}?next=${encodeURIComponent(onboardingNext)}` : path;
 }
 
-/** "← Spelidé", or back to Kom igång's Spelidé step while the club is being set up. */
+/** "← Identitet", or back to Kom igång's Identitet step while the club is being set up. */
 export function FlowBack({ clubId, onboardingNext }: { clubId: string; onboardingNext: string | null }) {
   return (
     <Link
       href={onboardingNext ? `/kom-igang/${clubId}/spelide` : `/klubb/${clubId}/spelide`}
       className="inline-flex min-h-11 items-center text-sm underline"
     >
-      {onboardingNext ? "← Kom igång" : "← Spelidé"}
+      {onboardingNext ? "← Kom igång" : "← Identitet"}
     </Link>
   );
 }
@@ -47,7 +47,7 @@ export function FlowTrail({
 }) {
   const at = GAME_FLOW.findIndex((s) => s.key === current);
   return (
-    <nav aria-label="Spelidén steg för steg">
+    <nav aria-label="Identiteten steg för steg">
       <ol className="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm">
         {GAME_FLOW.map((step, i) => {
           const state = i < at ? "done" : i === at ? "current" : "todo";

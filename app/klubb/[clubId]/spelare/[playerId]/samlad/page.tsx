@@ -108,7 +108,7 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
   const comments = assessments.filter((a) => a.comment);
   const spreadLabel = t("combined.spread", "Spridning {min}–{max}");
 
-  // "Passar spelidén": the leaders' attribute scores against the requirement
+  // "Passar identiteten": the leaders' attribute scores against the requirement
   // profile of the player's main position.
   const profile = categories.profile;
   const attributeRows = assessments.flatMap((a) => a.assessment_attribute_scores ?? []);
@@ -265,15 +265,15 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
       {profile && ideaGroup && ideaFit && (
         <section aria-labelledby="idea-heading" className="flex flex-col gap-3">
           <h2 id="idea-heading" className="text-lg font-semibold">
-            {t("combined.idea", "Passar spelidén")}
+            {t("combined.idea", "Passar identiteten")}
           </h2>
           <p className="text-sm text-muted">
             {t(
               "combined.ideaHint",
-              "Snittet av ledarnas betyg på det spelidén kräver av en {group}. Viktiga egenskaper väger dubbelt.",
+              "Snittet av ledarnas betyg på det identiteten kräver av en {group}. Viktiga egenskaper väger dubbelt.",
             ).replace("{group}", t(`positionGroup.${ideaGroup}`, POSITION_GROUP_LABELS[ideaGroup]).toLowerCase())}
           </p>
-          <Tile label={t("combined.ideaFit", "Passar spelidén")}>
+          <Tile label={t("combined.ideaFit", "Passar identiteten")}>
             <ScoreValue value={ideaFit.score} large />
             <span className="mt-1 block text-sm text-muted">
               {t("combined.ideaOf", "utifrån {rated} av {total} egenskaper")

@@ -8,7 +8,7 @@ import { requireAdminClub } from "@/lib/onboarding/club";
 import { loadStaff } from "@/lib/playing-idea/data";
 import { Stepper } from "../../stepper";
 
-export const metadata: Metadata = { title: `Spelidé – ${APP_NAME}` };
+export const metadata: Metadata = { title: `Identitet – ${APP_NAME}` };
 
 // Kom igång 5: the playing idea comes first, before the players, so the
 // assessment knows what the club is looking for. It can be skipped.
@@ -34,7 +34,7 @@ async function PlayingIdeaStep({ params, searchParams }: PageProps<"/kom-igang/[
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold">{t("onboarding.idea.title", "Börja med er spelidé")}</h1>
+        <h1 className="text-2xl font-bold">{t("onboarding.idea.title", "Börja med er identitet")}</h1>
         <p className="mt-2 max-w-prose text-muted">
           {t(
             "onboarding.idea.intro",

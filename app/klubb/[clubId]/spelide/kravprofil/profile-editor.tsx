@@ -106,8 +106,8 @@ export function ProfileEditor({ clubId, stored, suggestion, reasons, canEdit, on
           {changed
             ? "Ändringar som inte är sparade ännu."
             : savedVersion
-              ? notice ?? "Sparad kravprofil. Ändras spelidén uppdateras den inte av sig själv."
-              : "Förslag från spelidén, inte sparat ännu."}
+              ? notice ?? "Sparad kravprofil. Ändras identiteten uppdateras den inte av sig själv."
+              : "Förslag från identiteten, inte sparat ännu."}
         </p>
         {canEdit && (
           <>
@@ -116,7 +116,7 @@ export function ProfileEditor({ clubId, stored, suggestion, reasons, canEdit, on
             </button>
             {!sameProfile(draft, suggestion) && (
               <button type="button" disabled={pending} onClick={() => setDraft(suggestion)} className={buttonSecondary}>
-                Bygg om från spelidén
+                Bygg om från identiteten
               </button>
             )}
           </>
