@@ -1,7 +1,7 @@
 // The four ways to look at a shape: with the ball, without the ball, the two
 // blended (each player halfway between where they stand in the two phases), or
 // both side by side. The same choice is offered wherever a formation is shown
-// (Spelidé › Formation och roller, Taktik), and Hem shows the blended shape.
+// (Identitet › Formation och roller, Taktik), and Hem shows the blended shape.
 
 import type { Slot } from "@/lib/playing-idea/formations";
 import { matchSlots, slotsOf } from "./formations";

@@ -164,7 +164,7 @@ export async function PlayerProfile({
           "profile.positionsInfo",
           "Tryck på en position för att ändra hur bra den funkar för spelaren. Färgen visar din nivå.",
         ),
-        fitTitle: t("profile.fitTitle", "Passar spelidén"),
+        fitTitle: t("profile.fitTitle", "Passar identiteten"),
         fitInfo: t(
           "profile.fitInfo",
           "Hur väl spelaren passar varje position i er kravprofil, 1–10. Välj en position för att se vilka egenskaper den kräver.",

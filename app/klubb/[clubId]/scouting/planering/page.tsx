@@ -58,7 +58,7 @@ async function Plan({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/planeri
           className="mt-1 max-w-prose text-muted"
           {...te(
             "scouting.plan.intro",
-            "Per position: hur många som finns kvar varje år, hur många ni vill ha, vad spelidén kräver och vilka scoutade spelare som kan fylla luckan.",
+            "Per position: hur många som finns kvar varje år, hur många ni vill ha, vad identiteten kräver och vilka scoutade spelare som kan fylla luckan.",
           )}
         />
       </div>

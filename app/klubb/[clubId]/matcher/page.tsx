@@ -36,7 +36,7 @@ async function Matches({ params }: Pick<PageProps<"/klubb/[clubId]/matcher">, "p
           className="mt-1 max-w-prose text-muted"
           {...te(
             "matches.intro",
-            "Utvärdera varje match: vilka som spelade, hur motståndaren spelade och hur ni följde spelidén. Med tiden syns hur spelarna klarar olika sorters motstånd.",
+            "Utvärdera varje match: vilka som spelade, hur motståndaren spelade och hur ni följde identiteten. Med tiden syns hur spelarna klarar olika sorters motstånd.",
           )}
         />
         {!context.access.writeMatches && (

@@ -1,6 +1,6 @@
 // The player card per position: which requirement-profile attributes a
 // player is rated on, who may rate them, and how well the player fits the
-// playing idea ("Passar spelidén").
+// playing idea ("Passar identiteten").
 
 import type { PositionCode, PositionLevel } from "@/lib/positions";
 import type { SquadGroup } from "@/lib/players/squad-groups";
@@ -76,7 +76,7 @@ export function mayRate(area: StaffArea | null, group: PositionGroup, key: Attri
 const WEIGHT: Record<Importance, number> = { 3: 2, 2: 1 };
 
 /**
- * "Passar spelidén": the weighted average (1–10) of the player's scores on the
+ * "Passar identiteten": the weighted average (1–10) of the player's scores on the
  * group's attributes, or null when no attribute has a score. `rated` says how
  * many of the group's attributes the average is based on.
  */

@@ -350,13 +350,13 @@ function AddTeams({
           <select value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} className={`${input} w-full min-w-0 font-normal`}>
             {teams.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name}s spelidé, kravprofil och bedömning
+                {t.name}s identitet, kravprofil och bedömning
               </option>
             ))}
-            <option value="">Appens standard (tom spelidé)</option>
+            <option value="">Appens standard (tom identitet)</option>
           </select>
           <span className="text-xs font-normal text-muted">
-            Så får alla lag samma röda tråd. Dolda rader i spelidén och styrelsens mål följer inte med.
+            Så får alla lag samma röda tråd. Dolda rader i identiteten och styrelsens mål följer inte med.
           </span>
         </label>
       )}

@@ -13,7 +13,7 @@ import { NotesEditor } from "../notes-editor";
 import { RoleBanner } from "../role-banner";
 import { SectionsEditor } from "../sections-editor";
 
-export const metadata: Metadata = { title: `Spelidé – ${APP_NAME}` };
+export const metadata: Metadata = { title: `Identitet – ${APP_NAME}` };
 
 export default function PartPage({ params, searchParams }: PageProps<"/klubb/[clubId]/spelide/[part]">) {
   return (

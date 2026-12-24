@@ -12,7 +12,7 @@ test("signed-out visitors see the start page and reach the login page from it", 
   // On phones the top bar has no room for it; the link at the end of the page is there.
   await page.getByRole("link", { name: "Så fungerar det" }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/sa-fungerar-det$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Från spelidé till trupp" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Från identitet till trupp" })).toBeVisible();
 
   await page.getByRole("link", { name: "Logga in" }).first().click();
   await expect(page).toHaveURL(/\/logga-in$/);

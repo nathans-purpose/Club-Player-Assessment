@@ -155,7 +155,7 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   const summary = page.getByTestId("scouted-summary");
   await expect(summary.getByRole("row", { name: /Huvudspel/ })).toContainText("8");
   await expect(summary).toContainText("”Stark i luften.”");
-  await expect(summary.getByRole("region", { name: "Passar spelidén" })).toContainText("%");
+  await expect(summary.getByRole("region", { name: "Passar identiteten" })).toContainText("%");
   await expectNoHorizontalScroll(page);
   await summary.getByRole("link", { name: "Ändra" }).click();
   await expect(page.getByRole("heading", { name: "Din rapport" })).toBeVisible();
@@ -167,7 +167,7 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
 
   await page.getByRole("link", { name: /Påhittad Mittback/ }).click();
   await page.getByTestId("scouted-summary").getByRole("link", { name: "Ändra" }).click();
-  await expect(page.getByRole("region", { name: "Passar spelidén" })).toContainText("%");
+  await expect(page.getByRole("region", { name: "Passar identiteten" })).toContainText("%");
   await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Aktuell för värvning" }).click();
   await page.getByLabel("Aktuell inför säsong").selectOption(String(year + 1));
   await page.getByRole("button", { name: "Spara", exact: true }).click();

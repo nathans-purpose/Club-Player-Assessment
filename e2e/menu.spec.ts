@@ -48,7 +48,7 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await expect(nav.getByText("Huvudtränare", { exact: true })).toBeVisible();
   const links = nav.getByRole("link");
   await expect(links.first()).toHaveText("Hem");
-  for (const name of ["Notiser", "Trupp", "Datahub", "Scouting", "Träning", "Match", "Spelidé", "Säsong"]) {
+  for (const name of ["Notiser", "Trupp", "Datahub", "Scouting", "Träning", "Match", "Identitet", "Säsong"]) {
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
   }
   await expect(nav.getByText("Fler sidor")).toHaveCount(0);

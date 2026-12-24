@@ -1,4 +1,4 @@
-// Formations for Taktik. Eleven-a-side comes from the playing idea (Spelidé),
+// Formations for Taktik. Eleven-a-side comes from the playing idea (Identitet),
 // so a tactic starts from the same shape and roles. Amateur and youth teams
 // often play nine, seven or five a side, so those formats are added here; their
 // slots reuse the same keys and position groups, so roles and the requirement

@@ -154,7 +154,7 @@ export function profileColumns(input: {
   return columns;
 }
 
-/** "Passar spelidén" per position group with a profile: the leader's own and the staff's. */
+/** "Passar identiteten" per position group with a profile: the leader's own and the staff's. */
 export function groupFits(
   profile: Profile | null,
   mine: Record<string, number>,

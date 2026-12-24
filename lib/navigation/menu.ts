@@ -58,7 +58,7 @@ export const MENU_LABELS: Record<MenuItem, string> = {
   match: "Match",
   board: "Styrelse",
   finance: "Ekonomi",
-  playingIdea: "Spelidé",
+  playingIdea: "Identitet",
   season: "Säsong",
 };
 

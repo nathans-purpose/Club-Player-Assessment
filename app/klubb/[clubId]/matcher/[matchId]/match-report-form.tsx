@@ -203,7 +203,7 @@ export function MatchReportForm({
 
         <section aria-labelledby="idea" className={card}>
           <h2 id="idea" className="text-lg font-semibold">
-            Vi mot spelidén
+            Vi mot identiteten
           </h2>
           <p className="mb-3 text-sm text-muted">1 = långt ifrån, 5 = precis som vi vill spela.</p>
           <ul className="flex flex-col gap-3">
