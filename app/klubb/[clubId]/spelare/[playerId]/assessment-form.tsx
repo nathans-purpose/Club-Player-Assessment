@@ -293,6 +293,10 @@ export function AssessmentForm({
         <MissingFrame id="positions" missing={isMissing("positions")} label={copy.missing}>
           <PositionPicker
             positions={positions}
+            // Lying down and capped by the window's height, so the whole pitch
+            // fits above the Skicka in bar on the first screen.
+            orientation="horizontal"
+            pitchClassName="w-full max-w-[min(36rem,calc((100dvh-28rem)/0.68))] min-w-64"
             value={state.positions}
             onChange={(code, level) =>
               update((s) => {

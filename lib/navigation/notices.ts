@@ -113,7 +113,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
       key: "assess",
       kind: "todo",
       text: f.previousSeason
-        ? `Ny säsong, nya betyg: du har ${plural(f.playersLeft, "spelare", "spelare")} kvar att bedöma. Du ser vad du satte ${f.previousSeason}.`
+        ? `Ny säsong, nya betyg: du har ${plural(f.playersLeft, "spelare", "spelare")} kvar att bedöma. Du ser föregående års betyg (${f.previousSeason}).`
         : `Du har ${plural(f.playersLeft, "spelare", "spelare")} kvar att bedöma den här säsongen.`,
       href: `${club}/spelare`,
       action: "Bedöm spelare",

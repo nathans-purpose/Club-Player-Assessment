@@ -110,7 +110,7 @@ async function ConfirmSquad({ params }: Pick<PageProps<"/klubb/[clubId]/faststal
                   text: (previous
                     ? t(
                         "squad.confirm.next",
-                        "Nästa steg: bedöm spelarna för {season}. Du ser vad du satte {previous} vid varje betyg.",
+                        "Nästa steg: bedöm spelarna för {season}. Du ser föregående års betyg ({previous}) vid varje betyg.",
                       )
                     : t("squad.confirm.nextFirst", "Nästa steg: bedöm spelarna för {season}.")
                   )

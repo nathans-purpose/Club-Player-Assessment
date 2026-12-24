@@ -73,7 +73,7 @@ async function Players({ params }: Pick<PageProps<"/klubb/[clubId]/spelare">, "p
         <p className="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm">
           {t(
             "players.newSeason",
-            "Säsong {season} är en ny start: bedöm spelarna igen. På varje spelarkort ser du vad du satte {previous}, så du kan ändra det som har ändrats eller ta samma.",
+            "Säsong {season} är en ny start: bedöm spelarna igen. På varje spelarkort ser du föregående års betyg ({previous}), så du kan ändra det som har ändrats eller ta samma.",
           )
             .replace("{season}", season.label)
             .replace("{previous}", previous.label)}
