@@ -10,13 +10,12 @@ describe("clubMenu", () => {
     expect(more).toEqual([]);
   });
 
-  it("follows the role: the board sees the squad, scouting and the club pages", () => {
-    expect(clubMenu({ ...base, area: "board" }).main).toEqual([
+  it("follows the role: the board gets its own part, the squad in numbers and the club pages", () => {
+    expect(clubMenu({ ...base, area: "board", canReadBoard: true }).main).toEqual([
       "home",
       "notices",
-      "squad",
+      "board",
       "datahub",
-      "scouting",
       "playingIdea",
       "season",
     ]);
@@ -27,9 +26,15 @@ describe("clubMenu", () => {
   });
 
   it("moves an admin's other pages to Fler sidor instead of hiding them", () => {
-    const { main, more } = clubMenu({ ...base, area: "board", isAdmin: true });
-    expect(main).toContain("scouting");
-    expect(more).toEqual(["tactics", "training", "match"]);
+    const { main, more } = clubMenu({ ...base, area: "board", isAdmin: true, canReadBoard: true });
+    expect(main).toContain("board");
+    expect(more).toEqual(["squad", "tactics", "scouting", "training", "match"]);
+  });
+
+  it("shows Styrelse only to those who may read it, never because of the admin rights", () => {
+    expect(clubMenu({ ...base, area: "coaching", isAdmin: true }).main).not.toContain("board");
+    expect(clubMenu({ ...base, area: "coaching", isAdmin: true }).more).not.toContain("board");
+    expect(clubMenu({ ...base, area: "sporting", canReadBoard: true }).main).toContain("board");
   });
 
   it("leaves out the team pages when the club has no team, and Scouting without the right to scout", () => {

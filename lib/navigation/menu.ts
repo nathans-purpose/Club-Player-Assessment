@@ -9,6 +9,9 @@ import { ALL_FEATURES, isMenuItemOff, type ClubFeature } from "@/lib/settings/fe
 export const MENU_ITEMS = [
   "home",
   "notices",
+  // The board's own part: meetings, decisions, year wheel, finances. Right
+  // after Notiser, as it is the board's daily work.
+  "board",
   "squad",
   "datahub",
   "tactics",
@@ -31,6 +34,7 @@ export const MENU_PATHS: Record<MenuItem, string> = {
   scouting: "scouting",
   training: "fys",
   match: "matcher",
+  board: "styrelse",
   playingIdea: "spelide",
   season: "sasong",
 };
@@ -49,6 +53,7 @@ export const MENU_LABELS: Record<MenuItem, string> = {
   scouting: "Scouting",
   training: "Träning",
   match: "Match",
+  board: "Styrelse",
   playingIdea: "Spelidé",
   season: "Säsong",
 };
@@ -58,7 +63,8 @@ export const CLUB_ITEMS: readonly MenuItem[] = ["playingIdea", "season"];
 
 // What each role works with. Coaches (and roles without an area) see everything.
 const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
-  board: ["home", "notices", "squad", "datahub", "scouting", "playingIdea", "season"],
+  // The board's menu is its own work (TJ, 2026-12-23): the squad in numbers stays, the daily sporting pages go.
+  board: ["home", "notices", "board", "datahub", "playingIdea", "season"],
   sporting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea", "season"],
   coaching: MENU_ITEMS,
   goalkeeping: ["home", "notices", "squad", "datahub", "tactics", "training", "match", "playingIdea"],
@@ -77,6 +83,7 @@ export function clubMenu({
   isAdmin,
   hasTeam,
   canScout,
+  canReadBoard = false,
   features = ALL_FEATURES,
 }: {
   area: StaffArea | null;
@@ -84,14 +91,22 @@ export function clubMenu({
   hasTeam: boolean;
   /** staffAccess().scouting: scouted players are closed to everyone else in the database. */
   canScout: boolean;
+  /**
+   * Styrelse is the board's, plus roles the club lets read it. It never moves
+   * to "Fler sidor": being admin gives no access to it.
+   */
+  canReadBoard?: boolean;
   /** The parts the club has chosen to use (Inställningar › Funktioner). A part that is off is gone for everyone. */
   features?: readonly ClubFeature[];
 }): Menu {
   // Datahub, Taktik, Scouting, Träning and Match need a team; Scouting also needs the right to scout.
   const exists = (item: MenuItem) =>
     !isMenuItemOff(item, features) &&
+    (item === "board" ? canReadBoard : true) &&
     (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" || item === "tactics" || item === "datahub" ? hasTeam : true);
-  const mine = new Set(area ? BY_AREA[area] : MENU_ITEMS);
+  const mine = new Set<MenuItem>(area ? BY_AREA[area] : MENU_ITEMS);
+  // A reader of Styrelse (e.g. the sporting director) has it in the menu too.
+  if (canReadBoard) mine.add("board");
   const main = MENU_ITEMS.filter((item) => exists(item) && mine.has(item));
   const more = isAdmin ? MENU_ITEMS.filter((item) => exists(item) && !mine.has(item)) : [];
   return { main, more };

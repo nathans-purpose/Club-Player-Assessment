@@ -36,6 +36,8 @@ export type NoticeFacts = {
   seasonDatesMissing: boolean;
   /** In the season's last month, for those who may start the next one. */
   seasonToStart?: { current: string; next: string } | null;
+  /** Board decisions this member is responsible for and that are not done. */
+  boardDecisions?: { open: number; late: number } | null;
 };
 
 // The board and medical staff don't rate players (lib/playing-idea).
@@ -56,6 +58,18 @@ export function buildNotices(f: NoticeFacts): Notice[] {
       text: `Säsong ${current} går mot sitt slut. Starta ${next} som ett nytt kapitel. Inget raderas.`,
       href: `${club}/ny-sasong`,
       action: `Starta säsong ${next}`,
+    });
+  }
+  if (f.boardDecisions && f.boardDecisions.open > 0) {
+    const { open, late } = f.boardDecisions;
+    notices.push({
+      key: "board-decisions",
+      kind: "todo",
+      text:
+        `Du är ansvarig för ${plural(open, "beslut", "beslut")} från styrelsen som inte är klara` +
+        (late ? `, varav ${late} har passerat sitt datum.` : "."),
+      href: `${club}/styrelse/beslut?visa=mina`,
+      action: "Se besluten",
     });
   }
   if (f.squadToConfirm && f.squadToConfirm.left > 0) {

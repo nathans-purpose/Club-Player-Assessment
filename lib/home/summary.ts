@@ -8,7 +8,7 @@ import type { MenuItem } from "@/lib/navigation/menu";
 // Which cards a member sees
 // ---------------------------------------------------------------------------
 
-export const HOME_CARDS = ["squad", "pitch", "match", "training", "scouting", "club"] as const;
+export const HOME_CARDS = ["board", "squad", "pitch", "match", "training", "scouting", "club"] as const;
 export type HomeCard = (typeof HOME_CARDS)[number];
 
 /**
@@ -19,6 +19,8 @@ export function homeCards(menu: readonly MenuItem[]): HomeCard[] {
   const has = (item: MenuItem) => menu.includes(item);
   return HOME_CARDS.filter((card) => {
     switch (card) {
+      case "board":
+        return has("board");
       case "squad":
       case "pitch":
         return has("squad") || has("datahub");

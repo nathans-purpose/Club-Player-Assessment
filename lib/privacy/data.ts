@@ -81,6 +81,17 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
     seasonRows("season_rosters"),
     rows(supabase.from("club_permissions").select("*").eq("club_id", clubId)),
   ]);
+  // The board's part, as far as the exporting admin may read it (the board's own; nothing for an admin outside it).
+  const [boardMeetings, boardDecisions, boardCalendar, boardBudgetLines, boardBudgetYears] = await Promise.all([
+    rows(supabase.from("board_meetings").select("*").eq("club_id", clubId)),
+    rows(supabase.from("board_decisions").select("*").eq("club_id", clubId)),
+    rows(supabase.from("board_calendar_items").select("*").eq("club_id", clubId)),
+    rows(supabase.from("board_budget_lines").select("*").eq("club_id", clubId)),
+    rows(supabase.from("board_budget_years").select("*").eq("club_id", clubId)),
+  ]);
+  const boardAgenda = none(ids(boardMeetings))
+    ? []
+    : await rows(supabase.from("board_agenda_items").select("*").in("meeting_id", ids(boardMeetings)));
   const evaluationRatings = none(ids(evaluations))
     ? []
     : await rows(supabase.from("season_evaluation_ratings").select("*").in("evaluation_id", ids(evaluations)));
@@ -190,6 +201,12 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
       season_rosters: rosters,
       club_permissions: permissions,
       team_tactics: tactics,
+      board_meetings: boardMeetings,
+      board_agenda_items: boardAgenda,
+      board_decisions: boardDecisions,
+      board_calendar_items: boardCalendar,
+      board_budget_lines: boardBudgetLines,
+      board_budget_years: boardBudgetYears,
     },
   };
 }

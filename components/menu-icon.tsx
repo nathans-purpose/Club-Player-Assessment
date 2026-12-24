@@ -61,6 +61,13 @@ const ICONS: Record<MenuItem, ReactNode> = {
       <path d="M12 3v5.2M15.4 10.7l5-1.6M14.1 14.7l3.1 4.3M9.9 14.7l-3.1 4.3M8.6 10.7l-5-1.6" />
     </>
   ),
+  // The board: a building with columns, the club as an association.
+  board: (
+    <>
+      <path d="M3.5 9.5L12 4l8.5 5.5z" {...soft} />
+      <path d="M6 12v6M10 12v6M14 12v6M18 12v6M3.5 20.5h17" />
+    </>
+  ),
   playingIdea: (
     <>
       <path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z" {...soft} />

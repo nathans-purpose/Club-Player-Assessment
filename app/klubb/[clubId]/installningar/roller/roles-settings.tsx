@@ -21,7 +21,18 @@ const input =
 
 type Result = { ok: true } | { ok: false; message: string };
 
-export function RolesSettings({ clubId, staff, confirmers }: { clubId: string; staff: Staff; confirmers: string[] }) {
+export function RolesSettings({
+  clubId,
+  staff,
+  confirmers,
+  boardReaders = [],
+}: {
+  clubId: string;
+  staff: Staff;
+  confirmers: string[];
+  /** Roles outside the board that may read Styrelse; the board's own roles always may. */
+  boardReaders?: string[];
+}) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const run = (action: () => Promise<Result>) => {
@@ -142,8 +153,9 @@ export function RolesSettings({ clubId, staff, confirmers }: { clubId: string; s
           Vem får göra vad
         </h2>
         <p className="mt-1 max-w-prose text-sm text-muted">
-          Bocka i vilka roller som får göra det. Admins får alltid. Att fastställa truppen är att markera vilka spelare som är kvar
-          inför seriestarten.
+          Bocka i vilka roller som får göra det. Att fastställa truppen är att markera vilka spelare som är kvar inför seriestarten,
+          och admins får alltid. Styrelsens del (möten, beslut och årshjul) läser bara styrelsen, om ni inte bockar i fler roller
+          här. De ser inte det som är märkt bara styrelsen, och aldrig ekonomin. Att vara admin räcker inte.
         </p>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
@@ -172,6 +184,23 @@ export function RolesSettings({ clubId, staff, confirmers }: { clubId: string; s
                       disabled={pending}
                       aria-label={`${r.name} får fastställa truppen`}
                       onChange={(e) => run(() => setPermission(clubId, "confirm_squad", r.id, e.target.checked))}
+                      className="h-5 w-5 accent-[var(--primary)]"
+                    />
+                  </td>
+                ))}
+              </tr>
+              <tr className="border-t border-border">
+                <th scope="row" className="min-w-44 p-2 text-left font-medium">
+                  Läsa styrelsens del
+                </th>
+                {staff.roles.map((r) => (
+                  <td key={r.id} className="p-1 text-center">
+                    <input
+                      type="checkbox"
+                      checked={r.area === "board" || boardReaders.includes(r.id)}
+                      disabled={pending || r.area === "board"}
+                      aria-label={`${r.name} får läsa styrelsens del`}
+                      onChange={(e) => run(() => setPermission(clubId, "read_board", r.id, e.target.checked))}
                       className="h-5 w-5 accent-[var(--primary)]"
                     />
                   </td>

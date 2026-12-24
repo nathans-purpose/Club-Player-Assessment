@@ -24,7 +24,11 @@ export default function RolesPage({ params }: PageProps<"/klubb/[clubId]/install
 async function Roles({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/roller">, "params">) {
   const { clubId } = await params;
   const context = await requireClubAdmin(clubId);
-  const [staff, confirmers] = await Promise.all([loadStaff(context), loadSquadConfirmers(context.supabase, clubId)]);
+  const [staff, confirmers, boardReaders] = await Promise.all([
+    loadStaff(context),
+    loadSquadConfirmers(context.supabase, clubId),
+    context.supabase.from("club_permissions").select("staff_role_id").eq("club_id", clubId).eq("permission", "read_board"),
+  ]);
   return (
     <>
       <div>
@@ -42,7 +46,12 @@ async function Roles({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/r
           )}
         />
       </div>
-      <RolesSettings clubId={clubId} staff={staff} confirmers={confirmers} />
+      <RolesSettings
+        clubId={clubId}
+        staff={staff}
+        confirmers={confirmers}
+        boardReaders={(boardReaders.data ?? []).map((r) => r.staff_role_id as string)}
+      />
     </>
   );
 }

@@ -16,7 +16,9 @@ import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
 import { loadAvailability, loadMatchesWithReports, loadSessions, seasonWindow } from "@/lib/staff-tabs/data";
 import { loadHomeShape } from "@/lib/tactics/home-shape";
-import { ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
+import { loadCalendarItems, loadDecisions, loadMeetings } from "@/lib/board/data";
+import { daysLabel, daysUntil, decisionCounts, monthName, shortDate, wheelEntries } from "@/lib/board/model";
+import { BoardCard, ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
 import { TodoStrip } from "./tile";
 
 export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
@@ -44,7 +46,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   const todos = (nav?.notices ?? []).filter((n) => n.kind === "todo");
 
   // Only what the member's cards need; the database decides what they may read.
-  const [overview, matches, training, scouted, idea, profile, staff, calendar, shape] = await Promise.all([
+  const [overview, matches, training, scouted, idea, profile, staff, calendar, shape, board] = await Promise.all([
     (cards.has("squad") || cards.has("pitch")) && team && season ? loadOverview({ ...context, team, season }) : null,
     cards.has("match") && season ? loadMatchesWithReports(supabase, season.id) : null,
     cards.has("training") && team ? loadTraining(context.supabase, team.id, season) : null,
@@ -61,9 +63,13 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     cards.has("club") && team ? loadStaff(context) : null,
     loadSeasonCalendar(supabase, season?.id),
     cards.has("pitch") && team ? loadHomeShape(supabase, team.id) : null,
+    cards.has("board")
+      ? Promise.all([loadMeetings(supabase, clubId), loadDecisions(supabase, clubId), loadCalendarItems(supabase, clubId)])
+      : null,
   ]);
   // Where in the season we are and this month's training days, on one line under the heading.
   const today = new Date().toISOString().slice(0, 10);
+  const boardCard = board ? boardSummary(board, context.userId, today) : null;
   const period = calendar ? periodForMonth(calendar.periods, monthOf(today)) : null;
   const seasonLine = [
     calendar ? seasonStatusLine(calendar, today) : null,
@@ -118,6 +124,11 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
         </section>
       )}
 
+      {boardCard && !team && (
+        <div className="home-grid grid grid-cols-2 gap-2 sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <BoardCard base={base} {...boardCard} />
+        </div>
+      )}
       {!team ? (
         <EditableText
           as="p"
@@ -126,6 +137,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
         />
       ) : (
         <div className="home-grid grid grid-cols-2 gap-2 max-sm:flex-1 max-sm:auto-rows-fr sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {boardCard && <BoardCard base={base} {...boardCard} />}
           {cards.has("squad") && <SquadCard base={base} overview={overview} hasSeason={Boolean(season)} />}
           {cards.has("match") && (
             <MatchCard
@@ -180,6 +192,23 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
       )}
     </>
   );
+}
+
+/** What the Styrelsen card shows: the next meeting, the decisions and the next things in the year wheel. */
+function boardSummary(
+  [meetings, decisions, items]: [Awaited<ReturnType<typeof loadMeetings>>, Awaited<ReturnType<typeof loadDecisions>>, Awaited<ReturnType<typeof loadCalendarItems>>],
+  userId: string,
+  today: string,
+) {
+  const next = meetings.filter((m) => m.heldOn >= today).sort((a, b) => a.heldOn.localeCompare(b.heldOn))[0];
+  const counts = decisionCounts(decisions, userId, today);
+  return {
+    nextMeeting: next ? { label: shortDate(next.heldOn, today), days: daysLabel(daysUntil(next.heldOn, today)) } : null,
+    counts: { open: counts.open, late: counts.late, done: counts.doneThisYear, inProgress: counts.inProgress, notStarted: counts.notStarted },
+    upcoming: wheelEntries({ items, meetings: [], seasonDates: [] }, today)
+      .slice(0, 3)
+      .map((e) => ({ key: e.key, title: e.title, when: e.exact ? shortDate(e.date, today) : monthName(Number(e.date.slice(5, 7))) })),
+  };
 }
 
 async function loadTraining(
