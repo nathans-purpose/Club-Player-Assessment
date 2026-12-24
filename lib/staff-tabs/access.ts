@@ -1,5 +1,5 @@
 // Who may do what in Matcher, Fys and Scouting. Mirrors the database's
-// can_write_matches(), can_write_fitness(), can_write_availability() (20270105000000_simpler_roles.sql),
+// can_write_matches(), can_write_fitness(), can_write_availability(),
 // can_scout(), set_player_details() and the squad_needs policy in
 // supabase/migrations/20261222200000_staff_tabs.sql. Admins may always write.
 
@@ -25,7 +25,7 @@ export function staffAccess(area: StaffArea | null, isAdmin: boolean): StaffAcce
   return {
     writeMatches: isAdmin || has(area, ["scouting", "coaching"]),
     writeFitness: isAdmin || has(area, ["coaching"]),
-    writeAvailability: isAdmin || has(area, ["coaching"]),
+    writeAvailability: isAdmin || has(area, ["medical"]),
     scouting: isAdmin || has(area, ["scouting", "sporting", "board", "coaching"]),
     writeNeeds: isAdmin || has(area, ["sporting", "board", "coaching"]),
     writeDetails: isAdmin || has(area, ["coaching", "sporting", "board"]),

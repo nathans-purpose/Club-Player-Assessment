@@ -16,6 +16,7 @@ describe("player card per position", () => {
     expect(mayRate("scouting")).toBe(true);
     expect(mayRate("board")).toBe(false);
     expect(mayRate("finance")).toBe(false);
+    expect(mayRate("medical")).toBe(false);
     expect(mayRate("marketing")).toBe(false);
     expect(mayRate("coaching")).toBe(true);
     expect(mayRate(null)).toBe(true);

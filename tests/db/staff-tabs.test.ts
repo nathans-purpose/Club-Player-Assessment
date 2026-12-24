@@ -50,7 +50,7 @@ beforeAll(async () => {
   }
   await setRole(u.analyst, "recruitment");
   await setRole(u.fitness, "assistant_coach");
-  await setRole(u.medical, "marketing");
+  await setRole(u.medical, "medical");
   await setRole(u.scout, "recruitment");
   await setRole(u.gkCoach, "assistant_coach");
 
@@ -104,7 +104,7 @@ describe("Matcher", () => {
     );
   });
 
-  it("every member reads it; marketing and outsiders cannot write it", async () => {
+  it("every member reads it; the medical role and outsiders cannot write it", async () => {
     const read = await asUser(db, u.medical, (q) => q("select * from match_report_players"));
     expect(read.rows).toHaveLength(1);
     await expect(
@@ -135,7 +135,7 @@ describe("Fys", () => {
     });
   });
 
-  it("the recruitment team and marketing cannot register training", async () => {
+  it("the recruitment team and the medical role cannot register training", async () => {
     for (const who of [u.analyst, u.medical]) {
       await expect(
         asUser(db, who, (q) => q("select save_training_session($1, null, '2026-09-15', 'training', '{}')", [teamId])),
@@ -143,11 +143,11 @@ describe("Fys", () => {
     }
   });
 
-  it("coaches (Hjälptränare too) and admins set availability, and there is no field for a reason", async () => {
-    await asUser(db, u.gkCoach, (q) =>
+  it("only medical staff and admins set availability, and there is no field for a reason", async () => {
+    await asUser(db, u.medical, (q) =>
       q("insert into player_availability (player_id, status) values ($1, 'limited')", [playerId]),
     );
-    for (const who of [u.medical, u.analyst]) {
+    for (const who of [u.gkCoach, u.analyst]) {
       await expect(
         asUser(db, who, (q) => q("insert into player_availability (player_id, status) values ($1, 'limited')", [playerId])),
       ).rejects.toThrow();
@@ -158,7 +158,7 @@ describe("Fys", () => {
     expect(rows.map((r) => r.column_name)).toEqual(["player_id", "status", "updated_by", "created_at", "updated_at"]);
   });
 
-  it("coaches set birth year and contract year; marketing cannot", async () => {
+  it("coaches set birth year and contract year; the medical role cannot", async () => {
     await asUser(db, u.coach, (q) => q("select set_player_details($1, 2004::smallint, null)", [playerId]));
     await expect(asUser(db, u.medical, (q) => q("select set_player_details($1, 2004::smallint, null)", [playerId]))).rejects.toThrow(
       /Not allowed/,
@@ -199,7 +199,7 @@ describe("Scouting", () => {
     ).rejects.toThrow(/Invalid rating/);
   });
 
-  it("marketing and outsiders do not see scouted players; coaches and the recruitment team do", async () => {
+  it("the medical role and outsiders do not see scouted players; coaches and the recruitment team do", async () => {
     for (const who of [u.medical, u.outsider]) {
       const { rows } = await asUser(db, who, (q) => q("select * from scouted_players"));
       expect(rows).toHaveLength(0);

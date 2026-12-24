@@ -45,7 +45,7 @@ beforeAll(async () => {
   await setRole(u.board, "board");
   await setRole(u.sportingDirector, "sporting_director");
   await setRole(u.gkCoach, "assistant_coach");
-  await setRole(u.medical, "marketing");
+  await setRole(u.medical, "medical");
   teamId = (
     await db.query<{ id: string }>("insert into teams (club_id, name) values ($1, 'Herr') returning id", [clubId])
   ).rows[0].id;
@@ -64,6 +64,7 @@ describe("staff roles", () => {
       "recruitment",
       "head_coach",
       "assistant_coach",
+      "medical",
       "finance",
       "marketing",
     ]);
@@ -267,8 +268,8 @@ describe("who sees what", () => {
     expect(await bodies(u.coach)).toEqual(["Ungt lag"]);
   });
 
-  it("marketing sees only the open club line by default", async () => {
-    expect(await bodies(u.medical)).toEqual(["Ungt lag"]);
+  it("medical staff see none of it by default", async () => {
+    expect(await bodies(u.medical)).toEqual([]);
   });
 
   it("a hidden line cannot be found by updating or deleting it", async () => {

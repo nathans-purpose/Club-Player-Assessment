@@ -15,8 +15,8 @@ describe("access", () => {
   it("follows the staff area, and admins may do everything", () => {
     // Rekryteringsteam: scouting, opponents and match evaluations.
     expect(staffAccess("scouting", false)).toMatchObject({ scouting: true, writeNeeds: false, opponents: true, writeMatches: true, writeFitness: false });
-    // Hjälptränare (coaching) also marks availability.
-    expect(staffAccess("coaching", false)).toMatchObject({ writeAvailability: true, writeFitness: true, writeMatches: true });
+    expect(staffAccess("coaching", false)).toMatchObject({ writeAvailability: false, writeFitness: true, writeMatches: true });
+    expect(staffAccess("medical", false)).toMatchObject({ writeAvailability: true, writeMatches: false, scouting: false, opponents: false });
     expect(staffAccess("board", false)).toMatchObject({ opponents: false, writeAvailability: false });
     expect(staffAccess("finance", false)).toMatchObject({ scouting: false, writeMatches: false, writeAvailability: false, opponents: false });
     expect(staffAccess("marketing", false)).toMatchObject({ scouting: false, writeMatches: false, writeAvailability: false, opponents: false });

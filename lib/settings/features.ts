@@ -52,7 +52,7 @@ export const FEATURE_COPY: Record<ClubFeature, { title: string; who: string; bod
   },
   training: {
     title: "Träning och fys",
-    who: "För klubbar som följer upp träning, fys och vem som kan spela",
+    who: "För klubbar som följer upp träning och fys, med eller utan medicinskt ansvarig",
     body: "Träningsnärvaro, fystester, vilka spelare som är spelbara och ålder i truppen.",
     menuLabel: "Träning",
   },

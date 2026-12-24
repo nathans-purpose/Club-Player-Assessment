@@ -56,7 +56,7 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
               </li>
               <li>
                 <b>{AVAILABILITY_LABELS.limited}</b>:{" "}
-                {t("fitness.availability.limited", "kan träna eller spela, men inte fullt. Tränarna pratar ihop sig om hur mycket.")}
+                {t("fitness.availability.limited", "kan träna eller spela, men inte fullt. Tränaren pratar med medicinskt ansvarig om hur mycket.")}
               </li>
               <li>
                 <b>{AVAILABILITY_LABELS.unavailable}</b>: {t("fitness.availability.unavailable", "kan inte spela just nu.")}

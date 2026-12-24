@@ -54,12 +54,13 @@ export function profileAttributes(profile: GroupProfile): { key: AttributeKey; i
 }
 
 /**
- * Which attributes a staff role rates: the board, the Ekonom and marketing
- * do not rate players; everyone else rates all. Without a role, all.
+ * Which attributes a staff role rates: the board, medical staff, the Ekonom
+ * and marketing do not rate players; everyone else rates all. Without a role, all.
  */
 export function mayRate(area: StaffArea | null): boolean {
   switch (area) {
     case "board":
+    case "medical":
     case "finance":
     case "marketing":
       return false;

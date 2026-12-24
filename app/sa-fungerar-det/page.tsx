@@ -68,9 +68,9 @@ const SECTIONS: Section[] = [
   {
     id: "traning",
     title: "Träning och fys",
-    body: "Tränarna delar en flik: närvaro på träning, fysiska värden och vem som är tillgänglig.",
+    body: "Tränare och medicinskt ansvarig delar en flik: närvaro på träning, fysiska värden och vem som är tillgänglig.",
     points: [
-      "Bara om spelaren är tillgänglig anges, aldrig varför.",
+      "Medicinskt ansvarig anger bara om spelaren är tillgänglig, aldrig varför.",
       "Träningsdagar per period, som klubben själv lägger upp.",
     ],
   },
@@ -205,7 +205,7 @@ export default function HowItWorksPage() {
               <p className="mt-2 max-w-prose text-muted">
                 {t(
                   "how.roller.body",
-                  "Varje person har en roll på sitt konto, till exempel huvudtränare, hjälptränare, sportchef, styrelse, rekryteringsteam, ekonom eller marknadsansvarig. Menyn följer rollen, och en admin bestämmer vem som ser vad. En förening kan ha flera lag och växla mellan dem.",
+                  "Varje person har en roll på sitt konto, till exempel huvudtränare, hjälptränare, sportchef, styrelse, rekryteringsteam, medicinskt ansvarig, ekonom eller marknadsansvarig. Menyn följer rollen, och en admin bestämmer vem som ser vad. En förening kan ha flera lag och växla mellan dem.",
                 )}
               </p>
               <p className="mt-3 max-w-prose text-muted">

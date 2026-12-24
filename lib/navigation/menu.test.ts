@@ -22,6 +22,7 @@ describe("clubMenu", () => {
     ]);
     // Rekryteringsteam: scouting, and as analysts tactics and Match.
     expect(clubMenu({ ...base, area: "scouting" }).main).toEqual(["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea"]);
+    expect(clubMenu({ ...base, area: "medical", canScout: false }).main).toEqual(["home", "notices", "training"]);
     expect(clubMenu({ ...base, area: "finance", canScout: false, canSeeFinance: true }).main).toEqual(["home", "notices", "finance", "playingIdea"]);
     expect(clubMenu({ ...base, area: "marketing", canScout: false }).main).toEqual(["home", "notices", "match", "playingIdea"]);
   });

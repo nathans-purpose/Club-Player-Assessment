@@ -40,8 +40,8 @@ export type NoticeFacts = {
   boardDecisions?: { open: number; late: number } | null;
 };
 
-// The board, the Ekonom and marketing don't rate players (lib/playing-idea).
-const ASSESSES = (area: StaffArea | null) => area !== "board" && area !== "finance" && area !== "marketing";
+// The board, medical staff, the Ekonom and marketing don't rate players (lib/playing-idea).
+const ASSESSES = (area: StaffArea | null) => area !== "board" && area !== "medical" && area !== "finance" && area !== "marketing";
 // Those who plan the squad or the matches care who can play.
 const CARES_ABOUT_AVAILABILITY = (area: StaffArea | null) =>
   area !== "board" && area !== "scouting" && area !== "finance" && area !== "marketing";

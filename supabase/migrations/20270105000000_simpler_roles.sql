@@ -1,10 +1,10 @@
 -- ---------------------------------------------------------------------------
 -- Fewer, broader staff roles (TJ, 2026-12-24).
 --
---   Hjälptränare      takes in Målvaktstränare, Fystränare and Medicinskt
---                     ansvarig (the built-in Assisterande tränare, renamed).
---                     Coaches now also mark who is available (no reason is
---                     ever stored, as before).
+--   Hjälptränare      takes in Målvaktstränare and Fystränare (the built-in
+--                     Assisterande tränare, renamed).
+--   Medicinskt ansvarig stays its own role (TJ's choice): only it and admins
+--                     mark who is available.
 --   Rekryteringsteam  takes in Scout and Analytiker (the built-in Scout,
 --                     renamed): scouting, opponents, match evaluations,
 --                     tactics, and reads the physical profile.
@@ -16,20 +16,20 @@
 -- Roles a club made itself keep their name; only their area follows the merge.
 -- ---------------------------------------------------------------------------
 
--- 1. Areas: goalkeeping, fitness and medical go into coaching, analysis into scouting.
+-- 1. Areas: goalkeeping and fitness go into coaching, analysis into scouting.
 alter table public.staff_roles drop constraint staff_roles_area_check;
-update public.staff_roles set area = 'coaching' where area in ('goalkeeping', 'fitness', 'medical');
+update public.staff_roles set area = 'coaching' where area in ('goalkeeping', 'fitness');
 update public.staff_roles set area = 'scouting' where area = 'analysis';
 alter table public.staff_roles
   add constraint staff_roles_area_check
-  check (area in ('board', 'sporting', 'coaching', 'scouting', 'finance', 'marketing', 'other'));
+  check (area in ('board', 'sporting', 'coaching', 'scouting', 'medical', 'finance', 'marketing', 'other'));
 
 -- 2. Built-in roles: move people, then drop the merged ones.
 alter table public.staff_roles drop constraint staff_roles_key_check;
 update public.staff_roles set key = 'recruitment' where key = 'scout';
 alter table public.staff_roles
   add constraint staff_roles_key_check
-  check (key in ('board', 'sporting_director', 'head_coach', 'assistant_coach', 'recruitment', 'finance', 'marketing', 'goalkeeper_coach', 'fitness_coach', 'analyst', 'medical'));
+  check (key in ('board', 'sporting_director', 'head_coach', 'assistant_coach', 'recruitment', 'medical', 'finance', 'marketing', 'goalkeeper_coach', 'fitness_coach', 'analyst'));
 
 update public.staff_roles set name = 'Hjälptränare' where key = 'assistant_coach' and name = 'Assisterande tränare';
 update public.staff_roles set name = 'Rekryteringsteam' where key = 'recruitment' and name = 'Scout';
@@ -40,7 +40,7 @@ from public.staff_roles old
 join public.staff_roles new
   on new.club_id = old.club_id
   and new.key = case when old.key = 'analyst' then 'recruitment' else 'assistant_coach' end
-where old.key in ('goalkeeper_coach', 'fitness_coach', 'medical', 'analyst');
+where old.key in ('goalkeeper_coach', 'fitness_coach', 'analyst');
 
 update public.club_members m set staff_role_id = mv.new_id
 from role_moves mv where m.club_id = mv.club_id and m.staff_role_id = mv.old_id;
@@ -64,7 +64,9 @@ delete from public.staff_roles r using role_moves mv where r.id = mv.old_id;
 alter table public.staff_roles drop constraint staff_roles_key_check;
 alter table public.staff_roles
   add constraint staff_roles_key_check
-  check (key in ('board', 'sporting_director', 'head_coach', 'assistant_coach', 'recruitment', 'finance', 'marketing'));
+  check (key in ('board', 'sporting_director', 'head_coach', 'assistant_coach', 'recruitment', 'medical', 'finance', 'marketing'));
+
+update public.staff_roles set sort_order = 6 where key = 'medical';
 
 -- 3. New clubs get the new set; every existing club gets the two new roles.
 create or replace function public.seed_staff_roles(p_club_id uuid)
@@ -81,8 +83,9 @@ begin
     (p_club_id, 'recruitment', 'Rekryteringsteam', 2, 'scouting', 3),
     (p_club_id, 'head_coach', 'Huvudtränare', 3, 'coaching', 4),
     (p_club_id, 'assistant_coach', 'Hjälptränare', 3, 'coaching', 5),
-    (p_club_id, 'finance', 'Ekonom', 3, 'finance', 6),
-    (p_club_id, 'marketing', 'Marknadsansvarig', 3, 'marketing', 7)
+    (p_club_id, 'medical', 'Medicinskt ansvarig', 3, 'medical', 6),
+    (p_club_id, 'finance', 'Ekonom', 3, 'finance', 7),
+    (p_club_id, 'marketing', 'Marknadsansvarig', 3, 'marketing', 8)
   on conflict (club_id, key) do nothing;
 
   insert into public.visibility_rules (club_id, part, staff_role_id)
@@ -110,7 +113,7 @@ $$;
 insert into public.staff_roles (club_id, key, name, level, area, sort_order)
 select c.id, n.key, n.name, 3, n.area, n.sort_order
 from public.clubs c
-cross join (values ('finance', 'Ekonom', 'finance', 6), ('marketing', 'Marknadsansvarig', 'marketing', 7)) as n (key, name, area, sort_order)
+cross join (values ('finance', 'Ekonom', 'finance', 7), ('marketing', 'Marknadsansvarig', 'marketing', 8)) as n (key, name, area, sort_order)
 on conflict (club_id, key) do nothing;
 
 -- The keys are new, so every such role was just added.
@@ -123,17 +126,6 @@ on conflict do nothing;
 drop table role_moves;
 
 -- 4. Rights that followed the merged areas.
-create or replace function public.can_write_availability(p_club_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select public.is_club_admin(p_club_id)
-    or public.has_staff_area(p_club_id, array['coaching']);
-$$;
-
 create or replace function public.can_write_matches(p_club_id uuid)
 returns boolean
 language sql

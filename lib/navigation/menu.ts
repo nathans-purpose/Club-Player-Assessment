@@ -152,6 +152,7 @@ const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
   coaching: MENU_ITEMS,
   // Rekryteringsteam (scouts and analysts, TJ 2026-12-24): coming opponents and match evaluations live under Match.
   scouting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea"],
+  medical: ["home", "notices", "training"],
   // Ekonom: the budget under Ekonomi (canSeeFinance) and the club's line.
   finance: ["home", "notices", "finance", "playingIdea"],
   // Marknadsansvarig: the matches and the club's line; the app has no marketing pages yet.

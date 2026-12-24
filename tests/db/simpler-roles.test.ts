@@ -3,7 +3,7 @@ import type { Client } from "pg";
 import { asUser, createTestDatabase, createUser } from "./helpers";
 
 // Fewer roles (TJ, 2026-12-24): a club made before the change keeps its people,
-// who move to Hjälptränare or Rekryteringsteam, and gets Ekonom and Marknadsansvarig.
+// who move to Hjälptränare or Rekryteringsteam (Medicinskt ansvarig stays), and gets Ekonom and Marknadsansvarig.
 
 let db: Client;
 let drop: () => Promise<void>;
@@ -77,7 +77,7 @@ afterAll(async () => {
 });
 
 describe("moving to fewer roles", () => {
-  it("leaves the club with the seven built-in roles plus its own", async () => {
+  it("leaves the club with the eight built-in roles plus its own", async () => {
     const { rows } = await db.query("select key, name, area from staff_roles where club_id = $1 order by sort_order, name", [clubId]);
     expect(rows.map((r) => r.key)).toEqual([
       null,
@@ -86,6 +86,7 @@ describe("moving to fewer roles", () => {
       "recruitment",
       "head_coach",
       "assistant_coach",
+      "medical",
       "finance",
       "marketing",
     ]);
@@ -94,8 +95,9 @@ describe("moving to fewer roles", () => {
     expect(rows.find((r) => r.key === "marketing").name).toBe("Marknadsansvarig");
   });
 
-  it("moves goalkeeper, fitness and medical staff to Hjälptränare, analysts and scouts to the recruitment team", async () => {
-    for (const id of [u.gk, u.fitness, u.medical]) expect((await roleOf(id)).key).toBe("assistant_coach");
+  it("moves goalkeeper and fitness coaches to Hjälptränare, analysts and scouts to the recruitment team", async () => {
+    for (const id of [u.gk, u.fitness]) expect((await roleOf(id)).key).toBe("assistant_coach");
+    expect((await roleOf(u.medical)).key).toBe("medical");
     for (const id of [u.analyst, u.scout]) expect((await roleOf(id)).key).toBe("recruitment");
     // A name the club chose is kept.
     expect((await roleOf(u.scout)).name).toBe("Talangscout");
@@ -103,7 +105,7 @@ describe("moving to fewer roles", () => {
 
   it("keeps a role the club made itself, under the merged area", async () => {
     const { rows } = await db.query("select name, area from staff_roles where id = $1", [customRoleId]);
-    expect(rows[0]).toEqual({ name: "Fysioterapeut", area: "coaching" });
+    expect(rows[0]).toEqual({ name: "Fysioterapeut", area: "medical" });
   });
 
   it("carries invites and permissions over", async () => {
@@ -146,8 +148,10 @@ describe("Ekonom and Marknadsansvarig", () => {
     }
   });
 
-  it("Hjälptränare marks availability now that medical staff are part of it", async () => {
-    const ok = await asUser(db, u.medical, async (q) => (await q<{ ok: boolean }>("select can_write_availability($1) as ok", [clubId])).rows[0].ok);
-    expect(ok).toBe(true);
+  it("only Medicinskt ansvarig marks availability, not Hjälptränare", async () => {
+    const can = (who: string) =>
+      asUser(db, who, async (q) => (await q<{ ok: boolean }>("select can_write_availability($1) as ok", [clubId])).rows[0].ok);
+    expect(await can(u.medical)).toBe(true);
+    expect(await can(u.gk)).toBe(false);
   });
 });
