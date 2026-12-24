@@ -100,6 +100,8 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   // it in the menu, and each item's arrow shows its pages without leaving.
   await openClubMenu(page);
   await expect(nav.getByRole("link", { name: "Ekonomi", exact: true })).toBeVisible();
+  // So is Personal, the club's staff in one list (TJ, 2026-12-24).
+  await expect(nav.getByRole("link", { name: "Personal", exact: true })).toBeVisible();
   if (testInfo.project.name === "desktop") {
     await expect(nav.getByRole("link", { name: "Beslut", exact: true })).toHaveCount(0);
     await nav.getByRole("button", { name: "Visa sidorna under Styrelse" }).click();
