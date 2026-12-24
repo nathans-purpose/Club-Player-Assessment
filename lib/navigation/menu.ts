@@ -85,6 +85,7 @@ export const MENU_SUBPAGES: Partial<Record<MenuItem, readonly MenuSubPage[]>> = 
     { path: "styrelse", key: "board.tab.meetings", label: "Möten" },
     { path: "styrelse/beslut", key: "board.tab.decisions", label: "Beslut" },
     { path: "styrelse/arshjul", key: "board.tab.year", label: "Årshjul" },
+    { path: "styrelse/aret", key: "board.tab.summary", label: "Året i korthet" },
   ],
   squad: [
     { path: "trupp", key: "squad.tab.list", label: "Truppen" },

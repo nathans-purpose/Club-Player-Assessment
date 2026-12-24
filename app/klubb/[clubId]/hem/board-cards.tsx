@@ -14,6 +14,7 @@ import {
   monthName,
   MONTHS_SHORT,
   shortDate,
+  expectedShare,
   type WheelEntry,
 } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
@@ -281,15 +282,18 @@ export function FinanceCard({
   year,
   lines,
   actualThrough,
+  startMonth = 1,
 }: {
   base: string;
   year: number;
   lines: BudgetLine[];
   actualThrough: number | null;
+  /** The month the board's year starts. */
+  startMonth?: number;
 }) {
   const totals = budgetTotals(lines);
   const hasBudget = lines.length > 0;
-  const expected = actualThrough ? actualThrough / 12 : null;
+  const expected = expectedShare(actualThrough, startMonth);
   const MAX = 1.15;
   const pos = (share: number) => `${(Math.min(share, MAX) / MAX) * 100}%`;
   const other = t("home.finance.other", "Övrigt");

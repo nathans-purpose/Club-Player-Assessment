@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { APP_NAME } from "@/lib/config";
-import { loadCalendarItems, loadMeetings, requireBoard } from "@/lib/board/data";
+import { loadBoardYear, loadCalendarItems, loadMeetings, requireBoard } from "@/lib/board/data";
+import { boardYearLabel, boardYearRange } from "@/lib/board/year";
 import {
   CALENDAR_KIND_COLORS,
   CALENDAR_KIND_LABELS,
@@ -16,10 +17,11 @@ import {
   shortDate,
   wheelEntries,
   type WheelEntry,
+  yearEntries,
 } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
 import { loadSeasonCalendar } from "@/lib/season/calendar-data";
-import { applyCalendarTemplate, deleteCalendarItem, saveCalendarItem } from "../actions";
+import { applyCalendarTemplate, deleteCalendarItem, saveCalendarItem, setBoardYearStart } from "../actions";
 import { buttonPrimary, buttonQuiet, field, label, linkButton } from "../ui";
 
 export const metadata: Metadata = { title: `Årshjul – Styrelse – ${APP_NAME}` };
@@ -42,16 +44,21 @@ export default function YearPage({ params, searchParams }: Props) {
 async function Year({ params, searchParams }: Props) {
   const { clubId } = await params;
   const query = await searchParams;
-  const { supabase, access, activeSeason } = await requireBoard(clubId);
+  const { supabase, access: boardAccess, activeSeason } = await requireBoard(clubId);
+  const year = await loadBoardYear(clubId);
+  // Every year has its own wheel; an earlier one is looked at, not changed.
+  const access = { ...boardAccess, board: boardAccess.board && !year.past };
   const today = new Date().toISOString().slice(0, 10);
+  const range = boardYearRange(year.viewed, year.startMonth);
   const [items, meetings, calendar] = await Promise.all([
-    loadCalendarItems(supabase, clubId),
+    loadCalendarItems(supabase, clubId, year.viewed),
     loadMeetings(supabase, clubId),
-    loadSeasonCalendar(supabase, activeSeason?.id),
+    year.past ? null : loadSeasonCalendar(supabase, activeSeason?.id),
   ]);
   const seasonDates = seasonWheelDates(calendar);
-  const entries = wheelEntries({ items, meetings, seasonDates }, today);
-  const next = entries.slice(0, 9);
+  const entries = year.past ? yearEntries(items, meetings, range) : wheelEntries({ items, meetings, seasonDates }, today);
+  const next = year.past ? entries : entries.slice(0, 9);
+  const yearLabel = boardYearLabel(year.viewed, year.startMonth);
   const editing = access.board ? items.find((i) => i.id === query.andra) : undefined;
   const adding = access.board && query.ny === "1";
   const base = `/klubb/${clubId}/styrelse/arshjul`;
@@ -62,7 +69,7 @@ async function Year({ params, searchParams }: Props) {
       <section aria-labelledby="wheel" className="card flex flex-col p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="wheel" className="font-semibold">
-            {t("board.year.title", "Året")}
+            {t("board.year.title", "Året")} <span className="num text-muted">{yearLabel}</span>
           </h2>
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-muted">
             {(Object.keys(CALENDAR_KIND_LABELS) as CalendarKind[]).map((k) => (
@@ -83,13 +90,18 @@ async function Year({ params, searchParams }: Props) {
             </form>
           </div>
         )}
-        <YearWheel entries={entries} today={today} nextMeeting={nextMeeting?.heldOn ?? null} />
+        <YearWheel
+          entries={entries}
+          today={year.past ? range.to : today}
+          nextMeeting={year.past ? null : (nextMeeting?.heldOn ?? null)}
+          center={year.past ? { big: yearLabel, small: t("board.year.closed", "ett avslutat år") } : undefined}
+        />
       </section>
 
-      <section aria-labelledby="next" className="card flex flex-col p-5">
+      <section aria-labelledby="next" className="card flex min-h-0 flex-col p-5">
         <div className="flex items-center justify-between">
           <h2 id="next" className="font-semibold">
-            {t("board.year.next", "Närmast")}
+            {year.past ? t("board.year.all", "Hela året") : t("board.year.next", "Närmast")}
           </h2>
           {access.board && !adding && (
             <Link href={`${base}?ny=1`} className={linkButton}>
@@ -101,12 +113,14 @@ async function Year({ params, searchParams }: Props) {
         {next.length === 0 ? (
           <p className="mt-3 text-sm text-muted">{t("board.year.nothing", "Inget inlagt för det kommande året.")}</p>
         ) : (
-          <ul className="mt-1 flex flex-col">
+          <ul className={`mt-1 flex flex-col ${year.past ? "max-h-[min(66vh,40rem)] overflow-y-auto pr-1" : ""}`}>
             {next.map((e, i) => (
               <li key={e.key} className={`grid grid-cols-[5rem_1fr_auto] items-center gap-3 py-2.5 ${i ? "border-t border-border" : ""}`}>
                 <span className="num text-sm leading-tight">
                   {e.exact ? shortDate(e.date, today) : monthName(Number(e.date.slice(5, 7)))}
-                  {i === 0 && <span className="block font-sans text-[11px] font-normal text-muted">{daysLabel(daysUntil(e.date, today))}</span>}
+                  {i === 0 && !year.past && (
+                    <span className="block font-sans text-[11px] font-normal text-muted">{daysLabel(daysUntil(e.date, today))}</span>
+                  )}
                 </span>
                 <span className="min-w-0 text-sm">
                   {e.itemId && access.board ? (
@@ -125,8 +139,31 @@ async function Year({ params, searchParams }: Props) {
             ))}
           </ul>
         )}
+        {access.board && <StartMonthForm clubId={clubId} startMonth={year.startMonth} />}
       </section>
     </div>
+  );
+}
+
+/** When the board's year begins; the team's season has its own start. */
+function StartMonthForm({ clubId, startMonth }: { clubId: string; startMonth: number }) {
+  return (
+    <form action={setBoardYearStart.bind(null, clubId)} className="mt-auto flex flex-wrap items-end gap-2 border-t border-border pt-3">
+      <label className={`${label} flex-1`}>
+        {t("board.year.startsIn", "Styrelsens år börjar i")}
+        <select name="month" defaultValue={startMonth} className={field}>
+          {MONTHS_SHORT.map((_, i) => (
+            <option key={i} value={i + 1}>
+              {monthName(i + 1)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button className={buttonQuiet}>{t("board.save", "Spara")}</button>
+      <p className="w-full text-xs text-muted">
+        {t("board.year.startsInHint", "Gäller från nästa år. Lagets säsong har sitt eget årsskifte.")}
+      </p>
+    </form>
   );
 }
 
@@ -181,10 +218,21 @@ function ItemForm({ clubId, item, cancel }: { clubId: string; item?: CalendarIte
 }
 
 /** The year as a ring of months, January at the top, with each entry as a dot outside the ring. */
-function YearWheel({ entries, today, nextMeeting }: { entries: WheelEntry[]; today: string; nextMeeting: string | null }) {
+function YearWheel({
+  entries,
+  today,
+  nextMeeting,
+  center,
+}: {
+  entries: WheelEntry[];
+  today: string;
+  nextMeeting: string | null;
+  /** For an earlier year: its name in the middle instead of today, and no today mark. */
+  center?: { big: string; small: string };
+}) {
   const size = 640;
   const c = size / 2;
-  const month = Number(today.slice(5, 7)) - 1;
+  const month = center ? -1 : Number(today.slice(5, 7)) - 1;
   const ang = (m: number, d: number) => ((m + (d - 1) / 30.5) / 12) * 2 * Math.PI - Math.PI / 2;
   const pt = (a: number, r: number) => [c + r * Math.cos(a), c + r * Math.sin(a)] as const;
   const arc = (a0: number, a1: number, r0: number, r1: number) => {
@@ -223,7 +271,7 @@ function YearWheel({ entries, today, nextMeeting }: { entries: WheelEntry[]; tod
           </g>
         );
       })}
-      <line x1={t0x} y1={t0y} x2={t1x} y2={t1y} stroke="var(--foreground)" strokeWidth="2" />
+      {!center && <line x1={t0x} y1={t0y} x2={t1x} y2={t1y} stroke="var(--foreground)" strokeWidth="2" />}
       {placed.map(({ e, a, lx, ly, right }) => {
         const [x, y] = pt(a, 226);
         const [ex, ey] = pt(a, 236);
@@ -239,10 +287,12 @@ function YearWheel({ entries, today, nextMeeting }: { entries: WheelEntry[]; tod
         );
       })}
       <text x={c} y={c - 4} textAnchor="middle" fontSize="36" fontWeight="600" className="num" fill="var(--foreground)">
-        {shortDate(today)}
+        {center ? center.big : shortDate(today)}
       </text>
       <text x={c} y={c + 22} textAnchor="middle" fontSize="13" fill="var(--muted)">
-        {days === null
+        {center
+          ? center.small
+          : days === null
           ? t("board.year.today", "idag")
           : days === 0
             ? t("board.year.meetingToday", "styrelsemöte idag")

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
-import { loadBudget, loadMemberNames, requireFinance } from "@/lib/board/data";
+import { loadBoardYear, loadBudget, loadMemberNames, requireFinance } from "@/lib/board/data";
+import { boardYearLabel, boardYearRange } from "@/lib/board/year";
 import {
   biggestDeviations,
   type BudgetKind,
@@ -47,15 +48,18 @@ async function Finance({ params, searchParams }: Props) {
   const query = await searchParams;
   const { supabase } = await requireFinance(clubId);
   const today = new Date().toISOString().slice(0, 10);
-  const thisYear = Number(today.slice(0, 4));
+  // Ekonomi follows the board's year, which may start in another month than January.
+  const { current: thisYear, startMonth } = await loadBoardYear(clubId);
   const asked = Number(query.ar);
   const year = Number.isInteger(asked) && asked > 2000 && asked < 2100 ? asked : thisYear;
-  const [budget, people] = await Promise.all([loadBudget(supabase, clubId, year), loadMemberNames(supabase, clubId)]);
+  const yearLabel = boardYearLabel(year, startMonth);
+  const range = boardYearRange(year, startMonth);
+  const [budget, people] = await Promise.all([loadBudget(supabase, clubId, year, today, startMonth), loadMemberNames(supabase, clubId)]);
   const editing = query.redigera === "1" && budget.lines.length > 0;
   const showEntries = !editing && query.vy === "poster" && budget.lines.length > 0;
   const entryLines = budget.lines.map(({ id, kind, name }) => ({ id, kind, name }));
   const onlyLine = showEntries ? budget.lines.find((l) => l.id === query.rad) : undefined;
-  const expected = expectedShare(budget.actualThrough);
+  const expected = expectedShare(budget.actualThrough, startMonth);
   const totals = budgetTotals(budget.lines);
   const deviations = biggestDeviations(budget.lines, expected);
   const years = [...new Set([thisYear + 1, thisYear, ...budget.years])].sort((a, b) => b - a).slice(0, 4);
@@ -100,7 +104,7 @@ async function Finance({ params, searchParams }: Props) {
         </div>
       </div>
 
-      <section aria-label={`${t("board.tab.finance", "Ekonomi")} ${year}`} className="card flex-1 p-5 pt-4">
+      <section aria-label={`${t("board.tab.finance", "Ekonomi")} ${yearLabel}`} className="card flex-1 p-5 pt-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             {budget.lines.length > 0 && !editing && (
@@ -135,7 +139,7 @@ async function Finance({ params, searchParams }: Props) {
                     y === year ? "border-primary bg-primary font-semibold text-on-primary" : "border-border bg-surface hover:bg-surface-muted"
                   }`}
                 >
-                  {y}
+                  {boardYearLabel(y, startMonth)}
                 </Link>
               ))}
             </nav>
@@ -154,10 +158,10 @@ async function Finance({ params, searchParams }: Props) {
                   {t("board.finance.edit", "Ändra budget")}
                 </Link>
                 <span className="max-sm:hidden">
-                  <NewEntry clubId={clubId} year={year} lines={entryLines} />
+                  <NewEntry clubId={clubId} year={year} lines={entryLines} range={range} />
                 </span>
                 <span className="sm:hidden">
-                  <NewEntry clubId={clubId} year={year} lines={entryLines} floating />
+                  <NewEntry clubId={clubId} year={year} lines={entryLines} range={range} floating />
                 </span>
               </>
             )}
@@ -168,8 +172,8 @@ async function Finance({ params, searchParams }: Props) {
           <div className="flex flex-col items-start gap-3 rounded-xl bg-surface-muted p-4 text-sm">
             <p className="max-w-prose">
               {budget.years.includes(year - 1)
-                ? t("board.finance.startFromLast", "Ingen budget för {year} ännu. Börja med fjolårets rader och belopp och ändra det som är nytt.").replace("{year}", String(year))
-                : t("board.finance.startTemplate", "Ingen budget för {year} ännu. Börja med de rader en förening brukar ha och ändra dem så de passar er.").replace("{year}", String(year))}
+                ? t("board.finance.startFromLast", "Ingen budget för {year} ännu. Börja med fjolårets rader och belopp och ändra det som är nytt.").replace("{year}", yearLabel)
+                : t("board.finance.startTemplate", "Ingen budget för {year} ännu. Börja med de rader en förening brukar ha och ändra dem så de passar er.").replace("{year}", yearLabel)}
             </p>
             <form action={startBudgetYear.bind(null, clubId, year)}>
               <button className={buttonPrimary}>{t("board.finance.start", "Lägg upp budgeten")}</button>

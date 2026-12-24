@@ -11,8 +11,11 @@ import {
   filterDecisions,
   kronor,
   lineTone,
+  expectedShare,
+  impliedThrough,
   shownStatus,
   wheelEntries,
+  yearEntries,
 } from "./model";
 
 const today = "2026-12-23";
@@ -28,6 +31,9 @@ const decision = (over: Partial<Decision>): Decision => ({
   linkedTo: null,
   boardOnly: false,
   createdAt: "2026-10-01T00:00:00Z",
+  year: 2026,
+  carriedFrom: null,
+  dropped: false,
   ...over,
 });
 
@@ -143,5 +149,37 @@ describe("finances", () => {
   it("writes kronor the Swedish way", () => {
     expect(kronor(165_400, { sign: true })).toBe("+165\u202f400 kr");
     expect(kronor(-3_000)).toBe("−3\u202f000 kr");
+  });
+});
+
+describe("board years", () => {
+  it("leaves dropped decisions out of the open ones", () => {
+    const list = [decision({ id: "a" }), decision({ id: "b", dropped: true, dueOn: "2026-01-01" })];
+    expect(filterDecisions(list, "open", "me", today).map((d) => d.id)).toEqual(["a"]);
+    expect(filterDecisions(list, "late", "me", today)).toEqual([]);
+    expect(shownStatus(list[1], today)).toBe("dropped");
+  });
+
+  it("counts how far into a year starting in July the figures run", () => {
+    expect(expectedShare(12)).toBe(1);
+    expect(expectedShare(11, 7)).toBeCloseTo(5 / 12);
+    expect(expectedShare(6, 7)).toBe(1);
+    expect(impliedThrough(2026, "2027-03-10", true, 7)).toBe(3);
+    expect(impliedThrough(2025, "2027-03-10", true, 7)).toBe(6);
+  });
+
+  it("places an earlier year's wheel on that year's dates", () => {
+    const entries = yearEntries(
+      [{ id: "i", title: "Årsmöte", month: 3, day: null, kind: "board", note: null }],
+      [
+        { id: "m", title: "Styrelsemöte", heldOn: "2026-02-12" },
+        { id: "x", title: "Nästa år", heldOn: "2027-02-11" },
+      ],
+      { from: "2026-01-01", to: "2026-12-31" },
+    );
+    expect(entries.map((e) => [e.title, e.date])).toEqual([
+      ["Styrelsemöte", "2026-02-12"],
+      ["Årsmöte", "2026-03-31"],
+    ]);
   });
 });

@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { isUuid, loadClubContext } from "@/lib/assessment/data";
 import { loadBoardAccess } from "@/lib/board/data";
+import { boardYearLabel, boardYearOf } from "@/lib/board/year";
 import { isOwnReceiptPath, isReceiptType, RECEIPT_BUCKET } from "@/lib/board/receipts";
 
 // Ekonomi's entries during the year (TJ, 2026-12-24): one payment in or out
@@ -42,8 +43,10 @@ export async function addFinanceEntry(clubId: string, year: number, form: FormDa
   const amount = kronorOf(form.get("amount"));
   if (!amount) return { ok: false, message: "Skriv ett belopp i hela kronor." };
   const entryDate = String(form.get("date") ?? "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(entryDate) || Number(entryDate.slice(0, 4)) !== year)
-    return { ok: false, message: `Välj ett datum under ${year}.` };
+  const { data: club } = await supabase.from("clubs").select("board_year_start_month").eq("id", clubId).maybeSingle();
+  const startMonth = (club?.board_year_start_month as number | null) ?? 1;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(entryDate) || boardYearOf(entryDate, startMonth) !== year)
+    return { ok: false, message: `Välj ett datum under ${boardYearLabel(year, startMonth)}.` };
   const description = String(form.get("description") ?? "")
     .trim()
     .slice(0, 120);

@@ -41,9 +41,12 @@ export function NewEntry({
   lines,
   startKind = "income",
   floating = false,
+  range = { from: `${year}-01-01`, to: `${year}-12-31` },
 }: {
   clubId: string;
   year: number;
+  /** The board year's first and last day (lib/board/year.ts). */
+  range?: { from: string; to: string };
   lines: Line[];
   startKind?: BudgetKind;
   /** On a phone: a round button at the bottom right, within reach of the thumb. */
@@ -59,8 +62,8 @@ export function NewEntry({
   const form = useRef<HTMLFormElement>(null);
   const titleId = useId();
   const own = lines.filter((l) => l.kind === kind);
-  const thisYear = new Date().getFullYear();
-  const defaultDate = year === thisYear ? today() : `${year}-12-31`;
+  const now = today();
+  const defaultDate = now >= range.from && now <= range.to ? now : now < range.from ? range.from : range.to;
 
   useEffect(() => {
     const d = dialog.current;
@@ -216,7 +219,7 @@ export function NewEntry({
           <div className="grid grid-cols-[9rem_1fr] gap-3">
             <label className={label}>
               Datum
-              <input type="date" name="date" required defaultValue={defaultDate} min={`${year}-01-01`} max={`${year}-12-31`} className={field} />
+              <input type="date" name="date" required defaultValue={defaultDate} min={range.from} max={range.to} className={field} />
             </label>
             <label className={label}>
               Vad gäller det?
