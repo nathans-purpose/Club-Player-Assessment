@@ -35,7 +35,7 @@ export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 // with the details. The cards follow the member's role, like the menu.
 export default function HomePage({ params }: PageProps<"/klubb/[clubId]/hem">) {
   return (
-    <main className="home-page mx-auto flex w-full flex-col gap-3 px-3 py-3 max-sm:min-h-[calc(100dvh-4px)] sm:gap-4 sm:px-4 sm:py-4">
+    <main className="home-page mx-auto flex w-full flex-col gap-3 lg:flex-1 px-3 py-3 max-sm:min-h-[calc(100dvh-4px)] sm:gap-4 sm:px-4 sm:py-4">
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Home params={params} />
       </Suspense>
@@ -174,7 +174,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
       {slots.length === 0 || (!team && !slots.some((slot) => !NEEDS_TEAM.has(slot.card))) ? (
         <EditableText as="p" className="card p-4" {...te("settings.noTeam", "Klubben har inget lag ännu.")} />
       ) : (
-        <div className="home-grid grid grid-flow-row-dense grid-cols-2 gap-2 max-sm:flex-1 max-sm:auto-rows-fr sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="home-grid grid grid-flow-row-dense grid-cols-2 gap-2 max-sm:flex-1 max-sm:auto-rows-fr xl:flex-1 xl:auto-rows-fr sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
           {slots
             .filter((slot) => team || !NEEDS_TEAM.has(slot.card))
             .map((slot) => (
