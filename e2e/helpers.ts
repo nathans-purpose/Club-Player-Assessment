@@ -118,10 +118,7 @@ export async function openAccountMenu(page: Page) {
     await openClubMenu(page);
     return;
   }
-  if ((await button.getAttribute("aria-expanded")) === "true") return;
-  await button.click();
-  // The button first opens a bar of symbols; its arrow opens the whole menu.
-  await page.getByRole("button", { name: "Visa hela menyn" }).click();
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
 }
 
 /** Inställningar, Så räknas det and Mitt konto: in the gear menu in the top bar. */
