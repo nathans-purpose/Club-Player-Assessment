@@ -2,6 +2,8 @@
 // functions that turn stored rows into what the pages show; the database
 // decides who may read what (supabase/migrations/20270103000000_board.sql).
 
+import { addDays, DATE_LABELS, dateOf, type DateKind, type SeasonCalendar } from "@/lib/season/calendar";
+
 export type DecisionStatus = "not_started" | "in_progress" | "done";
 export const DECISION_STATUSES: readonly DecisionStatus[] = ["not_started", "in_progress", "done"];
 export const STATUS_LABELS: Record<DecisionStatus | "late", string> = {
@@ -188,6 +190,26 @@ export const CALENDAR_KIND_LABELS: Record<CalendarKind, string> = {
   finance: "Ekonomi och bidrag",
   season: "Från Säsong",
 };
+
+/** One colour per kind of year-wheel entry, the same on Årshjul and on Hem. */
+export const CALENDAR_KIND_COLORS: Record<CalendarKind, string> = {
+  board: "var(--primary)",
+  finance: "var(--scale-mid)",
+  season: "#2f8f88",
+};
+
+/** The season's dates the year wheel shows: pre-season, league start and end, and when the squad is confirmed. */
+export function seasonWheelDates(calendar: SeasonCalendar | null): { key: string; title: string; date: string; exact: boolean }[] {
+  if (!calendar) return [];
+  const out: { key: string; title: string; date: string; exact: boolean }[] = [];
+  for (const kind of ["preseason_start", "league_start", "league_end"] as DateKind[]) {
+    const d = dateOf(calendar, kind);
+    if (d) out.push({ key: kind, title: DATE_LABELS[kind], date: d.date, exact: d.exact });
+  }
+  const league = dateOf(calendar, "league_start");
+  if (league) out.push({ key: "confirm", title: "Fastställ truppen", date: addDays(league.date, -calendar.confirmDays), exact: league.exact });
+  return out;
+}
 
 export type CalendarItem = { id: string; title: string; month: number; day: number | null; kind: "board" | "finance"; note: string | null };
 

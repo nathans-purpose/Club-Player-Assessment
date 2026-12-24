@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
 import { loadPlayers, requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
-import { homeCards, matchSummary, scoutingSummary, trainingSummary } from "@/lib/home/summary";
+import { homeLayout, type HomeSize, matchSummary, scoutingSummary, trainingSummary } from "@/lib/home/summary";
 import { t, te } from "@/lib/i18n";
 import { loadClubNav } from "@/lib/navigation/data";
 import { loadOverview } from "@/lib/overview-data";
@@ -16,9 +16,10 @@ import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
 import { loadAvailability, loadMatchesWithReports, loadSessions, seasonWindow } from "@/lib/staff-tabs/data";
 import { loadHomeShape } from "@/lib/tactics/home-shape";
-import { loadCalendarItems, loadDecisions, loadMeetings } from "@/lib/board/data";
-import { daysLabel, daysUntil, decisionCounts, monthName, shortDate, wheelEntries } from "@/lib/board/model";
+import { loadBudget, loadCalendarItems, loadDecisions, loadMeetings } from "@/lib/board/data";
+import { budgetTotals, daysLabel, daysUntil, decisionCounts, filterDecisions, isLate, monthName, seasonWheelDates, shortDate, splitMeetings, wheelEntries } from "@/lib/board/model";
 import { BoardCard, ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
+import { DecisionsCard, FinanceCard, MeetingsCard, UpcomingCard, WheelCard } from "./board-cards";
 import { TodoStrip } from "./tile";
 
 export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
@@ -41,7 +42,9 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   const context = await requireClubMember(clubId);
   const nav = await loadClubNav(clubId);
   const { supabase, team, season } = context;
-  const cards = new Set(homeCards(nav?.menu.main ?? []));
+  const slots = homeLayout(nav?.menu.main ?? [], nav?.area ?? null);
+  const cards = new Set(slots.map((s) => s.card));
+  const boardTiles = cards.has("meetings");
   const base = `/klubb/${clubId}`;
   const todos = (nav?.notices ?? []).filter((n) => n.kind === "todo");
 
@@ -63,13 +66,22 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     cards.has("club") && team ? loadStaff(context) : null,
     loadSeasonCalendar(supabase, season?.id),
     cards.has("pitch") && team ? loadHomeShape(supabase, team.id) : null,
-    cards.has("board")
+    cards.has("board") || boardTiles
       ? Promise.all([loadMeetings(supabase, clubId), loadDecisions(supabase, clubId), loadCalendarItems(supabase, clubId)])
       : null,
   ]);
+  // The board's own cards: the year wheel with the season's dates (like Årshjul), and this year's budget.
+  const thisYear = new Date().getUTCFullYear();
+  const [wheelCalendar, budget] = boardTiles
+    ? await Promise.all([
+        context.activeSeason?.id === season?.id ? calendar : loadSeasonCalendar(supabase, context.activeSeason?.id),
+        cards.has("finance") ? loadBudget(supabase, clubId, thisYear) : null,
+      ])
+    : [null, null];
   // Where in the season we are and this month's training days, on one line under the heading.
   const today = new Date().toISOString().slice(0, 10);
-  const boardCard = board ? boardSummary(board, context.userId, today) : null;
+  const boardCard = board && cards.has("board") ? boardSummary(board, context.userId, today) : null;
+  const wheel = board && boardTiles ? wheelEntries({ items: board[2], meetings: board[0], seasonDates: seasonWheelDates(wheelCalendar) }, today) : [];
   const period = calendar ? periodForMonth(calendar.periods, monthOf(today)) : null;
   const seasonLine = [
     calendar ? seasonStatusLine(calendar, today) : null,
@@ -124,74 +136,120 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
         </section>
       )}
 
-      {boardCard && !team && (
-        <div className="home-grid grid grid-cols-2 gap-2 sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <BoardCard base={base} {...boardCard} />
-        </div>
-      )}
-      {!team ? (
-        <EditableText
-          as="p"
-          className="card p-4"
-          {...te("settings.noTeam", "Klubben har inget lag ännu.")}
-        />
+      {slots.length === 0 || (!team && !slots.some((slot) => !NEEDS_TEAM.has(slot.card))) ? (
+        <EditableText as="p" className="card p-4" {...te("settings.noTeam", "Klubben har inget lag ännu.")} />
       ) : (
-        <div className="home-grid grid grid-cols-2 gap-2 max-sm:flex-1 max-sm:auto-rows-fr sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {boardCard && <BoardCard base={base} {...boardCard} />}
-          {cards.has("squad") && <SquadCard base={base} overview={overview} hasSeason={Boolean(season)} />}
-          {cards.has("match") && (
-            <MatchCard
-              base={base}
-              summary={
-                matches
-                  ? matchSummary(
-                      matches.map(({ match, report }) => ({
-                        id: match.id,
-                        opponent: match.opponentName,
-                        playedOn: match.playedOn,
-                        goalsFor: match.goalsFor,
-                        goalsAgainst: match.goalsAgainst,
-                        hasReport: report !== null,
-                      })),
-                    )
-                  : null
-              }
-            />
-          )}
-          {cards.has("training") && <TrainingCard base={base} summary={training?.summary ?? null} players={training?.players} />}
-          {cards.has("pitch") && <PitchCard base={base} overview={overview} shape={shape} />}
-          {cards.has("scouting") && (
-            <ScoutingCard
-              base={base}
-              summary={scoutingSummary((scouted?.data ?? []).map((r) => r.status as string))}
-              players={(scouted?.data ?? []).map((r) => ({
-                id: r.id as string,
-                name: r.full_name as string,
-                status: r.status as string,
-                group: r.position_group as string | null,
-              }))}
-            />
-          )}
-          {cards.has("club") && (
-            <ClubCard
-              base={base}
-              showIdea={nav?.menu.main.includes("playingIdea") ?? false}
-              showSeason={nav?.menu.main.includes("season") ?? false}
-              parts={PARTS.filter((part) => staff && canReadPart(staff.me, part, staff.rules))
-                .map((part) => ({
-                  label: PART_LABELS[part],
-                  href: `${base}/spelide/${PART_SLUGS[part]}`,
-                  ...partProgress(part, idea?.answers ?? {}),
-                }))
-                // Parts written as free text (goals, finance) have no questions to count.
-                .filter((p) => p.total > 0)}
-              hasProfile={Boolean(profile)}
-            />
-          )}
+        <div className="home-grid grid grid-flow-row-dense grid-cols-2 gap-2 max-sm:flex-1 max-sm:auto-rows-fr sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {slots
+            .filter((slot) => team || !NEEDS_TEAM.has(slot.card))
+            .map((slot) => (
+              <div key={slot.card} className={`flex min-w-0 *:flex-1 ${SIZE_CLASS[slot.size]} ${slot.card === "upcoming" ? "max-sm:col-span-2" : ""}`}>
+                {slot.card === "board" && boardCard && <BoardCard base={base} {...boardCard} />}
+                {slot.card === "meetings" && board && <MeetingsCard base={base} today={today} {...meetingLists(board[0], today)} />}
+                {slot.card === "decisions" && board && (
+                  <DecisionsCard
+                    base={base}
+                    today={today}
+                    counts={boardCounts(board[1], context.userId, today)}
+                    open={filterDecisions(board[1], "open", context.userId, today).map((d) => ({
+                      id: d.id,
+                      text: d.text,
+                      dueOn: d.dueOn,
+                      late: isLate(d, today),
+                    }))}
+                  />
+                )}
+                {slot.card === "wheel" && <WheelCard base={base} today={today} entries={wheel} />}
+                {slot.card === "finance" && (
+                  <FinanceCard
+                    base={base}
+                    year={thisYear}
+                    totals={budgetTotals(budget?.lines ?? [])}
+                    actualThrough={budget?.actualThrough ?? null}
+                    hasBudget={(budget?.lines.length ?? 0) > 0}
+                  />
+                )}
+                {slot.card === "upcoming" && <UpcomingCard base={base} today={today} entries={wheel} />}
+                {slot.card === "squad" && (
+                  <SquadCard base={base} overview={overview} hasSeason={Boolean(season)} toSquad={slots.some((x) => x.card === "pitch" && x.size !== "small")} />
+                )}
+                {slot.card === "match" && (
+                  <MatchCard
+                    base={base}
+                    summary={
+                      matches
+                        ? matchSummary(
+                            matches.map(({ match, report }) => ({
+                              id: match.id,
+                              opponent: match.opponentName,
+                              playedOn: match.playedOn,
+                              goalsFor: match.goalsFor,
+                              goalsAgainst: match.goalsAgainst,
+                              hasReport: report !== null,
+                            })),
+                          )
+                        : null
+                    }
+                  />
+                )}
+                {slot.card === "training" && <TrainingCard base={base} summary={training?.summary ?? null} players={training?.players} />}
+                {slot.card === "pitch" && <PitchCard base={base} overview={overview} shape={shape} asDatahub={slot.size !== "small"} upright={slot.size === "tall"} />}
+                {slot.card === "scouting" && (
+                  <ScoutingCard
+                    base={base}
+                    tall={slot.size === "tall"}
+                    summary={scoutingSummary((scouted?.data ?? []).map((r) => r.status as string))}
+                    players={(scouted?.data ?? []).map((r) => ({
+                      id: r.id as string,
+                      name: r.full_name as string,
+                      status: r.status as string,
+                      group: r.position_group as string | null,
+                    }))}
+                  />
+                )}
+                {slot.card === "club" && (
+                  <ClubCard
+                    base={base}
+                    showIdea={nav?.menu.main.includes("playingIdea") ?? false}
+                    showSeason={nav?.menu.main.includes("season") ?? false}
+                    parts={PARTS.filter((part) => staff && canReadPart(staff.me, part, staff.rules))
+                      .map((part) => ({
+                        label: PART_LABELS[part],
+                        href: `${base}/spelide/${PART_SLUGS[part]}`,
+                        ...partProgress(part, idea?.answers ?? {}),
+                      }))
+                      // Parts written as free text (goals, finance) have no questions to count.
+                      .filter((p) => p.total > 0)}
+                    hasProfile={Boolean(profile)}
+                  />
+                )}
+              </div>
+            ))}
         </div>
       )}
     </>
   );
+}
+
+/** Cards that show a team's data; the board's cards don't need a team. */
+const NEEDS_TEAM = new Set(["squad", "pitch", "match", "training", "scouting", "club"]);
+
+/** A wide card takes two places side by side, a tall one two on top of each other Not on a tablet's one column, and not on a phone, where every card is a small tile; only Närmaste, the fifth of the board's, fills the last row there. */
+const SIZE_CLASS: Record<HomeSize, string> = {
+  small: "",
+  wide: "md:col-span-2",
+  tall: "md:row-span-2",
+};
+
+/** Möten on Hem: the coming meetings, nearest first, and the latest one held. */
+function meetingLists(meetings: Awaited<ReturnType<typeof loadMeetings>>, today: string) {
+  const { upcoming, past } = splitMeetings(meetings, today);
+  return { upcoming, latest: past[0] ?? null };
+}
+
+function boardCounts(decisions: Awaited<ReturnType<typeof loadDecisions>>, userId: string, today: string) {
+  const c = decisionCounts(decisions, userId, today);
+  return { open: c.open, late: c.late, done: c.doneThisYear, inProgress: c.inProgress, notStarted: c.notStarted };
 }
 
 /** What the Styrelsen card shows: the next meeting, the decisions and the next things in the year wheel. */

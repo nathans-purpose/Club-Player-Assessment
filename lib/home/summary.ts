@@ -3,6 +3,7 @@
 // full pages (Trupp, Match, Träning, Scouting, Identitet) hold the details.
 
 import type { MenuItem } from "@/lib/navigation/menu";
+import type { StaffArea } from "@/lib/playing-idea/staff";
 
 // ---------------------------------------------------------------------------
 // Which cards a member sees
@@ -34,6 +35,40 @@ export function homeCards(menu: readonly MenuItem[]): HomeCard[] {
         return has("playingIdea") || has("season");
     }
   });
+}
+
+/** The board's own cards on Hem: small versions of Styrelse's pages and Ekonomi. */
+export const BOARD_CARDS = ["meetings", "decisions", "wheel", "finance", "upcoming"] as const;
+export type BoardHomeCard = (typeof BOARD_CARDS)[number];
+
+/** How big a card is on Hem: one place, two places side by side (wide) or two on top of each other (tall). */
+export type HomeSize = "small" | "wide" | "tall";
+export type HomeSlot = { card: HomeCard | BoardHomeCard; size: HomeSize };
+
+/**
+ * The cards on Hem and their sizes, by the member's role (TJ, 2026-12-24).
+ * The computer has room for six places, three by two.
+ * - The board sees its own work: Möten, Beslut, Årshjul, Ekonomi and a wide
+ *   Närmaste with the coming dates. Not the squad or the pitch.
+ * - The sporting director sees Scouting and Datahub (the pitch) tall, and
+ *   Trupp and Match small on top of each other.
+ * - Everyone else: the cards that follow the menu, all the same size.
+ */
+export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): HomeSlot[] {
+  if (area === "board" && menu.includes("board")) {
+    return BOARD_CARDS.filter((card) => card !== "finance" || menu.includes("finance")).map((card) => ({
+      card,
+      size: card === "upcoming" ? "wide" : "small",
+    }));
+  }
+  const cards = homeCards(menu);
+  if (area === "sporting") {
+    // Scouting and Datahub both over two rows, Trupp and Match on top of each other in the third column (TJ, 2026-12-24).
+    const size: Partial<Record<HomeCard, HomeSize>> = { scouting: "tall", pitch: "tall", squad: "small", match: "small" };
+    const order: HomeCard[] = ["scouting", "pitch", "squad", "match", "board"];
+    return order.filter((card) => cards.includes(card)).map((card) => ({ card, size: size[card] ?? "small" }));
+  }
+  return cards.map((card) => ({ card, size: "small" }));
 }
 
 // ---------------------------------------------------------------------------

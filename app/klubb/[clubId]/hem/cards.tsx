@@ -21,7 +21,8 @@ import { HomeTile, TileValue } from "./tile";
 
 /** Which menu icon a card shows, from the page it links to. */
 function iconFor(href: string): MenuItem {
-  if (href.endsWith("/styrelse")) return "board";
+  if (href.includes("/styrelse")) return "board";
+  if (href.endsWith("/ekonomi")) return "finance";
   if (href.endsWith("/matcher")) return "match";
   if (href.endsWith("/fys")) return "training";
   if (href.endsWith("/scouting")) return "scouting";
@@ -30,7 +31,7 @@ function iconFor(href: string): MenuItem {
   return "squad";
 }
 
-function Card({
+export function Card({
   title,
   href,
   shortTitle,
@@ -70,11 +71,11 @@ function Card({
 }
 
 /** What a closed tile says when there is nothing to show yet. */
-function TileEmpty({ children }: { children: ReactNode }) {
+export function TileEmpty({ children }: { children: ReactNode }) {
   return <p className="text-xs leading-snug text-muted">{children}</p>;
 }
 
-function Big({ value, label, hint }: { value: ReactNode; label: string; hint?: ReactNode }) {
+export function Big({ value, label, hint }: { value: ReactNode; label: string; hint?: ReactNode }) {
   return (
     <div className="min-w-0">
       <div className="num text-2xl leading-none">{value}</div>
@@ -85,7 +86,7 @@ function Big({ value, label, hint }: { value: ReactNode; label: string; hint?: R
   );
 }
 
-function Empty({ children }: { children: ReactNode }) {
+export function Empty({ children }: { children: ReactNode }) {
   return <p className="flex flex-1 items-center rounded-xl bg-surface-muted p-3 text-sm text-muted">{children}</p>;
 }
 
@@ -176,9 +177,21 @@ function PersonValue({ value, color }: { value: ReactNode; color?: string }) {
 // Trupp
 // ---------------------------------------------------------------------------
 
-export function SquadCard({ base, overview, hasSeason }: { base: string; overview: Overview | null; hasSeason: boolean }) {
+export function SquadCard({
+  base,
+  overview,
+  hasSeason,
+  toSquad = false,
+}: {
+  base: string;
+  overview: Overview | null;
+  hasSeason: boolean;
+  /** Open Trupp instead of Datahub: when Datahub has a card of its own on Hem (the sporting director's). */
+  toSquad?: boolean;
+}) {
   const title = t("home.squad.title", "Truppen");
-  const link = t("home.squad.link", "Datahub");
+  const link = toSquad ? t("nav.menu.squad", "Trupp") : t("home.squad.link", "Datahub");
+  const squadHref = toSquad ? `${base}/trupp` : `${base}/datahub`;
   if (!overview) {
     return (
       <Card
@@ -203,7 +216,7 @@ export function SquadCard({ base, overview, hasSeason }: { base: string; overvie
   return (
     <Card
       title={title}
-      href={`${base}/datahub`}
+      href={squadHref}
       linkLabel={link}
       compact={
         <TileValue value={formatScore(kpis.teamAverage)} label={t("home.squad.tileAverage", "snitt")}>
@@ -326,9 +339,23 @@ const STATUS_LABELS = (): Record<CoverageStatus, string> => ({
   missing: t("home.pitch.missing", "Saknas"),
 });
 
-export function PitchCard({ base, overview, shape }: { base: string; overview: Overview | null; shape?: BlendedSpot[] | null }) {
-  const title = t("home.pitch.title", "Planen");
-  const link = t("home.pitch.link", "Se planen");
+export function PitchCard({
+  base,
+  overview,
+  shape,
+  asDatahub = false,
+  upright = false,
+}: {
+  base: string;
+  overview: Overview | null;
+  shape?: BlendedSpot[] | null;
+  /** Named Datahub, with its name and link showing: the sporting director's big card. */
+  asDatahub?: boolean;
+  /** Standing up, the goalkeeper at the bottom: in a tall card (the sporting director's Datahub, TJ). */
+  upright?: boolean;
+}) {
+  const title = asDatahub ? t("nav.menu.datahub", "Datahub") : t("home.pitch.title", "Planen");
+  const link = asDatahub ? t("home.pitch.toDatahub", "Till Datahub") : t("home.pitch.link", "Se planen");
   if (!overview || overview.waiting) {
     return (
       <Card
@@ -365,8 +392,12 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
       // The abbreviation on the dot says which position it is, so the tip only says how it is covered.
       tip: `${status ? STATUS_LABELS()[status] : t("home.pitch.notCounted", "Räknas inte")}${count ? ` ·${count}` : ""}`,
       color: status ? COVERAGE_COLORS[status] : "var(--surface-muted)",
-      // Lying down: the goalkeeper on the left, the attack to the right.
-      style: { left: `${100 - s.y}%`, top: `${s.x}%`, transform: "translate(-50%, -50%)" } as const,
+      // Lying down: the goalkeeper on the left, the attack to the right. Standing up: the goalkeeper at the bottom.
+      style: upright
+        ? ({ left: `${s.x}%`, top: `${s.y}%`, transform: "translate(-50%, -50%)" } as const)
+        : ({ left: `${100 - s.y}%`, top: `${s.x}%`, transform: "translate(-50%, -50%)" } as const),
+      // The phone's small tile always lies down.
+      flat: { left: `${100 - s.y}%`, top: `${s.x}%`, transform: "translate(-50%, -50%)" } as const,
     };
   });
   return (
@@ -374,13 +405,13 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
       title={title}
       href={`${base}/datahub`}
       linkLabel={link}
-      bare
+      bare={!asDatahub}
       compact={
         // Only a small pitch with a dot per position: the place says which position it is.
         <div aria-hidden="true">
           <Pitch label="" orientation="horizontal" className="w-full">
             {spots.map((s) => (
-              <span key={s.key} className="absolute size-2.5 rounded-full ring-1 ring-white/70" style={{ ...s.style, background: s.color }} />
+              <span key={s.key} className="absolute size-2.5 rounded-full ring-1 ring-white/70" style={{ ...s.flat, background: s.color }} />
             ))}
           </Pitch>
         </div>
@@ -389,7 +420,7 @@ export function PitchCard({ base, overview, shape }: { base: string; overview: O
       {/* The pitch fills almost the whole card (as high as the cards beside it). */}
       <div className="relative min-h-48 flex-1">
         <div className="absolute inset-0">
-          <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")} orientation="horizontal" stretch>
+          <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")} orientation={upright ? "vertical" : "horizontal"} stretch>
             {spots.map((s) => (
               <Peek
                 key={s.key}
@@ -449,7 +480,7 @@ function PositionDetail({ base, overview, code }: { base: string; overview: Over
   );
 }
 
-function Legend({ items }: { items: { color: string; label: string }[] }) {
+export function Legend({ items }: { items: { color: string; label: string }[] }) {
   return (
     <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
       {items.map((i) => (
@@ -794,9 +825,12 @@ export function ScoutingCard({
   base,
   summary,
   players = [],
+  tall = false,
 }: {
   base: string;
   summary: ScoutingSummary;
+  /** Over two rows: the latest players on the board are listed under the steps. */
+  tall?: boolean;
   /** The players on the board, for the list under each step. */
   players?: { id: string; name: string; status: string; group: string | null }[];
 }) {
@@ -874,6 +908,29 @@ export function ScoutingCard({
               );
             })}
           </ul>
+          {tall && (
+            <div className="flex min-h-0 flex-col">
+              <p className="mb-1 text-xs font-medium text-muted">{t("home.scouting.latest", "Senast på tavlan")}</p>
+              <ul className="flex flex-col">
+                {players.slice(0, 8).map((p) => (
+                  <li key={p.id}>
+                    <Link
+                      href={`${base}/scouting/${p.id}`}
+                      className="-mx-1.5 flex min-h-9 items-center gap-2 rounded-lg px-1.5 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+                    >
+                      <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                      {p.group && p.group in POSITION_GROUP_LABELS && (
+                        <span className="shrink-0 text-xs text-muted">{POSITION_GROUP_LABELS[p.group as PositionGroup]}</span>
+                      )}
+                      <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium">
+                        {rows.find((r) => r.status === p.status)?.label ?? p.status}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </>
       )}
     </Card>
