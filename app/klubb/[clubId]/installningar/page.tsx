@@ -44,6 +44,14 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
       ),
     },
     {
+      href: `${base}/tabell`,
+      title: t("settings.table", "Tabell"),
+      body: t(
+        "settings.tableBody",
+        "Hämta lagets serie- och cuptabeller från Svenska Fotbollförbundet med föreningens egen nyckel. Frivilligt.",
+      ),
+    },
+    {
       href: `${base}/sasong`,
       title: t("settings.season", "Säsong och träning"),
       body: t(

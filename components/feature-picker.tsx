@@ -321,6 +321,18 @@ function MiniCard({ kind, copy }: { kind: CardKind; copy: FeaturePickerCopy }) {
           </div>
         </MiniFrame>
       );
+    case "table":
+      return (
+        <MiniFrame title={copy.features.table.title}>
+          {[1, 2, 3, 4].map((place) => (
+            <div key={place} className={`flex items-center gap-1 rounded px-0.5 text-[9px] leading-tight ${place === 3 ? "bg-surface-muted font-bold" : ""}`}>
+              <span className="w-2 text-muted">{place}</span>
+              <div className={`${BAR} flex-1 bg-surface-muted`} />
+              <span>{[42, 39, 37, 33][place - 1]}</span>
+            </div>
+          ))}
+        </MiniFrame>
+      );
     case "club":
       return (
         <MiniFrame title={copy.cards.club}>

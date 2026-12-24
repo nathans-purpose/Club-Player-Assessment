@@ -15,12 +15,15 @@ import { monthOf, periodForMonth, seasonStatusLine, weekLabel } from "@/lib/seas
 import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
 import { loadAvailability, loadMatchesWithReports, loadSessions, seasonWindow } from "@/lib/staff-tabs/data";
-import { loadHomeShape } from "@/lib/tactics/home-shape";
+import { loadHomeShape, loadHomeTactic } from "@/lib/tactics/home-shape";
+import { leagueTableCopy } from "@/lib/table/copy";
+import { loadShownTables } from "@/lib/table/data";
 import { loadBoardYear, loadBudget, loadCalendarItems, loadDecisions, loadMeetings } from "@/lib/board/data";
 import { daysLabel, daysUntil, decisionCounts, filterDecisions, isLate, monthName, seasonWheelDates, shortDate, splitMeetings, wheelEntries } from "@/lib/board/model";
 import { BoardCard, ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
 import { DecisionsCard, FinanceCard, MeetingsCard, UpcomingCard, WheelCard } from "./board-cards";
 import { TodoStrip } from "./tile";
+import { TableCard, TacticsCard } from "./table-cards";
 import { CalendarStrip } from "./calendar-strip";
 import { buildCalendar, calendarDates, type CalendarShow } from "@/lib/home/calendar";
 import { loadCalendarRows } from "@/lib/home/calendar-data";
@@ -47,7 +50,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   const { supabase, team, season } = context;
   const slots = homeLayout(nav?.menu.main ?? [], nav?.area ?? null);
   const cards = new Set(slots.map((s) => s.card));
-  const boardTiles = cards.has("meetings");
+  const boardTiles = cards.has("meetings") || cards.has("meetingsDecisions");
   const base = `/klubb/${clubId}`;
   const todos = (nav?.notices ?? []).filter((n) => n.kind === "todo");
 
@@ -64,7 +67,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   const stripDates = calendarDates(today);
 
   // Only what the member's cards need; the database decides what they may read.
-  const [overview, matches, training, scouted, idea, profile, staff, calendar, shape, board, stripRows] = await Promise.all([
+  const [overview, matches, training, scouted, idea, profile, staff, calendar, shape, board, stripRows, tactic, tables] = await Promise.all([
     (cards.has("squad") || cards.has("pitch")) && team && season ? loadOverview({ ...context, team, season }) : null,
     cards.has("match") && season ? loadMatchesWithReports(supabase, season.id) : null,
     cards.has("training") && team ? loadTraining(context.supabase, team.id, season) : null,
@@ -98,6 +101,8 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
       to: stripDates[stripDates.length - 1],
       show,
     }),
+    cards.has("tactics") && team ? loadHomeTactic(supabase, team.id) : null,
+    cards.has("table") && team ? loadShownTables(context, team.id) : null,
   ]);
   // The board's own cards: the year wheel with the season's dates (like Årshjul), and this year's budget.
   const boardYear = boardTiles ? await loadBoardYear(clubId) : null;
@@ -173,9 +178,37 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
           {slots
             .filter((slot) => team || !NEEDS_TEAM.has(slot.card))
             .map((slot) => (
-              <div key={slot.card} className={`flex min-w-0 *:flex-1 ${SIZE_CLASS[slot.size]} ${slot.card === "upcoming" ? "max-sm:order-last max-sm:col-span-2" : ""}`}>
+              <div key={slot.card} className={`flex min-w-0 *:flex-1 ${SIZE_CLASS[slot.size]} ${slot.card === "upcoming" ? "max-sm:order-last max-sm:col-span-2" : slot.card === "meetingsDecisions" ? "max-sm:col-span-2" : ""}`}>
                 {slot.card === "board" && boardCard && <BoardCard base={base} {...boardCard} />}
                 {slot.card === "meetings" && board && <MeetingsCard base={base} today={today} {...meetingLists(board[0], today)} />}
+                {slot.card === "meetingsDecisions" && board && (
+                  // Möten and Beslut share one place when Tabell takes the right column (TJ).
+                  <div className="home-pair grid min-w-0 grid-cols-2 lg:grid-cols-[3fr_2fr] gap-2 sm:gap-3 *:min-w-0">
+                    <MeetingsCard base={base} today={today} {...meetingLists(board[0], today)} />
+                    <DecisionsCard
+                      base={base}
+                      today={today}
+                      counts={boardCounts(board[1], context.userId, today)}
+                      open={filterDecisions(board[1], "open", context.userId, today).map((d) => ({
+                        id: d.id,
+                        text: d.text,
+                        dueOn: d.dueOn,
+                        late: isLate(d, today),
+                      }))}
+                    />
+                  </div>
+                )}
+                {slot.card === "table" && (
+                  <TableCard
+                    base={base}
+                    tables={tables?.tables ?? []}
+                    seasonLabel={tables?.seasonLabel ?? null}
+                    earlier={tables?.earlier ?? false}
+                    copy={leagueTableCopy()}
+                    tall={slot.size === "tall"}
+                  />
+                )}
+                {slot.card === "tactics" && <TacticsCard base={base} tactic={tactic} />}
                 {slot.card === "decisions" && board && (
                   <DecisionsCard
                     base={base}
@@ -264,7 +297,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
 }
 
 /** Cards that show a team's data; the board's cards don't need a team. */
-const NEEDS_TEAM = new Set(["squad", "pitch", "match", "training", "scouting", "club"]);
+const NEEDS_TEAM = new Set(["squad", "pitch", "tactics", "match", "training", "scouting", "table", "club"]);
 
 /** A wide card takes two places side by side, a tall one two on top of each other Not on a tablet's one column, and not on a phone, where every card is a small tile; only Närmaste, the fifth of the board's, fills the last row there. */
 const SIZE_CLASS: Record<HomeSize, string> = {

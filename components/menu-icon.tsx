@@ -61,6 +61,14 @@ const ICONS: Record<MenuItem, ReactNode> = {
       <path d="M12 3v5.2M15.4 10.7l5-1.6M14.1 14.7l3.1 4.3M9.9 14.7l-3.1 4.3M8.6 10.7l-5-1.6" />
     </>
   ),
+  // A league table: a header row, then rows, with a highlighted row (the own team).
+  table: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" {...soft} />
+      <path d="M3.5 9h17M3.5 13.5h17M8 4.5v15" />
+      <path d="M10 11.2h7.5" strokeWidth="2.6" />
+    </>
+  ),
   // The board: a building with columns, the club as an association.
   board: (
     <>

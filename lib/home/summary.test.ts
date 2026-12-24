@@ -49,6 +49,34 @@ describe("homeLayout", () => {
     expect(homeLayout([...menu, "board"], "sporting").map((s) => s.card)).toEqual(["scouting", "pitch", "squad", "match"]);
   });
 
+  describe("with Tabell on (TJ, 2026-12-24)", () => {
+    const cards = (slots: ReturnType<typeof homeLayout>) => slots.map((s) => `${s.card}${s.size === "tall" ? "↕" : ""}`);
+
+    it("gives coaches Taktik and Tabell standing, Match over Träning between them", () => {
+      const menu = ["home", "notices", "squad", "datahub", "tactics", "scouting", "training", "match", "table", "playingIdea", "season"] as const;
+      expect(cards(homeLayout(menu, "coaching"))).toEqual(["tactics↕", "match", "table↕", "training"]);
+      // Taktik turned off: the pitch stands there instead.
+      expect(cards(homeLayout(menu.filter((m) => m !== "tactics"), "coaching"))).toEqual(["pitch↕", "match", "table↕", "training"]);
+    });
+
+    it("gives the sporting director and the recruitment team Scouting over Trupp, Datahub, Tabell over Match", () => {
+      const menu = ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea"] as const;
+      expect(cards(homeLayout(menu, "sporting"))).toEqual(["scouting", "pitch↕", "table", "squad", "match"]);
+      expect(cards(homeLayout(menu, "scouting"))).toEqual(["scouting", "pitch↕", "table", "squad", "match"]);
+    });
+
+    it("gives the board Möten and Beslut together, Årshjul over Närmaste and Tabell over Match", () => {
+      const menu = ["home", "notices", "board", "finance", "datahub", "table", "playingIdea", "season"] as const;
+      expect(cards(homeLayout(menu, "board"))).toEqual(["meetingsDecisions", "wheel", "table", "finance", "upcoming", "match"]);
+    });
+
+    it("never shows Tabell without it, and keeps six places for other roles", () => {
+      const all = ["home", "squad", "datahub", "scouting", "training", "match", "playingIdea"] as const;
+      expect(cards(homeLayout(all, null))).not.toContain("table");
+      expect(cards(homeLayout([...all, "table"], null))).toEqual(["squad", "pitch", "match", "training", "scouting", "table"]);
+    });
+  });
+
   it("keeps the menu's cards for other roles", () => {
     expect(homeLayout(["home", "squad", "match"], "coaching")).toEqual([
       { card: "squad", size: "small" },

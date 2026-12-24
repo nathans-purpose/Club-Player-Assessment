@@ -5,11 +5,15 @@
 
 import type { MenuItem } from "@/lib/navigation/menu";
 
-export const CLUB_FEATURES = ["tactics", "scouting", "training", "match", "season"] as const;
+export const CLUB_FEATURES = ["tactics", "scouting", "training", "match", "table", "season"] as const;
 export type ClubFeature = (typeof CLUB_FEATURES)[number];
 
-/** Every part on: what existing clubs have, and new clubs until they choose. */
-export const ALL_FEATURES: readonly ClubFeature[] = CLUB_FEATURES;
+/**
+ * The parts existing clubs have, and new clubs until they choose: all but
+ * Tabell, which needs a key from Svenska Fotbollförbundet and is off until an
+ * admin turns it on (TJ, 2026-12-24).
+ */
+export const ALL_FEATURES: readonly ClubFeature[] = CLUB_FEATURES.filter((f) => f !== "table");
 
 /** The menu item each part adds. */
 export const FEATURE_MENU_ITEM: Record<ClubFeature, MenuItem> = {
@@ -17,6 +21,7 @@ export const FEATURE_MENU_ITEM: Record<ClubFeature, MenuItem> = {
   scouting: "scouting",
   training: "training",
   match: "match",
+  table: "table",
   season: "season",
 };
 
@@ -61,6 +66,12 @@ export const FEATURE_COPY: Record<ClubFeature, { title: string; who: string; bod
     who: "För klubbar med rekryteringsteam eller en tränare som följer upp matcher",
     body: "Utvärdera varje match mot identiteten, betyg per spelare och mönster mot olika typer av motståndare.",
     menuLabel: "Match",
+  },
+  table: {
+    title: "Tabell",
+    who: "För lag som spelar i en serie eller cup hos Svenska Fotbollförbundet",
+    body: "Serie- och cuptabellen hämtas automatiskt med en nyckel som föreningen får gratis från förbundet. Syns för alla i klubben, även styrelsen.",
+    menuLabel: "Tabell",
   },
   season: {
     title: "Säsong",
