@@ -122,6 +122,8 @@ test("club pages for an admin", async ({ page }, testInfo) => {
     ["/datahub", "Datahub"],
     ["/datahub?flik=data", "Data"],
     ["/notiser", "Notiser"],
+    ["/spelide", "Identitet"],
+    ["/spelide/din-del", "Identitet, din del"],
     ["/installningar", "Inställningar"],
     ["/installningar/kategorier", "Bedömningskategorier"],
     ["/installningar/positioner", "Positioner på planen"],
@@ -140,6 +142,7 @@ test("club pages for an admin", async ({ page }, testInfo) => {
   // Dark mode (chosen in the account menu, kept on the device): the same contrast rules.
   await page.evaluate(() => localStorage.setItem("theme", "dark"));
   for (const [path, name] of [
+    ["/spelide", "Identitet, mörkt läge"],
     ["/hem", "Hem, mörkt läge"],
     ["/trupp", "Truppen, mörkt läge"],
     ["/datahub", "Datahub, mörkt läge"],

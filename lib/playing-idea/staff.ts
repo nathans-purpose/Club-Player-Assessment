@@ -92,6 +92,33 @@ export function canWritePart(area: StaffArea | null | undefined, part: Part): bo
   return Boolean(area && PART_WRITERS[part].includes(area));
 }
 
+/** Who fills in each part, in plain words. */
+export const PART_OWNERS: Record<Part, string> = {
+  club_line: "Styrelsen",
+  goals: "Styrelsen",
+  finance: "Styrelsen",
+  squad: "Sportchefen",
+  game: "Tränarna",
+  physical: "Tränarna",
+};
+
+/**
+ * The parts a member fills in, like the database's can_write_part(): their
+ * role's own parts, and for an admin also every part nobody in the club holds
+ * a role for (is_part_stand_in), so a small club can still fill in all of it.
+ */
+export function writableParts(input: {
+  myArea: StaffArea | null | undefined;
+  isAdmin: boolean;
+  heldAreas: readonly StaffArea[];
+}): Part[] {
+  return PARTS.filter(
+    (part) =>
+      canWritePart(input.myArea, part) ||
+      (input.isAdmin && !PART_WRITERS[part].some((area) => input.heldAreas.includes(area))),
+  );
+}
+
 /** Like the database's can_write_answer(): a role writes every question of the parts it writes. */
 export function canWriteAnswer(area: StaffArea | null | undefined, questionKey: string): boolean {
   const part = questionKey.split(".")[0];

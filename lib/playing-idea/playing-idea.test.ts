@@ -5,7 +5,7 @@ import { FORMATIONS, SLOT_KEYS, TACTICAL_ROLES } from "./formations";
 import { PRESETS } from "./presets";
 import { buildProfile, profileRows, slotRoles } from "./profile";
 import { effectiveValue, FORMATION_IN, partProgress, QUESTIONS, SECTIONS } from "./questions";
-import { canWriteAnswer, maxLevelChoices } from "./staff";
+import { canWriteAnswer, maxLevelChoices, writableParts } from "./staff";
 
 describe("questions", () => {
   it("every detail derives one of its own options", () => {
@@ -144,5 +144,22 @@ describe("slot labels", () => {
   it("every slot has a short Swedish label", async () => {
     const { SLOT_SHORT } = await import("./formations");
     for (const key of SLOT_KEYS) expect(SLOT_SHORT[key], key).toBeTruthy();
+  });
+});
+
+describe("writableParts", () => {
+  it("a role fills in its own parts only", () => {
+    expect(writableParts({ myArea: "coaching", isAdmin: false, heldAreas: ["coaching"] })).toEqual(["game", "physical"]);
+    expect(writableParts({ myArea: "board", isAdmin: false, heldAreas: [] })).toEqual(["club_line", "goals", "finance"]);
+    expect(writableParts({ myArea: "medical", isAdmin: false, heldAreas: [] })).toEqual([]);
+  });
+
+  it("an admin also fills in the parts nobody in the club holds a role for", () => {
+    expect(writableParts({ myArea: "coaching", isAdmin: true, heldAreas: ["coaching", "board"] })).toEqual([
+      "squad",
+      "game",
+      "physical",
+    ]);
+    expect(writableParts({ myArea: null, isAdmin: true, heldAreas: ["coaching", "board", "sporting"] })).toEqual([]);
   });
 });

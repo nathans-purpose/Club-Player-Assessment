@@ -1,24 +1,37 @@
 import Link from "next/link";
 
-// The coach's way through Identitet, one page after the other: how the team plays,
-// then formation and roles, then the requirement profile the players are
-// assessed on. Every answer saves as it is given, so each page ends with
-// "Spara och fortsätt" to the next one and "Spara och stäng" out.
+import { PART_LABELS, PART_SLUGS, PARTS, type Part } from "@/lib/playing-idea/staff";
 
-export const GAME_FLOW = [
+// A member's way through Identitet: only the parts their role fills in, one
+// page after the other. A coach goes through how the team plays, formation and
+// roles, the requirement profile the players are assessed on, and the physical
+// profile; the board through its line, goals and finance; the sporting
+// director through the squad. Every answer saves as it is given, so each page
+// ends with "Spara och fortsätt" to the next one and "Spara och stäng" out.
+
+export type FlowStep = { key: string; label: string };
+
+/** The coach's three pages, the only way through while the club is set up in Kom igång. */
+export const GAME_FLOW: FlowStep[] = [
   { key: "spelet", label: "Spelet" },
   { key: "planen", label: "Formation och roller" },
   { key: "kravprofil", label: "Kravprofil" },
-] as const;
+];
 
-export type FlowStep = (typeof GAME_FLOW)[number]["key"];
+/** The pages of the given parts, in the order the overview shows them. */
+export function flowSteps(parts: readonly Part[], onboarding = false): FlowStep[] {
+  if (onboarding) return GAME_FLOW;
+  return PARTS.filter((p) => parts.includes(p)).flatMap((part) =>
+    part === "game" ? GAME_FLOW : [{ key: PART_SLUGS[part], label: PART_LABELS[part] }],
+  );
+}
 
 /** Kom igång's own next step from `?next=`, never an outside address. */
 export function onboardingNextFrom(clubId: string, next: unknown): string | null {
   return typeof next === "string" && next.startsWith(`/kom-igang/${clubId}/`) ? next : null;
 }
 
-export function flowHref(clubId: string, step: FlowStep, onboardingNext: string | null) {
+export function flowHref(clubId: string, step: string, onboardingNext: string | null) {
   const path = `/klubb/${clubId}/spelide/${step}`;
   return onboardingNext ? `${path}?next=${encodeURIComponent(onboardingNext)}` : path;
 }
@@ -38,18 +51,22 @@ export function FlowBack({ clubId, onboardingNext }: { clubId: string; onboardin
 /** The three pages as numbered steps, so it is clear where you are and what comes next. */
 export function FlowTrail({
   clubId,
+  steps,
   current,
   onboardingNext,
 }: {
   clubId: string;
-  current: FlowStep;
+  steps: FlowStep[];
+  current: string;
   onboardingNext: string | null;
 }) {
-  const at = GAME_FLOW.findIndex((s) => s.key === current);
+  const at = steps.findIndex((s) => s.key === current);
+  // A page outside the member's own parts is only read: no steps to follow.
+  if (at < 0 || steps.length < 2) return null;
   return (
-    <nav aria-label="Identiteten steg för steg">
+    <nav aria-label="Din del steg för steg">
       <ol className="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm">
-        {GAME_FLOW.map((step, i) => {
+        {steps.map((step, i) => {
           const state = i < at ? "done" : i === at ? "current" : "todo";
           return (
             <li key={step.key} className="flex items-center gap-1">
@@ -75,7 +92,7 @@ export function FlowTrail({
                 >
                   {state === "done" ? "✓" : i + 1}
                 </span>
-                {/* On a phone only the current step is named, so the three fit on one line. */}
+                {/* On a phone only the current step is named, so the steps fit on one line. */}
                 <span className={state === "current" ? "" : "sr-only sm:not-sr-only"}>{step.label}</span>
                 {state === "done" && <span className="sr-only"> (klart)</span>}
               </Link>

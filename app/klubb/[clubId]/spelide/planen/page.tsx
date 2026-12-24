@@ -4,9 +4,9 @@ import { Suspense } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
-import { loadPlayingIdea, loadStaff } from "@/lib/playing-idea/data";
-import { canReadPart } from "@/lib/playing-idea/staff";
-import { FlowBack, FlowTrail, onboardingNextFrom } from "../flow";
+import { loadPlayingIdea, loadStaff, myWritableParts } from "@/lib/playing-idea/data";
+import { canReadPart, PART_OWNERS } from "@/lib/playing-idea/staff";
+import { FlowBack, FlowTrail, flowSteps, onboardingNextFrom } from "../flow";
 import { FlowFooter } from "../flow-footer";
 import { RoleBanner } from "../role-banner";
 import { PitchEditor } from "./pitch-editor";
@@ -27,7 +27,10 @@ async function PitchRoles({ params, searchParams }: PageProps<"/klubb/[clubId]/s
   const context = await requireClubMember(clubId);
   if (!context.team) notFound();
   const [staff, idea] = await Promise.all([loadStaff(context), loadPlayingIdea(context.supabase, context.team.id)]);
-  if (!canReadPart(staff.me, "game", staff.rules)) notFound();
+  const writable = myWritableParts(context, staff);
+  const canWrite = writable.includes("game");
+  if (!canWrite && !canReadPart(staff.me, "game", staff.rules)) notFound();
+  const steps = flowSteps(writable, Boolean(onboardingNext));
 
   return (
     <>
@@ -41,10 +44,10 @@ async function PitchRoles({ params, searchParams }: PageProps<"/klubb/[clubId]/s
           )}
         </p>
       </div>
-      <FlowTrail clubId={clubId} current="planen" onboardingNext={onboardingNext} />
-      <RoleBanner staff={staff} clubId={clubId} isAdmin={context.role === "admin"} />
-      <PitchEditor clubId={clubId} answers={idea.answers} area={staff.me?.area ?? null} />
-      <FlowFooter clubId={clubId} current="planen" onboardingNext={onboardingNext} />
+      <FlowTrail clubId={clubId} steps={steps} current="planen" onboardingNext={onboardingNext} />
+      <RoleBanner staff={staff} clubId={clubId} isAdmin={context.role === "admin"} part="game" canWrite={canWrite} owner={PART_OWNERS.game} />
+      <PitchEditor clubId={clubId} answers={idea.answers} canWrite={canWrite} />
+      <FlowFooter clubId={clubId} steps={steps} current={canWrite ? "planen" : ""} onboardingNext={onboardingNext} />
     </>
   );
 }

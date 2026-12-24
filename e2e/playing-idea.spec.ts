@@ -52,7 +52,7 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   // One thread through the playing idea: Spelet, then formation and roles, then
   // the requirement profile, and on to the players, each with Spara och fortsätt.
   await expect(page).toHaveURL(/\/spelide\/spelet\?next=/);
-  const trail = page.getByRole("navigation", { name: "Identiteten steg för steg" });
+  const trail = page.getByRole("navigation", { name: "Din del steg för steg" });
   await expect(trail.getByRole("link", { name: /Spelet/ })).toHaveAttribute("aria-current", "step");
   await page.getByRole("button", { name: "Spara och fortsätt: Formation och roller →" }).click();
   await expect(page).toHaveURL(/\/spelide\/planen\?next=/);
@@ -70,9 +70,17 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/ledare$/);
 
   // Spelet: the basic answer from the style, details that follow it.
+  // The overview shows what has been chosen; Din del holds only the admin's own
+  // parts, and the parts nobody in the new club has a role for yet.
   await page.goto(`/klubb/${clubId}/spelide`);
-  await expect(page.getByText("Du svarar som")).toContainText("Huvudtränare");
-  await page.getByRole("link", { name: /^Spelet/ }).click();
+  await expect(page.getByRole("heading", { name: "Spelet", exact: true })).toBeVisible();
+  await expect(page.getByText("4-4-2").first()).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await page.getByRole("navigation", { name: "Identitetens vyer" }).getByRole("link", { name: "Din del" }).click();
+  await expect(page.getByText(/Du fyller i som/)).toContainText("Huvudtränare");
+  await expect(page.getByRole("heading", { name: "Ingen har rollen ännu, så du fyller i som admin" })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await page.getByRole("link", { name: /^Spelet Med och utan boll/ }).click();
   await pressed(page, "Hur tar ni er framåt?", "Långt mot en target");
   await page.getByRole("button", { name: /^Fördjupa \(12 detaljer/ }).first().click();
   await pressed(page, "Målvaktens utspark", "Långt");
@@ -145,7 +153,7 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   // The admin becomes the board for a moment and writes a board-only line.
   await setMyRole(page, clubId, "Styrelse / ägare");
   await page.goto(`/klubb/${clubId}/spelide/klubbens-linje`);
-  await expect(page.getByText("Du svarar som")).toContainText("Styrelse / ägare");
+  await expect(page.getByText(/Du fyller i som/)).toContainText("Styrelse / ägare");
   await page.getByLabel("Något mer klubben står för?").fill("Byta tränare om vi inte är topp 5 i juli");
   await page.getByLabel("Vem ser raden").selectOption("1");
   await page.getByRole("button", { name: "Lägg till" }).click();
@@ -158,12 +166,13 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   // head coaches do not see a board-only line is covered in tests/db/playing-idea.test.ts.
   await setMyRole(page, clubId, "Huvudtränare");
   await page.goto(`/klubb/${clubId}/spelide/klubbens-linje`);
-  await expect(page.getByText("Du svarar som")).toContainText("Huvudtränare");
+  // Nobody holds the board's role now, so the admin stands in for it.
+  await expect(page.getByText("Ingen i klubben har rollen ännu, så du fyller i som admin.")).toBeVisible();
   await expect(page.getByText("Ungt lag", { exact: true })).toBeVisible();
   await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli", { exact: true })).toBeVisible();
 
-  // Finance is the board's alone by default.
-  // The page streams, so the 404 shows as the not-found page.
+  // The board's finance too, while nobody holds the role. Who else reads or
+  // writes which part is covered in tests/db/playing-idea.test.ts.
   await page.goto(`/klubb/${clubId}/spelide/ekonomi`);
-  await expect(page.getByRole("heading", { name: "Sidan hittades inte" })).toBeVisible();
+  await expect(page.getByText("Ingen i klubben har rollen ännu, så du fyller i som admin.")).toBeVisible();
 });

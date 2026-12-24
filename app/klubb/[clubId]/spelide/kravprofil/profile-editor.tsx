@@ -15,6 +15,7 @@ import {
 } from "@/lib/playing-idea/attributes";
 import type { Profile, Reasons } from "@/lib/playing-idea/profile";
 import { saveProfile } from "../actions";
+import type { FlowStep } from "../flow";
 import { FlowFooter } from "../flow-footer";
 import { buttonPrimary, buttonSecondary, card, segment, segments } from "../ui";
 
@@ -25,6 +26,8 @@ type Props = {
   reasons: Reasons;
   canEdit: boolean;
   onboardingNext: string | null;
+  /** The member's own pages (flowSteps). */
+  steps: FlowStep[];
 };
 
 const LEAVE_WARNING = "Du har ändringar i kravprofilen som inte är sparade. Vill du lämna sidan utan att spara?";
@@ -40,7 +43,7 @@ function sameProfile(a: Profile, b: Profile) {
  * The whole profile is edited on the page, with nothing saved per click, and
  * saved in one go: "Spara" here or the flow's buttons at the bottom.
  */
-export function ProfileEditor({ clubId, stored, suggestion, reasons, canEdit, onboardingNext }: Props) {
+export function ProfileEditor({ clubId, stored, suggestion, reasons, canEdit, steps, onboardingNext }: Props) {
   const saved = stored ?? suggestion;
   const [draft, setDraft] = useState<Profile>(saved);
   const [savedVersion, setSavedVersion] = useState<Profile | null>(stored);
@@ -142,7 +145,8 @@ export function ProfileEditor({ clubId, stored, suggestion, reasons, canEdit, on
       </ul>
       <FlowFooter
         clubId={clubId}
-        current="kravprofil"
+        steps={steps}
+        current={canEdit ? "kravprofil" : ""}
         onboardingNext={onboardingNext}
         onSave={dirty ? save : undefined}
         note={changed ? "Ändringarna sparas när du trycker Spara eller går vidare." : savedVersion ? "Kravprofilen är sparad." : "Förslaget sparas när du går vidare."}

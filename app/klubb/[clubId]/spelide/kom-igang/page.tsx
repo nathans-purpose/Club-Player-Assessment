@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
-import { loadStaff } from "@/lib/playing-idea/data";
+import { loadStaff, myWritableParts } from "@/lib/playing-idea/data";
 import { StartMethods } from "./start-methods";
 
 export const metadata: Metadata = { title: `Kom igång med identiteten – ${APP_NAME}` };
@@ -37,7 +37,7 @@ async function Start({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/kom-iga
           )}
         </p>
       </div>
-      <StartMethods clubId={clubId} area={staff.me?.area ?? null} />
+      <StartMethods clubId={clubId} writesGame={myWritableParts(context, staff).includes("game")} />
     </>
   );
 }

@@ -1,39 +1,69 @@
 import Link from "next/link";
 import { t } from "@/lib/i18n";
 import type { Staff } from "@/lib/playing-idea/data";
-import { PART_LABELS, PARTS, PART_WRITERS } from "@/lib/playing-idea/staff";
+import { PART_WRITERS, type Part } from "@/lib/playing-idea/staff";
 
-/** "Du svarar som Huvudtränare": the role comes from the account, never picked here. */
-export function RoleBanner({ staff, clubId, isAdmin }: { staff: Staff; clubId: string; isAdmin: boolean }) {
+/**
+ * Who fills in the page's part. The role comes from the account, never picked
+ * here: "Du fyller i som Huvudtränare", "Du fyller i som admin" while nobody in
+ * the club has the role, or "Styrelsen fyller i den här delen" for a reader.
+ */
+export function RoleBanner({
+  staff,
+  clubId,
+  isAdmin,
+  part,
+  canWrite,
+  owner,
+}: {
+  staff: Staff;
+  clubId: string;
+  isAdmin: boolean;
+  part: Part;
+  canWrite: boolean;
+  /** Who fills in the part, e.g. "Styrelsen". */
+  owner: string;
+}) {
   const me = staff.me;
-  if (!me) {
+  const box = "flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-4 py-2.5 text-sm";
+  if (!canWrite) {
     return (
-      <p className="card-muted p-4">
-        {isAdmin ? (
-          <>
-            {t("idea.role.noneAdmin", "Du har ingen roll i klubben ännu. Ge dig själv en under ")}
-            <Link href={`/klubb/${clubId}/installningar/roller`} className="underline">
-              {t("idea.role.settingsLink", "Roller och behörigheter")}
-            </Link>
-            .
-          </>
-        ) : (
-          t("idea.role.none", "Du har ingen roll i klubben ännu. Be en admin att ge dig en.")
-        )}
+      <p className={`${box} bg-surface-muted`}>
+        <LockIcon />
+        <span>
+          {t("idea.role.readerOf", "{owner} fyller i den här delen. Du kan läsa den.").replace("{owner}", owner)}
+        </span>
       </p>
     );
   }
-  const own = PARTS.filter((p) => PART_WRITERS[p].includes(me.area)).map((p) => PART_LABELS[p].toLowerCase());
+  const own = Boolean(me && PART_WRITERS[part].includes(me.area));
   return (
-    <p className="flex flex-wrap items-center gap-x-2 rounded-xl bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))] p-4">
-      <span>
-        {t("idea.role.youAre", "Du svarar som")} <strong>{me.name}</strong>.
-      </span>
-      <span className="text-muted">
-        {own.length > 0
-          ? t("idea.role.yourParts", "Du fyller i {parts}. Resten fylls i av andra roller.").replace("{parts}", own.join(" och "))
-          : t("idea.role.readOnly", "Din roll läser identiteten men fyller inte i någon del.")}
-      </span>
+    <p className={`${box} bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]`}>
+      {own ? (
+        <span>
+          {t("idea.role.youAre", "Du fyller i som")} <strong>{me!.name}</strong>.
+        </span>
+      ) : (
+        <>
+          <span>
+            {t("idea.role.standIn", "Ingen i klubben har rollen ännu, så du fyller i som admin.")}
+          </span>
+          {isAdmin && (
+            <Link href={`/klubb/${clubId}/installningar/roller`} className="text-muted underline">
+              {t("idea.role.settingsLink", "Roller och behörigheter")}
+            </Link>
+          )}
+        </>
+      )}
     </p>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
   );
 }

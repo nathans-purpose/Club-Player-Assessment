@@ -338,3 +338,88 @@ describe("save_position_profile", () => {
     ).rejects.toThrow(/Only coaches and admins/);
   });
 });
+
+describe("an admin stands in for a part nobody holds", () => {
+  let smallClub: string;
+  let smallTeam: string;
+  let owner: string;
+  let director: string;
+  let formerBoard: string;
+
+  beforeAll(async () => {
+    owner = await createUser(db, "small-admin@example.test");
+    director = await createUser(db, "small-sd@example.test");
+    formerBoard = await createUser(db, "small-board@example.test");
+    smallClub = await asUser(
+      db,
+      owner,
+      async (q) =>
+        (await q<{ id: string }>("insert into clubs (name, slug, created_by) values ('Liten klubb', 'liten-klubb', $1) returning id", [owner]))
+          .rows[0].id,
+      { commit: true },
+    );
+    smallTeam = (await db.query<{ id: string }>("insert into teams (club_id, name) values ($1, 'Herr') returning id", [smallClub]))
+      .rows[0].id;
+    // A board member wrote an open line and a board-only line, then left the club.
+    await db.query(
+      `insert into club_members (club_id, user_id, role, staff_role_id)
+       values ($1, $2, 'leader', (select id from staff_roles where club_id = $1 and key = 'board'))`,
+      [smallClub, formerBoard],
+    );
+    await asUser(
+      db,
+      formerBoard,
+      async (q) => {
+        await q("insert into playing_idea_notes (team_id, part, body) values ($1, 'club_line', 'Öppen rad')", [smallTeam]);
+        await q("insert into playing_idea_notes (team_id, part, body, max_level) values ($1, 'club_line', 'Dold rad', 1)", [smallTeam]);
+      },
+      { commit: true },
+    );
+    await db.query("delete from club_members where club_id = $1 and user_id = $2", [smallClub, formerBoard]);
+  });
+
+  it("the admin, a head coach, writes the board's and the sporting director's parts", async () => {
+    await asUser(db, owner, async (q) => {
+      await q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.age_profile', 'squad', 'young')", [
+        smallTeam,
+      ]);
+      await q("insert into playing_idea_notes (team_id, part, body) values ($1, 'goals', 'Topp 3')", [smallTeam]);
+    });
+  });
+
+  it("but reads only the open lines a former board member left", async () => {
+    const bodies = await asUser(db, owner, async (q) =>
+      (await q<{ body: string }>("select body from playing_idea_notes where team_id = $1 order by body", [smallTeam])).rows.map((r) => r.body),
+    );
+    expect(bodies).toEqual(["Öppen rad"]);
+  });
+
+  it("a leader who is not admin does not stand in", async () => {
+    const leader = await createUser(db, "small-leader@example.test");
+    await db.query("insert into club_members (club_id, user_id, role) values ($1, $2, 'leader')", [smallClub, leader]);
+    await expect(
+      asUser(db, leader, (q) =>
+        q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.age_profile', 'squad', 'young')", [
+          smallTeam,
+        ]),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("stops standing in once someone holds the role", async () => {
+    await db.query(
+      `insert into club_members (club_id, user_id, role, staff_role_id)
+       values ($1, $2, 'leader', (select id from staff_roles where club_id = $1 and key = 'sporting_director'))`,
+      [smallClub, director],
+    );
+    await expect(
+      asUser(db, owner, (q) =>
+        q("insert into playing_idea_answers (team_id, question_key, part, value) values ($1, 'squad.age_profile', 'squad', 'young')", [
+          smallTeam,
+        ]),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    // The board's part still has nobody, so the admin keeps writing it.
+    await asUser(db, owner, (q) => q("insert into playing_idea_notes (team_id, part, body) values ($1, 'goals', 'Topp 3')", [smallTeam]));
+  });
+});
