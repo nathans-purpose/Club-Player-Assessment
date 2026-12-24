@@ -114,7 +114,7 @@ async function Staff({ params, searchParams }: Props) {
           {groups.length === 0 ? (
             <p className="card p-5 text-sm text-muted">{t("staff.empty", "Ingen personal ännu. Lägg till de som arbetar för klubben.")}</p>
           ) : (
-            <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
               {groups.map((g) => (
                 <GroupCard key={g.group} group={g.group} people={g.people} today={today} base={base} board={access.board} />
               ))}
@@ -201,7 +201,7 @@ function GroupCard({
   board: boolean;
 }) {
   return (
-    <section aria-labelledby={`staff-${group}`} className="card p-5 pt-4">
+    <section aria-labelledby={`staff-${group}`} className="card h-full p-5 pt-4">
       <h2 id={`staff-${group}`} className="mb-2 flex items-center gap-2 text-sm font-semibold">
         <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: GROUP_SHADES[group] }} />
         {GROUP_LABELS[group]}
