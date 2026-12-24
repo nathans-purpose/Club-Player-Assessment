@@ -23,4 +23,4 @@ export async function loadButtons(context: StaffTabContext): Promise<{ team: Sco
   };
 }
 
-export const OPPONENTS_DENIED = "Motståndarrapporter är för scouter, analytiker, tränare, sportchef och admins. Be en admin om du behöver dem.";
+export const OPPONENTS_DENIED = "Motståndarrapporter är för rekryteringsteamet, tränare, sportchef och admins. Be en admin om du behöver dem.";

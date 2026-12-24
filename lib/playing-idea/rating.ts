@@ -75,7 +75,7 @@ export function ideaScoreRows(rows: readonly { attribute_key: string; score: num
 /** The card's ratings for one position group: what this staff role rates, important first. */
 export function attributeRatings(profile: Profile, group: PositionGroup, area: StaffArea | null): FormCategory[] {
   return profileAttributes(profile[group])
-    .filter(({ key }) => mayRate(area, group, key))
+    .filter(() => mayRate(area))
     .map(({ key, importance }: { key: AttributeKey; importance: Importance }) => ({
       id: attributeRatingKey(key),
       name: ATTRIBUTES[key].name,
@@ -93,7 +93,7 @@ export function topScoreAttributes(profile: Profile, area: StaffArea | null): Fo
   const important = new Set(
     POSITION_GROUPS.flatMap((g) =>
       (Object.entries(profile[g]) as [AttributeKey, Importance][])
-        .filter(([key, importance]) => importance === 3 && mayRate(area, g, key))
+        .filter(([, importance]) => importance === 3 && mayRate(area))
         .map(([key]) => key),
     ),
   );

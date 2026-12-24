@@ -40,8 +40,8 @@ beforeAll(async () => {
     await db.query("insert into club_members (club_id, user_id, role) values ($1, $2, 'leader')", [clubId, id]);
   }
   await setRole(u.coach, "head_coach");
-  await setRole(u.analyst, "analyst");
-  await setRole(u.fitness, "fitness_coach");
+  await setRole(u.analyst, "recruitment");
+  await setRole(u.fitness, "finance");
   teamId = (await db.query<{ id: string }>("insert into teams (club_id, name) values ($1, 'Herr') returning id", [clubId])).rows[0].id;
   const otherClub = (
     await db.query<{ id: string }>("insert into clubs (name, slug, created_by) values ('Annan', 'annan', $1) returning id", [u.outsider])
@@ -65,7 +65,7 @@ const insert = (userId: string, team: () => string) =>
   );
 
 describe("team_tactics", () => {
-  it("lets coaches, analysts and admins write, not the fitness coach", async () => {
+  it("lets coaches, the recruitment team and admins write, not the Ekonom", async () => {
     expect(await insert(u.coach, () => teamId)).toBe(1);
     expect(await insert(u.analyst, () => teamId)).toBe(1);
     expect(await insert(u.admin, () => teamId)).toBe(1);
@@ -81,7 +81,7 @@ describe("team_tactics", () => {
     expect(await count(u.outsider)).toBe(0);
   });
 
-  it("can't be changed by the fitness coach or moved to another team", async () => {
+  it("can't be changed by the Ekonom or moved to another team", async () => {
     const id = (await db.query<{ id: string }>("select id from team_tactics where team_id = $1 limit 1", [teamId])).rows[0].id;
     expect(await asUser(db, u.fitness, async (q) => (await q("update team_tactics set name = 'X' where id = $1", [id])).rowCount)).toBe(0);
     expect(await asUser(db, u.coach, async (q) => (await q("update team_tactics set name = 'Ny' where id = $1", [id])).rowCount)).toBe(1);

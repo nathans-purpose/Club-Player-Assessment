@@ -23,12 +23,12 @@ const has = (area: StaffArea | null, areas: StaffArea[]) => Boolean(area && area
 
 export function staffAccess(area: StaffArea | null, isAdmin: boolean): StaffAccess {
   return {
-    writeMatches: isAdmin || has(area, ["analysis", "coaching"]),
-    writeFitness: isAdmin || has(area, ["fitness", "coaching"]),
+    writeMatches: isAdmin || has(area, ["scouting", "coaching"]),
+    writeFitness: isAdmin || has(area, ["coaching"]),
     writeAvailability: isAdmin || has(area, ["medical"]),
     scouting: isAdmin || has(area, ["scouting", "sporting", "board", "coaching"]),
     writeNeeds: isAdmin || has(area, ["sporting", "board", "coaching"]),
-    writeDetails: isAdmin || has(area, ["coaching", "sporting", "fitness", "board"]),
-    opponents: isAdmin || has(area, ["scouting", "analysis", "coaching", "sporting"]),
+    writeDetails: isAdmin || has(area, ["coaching", "sporting", "board"]),
+    opponents: isAdmin || has(area, ["scouting", "coaching", "sporting"]),
   };
 }

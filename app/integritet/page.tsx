@@ -50,7 +50,7 @@ export default function PrivacyPage() {
           <li>
             {t(
               "privacy.what.opponents",
-              "Motståndarrapporter: vad scouten noterade om ett motståndarlag under en match, med tröjnummer och korta noteringar, aldrig namn. Bara scouter, analytiker, tränare, sportchef och admins ser dem. Raderas 12 månader efter matchen.",
+              "Motståndarrapporter: vad scouten noterade om ett motståndarlag under en match, med tröjnummer och korta noteringar, aldrig namn. Bara rekryteringsteamet, tränare, sportchef och admins ser dem. Raderas 12 månader efter matchen.",
             )}
           </li>
         </ul>

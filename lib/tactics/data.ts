@@ -93,7 +93,7 @@ export async function loadTacticsPage(
   };
 
   const area = staff.me?.area ?? null;
-  const canWrite = role === "admin" || (area !== null && ["coaching", "analysis", "sporting"].includes(area));
+  const canWrite = role === "admin" || (area !== null && ["coaching", "scouting", "sporting"].includes(area));
 
   return {
     tactics: (tacticRows ?? []).map((r) => tacticFromRow(r as Parameters<typeof tacticFromRow>[0])),

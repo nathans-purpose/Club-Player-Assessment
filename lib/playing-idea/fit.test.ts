@@ -12,14 +12,14 @@ describe("player card per position", () => {
     expect(profileAttributes({ speed: 2, heading: 3 }).map((a) => a.key)).toEqual(["heading", "speed"]);
   });
 
-  it("lets specialists rate only their own area", () => {
-    expect(mayRate("fitness", "CB", "speed")).toBe(true);
-    expect(mayRate("fitness", "CB", "heading")).toBe(false);
-    expect(mayRate("goalkeeping", "GK", "shot_stopping")).toBe(true);
-    expect(mayRate("goalkeeping", "CB", "heading")).toBe(false);
-    expect(mayRate("medical", "CB", "speed")).toBe(false);
-    expect(mayRate("coaching", "CB", "heading")).toBe(true);
-    expect(mayRate(null, "ST", "finishing")).toBe(true);
+  it("lets the sporting roles rate, not the board, the Ekonom or marketing", () => {
+    expect(mayRate("scouting")).toBe(true);
+    expect(mayRate("board")).toBe(false);
+    expect(mayRate("finance")).toBe(false);
+    expect(mayRate("medical")).toBe(false);
+    expect(mayRate("marketing")).toBe(false);
+    expect(mayRate("coaching")).toBe(true);
+    expect(mayRate(null)).toBe(true);
   });
 
   it("weighs important attributes double in the fit score", () => {

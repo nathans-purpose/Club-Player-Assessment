@@ -63,18 +63,18 @@ describe("profileColumns", () => {
     );
   });
 
-  it("lets the fitness coach edit physical attributes only", () => {
+  it("lets the board look but not edit", () => {
     const columns = profileColumns({
       profile,
       form: [],
       group: "CM",
-      area: "fitness",
+      area: "board",
       scored: new Set(["attr:speed"]),
     });
     const rows = columns.flatMap((c) => c.rows);
-    expect(rows.find((r) => r.key === "attr:speed")!.editable).toBe(true);
+    expect(rows.find((r) => r.key === "attr:speed")!.editable).toBe(false);
     expect(rows.find((r) => r.key === "attr:vision")!.editable).toBe(false);
-    expect(columns.flatMap((c) => c.addable).every((a) => ["attr:endurance", "attr:strength", "attr:jumping", "attr:agility"].includes(a.key))).toBe(true);
+    expect(columns.flatMap((c) => c.addable)).toEqual([]);
   });
 
   it("uses the categories without a profile, splitting single ratings evenly", () => {

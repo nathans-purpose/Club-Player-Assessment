@@ -55,7 +55,7 @@ async function Attendance({ params, searchParams }: Pick<PageProps<"/klubb/[club
             players={squad.map((p) => ({ id: p.id, name: p.fullName, unavailable: availability.get(p.id) === "unavailable" }))}
           />
         ) : (
-          <p className={card}>{t("fitness.attendance.readOnly", "Fystränare, tränare och admins registrerar närvaron.")}</p>
+          <p className={card}>{t("fitness.attendance.readOnly", "Tränare och admins registrerar närvaron.")}</p>
         )}
         <section aria-labelledby="sessions" className={card}>
           <h2 id="sessions" className="text-lg font-semibold">
