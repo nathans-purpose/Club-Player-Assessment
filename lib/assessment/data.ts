@@ -270,7 +270,7 @@ type CategoryRow = {
   subcategories: { id: string; name: string; is_active: boolean; sort_order: number }[];
 };
 
-/** The team's requirement profile (Spelidé › Kravprofil), or null when none is saved. */
+/** The team's requirement profile (Identitet › Kravprofil), or null when none is saved. */
 export async function loadProfile(supabase: Supabase, teamId: string): Promise<Profile | null> {
   const { data } = await supabase.from("position_profiles").select("position_group, attribute_key, importance").eq("team_id", teamId);
   const profile: Profile = { GK: {}, CB: {}, FB: {}, CM: {}, W: {}, ST: {} };

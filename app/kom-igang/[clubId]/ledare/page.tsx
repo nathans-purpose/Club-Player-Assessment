@@ -78,7 +78,7 @@ async function LeadersStep({ params }: Pick<PageProps<"/kom-igang/[clubId]/ledar
           <p className="mt-2 text-muted">
             {t(
               "onboarding.leaders.intro",
-              "Välj vilken roll var och en har i klubben, till exempel assisterande tränare, sportchef eller styrelse. Rollen bestämmer vad man fyller i och ser i spelidén. Admins kan dessutom ändra inställningar och bjuda in fler.",
+              "Välj vilken roll var och en har i klubben, till exempel assisterande tränare, sportchef eller styrelse. Rollen bestämmer vad man fyller i och ser i identiteten. Admins kan dessutom ändra inställningar och bjuda in fler.",
             )}
           </p>
         </div>

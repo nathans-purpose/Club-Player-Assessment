@@ -19,7 +19,7 @@ export function FlowFooter({
   note,
 }: {
   clubId: string;
-  /** null: a Spelidé part outside the coach's flow, which only closes. */
+  /** null: an Identitet part outside the coach's flow, which only closes. */
   current: FlowStep | null;
   onboardingNext: string | null;
   /** Saves what the page holds before leaving (the requirement profile). */

@@ -8,7 +8,7 @@ import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: `Så fungerar det – ${APP_NAME}`,
-  description: "Från spelidé till trupp: hur Regia fungerar och vad varje del gör.",
+  description: "Från identitet till trupp: hur Regia fungerar och vad varje del gör.",
 };
 
 // The deeper page behind the start page: one short section per part of the app.
@@ -20,8 +20,8 @@ type Section = { id: string; title: string; body: string; points: string[]; pict
 const SECTIONS: Section[] = [
   {
     id: "spelide",
-    title: "Spelidén",
-    body: "Allt börjar med hur klubben vill spela. Beskriv spelidén steg för steg eller med egen text, för laget i stort och för varje position.",
+    title: "Identiteten",
+    body: "Allt börjar med hur klubben vill spela. Beskriv identiteten steg för steg eller med egen text, för laget i stort och för varje position.",
     points: [
       "En kravprofil per position: de egenskaper som betyder mest just där.",
       "Sportchef, styrelse och tränare kan lägga till sina mål för truppen.",
@@ -54,7 +54,7 @@ const SECTIONS: Section[] = [
   {
     id: "taktik",
     title: "Taktik",
-    body: "Laguppställning med roller och avbytare utifrån spelidén, och en taktiktavla där ni ritar löpningar, passningar och ytor steg för steg.",
+    body: "Laguppställning med roller och avbytare utifrån identiteten, och en taktiktavla där ni ritar löpningar, passningar och ytor steg för steg.",
     points: ["Planen till vänster, spelarna och deras roller i en tabell bredvid."],
     picture: { name: "taktik-ipad", alt: "Taktik i surfplattan: uppställning på planen och spelarnas roller i en tabell.", width: 2388, height: 1668, device: "ipad" },
   },
@@ -77,7 +77,7 @@ const SECTIONS: Section[] = [
   {
     id: "match",
     title: "Match",
-    body: "Utvärdera matcherna mot spelidén och följ över tid hur laget klarar olika slags motståndare.",
+    body: "Utvärdera matcherna mot identiteten och följ över tid hur laget klarar olika slags motståndare.",
     points: [
       "Liverapport om motståndaren med matchklocka och färdiga knappar, utan att skriva långa texter.",
       "Markera mönster och formationsbyten under matchens gång.",
@@ -98,7 +98,7 @@ const START: string[] = [
   "Föreningen läggs upp och admin bjuds in",
   "Välj vilka delar ni vill använda",
   "Lägg upp säsongen",
-  "Beskriv spelidén",
+  "Beskriv identiteten",
   "Lägg in spelarna, för hand eller från en lista",
   "Bjud in ledarna",
 ];
@@ -113,7 +113,7 @@ export default function HowItWorksPage() {
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-20 sm:px-6">
         <div className="flex max-w-2xl flex-col gap-4 py-12 sm:py-16">
-          <h1 className="text-4xl leading-tight font-bold sm:text-5xl">{t("how.title", "Från spelidé till trupp")}</h1>
+          <h1 className="text-4xl leading-tight font-bold sm:text-5xl">{t("how.title", "Från identitet till trupp")}</h1>
           <p className="text-lg text-muted">
             {t(
               "how.lead",

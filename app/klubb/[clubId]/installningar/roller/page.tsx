@@ -42,7 +42,7 @@ async function Roles({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/r
           className="mt-2 max-w-prose text-muted"
           {...te(
             "settings.roles.intro",
-            "Varje person har en roll i klubben. Rollen har en nivå och ett område: nivån styr vad man ser uppåt och nedåt, området vilka frågor man svarar på i spelidén. Admin är en behörighet för inställningarna, inte en roll, och öppnar ingenting i spelidén.",
+            "Varje person har en roll i klubben. Rollen har en nivå och ett område: nivån styr vad man ser uppåt och nedåt, området vilka frågor man svarar på i identiteten. Admin är en behörighet för inställningarna, inte en roll, och öppnar ingenting i identiteten.",
           )}
         />
       </div>

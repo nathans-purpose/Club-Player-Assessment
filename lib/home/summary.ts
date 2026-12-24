@@ -1,6 +1,6 @@
 // Hem: a short summary of every part of the app on one screen. Pure functions
 // that turn stored rows into the few numbers each card on Hem shows; the
-// full pages (Trupp, Match, Träning, Scouting, Spelidé) hold the details.
+// full pages (Trupp, Match, Träning, Scouting, Identitet) hold the details.
 
 import type { MenuItem } from "@/lib/navigation/menu";
 

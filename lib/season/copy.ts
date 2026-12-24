@@ -117,7 +117,7 @@ export const planCopy = () =>
   translate("season.plan", {
     goal: "Målsättning",
     goalHint: "Vad vill ni uppnå? Till exempel placering, poäng eller hur ni vill spela.",
-    strategy: "Spelidé och strategi",
+    strategy: "Identitet och strategi",
     strategyHint: "Hur ska laget spela, och hur kommer ni dit under försäsongen och säsongen?",
     formation: "Grundformation",
     keepDoing: "Behåll också",

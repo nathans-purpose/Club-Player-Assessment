@@ -286,7 +286,7 @@ export type TacticPlayer = {
   /** Average of the leaders' total scores, 1–10. */
   total: number | null;
   positions: { code: PositionCode; level: PositionLevel }[];
-  /** Average attribute scores from the requirement-profile card (Spelidé), when there are any. */
+  /** Average attribute scores from the requirement-profile card (Identitet), when there are any. */
   attributes: Partial<Record<AttributeKey, number>>;
   availability: "available" | "limited" | "unavailable" | null;
   matches: number | null;

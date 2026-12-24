@@ -20,7 +20,7 @@ const STARTS_OVER = [
 
 const CARRIES_OVER = [
   ["Spelarna", "du väljer i nästa steg"],
-  ["Spelidé och kravprofil", null],
+  ["Identitet och kravprofil", null],
   ["Scouting", "öppna spelare och rapporter"],
   ["Taktik", "utan spelare som slutat"],
   ["Tillgänglighet", null],

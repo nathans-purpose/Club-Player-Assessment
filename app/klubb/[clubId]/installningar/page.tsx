@@ -59,7 +59,7 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
     {
       href: `${base}/roller`,
       title: t("settings.roles", "Roller och behörigheter"),
-      body: t("settings.rolesBody", "Vem som är tränare, sportchef eller styrelse, och vem som ser vad i spelidén."),
+      body: t("settings.rolesBody", "Vem som är tränare, sportchef eller styrelse, och vem som ser vad i identiteten."),
     },
     {
       href: `${base}/kategorier`,

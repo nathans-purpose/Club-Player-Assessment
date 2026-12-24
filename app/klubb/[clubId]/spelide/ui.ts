@@ -1,4 +1,4 @@
-// Shared class names for Spelidé's pages (same look as Säsong).
+// Shared class names for Identitet's pages (same look as Säsong).
 export { buttonAdd, buttonDanger, buttonPrimary, buttonSecondary, card, input, label } from "../sasong/ui";
 
 export const segment =

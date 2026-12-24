@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "./test";
 import { signInHere, uniqueEmail } from "./helpers";
 
-// Spelidé on a club of its own: a playing style as the first step of Kom
+// Identitet on a club of its own: a playing style as the first step of Kom
 // igång, details that follow the basic answer, roles on the pitch, the
 // requirement profile, and a board line that the head coach never sees.
 
@@ -31,7 +31,7 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   test.setTimeout(120_000);
   await page.goto("/kom-igang");
   await signInHere(page, uniqueEmail("spelide", testInfo.project.name));
-  await page.getByLabel("Klubbens namn").fill(`Spelidéklubben ${testInfo.project.name} ${Date.now()}`);
+  await page.getByLabel("Klubbens namn").fill(`Identitetsklubben ${testInfo.project.name} ${Date.now()}`);
   await page.getByLabel("Lagets namn").fill("Herr A");
   await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
   await page.getByRole("button", { name: "Skapa klubben" }).click();
@@ -44,7 +44,7 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   // Kom igång 5: the playing idea comes first; a ready-made style fills it in.
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelide$/);
   const clubId = page.url().match(/kom-igang\/([0-9a-f-]+)\//)![1];
-  await expect(page.getByRole("heading", { name: "Börja med er spelidé" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Börja med er identitet" })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await page.getByRole("button", { name: "Välj spelstil" }).click();
   await page.getByRole("button", { name: /^Direkt spel/ }).click();
@@ -52,14 +52,14 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   // One thread through the playing idea: Spelet, then formation and roles, then
   // the requirement profile, and on to the players, each with Spara och fortsätt.
   await expect(page).toHaveURL(/\/spelide\/spelet\?next=/);
-  const trail = page.getByRole("navigation", { name: "Spelidén steg för steg" });
+  const trail = page.getByRole("navigation", { name: "Identiteten steg för steg" });
   await expect(trail.getByRole("link", { name: /Spelet/ })).toHaveAttribute("aria-current", "step");
   await page.getByRole("button", { name: "Spara och fortsätt: Formation och roller →" }).click();
   await expect(page).toHaveURL(/\/spelide\/planen\?next=/);
   await expect(page.getByRole("heading", { name: "Formation och roller" })).toBeVisible();
   await page.getByRole("button", { name: "Spara och fortsätt: Kravprofil →" }).click();
   await expect(page).toHaveURL(/\/spelide\/kravprofil\?next=/);
-  await expect(page.getByText("Förslag från spelidén, inte sparat ännu.")).toBeVisible();
+  await expect(page.getByText("Förslag från identiteten, inte sparat ännu.")).toBeVisible();
   await page.getByRole("button", { name: "Spara och fortsätt med spelarna →" }).click();
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/spelare$/);
   await page.getByRole("button", { name: "+ Lägg till spelare" }).click();
@@ -107,7 +107,7 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await view.getByRole("button", { name: "Med boll" }).click();
 
   // The requirement profile, saved on the way through Kom igång: a long-ball team
-  // needs heading in its centre-backs. Spara och stäng leads back to Spelidé.
+  // needs heading in its centre-backs. Spara och stäng leads back to Identitet.
   await page.getByRole("button", { name: "Spara och fortsätt: Kravprofil →" }).click();
   await expect(page.getByText(/Sparad kravprofil/)).toBeVisible();
   const centreBacks = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: /^Mittback/ }) });
@@ -136,7 +136,7 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await expect(page.getByRole("heading", { name: "Teknik", exact: true })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Dribbling" })).toHaveCount(0);
   await page.getByRole("group", { name: "Huvudspel" }).getByText("8", { exact: true }).click();
-  await expect(page.getByText(/^Passar spelidén: 8/)).toBeVisible();
+  await expect(page.getByText(/^Passar identiteten: 8/)).toBeVisible();
   await expect(page.getByText("Sparat")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("group", { name: "Huvudspel" }).getByRole("radio", { name: "8" })).toBeChecked();

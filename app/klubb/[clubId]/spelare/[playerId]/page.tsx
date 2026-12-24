@@ -184,7 +184,7 @@ async function PlayerCard({
                   copy: {
                     rateAs: t("card.idea.rateAs", "Bedöm som"),
                     important: t("card.idea.important", "Viktigt"),
-                    fit: t("card.idea.fit", "Passar spelidén"),
+                    fit: t("card.idea.fit", "Passar identiteten"),
                     fitOf: t("card.idea.fitOf", "av 10, utifrån {rated} av {total} egenskaper"),
                     noRatings: t("card.idea.noRatings", "Din roll i staben bedömer inte den här positionen."),
                   },
@@ -205,7 +205,7 @@ async function PlayerCard({
             ratingsHint: profile
               ? t(
                   "card.ratings.ideaHint",
-                  "Det klubbens spelidé kräver på spelarens position. 1 är svagast och 10 är bäst i laget.",
+                  "Det klubbens identitet kräver på spelarens position. 1 är svagast och 10 är bäst i laget.",
                 )
               : t("card.ratings.hint", "1 är svagast och 10 är bäst i laget."),
             attendanceTitle: t("card.attendance.title", "Träningsnärvaro"),

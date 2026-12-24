@@ -12,9 +12,9 @@ import { canReadPart, canWritePart, PART_LABELS, PART_SLUGS, PARTS, type Part } 
 import { RoleBanner } from "./role-banner";
 import { buttonPrimary, card, tag } from "./ui";
 
-export const metadata: Metadata = { title: `Spelidé – ${APP_NAME}` };
+export const metadata: Metadata = { title: `Identitet – ${APP_NAME}` };
 
-// Spelidé: what the club is looking for, as a whole and on every position.
+// Identitet: what the club is looking for, as a whole and on every position.
 // Each role fills in its own part; each member sees what the club's matrix and
 // the authors allow.
 export default function PlayingIdeaPage({ params }: PageProps<"/klubb/[clubId]/spelide">) {
@@ -31,7 +31,7 @@ const PART_INTROS: Record<Part, string> = {
   finance: "Budget och ekonomi.",
   squad: "Vilken trupp som byggs: ålder, bredd, egna eller värvade.",
   game: "Hur laget spelar: med och utan boll, omställningar, fasta situationer, formation och roller.",
-  physical: "Vad spelidén kräver av kroppen.",
+  physical: "Vad identiteten kräver av kroppen.",
 };
 
 async function PlayingIdea({ params }: Pick<PageProps<"/klubb/[clubId]/spelide">, "params">) {
@@ -52,7 +52,7 @@ async function PlayingIdea({ params }: Pick<PageProps<"/klubb/[clubId]/spelide">
     <>
       <div>
         <p className="text-sm text-muted">{[club.name, team.name].join(" · ")}</p>
-        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...te("idea.title", "Spelidé")} />
+        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...te("idea.title", "Identitet")} />
         <EditableText
           as="p"
           className="mt-2 max-w-prose text-muted"
@@ -67,7 +67,7 @@ async function PlayingIdea({ params }: Pick<PageProps<"/klubb/[clubId]/spelide">
 
       {!gameStarted && canWritePart(me?.area, "game") && (
         <section className={`${card} border-2 border-primary`}>
-          <h2 className="text-lg font-semibold">{t("idea.start.title", "Börja med spelidén")}</h2>
+          <h2 className="text-lg font-semibold">{t("idea.start.title", "Börja med identiteten")}</h2>
           <p className="mt-1 max-w-prose text-muted">
             {t(
               "idea.start.body",
@@ -155,7 +155,7 @@ async function PlayingIdea({ params }: Pick<PageProps<"/klubb/[clubId]/spelide">
             <span className="text-sm text-muted">
               {t(
                 "idea.profile.teaser",
-                "Byggs från spelidén: vilka egenskaper som är viktiga på varje position. Det är dem spelarna bedöms på.",
+                "Byggs från identiteten: vilka egenskaper som är viktiga på varje position. Det är dem spelarna bedöms på.",
               )}
             </span>
           </Link>

@@ -5,7 +5,7 @@ const STEPS = [
   { key: "onboarding.step.club", label: "Klubb" },
   { key: "onboarding.step.features", label: "Funktioner" },
   { key: "onboarding.step.season", label: "Säsong" },
-  { key: "onboarding.step.playingIdea", label: "Spelidé" },
+  { key: "onboarding.step.playingIdea", label: "Identitet" },
   { key: "onboarding.step.players", label: "Spelare" },
   { key: "onboarding.step.leaders", label: "Ledare" },
 ];

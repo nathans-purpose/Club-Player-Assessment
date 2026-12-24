@@ -41,7 +41,7 @@ async function Profile({ params, searchParams }: PageProps<"/klubb/[clubId]/spel
         <p className="mt-2 max-w-prose text-muted">
           {t(
             "idea.profile.intro",
-            "Byggd från spelidén: rollerna på planen och hur ni spelar. Bara egenskaper markerade Viktigt eller Bra bedöms på positionen, så en mittback får inga frågor om dribbling. Ändra fritt.",
+            "Byggd från identiteten: rollerna på planen och hur ni spelar. Bara egenskaper markerade Viktigt eller Bra bedöms på positionen, så en mittback får inga frågor om dribbling. Ändra fritt.",
           )}
         </p>
       </div>

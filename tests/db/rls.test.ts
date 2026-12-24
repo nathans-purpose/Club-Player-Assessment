@@ -161,7 +161,7 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     [seasonId],
   );
 
-  // Spelidé: an answer, a note and the requirement profile.
+  // Identitet: an answer, a note and the requirement profile.
   await db.query(
     "insert into playing_idea_answers (team_id, question_key, part, value, author_id) values ($1, 'game.build_up', 'game', 'direct', $2)",
     [teamId, adminId],

@@ -8,7 +8,7 @@ import { t } from "@/lib/i18n";
 import { loadStaff } from "@/lib/playing-idea/data";
 import { StartMethods } from "./start-methods";
 
-export const metadata: Metadata = { title: `Kom igång med spelidén – ${APP_NAME}` };
+export const metadata: Metadata = { title: `Kom igång med identiteten – ${APP_NAME}` };
 
 export default function StartPage({ params }: PageProps<"/klubb/[clubId]/spelide/kom-igang">) {
   return (
@@ -27,9 +27,9 @@ async function Start({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/kom-iga
     <>
       <div>
         <Link href={`/klubb/${clubId}/spelide`} className="inline-flex min-h-11 items-center text-sm underline">
-          {t("idea.back", "← Spelidé")}
+          {t("idea.back", "← Identitet")}
         </Link>
-        <h1 className="text-2xl font-bold">{t("idea.start.heading", "Börja med er spelidé")}</h1>
+        <h1 className="text-2xl font-bold">{t("idea.start.heading", "Börja med er identitet")}</h1>
         <p className="mt-2 max-w-prose text-muted">
           {t(
             "idea.start.lead",

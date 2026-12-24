@@ -122,7 +122,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     notices.push({
       key: "profile",
       kind: "info",
-      text: "Laget har ingen kravprofil än. Tränarna gör den under Spelidé.",
+      text: "Laget har ingen kravprofil än. Tränarna gör den under Identitet.",
       href: `${club}/spelide/kravprofil`,
       action: "Se kravprofilen",
     });

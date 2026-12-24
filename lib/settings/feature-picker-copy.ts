@@ -19,10 +19,10 @@ export function featurePickerCopy(): FeaturePickerCopy {
   return {
     features,
     selected: t("features.legend", "Funktioner klubben använder"),
-    core: t("features.core", "Alltid med: Hem, Notiser, Trupp och Spelidé"),
+    core: t("features.core", "Alltid med: Hem, Notiser, Trupp och Identitet"),
     coreBody: t(
       "features.coreBody",
-      "Spelarbedömningen, lagbilden och er spelidé är grunden och finns i alla klubbar.",
+      "Spelarbedömningen, lagbilden och er identitet är grunden och finns i alla klubbar.",
     ),
     preview: t("features.preview", "Så kan er Hem se ut"),
     previewHint: t("features.previewHint", "Bocka i och ur för att se skillnaden"),
@@ -31,7 +31,7 @@ export function featurePickerCopy(): FeaturePickerCopy {
       home: t("nav.menu.home", "Hem"),
       notices: t("nav.menu.notices", "Notiser"),
       squad: t("nav.menu.squad", "Trupp"),
-      playingIdea: t("nav.menu.playingIdea", "Spelidé"),
+      playingIdea: t("nav.menu.playingIdea", "Identitet"),
       clubGroup: t("nav.clubGroup", "Klubben"),
     },
     cards: {

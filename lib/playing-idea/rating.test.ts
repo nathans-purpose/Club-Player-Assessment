@@ -29,7 +29,7 @@ describe("playing-idea ratings", () => {
 
   it("summaries group the attributes per attribute group", () => {
     const categories = ideaCategories(profile);
-    expect(categories.map((c) => c.name)).toEqual(["Spelidé: Teknik", "Spelidé: Fysik", "Spelidé: Målvakt"]);
+    expect(categories.map((c) => c.name)).toEqual(["Identitet: Teknik", "Identitet: Fysik", "Identitet: Målvakt"]);
     const scores = ideaScoreRows([
       { attribute_key: "heading", score: 8 },
       { attribute_key: "passing_long", score: 6 },
