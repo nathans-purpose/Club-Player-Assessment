@@ -105,3 +105,19 @@ export const MONTHS = [
   "november",
   "december",
 ] as const;
+
+/**
+ * The closed season just before `current`: the one whose ratings a leader
+ * sees as "last year" when rating the squad again. Null in a team's first season.
+ */
+export function previousSeason(
+  seasons: readonly Pick<ChapterSeason, "id" | "label" | "startsOn" | "closed">[],
+  current: Pick<ChapterSeason, "id" | "startsOn"> | null,
+): Pick<ChapterSeason, "id" | "label"> | null {
+  if (!current) return null;
+  const earlier = seasons
+    .filter((s) => s.closed && s.id !== current.id)
+    .filter((s) => !current.startsOn || !s.startsOn || s.startsOn < current.startsOn)
+    .sort((a, b) => (b.startsOn ?? "").localeCompare(a.startsOn ?? "") || b.label.localeCompare(a.label, "sv"));
+  return earlier[0] ? { id: earlier[0].id, label: earlier[0].label } : null;
+}

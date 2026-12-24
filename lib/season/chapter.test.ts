@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentSeason, currentSeasonLabel, nextSeason, seasonLabel, startState } from "./chapter";
+import { currentSeason, currentSeasonLabel, nextSeason, previousSeason, seasonLabel, startState } from "./chapter";
 
 describe("season chapters", () => {
   it("names calendar and autumn-to-spring seasons", () => {
@@ -39,5 +39,22 @@ describe("current season", () => {
   it("gives the dates of the season going on", () => {
     expect(currentSeason("split", 8, new Date(2026, 11, 22))).toEqual({ label: "2026/27", startsOn: "2026-08-01", endsOn: "2027-07-31" });
     expect(currentSeason("calendar", 1, new Date(2026, 11, 22))).toEqual({ label: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31" });
+  });
+});
+
+describe("previous season", () => {
+  const s = (id: string, label: string, startsOn: string | null, closed: boolean) => ({ id, label, startsOn, closed });
+  it("is the latest closed season before the current one", () => {
+    const seasons = [s("27", "2027", "2027-01-01", false), s("26", "2026", "2026-01-01", true), s("25", "2025", "2025-01-01", true)];
+    expect(previousSeason(seasons, seasons[0])).toEqual({ id: "26", label: "2026" });
+  });
+  it("is null in a team's first season", () => {
+    const seasons = [s("26", "2026", "2026-01-01", false)];
+    expect(previousSeason(seasons, seasons[0])).toBeNull();
+    expect(previousSeason(seasons, null)).toBeNull();
+  });
+  it("never picks a later season", () => {
+    const seasons = [s("27", "2027", "2027-01-01", true), s("26", "2026", "2026-01-01", true)];
+    expect(previousSeason(seasons, seasons[1])).toBeNull();
   });
 });

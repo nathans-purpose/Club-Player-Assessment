@@ -11,6 +11,7 @@ import {
   loadPhases,
   loadPlayers,
   loadPositionTargets,
+  loadPreviousRatings,
   requireClubMember,
   toPayloadFromRow,
 } from "@/lib/assessment/data";
@@ -76,7 +77,11 @@ async function PlayerCard({
       .maybeSingle<AssessmentRow>(),
   ]);
   if (!player) notFound();
-  const scale = await loadLeaderScale(supabase, season.id, userId, await loadPlayers(supabase, team.id));
+  const [scale, previous] = await Promise.all([
+    loadPlayers(supabase, team.id).then((players) => loadLeaderScale(supabase, season.id, userId, players)),
+    // A new season starts from scratch; last season's own ratings are shown beside each rating.
+    loadPreviousRatings(context, playerId),
+  ]);
 
   const initial = mine
     ? fromPayload(toPayloadFromRow(mine))
@@ -177,6 +182,7 @@ async function PlayerCard({
           positions={positions}
           squadGroup={squadGroup}
           scale={scale}
+          previous={previous}
           idea={
             profile
               ? {
@@ -238,6 +244,16 @@ async function PlayerCard({
               MF: t("card.scale.group.MF", "Högst bland mittfältarna"),
               AN: t("card.scale.group.AN", "Högst bland anfallarna"),
             },
+            previousTitle: t("card.previous.title", "Föregående års betyg ({year})"),
+            previousBody: t(
+              "card.previous.body",
+              "Syns vid varje betyg och som en prick på siffran. Ändra det som har ändrats eller ta samma.",
+            ),
+            previousFill: t("card.previous.fill", "Fyll i samma som föregående år"),
+            previousFilled: t("card.previous.filled", "Föregående års betyg är ifyllda där det var tomt. Ändra det som inte stämmer och skicka in."),
+            previousNothing: t("card.previous.nothing", "Allt från föregående år är redan ifyllt."),
+            previousRating: t("card.previous.rating", "Föregående år"),
+            previousPositions: t("card.previous.positions", "Föregående år:"),
             skipHint: t("card.skipHint", "Om du inte har sett tillräckligt av spelaren för att bedöma"),
             levels: Object.fromEntries(
               Object.entries(POSITION_LEVEL_LABELS).map(([k, v]) => [k, t(`positionLevel.${k}`, v)]),

@@ -21,6 +21,8 @@ export type NoticeFacts = {
   access: StaffAccess;
   /** Players this member has neither sent in nor skipped this season; null without a season. */
   playersLeft: number | null;
+  /** Last season's label when there is one: the leader sees those ratings when rating again. */
+  previousSeason?: string | null;
   unavailable: number;
   limited: number;
   /** Played matches without a match evaluation. */
@@ -110,7 +112,9 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     notices.push({
       key: "assess",
       kind: "todo",
-      text: `Du har ${plural(f.playersLeft, "spelare", "spelare")} kvar att bedöma den här säsongen.`,
+      text: f.previousSeason
+        ? `Ny säsong, nya betyg: du har ${plural(f.playersLeft, "spelare", "spelare")} kvar att bedöma. Du ser föregående års betyg (${f.previousSeason}).`
+        : `Du har ${plural(f.playersLeft, "spelare", "spelare")} kvar att bedöma den här säsongen.`,
       href: `${club}/spelare`,
       action: "Bedöm spelare",
     });

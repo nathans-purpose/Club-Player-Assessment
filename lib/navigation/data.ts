@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { loadClubContext, loadPlayers } from "@/lib/assessment/data";
+import { loadClubContext, loadPlayers, previousSeasonOf } from "@/lib/assessment/data";
 import { loadStoredProfile } from "@/lib/playing-idea/data";
 import { loadBoardAccess, loadBoardYear } from "@/lib/board/data";
 import { boardYearLabel, yearToReview } from "@/lib/board/year";
@@ -144,6 +144,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     isAdmin,
     access: work,
     playersLeft: season ? playerIds.filter((id) => !done.has(id)).length : null,
+    previousSeason: previousSeasonOf(context)?.label ?? null,
     unavailable: on("training") ? statuses.filter((s) => s === "unavailable").length : 0,
     limited: on("training") ? statuses.filter((s) => s === "limited").length : 0,
     matchesWithoutReport: on("match") ? withoutReport.length : 0,

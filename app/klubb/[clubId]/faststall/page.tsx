@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { InfoTip } from "@/components/info-tip";
 import { SeasonTimeline } from "@/components/season-timeline";
 import { EditableText } from "@/components/text-edit";
-import { loadPlayers, requireClubMember } from "@/lib/assessment/data";
+import { loadPlayers, previousSeasonOf, requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { confirmWindow, dateOf, formatSeasonDate } from "@/lib/season/calendar";
@@ -36,6 +36,7 @@ async function ConfirmSquad({ params }: Pick<PageProps<"/klubb/[clubId]/faststal
   const { supabase, team, season, club } = context;
   if (!team) notFound();
   const today = new Date().toISOString().slice(0, 10);
+  const previous = previousSeasonOf(context);
 
   const [players, calendar, decisions, mayConfirm, confirmerIds, { data: roles }] = await Promise.all([
     loadPlayers(supabase, team.id),
@@ -97,7 +98,28 @@ async function ConfirmSquad({ params }: Pick<PageProps<"/klubb/[clubId]/faststal
       {!season ? (
         <p className="text-muted">{t("squad.confirm.noSeason", "Laget har ingen aktiv säsong.")}</p>
       ) : (
-        <SquadConfirm clubId={clubId} rows={rows} readOnly={!mayConfirm} />
+        <SquadConfirm
+          clubId={clubId}
+          rows={rows}
+          readOnly={!mayConfirm}
+          nextStep={
+            context.viewingPast
+              ? null
+              : {
+                  href: `/klubb/${clubId}/spelare`,
+                  text: (previous
+                    ? t(
+                        "squad.confirm.next",
+                        "Nästa steg: bedöm spelarna för {season}. Du ser föregående års betyg ({previous}) vid varje betyg.",
+                      )
+                    : t("squad.confirm.nextFirst", "Nästa steg: bedöm spelarna för {season}.")
+                  )
+                    .replace("{season}", season.label)
+                    .replace("{previous}", previous?.label ?? ""),
+                  action: t("squad.confirm.nextAction", "Bedöm spelarna"),
+                }
+          }
+        />
       )}
     </>
   );
