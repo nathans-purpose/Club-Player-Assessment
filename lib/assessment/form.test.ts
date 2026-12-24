@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attributeRatingKey, type FormCategory, type FormState, fromPayload, missingItems, parsePayload, scoreKey, toPayload } from "./form";
+import { attributeRatingKey, type FormCategory, type FormState, fillFromPrevious, fromPayload, missingItems, parsePayload, ratingKeys, scoreKey, toPayload } from "./form";
 
 const cat1 = "11111111-1111-4111-8111-111111111111";
 const cat2 = "22222222-2222-4222-8222-222222222222";
@@ -110,5 +110,22 @@ describe("parsePayload", () => {
     ["a missing list", { ...valid, positions: undefined }],
   ])("rejects %s", (_name, input) => {
     expect(parsePayload(input)).toBeNull();
+  });
+});
+
+describe("fillFromPrevious", () => {
+  const last = { positions: { CM: 3 as const }, scores: { a: 7, b: 4, gone: 9 } };
+  it("fills only the empty ratings on the card and keeps answers", () => {
+    const { state, filled } = fillFromPrevious({ ...empty, scores: { a: 8 } }, last, ["a", "b", "c"]);
+    expect(state.scores).toEqual({ a: 8, b: 4 });
+    expect(state.positions).toEqual({ CM: 3 });
+    expect(filled).toBe(2);
+  });
+  it("keeps positions already marked", () => {
+    const { state } = fillFromPrevious({ ...empty, positions: { A: 2 } }, last, ["a"]);
+    expect(state.positions).toEqual({ A: 2 });
+  });
+  it("lists a card's rating keys in order", () => {
+    expect(ratingKeys(categories)).toEqual([scoreKey(cat1, sub1), scoreKey(cat1, sub2), cat2]);
   });
 });

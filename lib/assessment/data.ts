@@ -8,11 +8,11 @@ import type { SquadGroup } from "@/lib/players/squad-groups";
 import type { PositionCode, PositionLevel } from "@/lib/positions";
 import { createClient } from "@/lib/supabase/server";
 import { parseFeatures, type ClubFeature } from "@/lib/settings/features";
-import { type ChapterSeason, isSeasonFormat, type SeasonFormat, startState } from "@/lib/season/chapter";
+import { type ChapterSeason, isSeasonFormat, previousSeason, type SeasonFormat, startState } from "@/lib/season/chapter";
 import { isAttributeKey, isPositionGroup } from "@/lib/playing-idea/attributes";
 import type { Profile } from "@/lib/playing-idea/fit";
 import { hasProfile, ideaCategories, ideaScoreRows } from "@/lib/playing-idea/rating";
-import { attributeRatingKey, type FormCategory, type Payload, scoreKey } from "./form";
+import { attributeRatingKey, type FormCategory, type FormState, fromPayload, type Payload, scoreKey } from "./form";
 import type { LeaderScale } from "./scale";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -469,4 +469,34 @@ export async function loadLeaderScale(
     }
   }
   return scale;
+}
+
+/** What a leader sent in for a player last season, shown when rating them again. */
+export type PreviousRatings = { label: string } & Pick<FormState, "scores" | "positions">;
+
+/** The season before the one on screen, when the current season is on screen. */
+export function previousSeasonOf(context: Pick<ClubContext, "seasons" | "season" | "viewingPast">) {
+  if (context.viewingPast || !context.season) return null;
+  return previousSeason(context.seasons, context.season);
+}
+
+/**
+ * The leader's own submitted ratings of one player in the season before the
+ * one on screen. Null in a team's first season or when the leader didn't rate
+ * the player then. Never filled in by itself: the card only shows them.
+ */
+export async function loadPreviousRatings(context: ClubContext, playerId: string): Promise<PreviousRatings | null> {
+  const previous = previousSeasonOf(context);
+  if (!previous) return null;
+  const { data } = await context.supabase
+    .from("assessments")
+    .select(ASSESSMENT_SELECT)
+    .eq("season_id", previous.id)
+    .eq("player_id", playerId)
+    .eq("leader_id", context.userId)
+    .eq("status", "submitted")
+    .maybeSingle<AssessmentRow>();
+  if (!data) return null;
+  const { scores, positions } = fromPayload(toPayloadFromRow(data));
+  return { label: previous.label, scores, positions };
 }

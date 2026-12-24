@@ -160,3 +160,34 @@ export function parsePayload(input: unknown): Payload | null {
       : { attributeScores: (attributeScores as { key: string; score: number }[]).map((a) => ({ key: a.key, score: a.score })) }),
   };
 }
+
+/**
+ * "Samma som förra året": the leader's ratings from last season fill the
+ * ratings on the card (`keys`) that are still empty, and the positions when
+ * none are marked yet. Nothing the leader already answered is changed.
+ */
+export function fillFromPrevious(
+  state: FormState,
+  previous: Pick<FormState, "scores" | "positions">,
+  keys: readonly string[],
+): { state: FormState; filled: number } {
+  const scores = { ...state.scores };
+  let filled = 0;
+  for (const key of keys) {
+    const score = previous.scores[key];
+    if (scores[key] === undefined && score !== undefined) {
+      scores[key] = score;
+      filled++;
+    }
+  }
+  const takePositions = Object.keys(state.positions).length === 0 && Object.keys(previous.positions).length > 0;
+  return {
+    state: { ...state, scores, positions: takePositions ? { ...previous.positions } : state.positions },
+    filled: filled + (takePositions ? 1 : 0),
+  };
+}
+
+/** The rating keys a card asks, in form order. */
+export function ratingKeys(categories: readonly FormCategory[]): string[] {
+  return requiredItems(categories).flatMap((item) => (item.kind === "score" ? [item.id] : []));
+}

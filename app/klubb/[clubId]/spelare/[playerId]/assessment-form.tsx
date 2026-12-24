@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { levelBackground, Pitch, type PitchOrientation, pitchPoint, pitchSpotStyle } from "@/components/pitch";
 import {
+  fillFromPrevious,
   type FormCategory,
   type FormState,
   MAX_COMMENT_LENGTH,
   missingItems,
+  ratingKeys,
   requiredItems,
   scoreKey,
   toPayload,
@@ -49,7 +51,14 @@ type Copy = Record<
   | "skipHint"
   | "scaleLabel"
   | "scaleTeam"
-  | "scaleMore",
+  | "scaleMore"
+  | "previousTitle"
+  | "previousBody"
+  | "previousFill"
+  | "previousFilled"
+  | "previousNothing"
+  | "previousRating"
+  | "previousPositions",
   string
 > & {
   /** "Högst bland mittfältarna", per squad group. */
@@ -58,6 +67,9 @@ type Copy = Record<
   positionLabels: Record<PositionCode, string>;
   attendance: { value: AttendanceValue; label: string }[];
 };
+
+/** The leader's own ratings of this player last season (lib/assessment/data.ts). */
+export type PreviousRatings = { label: string } & Pick<FormState, "scores" | "positions">;
 
 export type IdeaRatings = {
   options: { group: string; label: string; ratings: FormCategory[] }[];
@@ -87,8 +99,11 @@ export function AssessmentForm({
   squadGroup,
   scale,
   idea,
+  previous,
   copy,
 }: {
+  /** Shown beside each rating; filled in only when the leader asks. */
+  previous?: PreviousRatings | null;
   /**
    * With a requirement profile the card asks the attributes of the player's
    * position (one option per position group) instead of the categories.
@@ -133,6 +148,15 @@ export function AssessmentForm({
   const missingIds = new Set(missing.map((m) => m.id));
   const requiredCount = requiredItems(ratings).length;
   const isMissing = (id: string) => showMissing && missingIds.has(id);
+  const [filledNote, setFilledNote] = useState("");
+
+  // "Samma som förra året": fills what is still empty, nothing else.
+  function fillPrevious() {
+    if (!previous) return;
+    const { filled } = fillFromPrevious(latest.current, previous, ratingKeys(ratings));
+    update((s) => fillFromPrevious(s, previous, ratingKeys(ratings)).state);
+    setFilledNote(filled > 0 ? copy.previousFilled.replace("{year}", previous.label) : copy.previousNothing);
+  }
 
   async function saveNow() {
     if (timer.current) clearTimeout(timer.current);
@@ -244,6 +268,27 @@ export function AssessmentForm({
         <p className="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm">{copy.submittedNote}</p>
       )}
 
+      {previous && (
+        <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-muted p-3 text-sm sm:flex-row sm:items-center">
+          <div className="flex-1">
+            <p className="font-semibold">{copy.previousTitle.replace("{year}", previous.label)}</p>
+            <p className="text-muted">{copy.previousBody.replace("{year}", previous.label)}</p>
+            {filledNote && (
+              <p role="status" className="mt-1 font-medium">
+                {filledNote}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={fillPrevious}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-primary px-4 font-semibold hover:bg-primary/10"
+          >
+            {copy.previousFill.replace("{year}", previous.label)}
+          </button>
+        </div>
+      )}
+
       <Section title={copy.positionsTitle} hint={copy.positionsHint}>
         <MissingFrame id="positions" missing={isMissing("positions")} label={copy.missing}>
           <PositionPicker
@@ -259,6 +304,14 @@ export function AssessmentForm({
             }
             copy={copy}
           />
+          {previous && Object.keys(previous.positions).length > 0 && (
+            <p className="mt-2 text-sm text-muted">
+              {copy.previousPositions.replace("{year}", previous.label)}{" "}
+              {(Object.entries(previous.positions) as [PositionCode, PositionLevel][])
+                .map(([code, level]) => `${copy.positionLabels[code]} (${copy.levels[level].toLowerCase()})`)
+                .join(", ")}
+            </p>
+          )}
         </MissingFrame>
       </Section>
 
@@ -301,9 +354,12 @@ export function AssessmentForm({
                       legend={sub ? sub.name : c.name}
                       legendHidden={!sub}
                       value={state.scores[key]}
+                      previous={previous?.scores[key]}
+                      previousLabel={previous ? copy.previousRating.replace("{year}", previous.label) : ""}
                       onChange={(score) => update((s) => ({ ...s, scores: { ...s.scores, [key]: score } }))}
                     />
                     <ScaleHint
+                      previous={previous?.scores[key] !== undefined ? { label: copy.previousRating.replace("{year}", previous.label), score: previous.scores[key] } : null}
                       label={copy.scaleLabel.replace("{rating}", sub ? `${c.name} – ${sub.name}` : c.name)}
                       scores={scale[key] ?? []}
                       playerId={playerId}
@@ -493,16 +549,19 @@ function ScaleHint({
   scores,
   playerId,
   squadGroup,
+  previous,
   copy,
 }: {
   label: string;
   scores: GivenScore[];
   playerId: string;
   squadGroup: SquadGroup | null;
+  /** What the leader gave this player on this rating last season. */
+  previous: { label: string; score: number } | null;
   copy: Copy;
 }) {
   const tops = scaleTops(scores, playerId, squadGroup);
-  if (tops.team.length === 0) return null;
+  if (tops.team.length === 0 && !previous) return null;
   const row = (title: string, items: GivenScore[]) => {
     const shown = items.slice(0, 2);
     return (
@@ -518,7 +577,13 @@ function ScaleHint({
   };
   return (
     <div role="note" aria-label={label} className="mt-2 flex flex-col gap-1.5 rounded-lg bg-surface-muted px-3 py-2 text-sm">
-      {row(copy.scaleTeam, tops.team)}
+      {previous && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-muted">{previous.label}</span>
+          <ScorePill score={previous.score} />
+        </p>
+      )}
+      {tops.team.length > 0 && row(copy.scaleTeam, tops.team)}
       {squadGroup && tops.group.length > 0 && row(copy.scaleGroup[squadGroup], tops.group)}
     </div>
   );
@@ -529,12 +594,17 @@ function RatingScale({
   legend,
   legendHidden,
   value,
+  previous,
+  previousLabel,
   onChange,
 }: {
   name: string;
   legend: string;
   legendHidden: boolean;
   value: number | undefined;
+  /** Last season's score: marked with a dot on its button. */
+  previous?: number;
+  previousLabel?: string;
   onChange: (score: number) => void;
 }) {
   return (
@@ -543,13 +613,21 @@ function RatingScale({
       {/* Two rows (1–5, 6–10) on narrow screens. */}
       <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
         {SCORES.map((score) => (
-          <label key={score} className={choiceClass}>
+          <label key={score} className={`relative ${choiceClass}`}>
+            {previous === score && (
+              <span
+                className="absolute top-1 right-1 size-1.5 rounded-full bg-current opacity-70"
+                title={previousLabel}
+                aria-hidden="true"
+              />
+            )}
             <input
               type="radio"
               name={name}
               value={score}
               className="sr-only"
               checked={value === score}
+              aria-description={previous === score ? previousLabel : undefined}
               onChange={() => onChange(score)}
             />
             <span>{score}</span>

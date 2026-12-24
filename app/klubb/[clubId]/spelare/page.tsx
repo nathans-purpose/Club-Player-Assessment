@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GuardianInfo } from "@/components/guardian-info";
-import { loadMyStatuses, loadPlayers, requireClubMember } from "@/lib/assessment/data";
+import { loadMyStatuses, loadPlayers, previousSeasonOf, requireClubMember } from "@/lib/assessment/data";
 import { type AssessmentStatus, leaderProgress } from "@/lib/calc";
 import { APP_NAME } from "@/lib/config";
 import { EditableText } from "@/components/text-edit";
@@ -29,7 +29,9 @@ export default function PlayersPage({ params }: PageProps<"/klubb/[clubId]/spela
 
 async function Players({ params }: Pick<PageProps<"/klubb/[clubId]/spelare">, "params">) {
   const { clubId } = await params;
-  const { supabase, userId, role, club, team, season } = await requireClubMember(clubId);
+  const context = await requireClubMember(clubId);
+  const { supabase, userId, role, club, team, season } = context;
+  const previous = previousSeasonOf(context);
 
   const players = team ? await loadPlayers(supabase, team.id) : [];
   const statusOf = season ? await loadMyStatuses(supabase, season.id, userId) : new Map<string, AssessmentStatus>();
@@ -66,6 +68,17 @@ async function Players({ params }: Pick<PageProps<"/klubb/[clubId]/spelare">, "p
           )}
         />
       </div>
+
+      {season && previous && players.length > 0 && progress.done < progress.total && (
+        <p className="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm">
+          {t(
+            "players.newSeason",
+            "Säsong {season} är en ny start: bedöm spelarna igen. På varje spelarkort ser du vad du satte {previous}, så du kan ändra det som har ändrats eller ta samma.",
+          )
+            .replace("{season}", season.label)
+            .replace("{previous}", previous.label)}
+        </p>
+      )}
 
       {guardian && <GuardianInfo clubId={clubId} text={guardian.text} confirmedOn={null} copy={guardian.copy} />}
 

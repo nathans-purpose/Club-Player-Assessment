@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { SQUAD_GROUP_LABELS, SQUAD_GROUPS, type SquadGroup } from "@/lib/players/squad-groups";
 import { setSquadDecision } from "./actions";
@@ -13,7 +14,18 @@ export type SquadRow = {
 };
 
 // The squad by line, each player with Kvar / Inte kvar. Marks save at once.
-export function SquadConfirm({ clubId, rows, readOnly }: { clubId: string; rows: SquadRow[]; readOnly: boolean }) {
+export function SquadConfirm({
+  clubId,
+  rows,
+  readOnly,
+  nextStep,
+}: {
+  clubId: string;
+  rows: SquadRow[];
+  readOnly: boolean;
+  /** Once every player is marked: rate the squad again for the season. */
+  nextStep: { href: string; text: string; action: string } | null;
+}) {
   const [optimistic, setOptimistic] = useOptimistic(rows, (current, change: { id: string; decision: SquadRow["decision"] }) =>
     current.map((r) => (r.id === change.id ? { ...r, decision: change.decision } : r)),
   );
@@ -60,9 +72,23 @@ export function SquadConfirm({ clubId, rows, readOnly }: { clubId: string; rows:
         <p className="basis-full text-xs text-muted">✓ = kvar i truppen, ✕ = inte kvar. Tryck igen för att ångra.</p>
       </div>
       {open === 0 && optimistic.length > 0 && (
-        <p role="status" className="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm font-medium">
-          Truppen är fastställd: {staying} spelare är kvar.
-        </p>
+        <div
+          role="status"
+          className="flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm sm:flex-row sm:items-center"
+        >
+          <p className="flex-1">
+            <span className="font-medium">Truppen är fastställd: {staying} spelare är kvar.</span>
+            {nextStep && <span className="block text-muted">{nextStep.text}</span>}
+          </p>
+          {nextStep && (
+            <Link
+              href={nextStep.href}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:opacity-90"
+            >
+              {nextStep.action}
+            </Link>
+          )}
+        </div>
       )}
       {readOnly && (
         <p className="text-sm text-muted">Du kan se läget men inte markera. En admin väljer vilka roller som fastställer truppen.</p>
