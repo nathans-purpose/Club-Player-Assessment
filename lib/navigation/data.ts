@@ -2,7 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { loadClubContext, loadPlayers } from "@/lib/assessment/data";
 import { loadStoredProfile } from "@/lib/playing-idea/data";
-import { loadBoardAccess } from "@/lib/board/data";
+import { loadBoardAccess, loadBoardYear } from "@/lib/board/data";
+import { boardYearLabel, yearToReview } from "@/lib/board/year";
 import { staffAccess } from "@/lib/staff-tabs/access";
 import { loadMyStaffRole } from "@/lib/staff-tabs/data";
 import { isMenuItemOff } from "@/lib/settings/features";
@@ -75,7 +76,13 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     loadSeasonCalendar(supabase, season?.id),
     // Board decisions given to this member that are not done yet.
     boardAccess.read
-      ? supabase.from("board_decisions").select("due_on").eq("club_id", clubId).eq("owner_id", userId).neq("status", "done")
+      ? supabase
+          .from("board_decisions")
+          .select("due_on")
+          .eq("club_id", clubId)
+          .eq("owner_id", userId)
+          .neq("status", "done")
+          .is("dropped_on", null)
       : Promise.resolve({ data: null }),
   ]);
 
@@ -105,6 +112,14 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
         next: nextSeason(context.club.seasonFormat, context.club.seasonStartMonth, season.endsOn).label,
       };
     }
+  }
+
+  // From a month before the board's next year, the board is asked to go through it.
+  let boardYearToReview: { label: string; started: boolean } | null = null;
+  if (boardAccess.board && !isMenuItemOff("board", context.club.features)) {
+    const by = await loadBoardYear(clubId);
+    const year = yearToReview(today, by.startMonth, { year: by.current, reviewed: by.reviewed });
+    if (year !== null) boardYearToReview = { label: boardYearLabel(year, by.startMonth), started: year === by.current };
   }
 
   const done = new Set(
@@ -139,6 +154,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     squadToConfirm,
     seasonDatesMissing: Boolean(calendar && calendar.dates.length === 0),
     seasonToStart,
+    boardYearToReview,
     boardDecisions: myDecisions.data
       ? {
           open: myDecisions.data.length,

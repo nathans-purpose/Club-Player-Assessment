@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { APP_NAME } from "@/lib/config";
-import { loadDecisions, loadMeetings, loadMemberNames, requireBoard } from "@/lib/board/data";
-import { decisionCounts, type DecisionFilter, FILTER_LABELS, FILTERS, filterDecisions, shortDate } from "@/lib/board/model";
+import { loadBoardYear, loadDecisions, loadMeetings, loadMemberNames, requireBoard } from "@/lib/board/data";
+import { decisionCounts, type DecisionFilter, FILTER_LABELS, FILTERS, filterDecisions, isLate, shortDate } from "@/lib/board/model";
+import { boardYearLabel } from "@/lib/board/year";
 import { t } from "@/lib/i18n";
 import { deleteDecision } from "../actions";
 import { DecisionForm, LinkTo, StatusButtons } from "../decision-parts";
@@ -28,25 +29,35 @@ export default function DecisionsPage({ params, searchParams }: Props) {
 async function Decisions({ params, searchParams }: Props) {
   const { clubId } = await params;
   const query = await searchParams;
-  const { supabase, access, userId } = await requireBoard(clubId);
+  const { supabase, access: boardAccess, userId } = await requireBoard(clubId);
+  const year = await loadBoardYear(clubId);
+  const label = (y: number) => boardYearLabel(y, year.startMonth);
+  // An earlier year is read, not changed: its open decisions followed into the next year.
+  const access = { ...boardAccess, board: boardAccess.board && !year.past };
   const today = new Date().toISOString().slice(0, 10);
   const [decisions, meetings, people] = await Promise.all([
-    loadDecisions(supabase, clubId),
+    loadDecisions(supabase, clubId, { year: year.viewed, past: year.past }),
     loadMeetings(supabase, clubId),
     loadMemberNames(supabase, clubId),
   ]);
+  // An earlier year shows everything it held at first: done, dropped and what followed along.
+  const showAll = query.visa === "alla" || (year.past && !query.visa);
   const filter = FILTER_SLUGS[String(query.visa ?? "")] ?? "open";
   const counts = decisionCounts(decisions, userId, today);
-  const shown = filterDecisions(decisions, filter, userId, today);
+  const shown = showAll
+    ? [...decisions].sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999") || a.createdAt.localeCompare(b.createdAt))
+    : filterDecisions(decisions, filter, userId, today);
   const meetingOf = new Map(meetings.map((m) => [m.id, m]));
   const nameOf = new Map(people.map((p) => [p.userId, p.name]));
   const base = `/klubb/${clubId}/styrelse/beslut`;
   const here = `${base}?visa=${SLUG_OF[filter]}`;
   const editing = access.board ? decisions.find((d) => d.id === query.andra) : undefined;
   const creating = access.board && query.nytt === "1";
-  const total = counts.doneThisYear + counts.inProgress + counts.notStarted + counts.late;
+  const carried = decisions.filter((d) => d.carriedFrom !== null && d.carriedFrom < d.year && d.year === year.viewed).length;
+  const movedOn = year.past ? decisions.filter((d) => d.year > year.viewed).length : 0;
+  const total = counts.done + counts.inProgress + counts.notStarted + counts.late;
   const segments = [
-    { n: counts.doneThisYear, color: "var(--scale-high)", label: t("board.decisions.doneYear", "Klara i år") },
+    { n: counts.done, color: "var(--scale-high)", label: t("board.decisions.doneYear", "Klara") },
     { n: counts.inProgress, color: "var(--scale-mid)", label: t("board.status.inProgress", "Pågår") },
     { n: counts.notStarted, color: "var(--border)", label: t("board.status.notStarted", "Ej påbörjade") },
     { n: counts.late, color: "var(--scale-low)", label: t("board.status.late", "Försenade") },
@@ -56,10 +67,16 @@ async function Decisions({ params, searchParams }: Props) {
     <>
       <div className="grid grid-cols-3 gap-3 sm:gap-4 xl:grid-cols-[1fr_1fr_1fr_2fr]">
         <Kpi value={counts.open} label={t("board.decisions.open", "öppna beslut")} />
-        <Kpi value={counts.late} label={t("board.decisions.late", "försenade")} danger={counts.late > 0} />
-        <Kpi value={counts.doneThisYear} label={t("board.decisions.doneThisYear", "klara i år")} />
+        {year.past ? (
+          <Kpi value={movedOn} label={t("board.decisions.movedOn", "följde med till {year}").replace("{year}", label(year.viewed + 1))} />
+        ) : carried > 0 ? (
+          <Kpi value={carried} label={t("board.decisions.carried", "följde med från {year}").replace("{year}", label(year.viewed - 1))} />
+        ) : (
+          <Kpi value={counts.late} label={t("board.decisions.late", "försenade")} danger={counts.late > 0} />
+        )}
+        <Kpi value={counts.done} label={t("board.decisions.doneIn", "klara {year}").replace("{year}", label(year.viewed))} />
         <div className="card p-5 col-span-3 xl:col-span-1">
-          <p className="text-xs text-muted">{t("board.decisions.all", "Alla beslut just nu")}</p>
+          <p className="text-xs text-muted">{t("board.decisions.allYear", "Alla beslut {year}").replace("{year}", label(year.viewed))}</p>
           <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
             {total > 0 && segments.filter((s) => s.n > 0).map((s) => <div key={s.label} style={{ flex: s.n, background: s.color }} />)}
           </div>
@@ -77,13 +94,24 @@ async function Decisions({ params, searchParams }: Props) {
       <section aria-label={t("board.decisions.list", "Beslut")} className="card flex-1 p-5 pt-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <nav aria-label={t("board.decisions.filter", "Visa")} className="flex flex-wrap gap-2">
+            {year.past && (
+              <Link
+                href={`${base}?visa=alla`}
+                aria-current={showAll ? "page" : undefined}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm ${
+                  showAll ? "border-primary bg-primary font-semibold text-on-primary" : "border-border bg-surface hover:bg-surface-muted"
+                }`}
+              >
+                {t("board.decisions.all", "Alla")} <span className="num opacity-75">{decisions.length}</span>
+              </Link>
+            )}
             {FILTERS.map((f) => (
               <Link
                 key={f}
                 href={`${base}?visa=${SLUG_OF[f]}`}
-                aria-current={f === filter ? "page" : undefined}
+                aria-current={!showAll && f === filter ? "page" : undefined}
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm ${
-                  f === filter ? "border-primary bg-primary font-semibold text-on-primary" : "border-border bg-surface hover:bg-surface-muted"
+                  !showAll && f === filter ? "border-primary bg-primary font-semibold text-on-primary" : "border-border bg-surface hover:bg-surface-muted"
                 }`}
               >
                 {FILTER_LABELS[f]} <span className="num opacity-75">{counts[f]}</span>
@@ -125,7 +153,7 @@ async function Decisions({ params, searchParams }: Props) {
                 {shown.map((d) => {
                   const meeting = d.meetingId ? meetingOf.get(d.meetingId) : null;
                   const owner = d.ownerId ? nameOf.get(d.ownerId) : null;
-                  const late = d.status !== "done" && d.dueOn !== null && d.dueOn < today;
+                  const late = !year.past && isLate(d, today);
                   const when =
                     d.status === "done" && d.doneOn
                       ? `${t("board.decisions.doneOn", "klart")} ${shortDate(d.doneOn, today)}`
@@ -136,6 +164,13 @@ async function Decisions({ params, searchParams }: Props) {
                     <tr key={d.id} className="border-t border-border align-middle">
                       <td className="px-2.5 py-3">
                         <span>{d.text}</span>
+                        {!year.past && d.carriedFrom !== null && d.carriedFrom < d.year && (
+                          <YearTag>{t("board.decisions.from", "från {year}").replace("{year}", label(d.carriedFrom))}</YearTag>
+                        )}
+                        {year.past && d.year > year.viewed && (
+                          <YearTag>{t("board.decisions.to", "följde med till {year}").replace("{year}", label(d.year))}</YearTag>
+                        )}
+                        {d.dropped && <YearTag>{t("board.decisions.dropped", "lades ner vid årsskiftet")}</YearTag>}
                         {d.boardOnly && (
                           <span className="ml-2">
                             <LockPill>{t("board.boardOnly", "Bara styrelsen")}</LockPill>
@@ -156,7 +191,7 @@ async function Decisions({ params, searchParams }: Props) {
                           {owner ?? "–"} · <span className={`num ${late ? "text-danger" : ""}`}>{when}</span>
                         </span>
                         <span className="mt-2 block sm:hidden">
-                          <StatusButtons clubId={clubId} decision={d} canChange={access.board || d.ownerId === userId} today={today} />
+                          <StatusButtons clubId={clubId} decision={d} canChange={!year.past && (access.board || d.ownerId === userId)} today={today} />
                         </span>
                       </td>
                       <td className="hidden px-2.5 py-3 whitespace-nowrap sm:table-cell">
@@ -171,7 +206,7 @@ async function Decisions({ params, searchParams }: Props) {
                       </td>
                       <td className={`num hidden px-2.5 py-3 whitespace-nowrap sm:table-cell ${late ? "text-danger" : ""}`}>{when}</td>
                       <td className="hidden px-2.5 py-3 sm:table-cell">
-                        <StatusButtons clubId={clubId} decision={d} canChange={access.board || d.ownerId === userId} today={today} />
+                        <StatusButtons clubId={clubId} decision={d} canChange={!year.past && (access.board || d.ownerId === userId)} today={today} />
                       </td>
                       {access.board && (
                         <td className="px-2.5 py-3 text-right whitespace-nowrap">
@@ -194,6 +229,14 @@ async function Decisions({ params, searchParams }: Props) {
         )}
       </section>
     </>
+  );
+}
+
+function YearTag({ children }: { children: ReactNode }) {
+  return (
+    <span className="ml-2 inline-flex items-center rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-muted">
+      {children}
+    </span>
   );
 }
 

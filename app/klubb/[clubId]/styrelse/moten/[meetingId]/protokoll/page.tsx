@@ -34,7 +34,7 @@ async function Minutes({ params, searchParams }: Props) {
   const full = access.board && query.alla === "1";
   const [agenda, decisions, people] = await Promise.all([
     loadAgenda(supabase, meetingId),
-    loadDecisions(supabase, clubId, meetingId),
+    loadDecisions(supabase, clubId, { meetingId }),
     loadMemberNames(supabase, clubId),
   ]);
   const items = agenda.filter((i) => full || !i.boardOnly);

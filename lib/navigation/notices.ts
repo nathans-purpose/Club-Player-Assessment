@@ -36,6 +36,8 @@ export type NoticeFacts = {
   seasonDatesMissing: boolean;
   /** In the season's last month, for those who may start the next one. */
   seasonToStart?: { current: string; next: string } | null;
+  /** For the board: a board year to go through, from a month before it begins (lib/board/year.ts). */
+  boardYearToReview?: { label: string; started: boolean } | null;
   /** Board decisions this member is responsible for and that are not done. */
   boardDecisions?: { open: number; late: number } | null;
 };
@@ -59,6 +61,18 @@ export function buildNotices(f: NoticeFacts): Notice[] {
       text: `Säsong ${current} går mot sitt slut. Starta ${next} som ett nytt kapitel. Inget raderas.`,
       href: `${club}/ny-sasong`,
       action: `Starta säsong ${next}`,
+    });
+  }
+  if (f.boardYearToReview) {
+    const { label, started } = f.boardYearToReview;
+    notices.push({
+      key: "board-year",
+      kind: "todo",
+      text: started
+        ? `Styrelseåret ${label} har börjat och allt öppet följde med. Gå igenom vad som ska följa med och vad som är nytt.`
+        : `Styrelseåret ${label} börjar snart. Gå igenom vad som följer med från i år och vad som är nytt. Inget raderas.`,
+      href: `${club}/styrelse/nytt-ar`,
+      action: `Starta styrelseåret ${label}`,
     });
   }
   if (f.boardDecisions && f.boardDecisions.open > 0) {

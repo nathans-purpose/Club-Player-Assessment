@@ -16,14 +16,15 @@ export const buttonQuiet =
 export const linkButton =
   "inline-flex min-h-10 items-center text-sm font-semibold text-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink";
 
-const TONES: Record<DecisionStatus | "late", string> = {
+const TONES: Record<DecisionStatus | "late" | "dropped", string> = {
   not_started: "bg-surface-muted text-muted",
   in_progress: "bg-[color-mix(in_srgb,var(--scale-mid)_32%,var(--surface))] text-[#6b5310] dark:text-[#f1d48a]",
   done: "bg-[color-mix(in_srgb,var(--scale-high)_30%,var(--surface))] text-primary-ink",
   late: "bg-[color-mix(in_srgb,var(--scale-low)_24%,var(--surface))] text-danger",
+  dropped: "bg-surface-muted text-muted line-through",
 };
 
-export function StatusPill({ status }: { status: DecisionStatus | "late" }) {
+export function StatusPill({ status }: { status: DecisionStatus | "late" | "dropped" }) {
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${TONES[status]}`}>{STATUS_LABELS[status]}</span>;
 }
 

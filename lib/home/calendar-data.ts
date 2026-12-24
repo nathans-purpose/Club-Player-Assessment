@@ -1,6 +1,6 @@
 import "server-only";
 import type { ClubContext } from "@/lib/assessment/data";
-import { loadCalendarItems } from "@/lib/board/data";
+import { loadBoardYear, loadCalendarItems } from "@/lib/board/data";
 import type { CalendarInput, CalendarShow } from "./calendar";
 
 type Supabase = ClubContext["supabase"];
@@ -40,13 +40,14 @@ export async function loadCalendarRows(
           .gte("held_on", from)
           .lte("held_on", to)
       : null,
-    show.board ? loadCalendarItems(supabase, clubId) : null,
+    show.board ? loadBoardYear(clubId).then(({ current }) => loadCalendarItems(supabase, clubId, current)) : null,
     show.board
       ? supabase
           .from("board_decisions")
           .select("id, text, due_on, status")
           .eq("club_id", clubId)
           .neq("status", "done")
+          .is("dropped_on", null)
           .gte("due_on", from)
           .lte("due_on", to)
       : null,

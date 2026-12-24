@@ -1,4 +1,5 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { type ClubContext, loadClubContext, requireClubMember } from "@/lib/assessment/data";
@@ -16,6 +17,7 @@ import {
   type Meeting,
 } from "./model";
 import { isMeetingKind } from "./templates";
+import { boardYearOf, boardYearRange } from "./year";
 
 type Supabase = ClubContext["supabase"];
 
@@ -38,6 +40,52 @@ export const loadBoardAccess = cache(async (clubId: string): Promise<BoardAccess
   const finance = role?.area === "finance";
   const { data } = await context.supabase.rpc("can_read_board", { p_club_id: clubId });
   return { read: data === true, board: false, finance };
+});
+
+/** The board year a member looks at; cookie per club, kept for an hour like the season's. */
+export function boardYearCookie(clubId: string): string {
+  return `cpa-board-year-${clubId}`;
+}
+
+export type BoardYear = {
+  /** The newest year the board has started. */
+  current: number;
+  /** The year being looked at: the current one, or an earlier one chosen in the year picker. */
+  viewed: number;
+  /** Looking at an earlier year. */
+  past: boolean;
+  /** The current year has been gone through (false when it started by itself). */
+  reviewed: boolean;
+  /** The month the board's year starts (1 = January). */
+  startMonth: number;
+  /** Every started year, newest first. */
+  years: number[];
+};
+
+/**
+ * The board's year: starts the current one by itself when its first day has
+ * come (ensure_board_year()), and reads which year the member looks at.
+ */
+export const loadBoardYear = cache(async (clubId: string): Promise<BoardYear> => {
+  const context = await loadClubContext(clubId);
+  const today = new Date().toISOString().slice(0, 10);
+  const fallback = boardYearOf(today);
+  if (!context) return { current: fallback, viewed: fallback, past: false, reviewed: true, startMonth: 1, years: [fallback] };
+  const { supabase } = context;
+  const { data: ensured } = await supabase.rpc("ensure_board_year", { p_club_id: clubId });
+  const [{ data: club }, { data: rows }, store] = await Promise.all([
+    supabase.from("clubs").select("board_year_start_month").eq("id", clubId).maybeSingle(),
+    supabase.from("board_years").select("year, reviewed").eq("club_id", clubId).order("year", { ascending: false }),
+    cookies(),
+  ]);
+  const startMonth = (club?.board_year_start_month as number | null) ?? 1;
+  const years = (rows ?? []).map((r) => r.year as number);
+  const current = (ensured as number | null) ?? years[0] ?? boardYearOf(today, startMonth);
+  if (!years.includes(current)) years.unshift(current);
+  const asked = Number(store.get(boardYearCookie(clubId))?.value);
+  const viewed = years.includes(asked) && asked < current ? asked : current;
+  const reviewed = (rows ?? []).find((r) => r.year === current)?.reviewed !== false;
+  return { current, viewed, past: viewed !== current, reviewed, startMonth, years };
 });
 
 export type BoardContext = ClubContext & { access: BoardAccess };
@@ -98,12 +146,21 @@ export async function loadAgenda(supabase: Supabase, meetingId: string): Promise
   }));
 }
 
-export async function loadDecisions(supabase: Supabase, clubId: string, meetingId?: string): Promise<Decision[]> {
+/**
+ * The club's decisions: one meeting's, or one year's. An earlier year also
+ * shows what followed from it into later years (carriedFrom).
+ */
+export async function loadDecisions(
+  supabase: Supabase,
+  clubId: string,
+  { meetingId, year, past = false }: { meetingId?: string; year?: number; past?: boolean } = {},
+): Promise<Decision[]> {
   let query = supabase
     .from("board_decisions")
-    .select("id, meeting_id, agenda_item_id, text, owner_id, due_on, status, done_on, linked_to, board_only, created_at")
+    .select("id, meeting_id, agenda_item_id, text, owner_id, due_on, status, done_on, linked_to, board_only, created_at, year, carried_from, dropped_on")
     .eq("club_id", clubId);
   if (meetingId) query = query.eq("meeting_id", meetingId);
+  if (year !== undefined) query = past ? query.or(`year.eq.${year},and(carried_from.lte.${year},year.gt.${year})`) : query.eq("year", year);
   const { data } = await query.order("created_at");
   return (data ?? []).flatMap((d) =>
     isDecisionStatus(d.status)
@@ -120,17 +177,22 @@ export async function loadDecisions(supabase: Supabase, clubId: string, meetingI
             linkedTo: isDecisionLink(d.linked_to) ? d.linked_to : null,
             boardOnly: Boolean(d.board_only),
             createdAt: d.created_at as string,
+            year: d.year as number,
+            carriedFrom: (d.carried_from as number | null) ?? null,
+            dropped: d.dropped_on !== null && d.dropped_on !== undefined,
           },
         ]
       : [],
   );
 }
 
-export async function loadCalendarItems(supabase: Supabase, clubId: string): Promise<CalendarItem[]> {
+/** One board year's wheel; every year has its own copy. */
+export async function loadCalendarItems(supabase: Supabase, clubId: string, year: number): Promise<CalendarItem[]> {
   const { data } = await supabase
     .from("board_calendar_items")
     .select("id, title, month, day, kind, note")
     .eq("club_id", clubId)
+    .eq("year", year)
     .order("month")
     .order("day", { nullsFirst: false });
   return (data ?? []).map((i) => ({
@@ -143,7 +205,13 @@ export async function loadCalendarItems(supabase: Supabase, clubId: string): Pro
   }));
 }
 
-export async function loadBudget(supabase: Supabase, clubId: string, year: number, today = new Date().toISOString().slice(0, 10)) {
+export async function loadBudget(
+  supabase: Supabase,
+  clubId: string,
+  year: number,
+  today = new Date().toISOString().slice(0, 10),
+  startMonth = 1,
+) {
   const [{ data: lines }, { data: meta }, { data: years }, entries] = await Promise.all([
     supabase
       .from("board_budget_lines")
@@ -154,7 +222,7 @@ export async function loadBudget(supabase: Supabase, clubId: string, year: numbe
       .order("created_at"),
     supabase.from("board_budget_years").select("actual_through, updated_by, updated_at").eq("club_id", clubId).eq("year", year).maybeSingle(),
     supabase.from("board_budget_lines").select("year").eq("club_id", clubId),
-    loadFinanceEntries(supabase, clubId, year),
+    loadFinanceEntries(supabase, clubId, year, startMonth),
   ]);
   const byLine = Map.groupBy(entries, (e) => e.lineId);
   const stored = (meta?.actual_through as number | null) ?? null;
@@ -174,7 +242,7 @@ export async function loadBudget(supabase: Supabase, clubId: string, year: numbe
       };
     }),
     entries,
-    actualThrough: stored ?? impliedThrough(year, today, entries.length > 0),
+    actualThrough: stored ?? impliedThrough(year, today, entries.length > 0, startMonth),
     /** The month typed in by hand, for the edit form. */
     storedThrough: stored,
     updatedBy: (meta?.updated_by as string | null) ?? null,
@@ -184,13 +252,14 @@ export async function loadBudget(supabase: Supabase, clubId: string, year: numbe
 }
 
 /** The year's entries, newest first. Only the board and the Ekonom get any (RLS). */
-export async function loadFinanceEntries(supabase: Supabase, clubId: string, year: number): Promise<FinanceEntry[]> {
+export async function loadFinanceEntries(supabase: Supabase, clubId: string, year: number, startMonth = 1): Promise<FinanceEntry[]> {
+  const { from, to } = boardYearRange(year, startMonth);
   const { data } = await supabase
     .from("board_finance_entries")
     .select("id, line_id, entry_date, amount, description, receipt_type, created_by")
     .eq("club_id", clubId)
-    .gte("entry_date", `${year}-01-01`)
-    .lte("entry_date", `${year}-12-31`)
+    .gte("entry_date", from)
+    .lte("entry_date", to)
     .order("entry_date", { ascending: false })
     .order("created_at", { ascending: false });
   return (data ?? []).map((e) => ({
