@@ -178,7 +178,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
           {slots
             .filter((slot) => team || !NEEDS_TEAM.has(slot.card))
             .map((slot) => (
-              <div key={slot.card} className={`flex min-w-0 *:flex-1 ${SIZE_CLASS[slot.size]} ${slot.card === "upcoming" ? "max-sm:order-last max-sm:col-span-2" : slot.card === "meetingsDecisions" ? "max-sm:col-span-2" : ""}`}>
+              <div key={slot.card} className={`flex min-w-0 *:flex-1 home-tile ${SIZE_CLASS[slot.size]} ${slot.card === "upcoming" ? "max-sm:order-last max-sm:col-span-2" : slot.card === "meetingsDecisions" ? "max-sm:col-span-2" : ""}`}>
                 {slot.card === "board" && boardCard && <BoardCard base={base} {...boardCard} />}
                 {slot.card === "meetings" && board && <MeetingsCard base={base} today={today} {...meetingLists(board[0], today)} />}
                 {slot.card === "meetingsDecisions" && board && (
