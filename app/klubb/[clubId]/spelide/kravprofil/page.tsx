@@ -4,10 +4,9 @@ import { Suspense } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
-import { loadPlayingIdea, loadStaff, loadStoredProfile } from "@/lib/playing-idea/data";
+import { loadPlayingIdea, loadStaff, loadStoredProfile, myWritableParts } from "@/lib/playing-idea/data";
 import { buildProfile } from "@/lib/playing-idea/profile";
-import { canWritePart } from "@/lib/playing-idea/staff";
-import { FlowBack, FlowTrail, onboardingNextFrom } from "../flow";
+import { FlowBack, FlowTrail, flowSteps, onboardingNextFrom } from "../flow";
 import { ProfileEditor } from "./profile-editor";
 
 export const metadata: Metadata = { title: `Kravprofil – ${APP_NAME}` };
@@ -31,7 +30,9 @@ async function Profile({ params, searchParams }: PageProps<"/klubb/[clubId]/spel
     loadStoredProfile(context.supabase, context.team.id),
   ]);
   const suggestion = buildProfile(idea.answers);
-  const canEdit = context.role === "admin" || canWritePart(staff.me?.area, "game");
+  const writable = myWritableParts(context, staff);
+  const canEdit = context.role === "admin" || writable.includes("game");
+  const steps = flowSteps(writable, Boolean(onboardingNext));
 
   return (
     <>
@@ -45,13 +46,14 @@ async function Profile({ params, searchParams }: PageProps<"/klubb/[clubId]/spel
           )}
         </p>
       </div>
-      <FlowTrail clubId={clubId} current="kravprofil" onboardingNext={onboardingNext} />
+      <FlowTrail clubId={clubId} steps={steps} current="kravprofil" onboardingNext={onboardingNext} />
       <ProfileEditor
         clubId={clubId}
         stored={stored}
         suggestion={suggestion.profile}
         reasons={suggestion.reasons}
         canEdit={canEdit}
+        steps={steps}
         onboardingNext={onboardingNext}
       />
     </>

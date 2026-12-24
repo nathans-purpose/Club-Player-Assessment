@@ -8,11 +8,10 @@ import { PITCH_VIEW_HINTS, PITCH_VIEW_LABELS, phasePairs, type PitchView } from 
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_NAMES, isFormation, SLOT_SHORT, TACTICAL_ROLES, type Formation } from "@/lib/playing-idea/formations";
 import { slotRoles } from "@/lib/playing-idea/profile";
 import { FORMATION_IN, FORMATION_OUT, roleKey, type Answers } from "@/lib/playing-idea/questions";
-import { canWriteAnswer, type StaffArea } from "@/lib/playing-idea/staff";
 import { saveAnswer } from "../actions";
 import { card, segment, segments } from "../ui";
 
-export function PitchEditor({ clubId, answers: initial, area }: { clubId: string; answers: Answers; area: StaffArea | null }) {
+export function PitchEditor({ clubId, answers: initial, canWrite }: { clubId: string; answers: Answers; canWrite: boolean }) {
   const [answers, setAnswers] = useState(initial);
   const [picked, setSelected] = useState<string>("gk");
   const [view, setView] = useState<PitchView>("in");
@@ -48,7 +47,7 @@ export function PitchEditor({ clubId, answers: initial, area }: { clubId: string
             key={name}
             type="button"
             aria-pressed={value === name}
-            disabled={!canWriteAnswer(area, key)}
+            disabled={!canWrite}
             onClick={() => {
               save(key, name);
               // Choosing a shape shows that shape, on its own.
@@ -186,14 +185,13 @@ export function PitchEditor({ clubId, answers: initial, area }: { clubId: string
                 <div role="radiogroup" aria-label={`Roll för ${slot.label}`} className={compact ? "flex flex-wrap gap-1" : "flex flex-col gap-2"}>
                   {TACTICAL_ROLES[slot.group].map((role) => {
                     const chosen = current.key === role.key;
-                    const writable = canWriteAnswer(area, roleKey(slot.key));
                     return (
                       <button
                         key={role.key}
                         type="button"
                         role="radio"
                         aria-checked={chosen}
-                        disabled={!writable}
+                        disabled={!canWrite}
                         onClick={() => save(roleKey(slot.key), role.key)}
                         title={compact ? role.description : undefined}
                         className={`flex flex-col items-start rounded-lg border text-left disabled:cursor-not-allowed ${compact ? "min-h-9 px-2 py-1 text-sm" : "min-h-11 p-3"} ${

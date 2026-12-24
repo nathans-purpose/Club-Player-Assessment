@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { ActionResult } from "./actions";
-import { flowHref, GAME_FLOW, type FlowStep } from "./flow";
+import { flowHref, type FlowStep } from "./flow";
 import { buttonPrimary, buttonSecondary } from "./ui";
 
 /**
@@ -13,14 +13,17 @@ import { buttonPrimary, buttonSecondary } from "./ui";
  */
 export function FlowFooter({
   clubId,
+  steps,
   current,
   onboardingNext,
   onSave,
   note,
 }: {
   clubId: string;
-  /** null: an Identitet part outside the coach's flow, which only closes. */
-  current: FlowStep | null;
+  /** The member's own pages (flowSteps). */
+  steps: FlowStep[];
+  /** The page's step; a page outside `steps` is only read and only closes. */
+  current: string;
   onboardingNext: string | null;
   /** Saves what the page holds before leaving (the requirement profile). */
   onSave?: () => Promise<ActionResult>;
@@ -31,8 +34,10 @@ export function FlowFooter({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const overview = `/klubb/${clubId}/spelide`;
-  const at = current ? GAME_FLOW.findIndex((s) => s.key === current) : -1;
-  const following = at >= 0 ? GAME_FLOW[at + 1] : undefined;
+  const at = steps.findIndex((s) => s.key === current);
+  // Outside the member's own pages: only read, unless the page saves something (an admin's requirement profile).
+  const readOnly = at < 0 && !onSave && current === "";
+  const following = at >= 0 ? steps[at + 1] : undefined;
 
   function go(href: string) {
     setError(null);
@@ -64,6 +69,8 @@ export function FlowFooter({
     secondary = onboardingNext
       ? { label: "Spara och gå till spelarna", short: "Gå till spelarna", href: onboardingNext }
       : { label: "Spara och stäng", short: "Stäng", href: overview };
+  } else if (readOnly) {
+    primary = { label: "Tillbaka till översikten", short: "Tillbaka", href: overview };
   } else if (onboardingNext) {
     primary = { label: "Spara och fortsätt med spelarna →", short: "Spara och fortsätt", href: onboardingNext };
   } else {
@@ -93,7 +100,7 @@ export function FlowFooter({
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="hidden text-sm text-muted sm:block">
-          {note ?? "Allt sparas medan du fyller i."}
+          {note ?? (readOnly ? "" : "Allt sparas medan du fyller i.")}
         </p>
         <div className="flex w-full items-center gap-2 sm:w-auto">
           {secondary && button(secondary, buttonSecondary)}

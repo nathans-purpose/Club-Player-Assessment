@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { PRESETS } from "@/lib/playing-idea/presets";
-import { canWritePart, type StaffArea } from "@/lib/playing-idea/staff";
 import { addNote, applyPreset } from "../actions";
 import { VoiceInput } from "../voice-input";
 import { buttonPrimary, buttonSecondary, card, input, tag } from "../ui";
@@ -12,11 +11,12 @@ import { buttonPrimary, buttonSecondary, card, input, tag } from "../ui";
 /** The three ways in: step by step, a ready-made style, or free text and voice. */
 export function StartMethods({
   clubId,
-  area,
+  writesGame,
   onboardingNext,
 }: {
   clubId: string;
-  area: StaffArea | null;
+  /** Whether the member fills in Spelet (a coach, or an admin standing in). */
+  writesGame: boolean;
   /** In Kom igång: where to go next, so the flow continues with the players. */
   onboardingNext?: string;
 }) {
@@ -26,7 +26,6 @@ export function StartMethods({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const base = `/klubb/${clubId}/spelide`;
-  const writesGame = canWritePart(area, "game");
 
   if (!writesGame) {
     return (

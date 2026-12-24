@@ -3,10 +3,10 @@
 import { refresh } from "next/cache";
 import { loadClubContext } from "@/lib/assessment/data";
 import { isAttributeKey, isPositionGroup, MAX_ATTRIBUTES_PER_GROUP } from "@/lib/playing-idea/attributes";
-import { loadStaff } from "@/lib/playing-idea/data";
+import { loadStaff, myWritableParts } from "@/lib/playing-idea/data";
 import { findPreset } from "@/lib/playing-idea/presets";
 import { validateAnswer } from "@/lib/playing-idea/questions";
-import { canWriteAnswer, canWritePart, isPart, maxLevelChoices, type MaxLevel } from "@/lib/playing-idea/staff";
+import { isPart, maxLevelChoices, type MaxLevel, type Part } from "@/lib/playing-idea/staff";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
@@ -17,7 +17,9 @@ async function writer(clubId: string) {
   const context = await loadClubContext(clubId);
   if (!context?.team) return null;
   const staff = await loadStaff(context);
-  return { context, team: context.team, staff };
+  const parts = myWritableParts(context, staff);
+  const writes = (part: string) => isPart(part) && parts.includes(part as Part);
+  return { context, team: context.team, staff, writes };
 }
 
 function cleanMaxLevel(value: unknown): MaxLevel {
@@ -36,9 +38,8 @@ export async function saveAnswer(
 ): Promise<ActionResult> {
   const w = await writer(clubId);
   if (!w) return { ok: false, message: FAILED };
-  const area = w.staff.me?.area;
-  if (!canWriteAnswer(area, questionKey)) return { ok: false, message: NOT_YOURS };
   const part = questionKey.split(".")[0];
+  if (!w.writes(part)) return { ok: false, message: NOT_YOURS };
   const supabase = w.context.supabase;
 
   if (value === null) {
@@ -47,7 +48,7 @@ export async function saveAnswer(
   } else {
     if (!validateAnswer(questionKey, value)) return { ok: false, message: "Svaret kunde inte läsas. Försök igen." };
     const level = cleanMaxLevel(maxLevel);
-    if (!isPart(part) || (level !== null && (!w.staff.mayRestrict[part] || !maxLevelChoices(w.staff.me!.level).includes(level)))) {
+    if (!isPart(part) || (level !== null && (!w.staff.me || !w.staff.mayRestrict[part] || !maxLevelChoices(w.staff.me.level).includes(level)))) {
       return { ok: false, message: "Det svaret kan inte döljas mer." };
     }
     const { error } = await supabase
@@ -65,9 +66,8 @@ export async function applyPreset(clubId: string, presetKey: string): Promise<Ac
   const preset = findPreset(presetKey);
   const w = await writer(clubId);
   if (!preset || !w) return { ok: false, message: FAILED };
-  const area = w.staff.me?.area;
   const rows = Object.entries(preset.answers)
-    .filter(([key, value]) => canWriteAnswer(area, key) && validateAnswer(key, value))
+    .filter(([key, value]) => w.writes(key.split(".")[0]) && validateAnswer(key, value))
     .map(([question_key, value]) => ({ team_id: w.team.id, question_key, part: question_key.split(".")[0], value, max_level: null }));
   if (rows.length === 0) return { ok: false, message: NOT_YOURS };
   const { error } = await w.context.supabase.from("playing_idea_answers").upsert(rows, { onConflict: "team_id,question_key" });
@@ -80,11 +80,11 @@ export async function addNote(clubId: string, part: string, body: string, maxLev
   const w = await writer(clubId);
   const text = body.trim().replace(/\s+/g, " ");
   if (!w || !isPart(part)) return { ok: false, message: FAILED };
-  if (!canWritePart(w.staff.me?.area, part)) return { ok: false, message: NOT_YOURS };
+  if (!w.writes(part)) return { ok: false, message: NOT_YOURS };
   if (!text) return { ok: false, message: "Skriv något först." };
   if (text.length > 500) return { ok: false, message: "Högst 500 tecken." };
   const level = cleanMaxLevel(maxLevel);
-  if (level !== null && (!w.staff.mayRestrict[part] || !maxLevelChoices(w.staff.me!.level).includes(level))) {
+  if (level !== null && (!w.staff.me || !w.staff.mayRestrict[part] || !maxLevelChoices(w.staff.me.level).includes(level))) {
     return { ok: false, message: "Den raden kan inte döljas mer." };
   }
   const { error } = await w.context.supabase
@@ -120,7 +120,7 @@ export async function deleteNote(clubId: string, noteId: string): Promise<Action
 }
 
 function mayEditProfile(w: NonNullable<Awaited<ReturnType<typeof writer>>>) {
-  return w.context.role === "admin" || canWritePart(w.staff.me?.area, "game");
+  return w.context.role === "admin" || w.writes("game");
 }
 
 /**

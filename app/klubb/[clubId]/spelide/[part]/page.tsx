@@ -4,10 +4,10 @@ import { Suspense } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
-import { authorName, loadPlayingIdea, loadStaff } from "@/lib/playing-idea/data";
+import { authorName, loadPlayingIdea, loadStaff, myWritableParts } from "@/lib/playing-idea/data";
 import { NOTE_PARTS, NOTE_PROMPTS, sectionsOf } from "@/lib/playing-idea/questions";
-import { canReadPart, canWritePart, maxLevelChoices, PART_LABELS, partFromSlug } from "@/lib/playing-idea/staff";
-import { FlowBack, FlowTrail, onboardingNextFrom } from "../flow";
+import { canReadPart, maxLevelChoices, PART_LABELS, PART_OWNERS, PART_SLUGS, partFromSlug } from "@/lib/playing-idea/staff";
+import { FlowBack, FlowTrail, flowSteps, onboardingNextFrom } from "../flow";
 import { FlowFooter } from "../flow-footer";
 import { NotesEditor } from "../notes-editor";
 import { RoleBanner } from "../role-banner";
@@ -34,10 +34,12 @@ async function PartEditor({ params, searchParams }: PageProps<"/klubb/[clubId]/s
   if (!team) notFound();
   const [staff, idea] = await Promise.all([loadStaff(context), loadPlayingIdea(supabase, team.id)]);
   const me = staff.me;
+  const writable = myWritableParts(context, staff);
+  const canWrite = writable.includes(part);
   // A part the member may not read does not exist for them.
-  if (!canReadPart(me, part, staff.rules)) notFound();
-
-  const canWrite = canWritePart(me?.area, part);
+  if (!canWrite && !canReadPart(me, part, staff.rules)) notFound();
+  const steps = flowSteps(writable, Boolean(onboardingNext));
+  const step = part === "game" ? "spelet" : PART_SLUGS[part];
   const levels = me && staff.mayRestrict[part] ? maxLevelChoices(me.level) : [null];
   const sections = sectionsOf(part);
   const authors = Object.fromEntries(Object.entries(idea.meta).map(([k, m]) => [k, authorName(staff, m.authorId)]));
@@ -48,8 +50,8 @@ async function PartEditor({ params, searchParams }: PageProps<"/klubb/[clubId]/s
         <FlowBack clubId={clubId} onboardingNext={onboardingNext} />
         <h1 className="text-2xl font-bold">{t(`idea.part.${part}`, PART_LABELS[part])}</h1>
       </div>
-      {part === "game" && <FlowTrail clubId={clubId} current="spelet" onboardingNext={onboardingNext} />}
-      <RoleBanner staff={staff} clubId={clubId} isAdmin={context.role === "admin"} />
+      <FlowTrail clubId={clubId} steps={steps} current={step} onboardingNext={onboardingNext} />
+      <RoleBanner staff={staff} clubId={clubId} isAdmin={context.role === "admin"} part={part} canWrite={canWrite} owner={PART_OWNERS[part]} />
 
       {sections.length > 0 && (
         <SectionsEditor
@@ -58,7 +60,7 @@ async function PartEditor({ params, searchParams }: PageProps<"/klubb/[clubId]/s
           answers={idea.answers}
           maxLevels={Object.fromEntries(Object.entries(idea.meta).map(([k, m]) => [k, m.maxLevel]))}
           authors={authors}
-          area={me?.area ?? null}
+          canWrite={canWrite}
           levels={levels}
         />
       )}
@@ -77,7 +79,7 @@ async function PartEditor({ params, searchParams }: PageProps<"/klubb/[clubId]/s
         />
       )}
 
-      <FlowFooter clubId={clubId} current={part === "game" ? "spelet" : null} onboardingNext={onboardingNext} />
+      <FlowFooter clubId={clubId} steps={steps} current={canWrite ? step : ""} onboardingNext={onboardingNext} />
     </>
   );
 }

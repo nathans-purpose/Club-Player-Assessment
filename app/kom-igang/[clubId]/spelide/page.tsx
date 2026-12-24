@@ -5,7 +5,7 @@ import { loadClubContext } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { requireAdminClub } from "@/lib/onboarding/club";
-import { loadStaff } from "@/lib/playing-idea/data";
+import { loadStaff, myWritableParts } from "@/lib/playing-idea/data";
 import { Stepper } from "../../stepper";
 
 export const metadata: Metadata = { title: `Identitet – ${APP_NAME}` };
@@ -42,7 +42,7 @@ async function PlayingIdeaStep({ params, searchParams }: PageProps<"/kom-igang/[
           )}
         </p>
       </div>
-      <StartMethods clubId={clubId} area={staff?.me?.area ?? null} onboardingNext={next} />
+      <StartMethods clubId={clubId} writesGame={Boolean(context && staff && myWritableParts(context, staff).includes("game"))} onboardingNext={next} />
     </div>
   );
 }

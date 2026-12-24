@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { effectiveValue, SECTIONS, type Answers, type Question } from "@/lib/playing-idea/questions";
-import { canWriteAnswer, MAX_LEVEL_LABELS, type MaxLevel, type StaffArea } from "@/lib/playing-idea/staff";
+import { MAX_LEVEL_LABELS, type MaxLevel } from "@/lib/playing-idea/staff";
 import { saveAnswer } from "./actions";
 import { card, segment, segments } from "./ui";
 
@@ -12,7 +12,8 @@ type Props = {
   answers: Answers;
   maxLevels: Record<string, MaxLevel>;
   authors: Record<string, string>;
-  area: StaffArea | null;
+  /** Whether the member fills in this part (their role, or an admin standing in). */
+  canWrite: boolean;
   levels: MaxLevel[];
 };
 
@@ -20,7 +21,7 @@ type Props = {
  * One card per section: the basic question first, then its details. A detail
  * shows the value implied by the basic answer until someone changes it.
  */
-export function SectionsEditor({ clubId, sections, answers: initial, maxLevels: initialLevels, authors, area, levels }: Props) {
+export function SectionsEditor({ clubId, sections, answers: initial, maxLevels: initialLevels, authors, canWrite, levels }: Props) {
   const [answers, setAnswers] = useState<Answers>(initial);
   const [maxLevels, setMaxLevels] = useState(initialLevels);
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -78,7 +79,7 @@ export function SectionsEditor({ clubId, sections, answers: initial, maxLevels: 
                 answers={answers}
                 maxLevel={maxLevels[section.basic.key] ?? null}
                 author={authors[section.basic.key]}
-                canWrite={canWriteAnswer(area, section.basic.key)}
+                canWrite={canWrite}
                 levels={levels}
                 onSave={save}
                 basic
@@ -103,7 +104,7 @@ export function SectionsEditor({ clubId, sections, answers: initial, maxLevels: 
                     answers={answers}
                     maxLevel={maxLevels[q.key] ?? null}
                     author={authors[q.key]}
-                    canWrite={canWriteAnswer(area, q.key)}
+                    canWrite={canWrite}
                     levels={levels}
                     onSave={save}
                   />
