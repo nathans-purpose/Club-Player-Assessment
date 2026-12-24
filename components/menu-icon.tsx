@@ -75,6 +75,15 @@ const ICONS: Record<MenuItem, ReactNode> = {
       <path d="M5.5 6.5v4c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-4M5.5 10.5v4c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-4M5.5 14.5v3c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-3" />
     </>
   ),
+  // A staff card: a badge on a clip with a face and two lines.
+  staff: (
+    <>
+      <rect x="4" y="6" width="16" height="14" rx="2.5" {...soft} />
+      <path d="M9.5 3.5h5v4h-5z" fill="currentColor" stroke="none" />
+      <circle cx="9.5" cy="12" r="2" />
+      <path d="M6.5 17c.5-1.6 1.6-2.4 3-2.4s2.5.8 3 2.4M14.5 11.5h3M14.5 14.5h3" />
+    </>
+  ),
   playingIdea: (
     <>
       <path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z" {...soft} />

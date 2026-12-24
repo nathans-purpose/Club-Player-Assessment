@@ -14,6 +14,8 @@ export const MENU_ITEMS = [
   // (TJ, 2026-12-24), for the board only.
   "board",
   "finance",
+  // Personal: the club's staff in one list (TJ, 2026-12-24), read like Styrelse.
+  "staff",
   "squad",
   "datahub",
   "tactics",
@@ -38,6 +40,7 @@ export const MENU_PATHS: Record<MenuItem, string> = {
   match: "matcher",
   board: "styrelse",
   finance: "ekonomi",
+  staff: "personal",
   playingIdea: "spelide",
   season: "sasong",
 };
@@ -58,6 +61,7 @@ export const MENU_LABELS: Record<MenuItem, string> = {
   match: "Match",
   board: "Styrelse",
   finance: "Ekonomi",
+  staff: "Personal",
   playingIdea: "Identitet",
   season: "Säsong",
 };
@@ -147,7 +151,7 @@ export const CLUB_ITEMS: readonly MenuItem[] = ["playingIdea", "season"];
 // What each role works with. Coaches (and roles without an area) see everything.
 const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
   // The board's menu is its own work (TJ, 2026-12-23): the squad in numbers stays, the daily sporting pages go.
-  board: ["home", "notices", "board", "finance", "datahub", "playingIdea", "season"],
+  board: ["home", "notices", "board", "finance", "staff", "datahub", "playingIdea", "season"],
   sporting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea", "season"],
   coaching: MENU_ITEMS,
   // Rekryteringsteam (scouts and analysts, TJ 2026-12-24): coming opponents and match evaluations live under Match.
@@ -177,7 +181,7 @@ export function clubMenu({
   /** staffAccess().scouting: scouted players are closed to everyone else in the database. */
   canScout: boolean;
   /**
-   * Styrelse is the board's, plus roles the club lets read it. It never moves
+   * Styrelse and Personal are the board's, plus roles the club lets read them. They never move
    * to "Fler sidor": being admin gives no access to it.
    */
   canReadBoard?: boolean;
@@ -189,11 +193,14 @@ export function clubMenu({
   // Datahub, Taktik, Scouting, Träning and Match need a team; Scouting also needs the right to scout.
   const exists = (item: MenuItem) =>
     !isMenuItemOff(item, features) &&
-    (item === "board" ? canReadBoard : item === "finance" ? canSeeFinance : true) &&
+    (item === "board" || item === "staff" ? canReadBoard : item === "finance" ? canSeeFinance : true) &&
     (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" || item === "tactics" || item === "datahub" ? hasTeam : true);
   const mine = new Set<MenuItem>(area ? BY_AREA[area] : MENU_ITEMS);
   // A reader of Styrelse (e.g. the sporting director) has it in the menu too.
-  if (canReadBoard) mine.add("board");
+  if (canReadBoard) {
+    mine.add("board");
+    mine.add("staff");
+  }
   if (canSeeFinance) mine.add("finance");
   const main = MENU_ITEMS.filter((item) => exists(item) && mine.has(item));
   const more = isAdmin ? MENU_ITEMS.filter((item) => exists(item) && !mine.has(item)) : [];

@@ -16,6 +16,7 @@ describe("clubMenu", () => {
       "notices",
       "board",
       "finance",
+      "staff",
       "datahub",
       "playingIdea",
       "season",
@@ -37,6 +38,13 @@ describe("clubMenu", () => {
     expect(clubMenu({ ...base, area: "coaching", isAdmin: true }).main).not.toContain("board");
     expect(clubMenu({ ...base, area: "coaching", isAdmin: true }).more).not.toContain("board");
     expect(clubMenu({ ...base, area: "sporting", canReadBoard: true }).main).toContain("board");
+  });
+
+  it("gives Personal to whoever reads Styrelse, never to an admin outside the board", () => {
+    expect(clubMenu({ ...base, area: "sporting", canReadBoard: true }).main).toContain("staff");
+    expect(clubMenu({ ...base, area: "coaching", isAdmin: true }).main).not.toContain("staff");
+    expect(clubMenu({ ...base, area: "coaching", isAdmin: true }).more).not.toContain("staff");
+    expect(clubMenu({ ...base, area: "finance", canSeeFinance: true }).main).not.toContain("staff");
   });
 
   it("gives Ekonomi its own item, for the board's members only", () => {
