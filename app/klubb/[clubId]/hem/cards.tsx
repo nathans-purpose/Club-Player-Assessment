@@ -344,12 +344,15 @@ export function PitchCard({
   overview,
   shape,
   asDatahub = false,
+  upright = false,
 }: {
   base: string;
   overview: Overview | null;
   shape?: BlendedSpot[] | null;
-  /** Named Datahub, with its name and link showing: the sporting director's wide card. */
+  /** Named Datahub, with its name and link showing: the sporting director's big card. */
   asDatahub?: boolean;
+  /** Standing up, the goalkeeper at the bottom: in a tall card (the sporting director's Datahub, TJ). */
+  upright?: boolean;
 }) {
   const title = asDatahub ? t("nav.menu.datahub", "Datahub") : t("home.pitch.title", "Planen");
   const link = asDatahub ? t("home.pitch.toDatahub", "Till Datahub") : t("home.pitch.link", "Se planen");
@@ -389,8 +392,12 @@ export function PitchCard({
       // The abbreviation on the dot says which position it is, so the tip only says how it is covered.
       tip: `${status ? STATUS_LABELS()[status] : t("home.pitch.notCounted", "Räknas inte")}${count ? ` ·${count}` : ""}`,
       color: status ? COVERAGE_COLORS[status] : "var(--surface-muted)",
-      // Lying down: the goalkeeper on the left, the attack to the right.
-      style: { left: `${100 - s.y}%`, top: `${s.x}%`, transform: "translate(-50%, -50%)" } as const,
+      // Lying down: the goalkeeper on the left, the attack to the right. Standing up: the goalkeeper at the bottom.
+      style: upright
+        ? ({ left: `${s.x}%`, top: `${s.y}%`, transform: "translate(-50%, -50%)" } as const)
+        : ({ left: `${100 - s.y}%`, top: `${s.x}%`, transform: "translate(-50%, -50%)" } as const),
+      // The phone's small tile always lies down.
+      flat: { left: `${100 - s.y}%`, top: `${s.x}%`, transform: "translate(-50%, -50%)" } as const,
     };
   });
   return (
@@ -404,7 +411,7 @@ export function PitchCard({
         <div aria-hidden="true">
           <Pitch label="" orientation="horizontal" className="w-full">
             {spots.map((s) => (
-              <span key={s.key} className="absolute size-2.5 rounded-full ring-1 ring-white/70" style={{ ...s.style, background: s.color }} />
+              <span key={s.key} className="absolute size-2.5 rounded-full ring-1 ring-white/70" style={{ ...s.flat, background: s.color }} />
             ))}
           </Pitch>
         </div>
@@ -413,7 +420,7 @@ export function PitchCard({
       {/* The pitch fills almost the whole card (as high as the cards beside it). */}
       <div className="relative min-h-48 flex-1">
         <div className="absolute inset-0">
-          <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")} orientation="horizontal" stretch>
+          <Pitch label={t("home.pitch.label", "Hur väl varje position är besatt")} orientation={upright ? "vertical" : "horizontal"} stretch>
             {spots.map((s) => (
               <Peek
                 key={s.key}

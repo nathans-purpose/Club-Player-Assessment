@@ -50,8 +50,8 @@ export type HomeSlot = { card: HomeCard | BoardHomeCard; size: HomeSize };
  * The computer has room for six places, three by two.
  * - The board sees its own work: Möten, Beslut, Årshjul, Ekonomi and a wide
  *   Närmaste with the coming dates. Not the squad or the pitch.
- * - The sporting director sees Scouting tall, Datahub (the pitch) wide, and
- *   Trupp and Match small.
+ * - The sporting director sees Scouting and Datahub (the pitch) tall, and
+ *   Trupp and Match small on top of each other.
  * - Everyone else: the cards that follow the menu, all the same size.
  */
 export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): HomeSlot[] {
@@ -63,8 +63,8 @@ export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): H
   }
   const cards = homeCards(menu);
   if (area === "sporting") {
-    const size: Partial<Record<HomeCard, HomeSize>> = { scouting: "tall", pitch: "wide", squad: "small", match: "small" };
-    // Tall first and wide second, so the two small ones fill the places left under the wide one.
+    // Scouting and Datahub both over two rows, Trupp and Match on top of each other in the third column (TJ, 2026-12-24).
+    const size: Partial<Record<HomeCard, HomeSize>> = { scouting: "tall", pitch: "tall", squad: "small", match: "small" };
     const order: HomeCard[] = ["scouting", "pitch", "squad", "match", "board"];
     return order.filter((card) => cards.includes(card)).map((card) => ({ card, size: size[card] ?? "small" }));
   }

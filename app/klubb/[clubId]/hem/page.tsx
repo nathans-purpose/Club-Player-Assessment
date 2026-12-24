@@ -171,7 +171,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
                 )}
                 {slot.card === "upcoming" && <UpcomingCard base={base} today={today} entries={wheel} />}
                 {slot.card === "squad" && (
-                  <SquadCard base={base} overview={overview} hasSeason={Boolean(season)} toSquad={cards.has("pitch") && slots.some((x) => x.card === "pitch" && x.size === "wide")} />
+                  <SquadCard base={base} overview={overview} hasSeason={Boolean(season)} toSquad={slots.some((x) => x.card === "pitch" && x.size !== "small")} />
                 )}
                 {slot.card === "match" && (
                   <MatchCard
@@ -193,7 +193,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
                   />
                 )}
                 {slot.card === "training" && <TrainingCard base={base} summary={training?.summary ?? null} players={training?.players} />}
-                {slot.card === "pitch" && <PitchCard base={base} overview={overview} shape={shape} asDatahub={slot.size === "wide"} />}
+                {slot.card === "pitch" && <PitchCard base={base} overview={overview} shape={shape} asDatahub={slot.size !== "small"} upright={slot.size === "tall"} />}
                 {slot.card === "scouting" && (
                   <ScoutingCard
                     base={base}

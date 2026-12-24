@@ -37,11 +37,11 @@ describe("homeLayout", () => {
     expect(homeLayout(["home", "board"], "board").map((s) => s.card)).not.toContain("finance");
   });
 
-  it("gives the sporting director a tall Scouting and a wide Datahub", () => {
+  it("gives the sporting director a tall Scouting and a tall Datahub", () => {
     const menu = ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea", "season"] as const;
     expect(homeLayout(menu, "sporting")).toEqual([
       { card: "scouting", size: "tall" },
-      { card: "pitch", size: "wide" },
+      { card: "pitch", size: "tall" },
       { card: "squad", size: "small" },
       { card: "match", size: "small" },
     ]);
