@@ -5,7 +5,8 @@ import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { kronor } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
-import { loadStaff, requireStaffList, type StaffRoleOption } from "@/lib/personnel/data";
+import { loadOrg, loadStaff, requireStaffList, type StaffRoleOption } from "@/lib/personnel/data";
+import { buildOrgTree, unplaced } from "@/lib/personnel/org";
 import {
   ENGAGEMENT_LABELS,
   ENGAGEMENTS,
@@ -21,7 +22,9 @@ import {
   tenure,
 } from "@/lib/personnel/model";
 import { buttonPrimary, buttonQuiet, field, Initials, label, LockPill } from "../styrelse/ui";
-import { removeStaffPerson, saveStaffPerson } from "./actions";
+import { removeStaffPerson, saveStaffPerson, startOrgChart } from "./actions";
+import { OrgChart } from "./org-chart";
+import { OrgEditor } from "./org-editor";
 
 export const metadata: Metadata = { title: `Personal – ${APP_NAME}` };
 
@@ -65,6 +68,59 @@ async function Staff({ params, searchParams }: Props) {
   const base = `/klubb/${clubId}/personal`;
   const asked = typeof query.person === "string" ? query.person : null;
   const editing = access.board ? (asked === "ny" ? "new" : (people.find((p) => keyOf(p) === asked) ?? null)) : null;
+  const orgView = query.vy === "organisation";
+  const orgHref = `${base}?vy=organisation`;
+
+  if (orgView) {
+    const { units, members } = await loadOrg(supabase, clubId);
+    const roots = buildOrgTree(units, members, people, today);
+    const editOrg = access.board && query.redigera === "1";
+    const current = people.filter((p) => !former.includes(p));
+    return (
+      <>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-semibold">{t("staff.title", "Personal")}</h1>
+            <InfoTip label={t("staff.org.about", "Om schemat")}>
+              {t(
+                "staff.org.aboutText",
+                "Klubbens organisation som grupper under varandra. Varje grupp kan ha en som leder den och fler personer i den, hämtade från Personal. Siffran är hur många som finns i gruppen och under den. Styrelsen ändrar schemat.",
+              )}
+            </InfoTip>
+            <ViewTabs base={base} org />
+          </div>
+          {access.board && !editOrg && roots.length > 0 && (
+            <Link href={`${orgHref}&redigera=1`} className={buttonPrimary}>
+              {t("staff.org.edit", "Redigera schema")}
+            </Link>
+          )}
+        </div>
+        {editOrg ? (
+          <OrgEditor clubId={clubId} roots={roots} people={current} unplaced={unplaced(roots, people, today)} done={orgHref} />
+        ) : roots.length > 0 ? (
+          <OrgChart roots={roots} />
+        ) : (
+          <div className="card flex flex-col items-start gap-3 p-5 text-sm">
+            <p className="text-muted">
+              {access.board
+                ? t("staff.org.emptyBoard", "Inget schema ännu. Börja med ett förslag byggt på rollerna i Personal, eller börja tomt.")
+                : t("staff.org.emptyRead", "Styrelsen har inte lagt upp något schema ännu.")}
+            </p>
+            {access.board && (
+              <div className="flex flex-wrap gap-2">
+                <form action={startOrgChart.bind(null, clubId)}>
+                  <button className={buttonPrimary}>{t("staff.org.start", "Börja med ett förslag")}</button>
+                </form>
+                <Link href={`${orgHref}&redigera=1`} className={buttonQuiet}>
+                  {t("staff.org.startEmpty", "Börja tomt")}
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -77,6 +133,7 @@ async function Staff({ params, searchParams }: Props) {
               "Alla med konto och en roll i klubben syns här av sig själva. Styrelsen fyller i resten och lägger till personer utan konto. Roller ändras under Inställningar. Lönen ser bara styrelsen.",
             )}
           </InfoTip>
+          {!editing && <ViewTabs base={base} org={false} />}
         </div>
         {access.board && !editing && (
           <Link href={`${base}?person=ny`} className={buttonPrimary}>
@@ -150,6 +207,30 @@ async function Staff({ params, searchParams }: Props) {
         </>
       )}
     </>
+  );
+}
+
+/** Lista or Organisation: the same people, as a list or as the club's chart. */
+function ViewTabs({ base, org }: { base: string; org: boolean }) {
+  const tabs = [
+    { href: base, label: t("staff.view.list", "Lista"), current: !org },
+    { href: `${base}?vy=organisation`, label: t("staff.view.org", "Organisation"), current: org },
+  ];
+  return (
+    <nav aria-label={t("staff.view", "Visa")} className="flex rounded-full bg-surface-muted p-1">
+      {tabs.map((v) => (
+        <Link
+          key={v.href}
+          href={v.href}
+          aria-current={v.current ? "page" : undefined}
+          className={`inline-flex min-h-8 items-center rounded-full px-3.5 text-sm font-semibold whitespace-nowrap ${
+            v.current ? "bg-surface shadow-sm" : "text-muted hover:text-foreground"
+          }`}
+        >
+          {v.label}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
