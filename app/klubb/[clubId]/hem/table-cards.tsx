@@ -76,7 +76,20 @@ export function TableCard({
   );
 }
 
-export function TacticsCard({ base, tactic }: { base: string; tactic: HomeTactic | null }) {
+/**
+ * Taktik for the coaches. With `marks` (the coach's Hem, TJ 2026-12-25), a
+ * player in the line-up who is away shows red and a doubtful one yellow, so
+ * the coach sees at once whom to replace.
+ */
+export function TacticsCard({
+  base,
+  tactic,
+  marks,
+}: {
+  base: string;
+  tactic: HomeTactic | null;
+  marks?: ReadonlyMap<string, "unavailable" | "limited">;
+}) {
   const title = t("home.tactics.title", "Taktik");
   const href = `${base}/taktik`;
   const link = t("home.tactics.link", "Till taktiken");
@@ -88,6 +101,8 @@ export function TacticsCard({ base, tactic }: { base: string; tactic: HomeTactic
     );
   }
   const placed = tactic.spots.filter((s) => s.player).length;
+  const mark = (id: string | null) => (id ? marks?.get(id) ?? null : null);
+  const missing = tactic.spots.filter((s) => mark(s.playerId) === "unavailable").length;
   return (
     <Card
       title={title}
@@ -98,26 +113,48 @@ export function TacticsCard({ base, tactic }: { base: string; tactic: HomeTactic
     >
       <p className="text-xs text-muted">
         {[tactic.name, tactic.formation, placed ? null : t("home.tactics.noPlayers", "inga spelare utsatta")].filter(Boolean).join(" · ")}
+        {missing > 0 && (
+          <span className="font-semibold text-danger">
+            {" · "}
+            {(missing === 1 ? t("home.tactics.missingOne", "1 i elvan är borta") : t("home.tactics.missingMany", "{n} i elvan är borta")).replace("{n}", String(missing))}
+          </span>
+        )}
       </p>
       {/* Standing up, the goalkeeper at the bottom, as high as the two cards beside it. */}
       <div className="relative min-h-64 flex-1">
         <div className="absolute inset-0">
           <Pitch label={t("home.tactics.pitch", "Laguppställningen i {name}").replace("{name}", tactic.name)} orientation="vertical" stretch>
-            {tactic.spots.map((s) => (
-              <span
-                key={s.key}
-                className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5"
-                style={{ left: `${s.x}%`, top: `${s.y}%` }}
-                title={s.label}
-              >
-                <span className="flex size-7 items-center justify-center rounded-full bg-scale-high text-[11px] font-bold text-on-scale shadow ring-2 ring-white/90">
-                  {s.shirt ?? ""}
+            {tactic.spots.map((s) => {
+              const m = mark(s.playerId);
+              const note = m === "unavailable" ? t("home.tactics.away", "borta") : m === "limited" ? t("home.tactics.doubtful", "osäker") : null;
+              return (
+                <span
+                  key={s.key}
+                  className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5"
+                  style={{ left: `${s.x}%`, top: `${s.y}%` }}
+                  title={note ? `${s.label}, ${note}` : s.label}
+                  data-mark={m ?? undefined}
+                >
+                  <span
+                    className={`flex items-center justify-center rounded-full text-[11px] font-bold text-on-scale shadow ${
+                      m === "unavailable"
+                        ? "size-8 bg-scale-low ring-[3px] ring-danger"
+                        : m === "limited"
+                          ? "size-7 bg-scale-mid ring-2 ring-white/90"
+                          : "size-7 bg-scale-high ring-2 ring-white/90"
+                    }`}
+                  >
+                    {m === "unavailable" ? "!" : (s.shirt ?? "")}
+                  </span>
+                  <span
+                    className={`max-w-24 truncate rounded px-1 text-[10px] font-medium leading-tight text-white ${m === "unavailable" ? "bg-danger" : "bg-black/45"}`}
+                  >
+                    {s.player ?? s.label}
+                    {note && <span className="sr-only">, {note}</span>}
+                  </span>
                 </span>
-                <span className="max-w-24 truncate rounded bg-black/45 px-1 text-[10px] font-medium leading-tight text-white">
-                  {s.player ?? s.label}
-                </span>
-              </span>
-            ))}
+              );
+            })}
           </Pitch>
         </div>
       </div>

@@ -46,7 +46,7 @@ export type HomeTactic = {
   id: string;
   name: string;
   formation: string;
-  spots: { key: string; label: string; x: number; y: number; player: string | null; shirt: string | null }[];
+  spots: { key: string; label: string; x: number; y: number; playerId: string | null; player: string | null; shirt: string | null }[];
 };
 
 export async function loadHomeTactic(supabase: ClubContext["supabase"], teamId: string): Promise<HomeTactic | null> {
@@ -75,6 +75,7 @@ export async function loadHomeTactic(supabase: ClubContext["supabase"], teamId: 
         label: slot.label,
         x: slot.x,
         y: slot.y,
+        playerId: p ? (p.id as string) : null,
         player: p ? shortName(p.full_name as string) : null,
         shirt: (p?.shirt_number as string | null) ?? null,
       };

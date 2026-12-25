@@ -26,8 +26,8 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await expect(page).toHaveURL(/\/hem$/);
   await expect(page.getByRole("heading", { name: "Hem", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Väntar på dig" })).toBeAttached();
-  // Hem sums up every part the head coach works with.
-  for (const card of ["Truppen", "Matcher", "Träning och tillgänglighet", "Planen", "Scouting", "Klubben"]) {
+  // The head coach's Hem prepares the next match (TJ, 2026-12-25): who is away, the next opponent, the tactics board.
+  for (const card of ["Borta", "Nästa motståndare", "Taktik"]) {
     await expect(page.getByRole("heading", { name: card, level: 2, exact: true })).toBeVisible();
   }
   // The calendar strip under the cards: two days back, today and the coming two weeks.
@@ -40,10 +40,10 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
     const lastTile = page.getByTestId("home-tile").last();
     expect((await lastTile.boundingBox())!.y + (await lastTile.boundingBox())!.height).toBeLessThan(812);
     expect((await calendar.boundingBox())!.y + (await calendar.boundingBox())!.height).toBeLessThanOrEqual(812);
-    await page.getByRole("button", { name: "Matcher: visa mer" }).click();
-    const sheet = page.getByRole("dialog", { name: "Matcher" });
+    await page.getByRole("button", { name: "Nästa motståndare: visa mer" }).click();
+    const sheet = page.getByRole("dialog", { name: "Nästa motståndare" });
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole("link", { name: /^Match/ })).toBeVisible();
+    await expect(sheet.getByRole("link", { name: /^Motståndare/ })).toBeVisible();
     await sheet.getByRole("button", { name: "Stäng" }).click();
     await expect(sheet).toBeHidden();
   }
