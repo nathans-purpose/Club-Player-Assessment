@@ -159,6 +159,33 @@ export function EditBar({ e, done, unplacedCount }: { e: OrgEdit; done: string; 
   );
 }
 
+/**
+ * Titles offered in the task field (TJ, 2026-12-25: clearer words than the role
+ * name). The title is only what the person is called; their role still decides
+ * what they may do. Anything else can be typed.
+ */
+export const ORG_TITLES = [
+  "Ordförande",
+  "Vice ordförande",
+  "Klubbchef (CEO)",
+  "Ekonomiansvarig (CFO)",
+  "Kassör",
+  "Sekreterare",
+  "Ledamot",
+  "Suppleant",
+  "Sportchef",
+  "Huvudtränare",
+  "Assisterande tränare",
+  "Målvaktstränare",
+  "Fystränare",
+  "Huvudscout",
+  "Scout",
+  "Analytiker",
+  "Fysioterapeut",
+  "Marknadsansvarig",
+];
+const TITLE_LIST = "org-titles";
+
 /** Every group's and person's window, once each, outside the chart (the chart is drawn twice: wide and stacked). */
 export function EditWindows({ roots, e }: { roots: OrgNode[]; e: OrgEdit }) {
   const groups = flatten(roots);
@@ -167,6 +194,11 @@ export function EditWindows({ roots, e }: { roots: OrgNode[]; e: OrgEdit }) {
   for (const g of groups) for (const p of [...(g.lead ? [g.lead] : []), ...g.members]) placedIn.set(p.key, [...(placedIn.get(p.key) ?? []), g.name]);
   return (
     <>
+      <datalist id={TITLE_LIST}>
+        {ORG_TITLES.map((title) => (
+          <option key={title} value={title} />
+        ))}
+      </datalist>
       {groups.map((g) => (
         <GroupWindow key={g.id} node={g} e={e} placedIn={placedIn} />
       ))}
@@ -216,7 +248,7 @@ function NewGroupForm({ action }: { action: (form: FormData) => Promise<void> })
 function TaskAndLead() {
   return (
     <div className="flex items-center gap-3">
-      <input name="title" maxLength={60} aria-label={t("staff.org.task", "Uppgift i gruppen")} placeholder={t("staff.org.taskHint", "Uppgift, t.ex. CFO")} className={field} />
+      <input name="title" list={TITLE_LIST} maxLength={60} aria-label={t("staff.org.task", "Titel i gruppen")} placeholder={t("staff.org.taskHint", "Titel, t.ex. Ordförande")} className={field} />
       <label className="flex min-h-10 shrink-0 items-center gap-2 text-sm">
         <input type="checkbox" name="lead" value="1" className="size-4 accent-[var(--primary)]" />
         {t("staff.org.makeLead", "Leder gruppen")}
@@ -313,8 +345,8 @@ function PersonWindow({ person, group, e }: { person: OrgPerson; group: OrgNode;
       <Section title={t("staff.org.inGroup", "I gruppen")}>
         <form action={updateOrgPerson.bind(null, e.clubId, group.id, person.memberId)} className="flex flex-col gap-2">
           <label className={label}>
-            {t("staff.org.task", "Uppgift i gruppen")}
-            <input name="title" maxLength={60} defaultValue={person.title ?? ""} placeholder={t("staff.org.taskHint", "t.ex. Ordförande, CFO, Huvudscout")} className={field} />
+            {t("staff.org.task", "Titel i gruppen")}
+            <input name="title" list={TITLE_LIST} maxLength={60} defaultValue={person.title ?? ""} placeholder={t("staff.org.taskHint", "Välj eller skriv, t.ex. Ordförande")} className={field} />
           </label>
           <div className="flex items-center justify-between gap-2">
             <label className="flex min-h-10 items-center gap-2 text-sm">
