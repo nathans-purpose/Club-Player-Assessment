@@ -207,6 +207,10 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     "insert into opponent_reports (id, team_id, opponent) values (gen_random_uuid(), $1, 'Påhittad IK') returning id",
     [teamId],
   );
+  await db.query("insert into scout_submissions (team_id, kind, title, message, sent_by) values ($1, 'analysis', 'Analys', 'Påhittad text', $2)", [
+    teamId,
+    adminId,
+  ]);
   await db.query(
     "insert into opponent_report_events (id, report_id, half, second, kind, tag, label) values (gen_random_uuid(), $1, 1, 60, 'team', 'long_balls', 'Långbollar')",
     [opponentReportId],
@@ -409,6 +413,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
     [c.teamId],
   ],
   club_scout_areas: (c) => ["select count(*) from club_scout_areas where club_id = $1", [c.clubId]],
+  scout_submissions: (c) => ["select count(*) from scout_submissions where team_id = $1", [c.teamId]],
   club_member_roles: (c) => ["select count(*) from club_member_roles where club_id = $1", [c.clubId]],
   season_rosters: (c) => ["select count(*) from season_rosters where season_id = $1", [c.seasonId]],
   fogis_links: (c) => ["select count(*) from fogis_links where club_id = $1", [c.clubId]],

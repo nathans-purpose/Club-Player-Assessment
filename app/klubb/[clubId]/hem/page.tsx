@@ -153,6 +153,8 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
         cards.has("finance") ? loadBudget(supabase, clubId, thisYear, today, boardYear?.startMonth) : null,
       ])
     : [null, null];
+  // Reports the recruitment team sent the sporting director, not read yet (TJ, 2026-12-25): on the Scouting card.
+  const inbox = cards.has("scouting") && team ? await loadInbox(supabase, clubId, team.id) : null;
   // The coach's Hem (TJ, 2026-12-25): who is away, and the scouts' report on the next opponent.
   const coach = coachCards && team ? await loadCoachHome(supabase, team.id, season, matches, today) : null;
   const marks = coach ? new Map([...coach.away.map((p) => [p.id, "unavailable"] as const), ...coach.doubtful.map((p) => [p.id, "limited"] as const)]) : undefined;
@@ -332,6 +334,7 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
                       status: r.status as string,
                       group: r.position_group as string | null,
                     }))}
+                    inbox={inbox}
                   />
                 )}
                 {slot.card === "club" && (
@@ -424,4 +427,18 @@ async function loadTraining(
     summary: trainingSummary(sessions, ids, [...availability.values()]),
     players: squad.map((p) => ({ id: p.id, name: p.fullName })),
   };
+}
+
+/** The sporting director's unread reports from the recruitment team: how many, and the newest two. Null for everyone else. */
+async function loadInbox(supabase: Awaited<ReturnType<typeof requireClubMember>>["supabase"], clubId: string, teamId: string) {
+  const { data: direct } = await supabase.rpc("can_direct_scouting", { p_club_id: clubId });
+  if (direct !== true) return null;
+  const { data, count } = await supabase
+    .from("scout_submissions")
+    .select("id, kind, title", { count: "exact" })
+    .eq("team_id", teamId)
+    .is("read_at", null)
+    .order("created_at", { ascending: false })
+    .limit(2);
+  return { count: count ?? 0, items: (data ?? []).map((r) => ({ id: r.id as string, kind: r.kind as string, title: r.title as string })) };
 }

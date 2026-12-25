@@ -22,6 +22,7 @@ export function ScoutedSummary({
   averages,
   fit,
   userId,
+  canSend = false,
 }: {
   clubId: string;
   player: ScoutedPlayer;
@@ -29,6 +30,8 @@ export function ScoutedSummary({
   averages: Ratings;
   fit: number | null;
   userId: string;
+  /** "Skicka till sportchefen" for the recruitment team, once they have a report. */
+  canSend?: boolean;
 }) {
   const own = player.reports.find((r) => r.authorId === userId);
   const scouts = new Set(player.reports.map((r) => r.authorId)).size;
@@ -67,6 +70,14 @@ export function ScoutedSummary({
           {own && (
             <Link href="?rapport=ny" className={`${buttonSecondary} max-sm:flex-1`}>
               {t("scouting.newReport", "+ Ny match")}
+            </Link>
+          )}
+          {own && canSend && (
+            <Link
+              href={`/klubb/${clubId}/scouting/rapporter?typ=player&spelare=${player.id}&rapport=${own.id}`}
+              className={`${buttonSecondary} max-sm:flex-1`}
+            >
+              {t("scouting.sendToDirector", "Skicka till sportchefen")}
             </Link>
           )}
         </div>

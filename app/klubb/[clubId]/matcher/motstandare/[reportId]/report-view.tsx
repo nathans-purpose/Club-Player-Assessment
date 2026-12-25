@@ -2,7 +2,7 @@ import Link from "next/link";
 import { t } from "@/lib/i18n";
 import { eventText, minuteLabel, sortEvents, type ReportHead, type ScoutEvent } from "@/lib/opponent-scouting/model";
 import { PERIODS, summarize } from "@/lib/opponent-scouting/summary";
-import { buttonPrimary, card } from "../../../spelide/ui";
+import { buttonPrimary, buttonSecondary, card } from "../../../spelide/ui";
 import { PhaseBars } from "../phase-bars";
 import { ReportSummaryForm } from "./summary-form";
 
@@ -12,12 +12,15 @@ export function ReportView({
   head,
   events,
   linked,
+  sendHref = null,
 }: {
   clubId: string;
   head: ReportHead;
   events: ScoutEvent[];
   /** Our own coming match against them, when the report is linked to one. */
   linked: { id: string; round: number | null } | null;
+  /** "Skicka till sportchefen" for the recruitment team. */
+  sendHref?: string | null;
 }) {
   const s = summarize(events, head.halfMinutes);
   const base = `/klubb/${clubId}/matcher/motstandare`;
@@ -54,6 +57,11 @@ export function ReportView({
         {head.status === "live" && (
           <Link href={`${base}/${head.id}/live`} className={`${buttonPrimary} mt-3`}>
             {t("opponents.continue", "Fortsätt live")}
+          </Link>
+        )}
+        {head.status === "done" && sendHref && (
+          <Link href={sendHref} className={`${buttonSecondary} mt-3`}>
+            {t("opponents.sendToDirector", "Skicka till sportchefen")}
           </Link>
         )}
       </div>

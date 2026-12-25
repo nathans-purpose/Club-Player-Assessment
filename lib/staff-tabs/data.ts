@@ -3,6 +3,7 @@ import { cache } from "react";
 import { loadPlayers, requireClubMember, type ClubContext, type Player } from "@/lib/assessment/data";
 import { isAttributeKey, isPositionGroup, POSITION_GROUPS, type PositionGroup } from "@/lib/playing-idea/attributes";
 import { loadStoredProfile, type StoredProfile } from "@/lib/playing-idea/data";
+import { isSubmissionKind, type Submission } from "./submissions";
 import { defaultProfile } from "@/lib/playing-idea/profile";
 import { isStaffArea, type StaffArea } from "@/lib/playing-idea/staff";
 import { isPositionCode, type PositionCode } from "@/lib/positions";
@@ -559,6 +560,52 @@ export async function loadAssignments(supabase: Supabase, teamId: string): Promi
           .filter((x) => x.assignment_id === r.id)
           .map((x) => ({ scoutedPlayerId: x.scouted_player_id as string, authorName: name(x.author_id as string), createdAt: x.created_at as string }))
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      },
+    ];
+  });
+}
+
+/**
+ * Reports sent to the sporting director, newest first. The database decides
+ * who sees what: the sporting director, the board and admins see all, a
+ * scout only their own.
+ */
+export async function loadSubmissions(supabase: Supabase, teamId: string): Promise<Submission[]> {
+  const { data } = await supabase
+    .from("scout_submissions")
+    .select(
+      "id, kind, title, message, sent_by, created_at, read_at, read_by, scouted_players(id, full_name), scout_reports(id, summary, watched_on), opponent_reports(id, opponent, played_on)",
+    )
+    .eq("team_id", teamId)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  const rows = data ?? [];
+  const ids = new Set<string>();
+  for (const r of rows) {
+    if (r.sent_by) ids.add(r.sent_by as string);
+    if (r.read_by) ids.add(r.read_by as string);
+  }
+  const { data: profiles } = ids.size ? await supabase.from("profiles").select("id, full_name").in("id", [...ids]) : { data: [] };
+  const names = new Map((profiles ?? []).map((p) => [p.id as string, (p.full_name as string | null)?.trim() || "Ledare"]));
+  return rows.flatMap((r): Submission[] => {
+    if (!isSubmissionKind(r.kind)) return [];
+    const sp = r.scouted_players as unknown as { id: string; full_name: string } | null;
+    const sr = r.scout_reports as unknown as { id: string; summary: string | null; watched_on: string | null } | null;
+    const op = r.opponent_reports as unknown as { id: string; opponent: string; played_on: string } | null;
+    return [
+      {
+        id: r.id as string,
+        kind: r.kind,
+        title: r.title as string,
+        message: (r.message as string | null) ?? null,
+        player: sp ? { id: sp.id, name: sp.full_name } : null,
+        report: sr ? { id: sr.id, summary: sr.summary, watchedOn: sr.watched_on } : null,
+        opponent: op ? { id: op.id, name: op.opponent, playedOn: op.played_on } : null,
+        sentBy: (r.sent_by as string | null) ?? null,
+        sentByName: r.sent_by ? (names.get(r.sent_by as string) ?? "Ledare") : "Ledare",
+        createdAt: r.created_at as string,
+        readAt: (r.read_at as string | null) ?? null,
+        readByName: r.read_by ? (names.get(r.read_by as string) ?? "Ledare") : null,
       },
     ];
   });

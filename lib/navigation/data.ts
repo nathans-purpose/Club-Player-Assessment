@@ -105,16 +105,22 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
 
   // Scouting assignments: the head scout passes new ones on, scouts do theirs,
   // and the sender hears when they come back done.
-  let scoutAssignments: { toDistribute: number; mine: number; free: number; doneForMe: number } | null = null;
+  let scoutAssignments: { toDistribute: number; mine: number; free: number; doneForMe: number; unreadReports?: number } | null = null;
   if (team && access.scouting && !isMenuItemOff("scouting", context.club.features)) {
-    const [{ data: rows }, { data: head }] = await Promise.all([
+    const [{ data: rows }, { data: head }, { data: direct }] = await Promise.all([
       supabase
         .from("scout_assignments")
         .select("status, receiver, created_by, done_at, scout_assignment_people(user_id, done_at)")
         .eq("team_id", team.id)
         .in("status", ["new", "active", "done"]),
       supabase.rpc("head_scout_id", { p_club_id: clubId }),
+      supabase.rpc("can_direct_scouting", { p_club_id: clubId }),
     ]);
+    // Reports the recruitment team has sent the sporting director, not read yet.
+    const { count: unreadReports } =
+      direct === true
+        ? await supabase.from("scout_submissions").select("id", { count: "exact", head: true }).eq("team_id", team.id).is("read_at", null)
+        : { count: 0 };
     const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
     const people = (r: NonNullable<typeof rows>[number]) => (r.scout_assignment_people ?? []) as { user_id: string; done_at: string | null }[];
     const isScout = areas.includes("scouting") || head === userId;
@@ -123,6 +129,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
       mine: (rows ?? []).filter((r) => r.status === "active" && people(r).some((p) => p.user_id === userId && !p.done_at)).length,
       free: isScout ? (rows ?? []).filter((r) => r.status === "active" && r.receiver === "team" && people(r).length === 0).length : 0,
       doneForMe: (rows ?? []).filter((r) => r.status === "done" && r.created_by === userId && (r.done_at as string) > weekAgo).length,
+      unreadReports: unreadReports ?? 0,
     };
   }
 

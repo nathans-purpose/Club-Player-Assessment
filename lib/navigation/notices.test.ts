@@ -35,6 +35,13 @@ describe("buildNotices", () => {
     expect(buildNotices(facts({ scoutAssignments: { toDistribute: 0, mine: 0, free: 0, doneForMe: 0 } }))).toEqual([]);
   });
 
+  it("tells the sporting director about unread reports from the recruitment team", () => {
+    const notices = buildNotices(facts({ area: "sporting", scoutAssignments: { toDistribute: 0, mine: 0, free: 0, doneForMe: 0, unreadReports: 2 } }));
+    expect(notices.map((n) => [n.key, n.kind, n.text, n.href])).toEqual([
+      ["scout-reports", "todo", "2 nya rapporter från rekryteringsteamet.", "/klubb/c1/scouting/rapporter"],
+    ]);
+  });
+
   it("is empty when nothing is waiting", () => {
     expect(buildNotices(facts())).toEqual([]);
   });

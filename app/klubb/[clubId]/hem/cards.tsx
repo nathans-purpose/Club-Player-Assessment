@@ -836,9 +836,12 @@ export function ScoutingCard({
   summary,
   players = [],
   tall = false,
+  inbox = null,
 }: {
   base: string;
   summary: ScoutingSummary;
+  /** The sporting director's unread reports from the recruitment team (TJ, 2026-12-25). */
+  inbox?: { count: number; items: { id: string; kind: string; title: string }[] } | null;
   /** Over two rows: the latest players on the board are listed under the steps. */
   tall?: boolean;
   /** The players on the board, for the list under each step. */
@@ -870,7 +873,11 @@ export function ScoutingCard({
       }
     >
       {total === 0 ? (
-        <Empty>{t("home.scouting.empty", "Inga spelare scoutade än.")}</Empty>
+        inbox && inbox.count > 0 ? (
+          <ScoutInbox base={base} inbox={inbox} />
+        ) : (
+          <Empty>{t("home.scouting.empty", "Inga spelare scoutade än.")}</Empty>
+        )
       ) : (
         <>
           <Big value={total} label={t("home.scouting.total", "spelare på tavlan")} />
@@ -918,6 +925,7 @@ export function ScoutingCard({
               );
             })}
           </ul>
+          {inbox && inbox.count > 0 && <ScoutInbox base={base} inbox={inbox} />}
           {tall && (
             <div className="flex min-h-0 flex-col">
               <p className="mb-1 text-xs font-medium text-muted">{t("home.scouting.latest", "Senast på tavlan")}</p>
@@ -944,6 +952,32 @@ export function ScoutingCard({
         </>
       )}
     </Card>
+  );
+}
+
+/** "Nya rapporter": what the recruitment team has sent the sporting director and nobody has read yet. */
+function ScoutInbox({ base, inbox }: { base: string; inbox: { count: number; items: { id: string; kind: string; title: string }[] } }) {
+  const kinds: Record<string, string> = { player: "Scoutrapport", opponent: "Motståndaranalys", analysis: "Analys" };
+  return (
+    <div className="flex min-h-0 flex-col">
+      <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted">
+        <span className="size-2 rounded-full bg-danger" aria-hidden="true" />
+        {t("home.scouting.inbox", "Nya rapporter till dig")} ({inbox.count})
+      </p>
+      <ul className="flex flex-col">
+        {inbox.items.map((r) => (
+          <li key={r.id}>
+            <Link
+              href={`${base}/scouting/rapporter`}
+              className="-mx-1.5 flex min-h-8 items-center gap-2 rounded-lg px-1.5 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+            >
+              <span className="min-w-0 flex-1 truncate">{r.title}</span>
+              <span className="shrink-0 text-xs text-muted">{kinds[r.kind] ?? ""}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
