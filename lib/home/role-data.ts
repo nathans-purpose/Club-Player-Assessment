@@ -90,45 +90,23 @@ export async function loadMarketingHome(supabase: Supabase, clubId: string, now 
 }
 export type MarketingHome = Awaited<ReturnType<typeof loadMarketingHome>>;
 
-/**
- * The last 30 days' published posts with their numbers. Reach and likes come
- * with Marknadsföring › Statistik; until the database has them, the card
- * counts posts and comments only (null numbers).
- */
+/** The last 30 days' published posts with their numbers (Marknadsföring › Statistik), newest first. */
 async function loadStats(supabase: Supabase, clubId: string, since: string): Promise<PostStat[]> {
-  const base = () =>
-    supabase.from("marketing_posts").select("id, caption, published_at").eq("club_id", clubId).eq("status", "published").gte("published_at", since);
-  const withNumbers = await supabase
+  const { data } = await supabase
     .from("marketing_posts")
     .select("id, caption, published_at, stat_reach, stat_likes, stat_comments")
     .eq("club_id", clubId)
     .eq("status", "published")
     .gte("published_at", since)
     .order("published_at", { ascending: false });
-  const rows = (withNumbers.error ? (await base().order("published_at", { ascending: false })).data : withNumbers.data) ?? [];
-  const { data: counted } = rows.length
-    ? await supabase
-        .from("marketing_comments")
-        .select("post_id")
-        .in(
-          "post_id",
-          rows.map((r) => r.id as string),
-        )
-    : { data: [] };
-  const commentsOn = new Map<string, number>();
-  for (const c of counted ?? []) commentsOn.set(c.post_id as string, (commentsOn.get(c.post_id as string) ?? 0) + 1);
-  return rows.map((r) => {
-    const row = r as Record<string, unknown>;
-    const num = (v: unknown) => (typeof v === "number" ? v : null);
-    return {
-      id: row.id as string,
-      caption: row.caption as string,
-      publishedAt: row.published_at as string,
-      reach: num(row.stat_reach),
-      likes: num(row.stat_likes),
-      comments: num(row.stat_comments) ?? commentsOn.get(row.id as string) ?? 0,
-    };
-  });
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    caption: r.caption as string,
+    publishedAt: r.published_at as string,
+    reach: (r.stat_reach as number | null) ?? null,
+    likes: (r.stat_likes as number | null) ?? null,
+    comments: (r.stat_comments as number | null) ?? null,
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -177,22 +155,13 @@ export async function loadMedicalHome(supabase: Supabase, teamId: string, season
 }
 export type MedicalHome = Awaited<ReturnType<typeof loadMedicalHome>>;
 
-/**
- * When each player's status last changed, and when they are expected back.
- * The return date (player_availability.expected_back) comes with the injury
- * work; until the database has it, only the date of the change is read.
- */
+/** When each player's status last changed, and when they are expected back (set with the injury, never its cause). */
 async function loadReturns(supabase: Supabase, ids: string[]) {
   const out = new Map<string, { since: string; expectedBack: string | null }>();
   if (ids.length === 0) return out;
-  const full = await supabase.from("player_availability").select("player_id, updated_at, expected_back").in("player_id", ids);
-  const rows: Record<string, unknown>[] =
-    (full.error ? (await supabase.from("player_availability").select("player_id, updated_at").in("player_id", ids)).data : full.data) ?? [];
-  for (const r of rows) {
-    out.set(r.player_id as string, {
-      since: (r.updated_at as string).slice(0, 10),
-      expectedBack: typeof r.expected_back === "string" ? r.expected_back : null,
-    });
+  const { data } = await supabase.from("player_availability").select("player_id, updated_at, expected_back").in("player_id", ids);
+  for (const r of data ?? []) {
+    out.set(r.player_id as string, { since: (r.updated_at as string).slice(0, 10), expectedBack: (r.expected_back as string | null) ?? null });
   }
   return out;
 }

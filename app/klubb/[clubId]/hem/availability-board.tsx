@@ -23,7 +23,8 @@ export function AvailabilityBoard({
 }: {
   clubId: string;
   canEdit: boolean;
-  players: { id: string; name: string; block: BlockGroup | null; status: Availability }[];
+  /** expectedBack: kept when the status changes between Osäker and Borta, so a return date set under Tillgänglighet isn't lost. */
+  players: { id: string; name: string; block: BlockGroup | null; status: Availability; expectedBack: string | null }[];
 }) {
   const [status, setStatus] = useState(() => new Map(players.map((p) => [p.id, p.status])));
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function AvailabilityBoard({
     setStatus((cur) => new Map(cur).set(id, value));
     setError(null);
     start(async () => {
-      const result = await setAvailability(clubId, id, value);
+      const result = await setAvailability(clubId, id, value, players.find((p) => p.id === id)?.expectedBack ?? null);
       if (!result.ok) {
         setStatus((cur) => new Map(cur).set(id, before));
         setError(result.message);

@@ -540,7 +540,7 @@ export function AvailabilityCard({ base, clubId, data, canEdit }: { base: string
       <AvailabilityBoard
         clubId={clubId}
         canEdit={canEdit}
-        players={data.players.map(({ id, name, block, status }) => ({ id, name, block, status }))}
+        players={data.players.map(({ id, name, block, status, expectedBack }) => ({ id, name, block, status, expectedBack }))}
       />
     </Card>
   );
