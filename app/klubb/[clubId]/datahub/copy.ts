@@ -105,8 +105,14 @@ export function overviewCopy({ screenFriendly = false }: { screenFriendly?: bool
     },
     facts: {
       title: t("overview.facts", "Fakta"),
-      squad: t("overview.facts.squad", "Truppen: {list}"),
-      withoutGroup: t("overview.facts.withoutGroup", "{n} utan lagdel"),
+      squad: t("overview.facts.natural", "Naturlig position: {list}"),
+      people: {
+        MV: [t("overview.facts.natural.MV.one", "målvakt"), t("overview.facts.natural.MV", "målvakter")],
+        FÖ: [t("overview.facts.natural.FÖ.one", "försvarare"), t("overview.facts.natural.FÖ", "försvarare")],
+        MF: [t("overview.facts.natural.MF.one", "mittfältare"), t("overview.facts.natural.MF", "mittfältare")],
+        AN: [t("overview.facts.natural.AN.one", "anfallare"), t("overview.facts.natural.AN", "anfallare")],
+      } as Record<SquadGroup, [string, string]>,
+      withoutNatural: t("overview.facts.withoutNatural", "{n} utan naturlig position än"),
       thin: t("overview.facts.thin", "Tunt på: {list}"),
       thinNone: t("overview.facts.thinNone", "Alla positioner har så många spelare som laget behöver."),
       few: t("overview.facts.few", "{n} spelare har färre än 3 bedömningar"),

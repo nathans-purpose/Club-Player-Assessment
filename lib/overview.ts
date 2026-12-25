@@ -22,7 +22,7 @@ import {
   summarizePlayer,
   summarizePositions,
 } from "./calc";
-import { SQUAD_GROUPS, type SquadGroup } from "./players/squad-groups";
+import { POSITION_SQUAD_GROUP, SQUAD_GROUPS, type SquadGroup } from "./players/squad-groups";
 import { POSITION_CODES, POSITION_LEVELS, type PositionCode, type PositionLevel } from "./positions";
 
 // ---------------------------------------------------------------------------
@@ -182,8 +182,10 @@ export type Overview = {
   radar: { team: Record<string, number | null>; groups: Record<SquadGroup, Record<string, number | null>> };
   rankings: Ranking[];
   facts: {
-    groupCounts: Record<SquadGroup, number>;
-    withoutGroup: number;
+    /** Players per line, counted by their strongest natural position only. */
+    naturalCounts: Record<SquadGroup, number>;
+    /** Players with no natural position assessed yet. */
+    withoutNatural: number;
     /** Positions with fewer good fits (level ≥ 2) than the target. */
     thinPositions: { code: PositionCode; strongCount: number; target: number }[];
     fewAssessments: number;
@@ -335,7 +337,12 @@ export function buildOverview(input: OverviewInput): Overview {
     };
   });
 
-  // Fakta
+  // Fakta. Each player counts once, by the line of their strongest natural
+  // position (level 3); "kan spela" and "funkar bra" don't count here.
+  const naturalGroups = players.map((p) => {
+    const natural = p.positions.find((x) => x.level === 3);
+    return natural ? POSITION_SQUAD_GROUP[natural.code] : null;
+  });
   const categoryTeam = activeCategories
     .map((c) => ({ id: c.id, average: radar.team[c.id] }))
     .filter((c): c is { id: string; average: number } => c.average !== null)
@@ -367,10 +374,10 @@ export function buildOverview(input: OverviewInput): Overview {
     radar,
     rankings,
     facts: {
-      groupCounts: Object.fromEntries(
-        SQUAD_GROUPS.map((g) => [g, players.filter((p) => p.squadGroup === g).length]),
+      naturalCounts: Object.fromEntries(
+        SQUAD_GROUPS.map((g) => [g, naturalGroups.filter((ng) => ng === g).length]),
       ) as Record<SquadGroup, number>,
-      withoutGroup: players.filter((p) => !p.squadGroup).length,
+      withoutNatural: naturalGroups.filter((ng) => ng === null).length,
       thinPositions: pitch
         .filter((s) => s.coverage.strongCount < s.coverage.target)
         .map((s) => ({ code: s.code, strongCount: s.coverage.strongCount, target: s.coverage.target })),
