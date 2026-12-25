@@ -70,12 +70,15 @@ export function RolesSettings({
                     <span className="font-medium">{m.name}</span>
                     {m.isAdmin && <span className="ml-2 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold">Admin</span>}
                   </span>
-                  <label className="flex items-center gap-2 text-sm">
+                  <div className="flex items-center gap-2 text-sm">
                     <span className="text-muted" aria-hidden="true">
                       Huvudroll
                     </span>
-                    <span className="sr-only">Roll för {m.name}</span>
+                    <label className="sr-only" htmlFor={`main-role-${m.userId}`}>
+                      Roll för {m.name}
+                    </label>
                     <select
+                      id={`main-role-${m.userId}`}
                       value={m.roleId ?? ""}
                       disabled={pending}
                       onChange={(e) => run(() => setMemberRole(clubId, m.userId, e.target.value || null))}
@@ -88,7 +91,7 @@ export function RolesSettings({
                         </option>
                       ))}
                     </select>
-                  </label>
+                  </div>
                 </div>
                 {(m.roleId || extras.length > 0) && (
                   <div className="flex flex-wrap items-center justify-end gap-2 text-sm">
