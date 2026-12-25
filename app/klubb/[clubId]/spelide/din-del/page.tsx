@@ -54,7 +54,7 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
   const writable = myWritableParts(context, staff);
   if (writable.length === 0) redirect(base);
   const me = staff.me;
-  const own = writable.filter((p) => me && PART_WRITERS[p].includes(me.area));
+  const own = writable.filter((p) => staff.mine.some((r) => PART_WRITERS[p].includes(r.area)));
   const standIn = writable.filter((p) => !own.includes(p));
 
   const notes = (part: Part) => idea.notes.filter((n) => n.part === part).length;
@@ -111,7 +111,7 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
   const next = all.find((s) => s.status !== "done");
   const gameStarted = Object.keys(idea.answers).some((k) => k.startsWith("game."));
   // The other roles' parts the member may read: named here, filled in elsewhere.
-  const others = IDEA_PARTS.filter((p) => !writable.includes(p) && canReadPart(me, p, staff.rules)).map((part) => ({
+  const others = IDEA_PARTS.filter((p) => !writable.includes(p) && canReadPart(staff.mine, p, staff.rules)).map((part) => ({
     part,
     started: Object.keys(idea.answers).some((k) => k.startsWith(`${part}.`)) || notes(part) > 0,
   }));
@@ -125,7 +125,7 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
           <p className="text-sm">
             {me ? (
               <>
-                {t("idea.mine.role", "Du fyller i som")} <strong>{me.name}</strong>.{" "}
+                {t("idea.mine.role", "Du fyller i som")} <strong>{staff.mine.map((r) => r.name).join(" och ")}</strong>.{" "}
               </>
             ) : null}
             <span className="text-muted">
@@ -147,7 +147,7 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
         </section>
 
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-8">
-          {ownSteps.length > 0 && <StepList title={me?.name ?? "Din roll"} steps={ownSteps} start={1} />}
+          {ownSteps.length > 0 && <StepList title={staff.mine.map((r) => r.name).join(" och ") || "Din roll"} steps={ownSteps} start={1} />}
           {standInSteps.length > 0 && (
             <StepList
               title={t("idea.mine.standIn", "Om du vill: delar där ingen har rollen ännu")}

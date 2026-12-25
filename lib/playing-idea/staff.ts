@@ -108,9 +108,25 @@ const ONLY_ROLE: Partial<Record<Part, Partial<Record<StaffArea, string>>>> = {
   squad: { coaching: "head_coach" },
 };
 
-/** Whether a role writes a part. Mirrors the database's role_writes_part(). */
-export function roleWritesPart(role: Pick<StaffRole, "area" | "key"> | null | undefined, part: Part): boolean {
-  if (!role || !canWritePart(role.area, part)) return false;
+/**
+ * One role, or every role of a person who holds several (TJ, 2026-12-25). A
+ * person may do what any of their roles may, like the database's
+ * my_staff_role(), which returns one row per role.
+ */
+export type Roles<R> = R | readonly R[] | null | undefined;
+
+function list<R>(roles: Roles<R>): R[] {
+  if (!roles) return [];
+  return Array.isArray(roles) ? [...(roles as readonly R[])] : [roles as R];
+}
+
+/** Whether a role (any of several) writes a part. Mirrors the database's role_writes_part(). */
+export function roleWritesPart(roles: Roles<Pick<StaffRole, "area" | "key">>, part: Part): boolean {
+  return list(roles).some((role) => oneRoleWritesPart(role, part));
+}
+
+function oneRoleWritesPart(role: Pick<StaffRole, "area" | "key">, part: Part): boolean {
+  if (!canWritePart(role.area, part)) return false;
   const only = ONLY_ROLE[part]?.[role.area];
   return only === undefined || role.key === only;
 }
@@ -131,7 +147,7 @@ export const PART_OWNERS: Record<Part, string> = {
  * a role for (is_part_stand_in), so a small club can still fill in all of it.
  */
 export function writableParts(input: {
-  myRole: Pick<StaffRole, "area" | "key"> | null | undefined;
+  myRole: Roles<Pick<StaffRole, "area" | "key">>;
   isAdmin: boolean;
   heldRoles: readonly Pick<StaffRole, "area" | "key">[];
 }): Part[] {
@@ -143,12 +159,12 @@ export function writableParts(input: {
 }
 
 /** The parts a role fills in itself, in order: the thread "Spara och fortsätt" follows, never further. */
-export function ownParts(role: Pick<StaffRole, "area" | "key"> | null | undefined): Part[] {
+export function ownParts(role: Roles<Pick<StaffRole, "area" | "key">>): Part[] {
   return IDEA_PARTS.filter((part) => roleWritesPart(role, part));
 }
 
 /** Like the database's can_write_answer(): a role writes every question of the parts it writes. */
-export function canWriteAnswer(role: Pick<StaffRole, "area" | "key"> | null | undefined, questionKey: string): boolean {
+export function canWriteAnswer(role: Roles<Pick<StaffRole, "area" | "key">>, questionKey: string): boolean {
   const part = questionKey.split(".")[0];
   return isPart(part) && roleWritesPart(role, part);
 }
@@ -186,8 +202,13 @@ export function partFromSlug(slug: string): Part | undefined {
   return (Object.entries(PART_SLUGS) as [Part, string][]).find(([, s]) => s === slug)?.[0];
 }
 
-/** Whether a role may read a part: its writers always may, others need a rule in the matrix. */
-export function canReadPart(role: StaffRole | null, part: Part, rules: Record<Part, string[]>): boolean {
-  if (!role) return false;
-  return canWritePart(role.area, part) || rules[part].includes(role.id);
+/** Whether a role (any of several) may read a part: its writers always may, others need a rule in the matrix. */
+export function canReadPart(roles: Roles<StaffRole>, part: Part, rules: Record<Part, string[]>): boolean {
+  return list(roles).some((role) => canWritePart(role.area, part) || rules[part].includes(role.id));
+}
+
+/** The highest level (1 is the highest) of a person's roles: how far up they may keep an answer. */
+export function topLevel(roles: Roles<Pick<StaffRole, "level">>): StaffLevel | null {
+  const levels = list(roles).map((r) => r.level);
+  return levels.length ? (Math.min(...levels) as StaffLevel) : null;
 }

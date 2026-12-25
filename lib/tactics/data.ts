@@ -92,8 +92,8 @@ export async function loadTacticsPage(
     answered: isFormation(answers[FORMATION_IN]),
   };
 
-  const area = staff.me?.area ?? null;
-  const canWrite = role === "admin" || (area !== null && ["coaching", "scouting", "sporting"].includes(area));
+  // Any of the member's roles may give the right (one person can hold several).
+  const canWrite = role === "admin" || staff.mine.some((r) => ["coaching", "scouting", "sporting"].includes(r.area));
 
   return {
     tactics: (tacticRows ?? []).map((r) => tacticFromRow(r as Parameters<typeof tacticFromRow>[0])),

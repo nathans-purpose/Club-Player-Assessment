@@ -38,9 +38,10 @@ export const loadBoardAccess = cache(async (clubId: string): Promise<BoardAccess
   const context = await loadClubContext(clubId);
   if (!context) return { read: false, board: false, finance: false };
   const role = await loadMyStaffRole(context);
-  const board = role?.area === "board";
+  // Someone who holds several roles gets what each of them gives (TJ, 2026-12-25).
+  const board = Boolean(role?.areas.includes("board"));
   if (board) return { read: true, board, finance: true };
-  const finance = role?.area === "finance";
+  const finance = Boolean(role?.areas.includes("finance"));
   const { data } = await context.supabase.rpc("can_read_board", { p_club_id: clubId });
   return { read: data === true, board: false, finance };
 });
@@ -338,7 +339,14 @@ export async function loadPlans(supabase: Supabase, clubId: string): Promise<Fin
 
 /** Names of the club's members, by user id; never their addresses. */
 export async function loadMemberNames(supabase: Supabase, clubId: string) {
-  const { data: members } = await supabase.from("club_members").select("user_id, staff_roles(name, area)").eq("club_id", clubId);
+  const [{ data: members }, { data: extra }, { data: boardRoles }] = await Promise.all([
+    supabase.from("club_members").select("user_id, staff_roles(name, area)").eq("club_id", clubId),
+    supabase.from("club_member_roles").select("user_id, staff_role_id").eq("club_id", clubId),
+    supabase.from("staff_roles").select("id").eq("club_id", clubId).eq("area", "board"),
+  ]);
+  // A further role on the board counts too (one person can hold several roles).
+  const boardIds = new Set((boardRoles ?? []).map((r) => r.id as string));
+  const alsoOnBoard = new Set((extra ?? []).filter((r) => boardIds.has(r.staff_role_id as string)).map((r) => r.user_id as string));
   const ids = (members ?? []).map((m) => m.user_id as string);
   const { data: profiles } = ids.length ? await supabase.from("profiles").select("id, full_name").in("id", ids) : { data: [] };
   const names = new Map((profiles ?? []).map((p) => [p.id as string, (p.full_name as string | null) ?? null]));
@@ -348,7 +356,7 @@ export async function loadMemberNames(supabase: Supabase, clubId: string) {
       return {
         userId: m.user_id as string,
         name: names.get(m.user_id as string) || role?.name || "Ledare",
-        onBoard: role?.area === "board",
+        onBoard: role?.area === "board" || alsoOnBoard.has(m.user_id as string),
       };
     })
     .sort((a, b) => Number(b.onBoard) - Number(a.onBoard) || a.name.localeCompare(b.name, "sv"));

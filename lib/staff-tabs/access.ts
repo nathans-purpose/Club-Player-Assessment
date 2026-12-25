@@ -19,9 +19,13 @@ export type StaffAccess = {
   opponents: boolean;
 };
 
-const has = (area: StaffArea | null, areas: StaffArea[]) => Boolean(area && areas.includes(area));
+/** One area, or every area of a person who holds several roles (their rights add up). */
+type Areas = StaffArea | readonly StaffArea[] | null | undefined;
 
-export function staffAccess(area: StaffArea | null, isAdmin: boolean): StaffAccess {
+const has = (area: Areas, areas: StaffArea[]) =>
+  Boolean(area) && (typeof area === "string" ? areas.includes(area) : (area ?? []).some((a) => areas.includes(a)));
+
+export function staffAccess(area: Areas, isAdmin: boolean): StaffAccess {
   return {
     writeMatches: isAdmin || has(area, ["scouting", "coaching"]),
     writeFitness: isAdmin || has(area, ["coaching"]),
