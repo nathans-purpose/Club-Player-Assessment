@@ -143,6 +143,20 @@ export function Composer({
     });
   }
 
+  function clear() {
+    setKind("image");
+    setItems([]);
+    setCaption("");
+    setLocation("");
+    setTagged("");
+    setAltText("");
+    setPlanning(false);
+    setDate("");
+    setTime("");
+    setError(null);
+    saved.current = new Set();
+  }
+
   const issue = mediaProblem(kind, items);
   const captionIssue = captionProblem(caption);
   const tags = hashtags(caption).length;
@@ -166,6 +180,9 @@ export function Composer({
     start(async () => {
       const result = await savePost(clubId, intent, data).catch(() => ({ ok: false as const, message: "Det gick inte att spara. Försök igen." }));
       if (!result.ok) return setError(result.message);
+      // A post that has gone out or is planned leaves an empty form behind, so
+      // coming back to Nytt inlägg never offers to send it again (TJ, 2026-12-25).
+      if (intent !== "draft") clear();
       const base = `/klubb/${clubId}/marknadsforing`;
       if (intent === "publish") router.push(`${base}/kommentarer?inlagg=${result.id}&publicerat=1`);
       else if (intent === "schedule") router.push(`${base}/planerat?planerat=${result.id}`);

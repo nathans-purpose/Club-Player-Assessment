@@ -37,6 +37,16 @@ test("a carousel is published in test mode and its comments answered", async ({ 
   await page.getByRole("button", { name: "Svara (test)" }).click();
   await expect(page.getByText("Välkommen! Kiosken öppnar 14:00.")).toBeVisible();
 
+  // Back on Nytt inlägg the form is empty, so the post cannot be sent twice by mistake.
+  await page.getByRole("link", { name: "Nytt inlägg", exact: true }).filter({ visible: true }).first().click();
+  await expect(page.getByRole("textbox", { name: "Bildtext" })).toHaveValue("");
+  await expect(page.getByRole("img", { name: "Bild 1" })).toHaveCount(0);
+
+  // Statistik: the post with test numbers, clearly marked.
+  await page.goto(`/klubb/${clubId}/marknadsforing/statistik`);
+  await expect(page.getByText("Testsiffror: påhittade tills Instagram är kopplat")).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: /Matchdag! Vi tar emot Norrby BK/ })).toBeVisible();
+
   // Planerat: the week shows it as published in test mode.
   await page.goto(`/klubb/${clubId}/marknadsforing/planerat`);
   await expect(page.getByRole("link", { name: /Publicerat \(test\)/ })).toBeVisible();
