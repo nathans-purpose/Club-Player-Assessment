@@ -108,11 +108,11 @@ describe("homeLayout", () => {
       expect([places(withTable), places(without)]).toEqual([6, 6]);
     });
 
-    it("gives the recruitment team its own Hem: followed players standing, needs, opponent, reports", () => {
+    it("gives the recruitment team its own Hem: assignments standing, priorities, followed, opponent", () => {
       const menu = ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea"] as const;
-      expect(cards(homeLayout(menu, "scouting"))).toEqual(["followed↕", "needs", "opponent", "scoutReports", "table"]);
+      expect(cards(homeLayout(menu, "scouting"))).toEqual(["assignments↕", "priorities", "followed", "opponent", "table"]);
       const without = homeLayout(menu.filter((m) => m !== "table"), "scouting");
-      expect(cards(without)).toEqual(["followed↕", "needs", "opponent", "scoutReports↔"]);
+      expect(cards(without)).toEqual(["assignments↕", "priorities", "followed↕", "opponent"]);
       expect(places(without)).toBe(6);
     });
 

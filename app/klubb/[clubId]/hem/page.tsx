@@ -39,14 +39,14 @@ import {
   CommentsCard,
   DeviationsCard,
   EntriesCard,
+  AssignmentsCard,
   FollowedCard,
   LoadCard,
   MatchdayCard,
-  NeedsCard,
+  PrioritiesCard,
   OpponentCard,
   PostsCard,
   ReturningCard,
-  ScoutReportsCard,
   SponsorNamesCard,
   SponsorsCard,
   StatsCard,
@@ -140,8 +140,8 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
     anyOf("cash", "toBook", "deviations", "sponsors", "entries") ? loadFinanceHome(supabase, clubId, today) : null,
     anyOf("posts", "comments", "stats", "sponsorNames") ? loadMarketingHome(supabase, clubId, now) : null,
     anyOf("availability", "matchday", "returning", "load") && team ? loadMedicalHome(supabase, team.id, season) : null,
-    anyOf("followed", "needs", "opponent", "scoutReports") && team
-      ? loadRecruitmentHome(supabase, clubId, team, season, today)
+    anyOf("assignments", "priorities", "followed", "opponent") && team
+      ? loadRecruitmentHome(supabase, clubId, team, season, today, context.userId)
       : null,
   ]);
   // The board's own cards: the year wheel with the season's dates (like Årshjul), and this year's budget.
@@ -269,10 +269,10 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
                 {medical && slot.card === "matchday" && <MatchdayCard base={base} data={medical} />}
                 {medical && slot.card === "returning" && <ReturningCard base={base} data={medical} today={today} />}
                 {medical && slot.card === "load" && <LoadCard base={base} data={medical} wide={slot.size === "wide"} />}
-                {recruitment && slot.card === "followed" && <FollowedCard base={base} data={recruitment} />}
-                {recruitment && slot.card === "needs" && <NeedsCard base={base} data={recruitment} />}
+                {recruitment && slot.card === "assignments" && <AssignmentsCard base={base} data={recruitment} today={today} />}
+                {recruitment && slot.card === "priorities" && <PrioritiesCard base={base} data={recruitment} />}
+                {recruitment && slot.card === "followed" && <FollowedCard base={base} data={recruitment} today={today} tall={slot.size === "tall"} />}
                 {recruitment && slot.card === "opponent" && <OpponentCard base={base} data={recruitment} today={today} />}
-                {recruitment && slot.card === "scoutReports" && <ScoutReportsCard base={base} data={recruitment} today={today} wide={slot.size === "wide"} />}
                 {slot.card === "decisions" && board && (
                   <DecisionsCard
                     base={base}
@@ -361,7 +361,7 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
 }
 
 /** Cards that show a team's data; the board's cards don't need a team. */
-const NEEDS_TEAM = new Set(["away", "nextOpponent", "squad", "pitch", "tactics", "match", "training", "scouting", "table", "club", "availability", "matchday", "returning", "load", "followed", "needs", "opponent", "scoutReports"]);
+const NEEDS_TEAM = new Set(["away", "nextOpponent", "squad", "pitch", "tactics", "match", "training", "scouting", "table", "club", "availability", "matchday", "returning", "load", "assignments", "priorities", "followed", "opponent"]);
 
 /** A wide card takes two places side by side, a tall one two on top of each other Not on a tablet's one column, and not on a phone, where every card is a small tile; only Närmaste, the fifth of the board's, fills the last row there. */
 const SIZE_CLASS: Record<HomeSize, string> = {
