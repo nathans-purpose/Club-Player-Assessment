@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { t } from "@/lib/i18n";
-import { type OrgNode, type OrgPerson, responsibleIds } from "@/lib/personnel/org";
+import type { OrgNode, OrgPerson } from "@/lib/personnel/org";
 import { Initials } from "../styrelse/ui";
+import { OrgLines } from "./org-lines";
 import { EditWindows, GroupTarget, groupPopover, type OrgEdit, PersonTarget, personPopover, Trigger } from "./org-edit";
 
 // Organisation chart in Personal (TJ, 2026-12-25, after TJ's example picture):
@@ -33,7 +34,9 @@ export function OrgChart({ roots, edit }: { roots: OrgNode[]; edit?: OrgEdit }) 
         {roots.map((root) => (
           <div key={root.id}>
             <div className="max-lg:hidden">
-              <WideTree node={root} e={edit} />
+              <OrgLines>
+                <WideTree node={root} e={edit} />
+              </OrgLines>
             </div>
             <div className="lg:hidden">
               <Stacked node={root} e={edit} />
@@ -59,45 +62,54 @@ const spread = (node: OrgNode): number =>
 function WideTree({ node, e }: { node: OrgNode } & E) {
   // A group at the second level, or one with nothing under it, ends in a tile.
   if (node.depth >= 2 || (node.depth > 0 && node.children.length === 0)) return <Tile node={node} e={e} />;
-  // People responsible for a group below are drawn above that group, not here.
-  const away = responsibleIds(node);
-  const chips = node.members.filter((m) => !away.has(m.memberId));
+  // The group's other people sit in a row on both sides of its line, never on it.
+  // Someone with a group under them goes at the end nearest that group, and
+  // their own line runs from them down to it (OrgLines).
+  const half = node.children.length / 2;
+  const sideOf = new Map(node.children.flatMap((c, i) => (c.responsible ? [[c.responsible.memberId, i < half ? "left" : "right"] as const] : [])));
+  const plain = node.members.filter((m) => !sideOf.has(m.memberId));
+  const cut = Math.ceil(plain.length / 2);
+  const left = [...node.members.filter((m) => sideOf.get(m.memberId) === "left"), ...plain.slice(0, cut)];
+  const right = [...plain.slice(cut), ...node.members.filter((m) => sideOf.get(m.memberId) === "right")];
+  const anchor = [`g-${node.id}`, node.lead ? `m-${node.lead.memberId}` : ""].join(" ").trim();
+  const chips = (people: OrgPerson[], side: "left" | "right") => (
+    <ul className={`flex min-w-0 flex-1 flex-wrap gap-2 ${side === "left" ? "justify-end" : "justify-start"}`}>
+      {people.map((m) => (
+        <li key={m.memberId}>
+          <MemberChip person={m} e={e} />
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <section aria-label={node.name} className="flex w-full flex-col items-center">
-      <Responsible node={node} e={e} />
-      <GroupPill node={node} e={e} />
-      {node.lead && <Stem />}
-      {node.lead && <LeadCard person={node.lead} depth={node.depth} e={e} />}
-      {chips.length > 0 && (
-        <>
-          <Stem short />
-          <ul className="flex max-w-3xl flex-wrap justify-center gap-2">
-            {chips.map((m) => (
-              <li key={m.memberId}>
-                <MemberChip person={m} e={e} />
-              </li>
-            ))}
-          </ul>
-        </>
+      <div data-org-anchor={anchor} className="flex w-full flex-col items-center">
+        <GroupPill node={node} e={e} />
+        {node.lead && <Stem />}
+        {node.lead && <LeadCard person={node.lead} depth={node.depth} e={e} />}
+      </div>
+      {node.members.length > 0 && (
+        <div className="mt-3 flex w-full items-start">
+          {chips(left, "left")}
+          {/* The group's line passes down through this gap. */}
+          <span aria-hidden="true" className="w-10 shrink-0" />
+          {chips(right, "right")}
+        </div>
       )}
       {node.children.length > 0 && (
-        <>
-          <Stem />
-          <ul className="flex w-full flex-1 items-stretch">
-            {node.children.map((child, i) => (
-              <li key={child.id} className="relative flex min-w-0 flex-col items-center px-1.5 pt-6" style={{ flex: `${spread(child)} 1 0` }}>
-                {/* The dotted line across, and the stem down to this column. */}
-                <span
-                  aria-hidden="true"
-                  className={`absolute top-0 border-t-2 ${dotted}`}
-                  style={{ left: i === 0 ? "50%" : 0, right: i === node.children.length - 1 ? "50%" : 0 }}
-                />
-                <span aria-hidden="true" className={`absolute top-0 left-1/2 h-6 border-l-2 ${dotted}`} />
-                <WideTree node={child} e={e} />
-              </li>
-            ))}
-          </ul>
-        </>
+        <ul className="mt-4 flex w-full flex-1 items-stretch">
+          {node.children.map((child) => (
+            <li key={child.id} className="flex min-w-0 flex-col items-center px-1.5 pt-10" style={{ flex: `${spread(child)} 1 0` }}>
+              <span
+                aria-hidden="true"
+                className="block h-0 w-0"
+                data-org-child={child.responsible ? `m-${child.responsible.memberId}` : `g-${node.id}`}
+                data-org-kind={child.responsible ? "person" : "group"}
+              />
+              <WideTree node={child} e={e} />
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
@@ -108,7 +120,6 @@ function Tile({ node, e }: { node: OrgNode } & E) {
   const hasBody = node.members.length > 0 || node.children.length > 0;
   return (
     <section aria-label={node.name} className="flex w-full max-w-[20rem] flex-1 flex-col items-center">
-      <Responsible node={node} e={e} />
       <GroupPill node={node} e={e} />
       {node.lead && <Stem />}
       {node.lead && <LeadCard person={node.lead} depth={node.depth} e={e} />}
@@ -187,17 +198,6 @@ function Stacked({ node, e }: { node: OrgNode } & E) {
         </div>
       )}
     </section>
-  );
-}
-
-/** The person in the group above who this group hangs under, e.g. the board's CFO above Ekonomi. */
-function Responsible({ node, e }: { node: OrgNode } & E) {
-  if (!node.responsible) return null;
-  return (
-    <>
-      <LeadCard person={node.responsible} depth={Math.max(node.depth - 1, 0)} e={e} />
-      <Stem />
-    </>
   );
 }
 
@@ -348,7 +348,7 @@ function MemberChip({ person, e }: { person: OrgPerson } & E) {
   return (
     <div className="flex items-center gap-1.5">
       <Editable e={e} target={personPopover(person.memberId)} label={`${t("staff.org.change", "Ändra")} ${person.name}`} className="rounded-full">
-        <span className="flex items-center rounded-full border border-border bg-surface py-1 pr-3 pl-1">
+        <span data-org-anchor={`m-${person.memberId}`} className="flex items-center rounded-full border border-border bg-surface py-1 pr-3 pl-1">
           <Initials name={person.name} />
           <span className="text-sm font-medium">{person.name}</span>
           {(person.title ?? person.roleName) && <span className="ml-1.5 text-xs text-muted">{person.title ?? person.roleName}</span>}
