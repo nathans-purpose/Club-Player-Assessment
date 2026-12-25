@@ -20,7 +20,7 @@ export type ClubNavData = {
   area: StaffArea | null;
   /** Every area of every role the member holds; the menu and the rights add them up. */
   areas: StaffArea[];
-  /** The member's roles, main role first, e.g. "Huvudtränare · Styrelse / ägare". */
+  /** The member's roles, main role first, e.g. "Huvudtränare · Styrelse". */
   roleName: string | null;
   /** The signed-in person's name (or e-mail), shown with the role at the bottom of the menu. */
   personName: string | null;
