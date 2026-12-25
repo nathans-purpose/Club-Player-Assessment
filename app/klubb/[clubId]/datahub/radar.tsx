@@ -2,7 +2,7 @@
 
 import { EditableText } from "@/components/text-edit";
 import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
-import { RADAR_MAX, RADAR_MIN, radarRadius } from "@/lib/calc";
+import { RADAR_MAX, RADAR_MIN } from "@/lib/calc";
 import { formatScore } from "@/lib/format";
 import type { Overview } from "@/lib/overview";
 import { SQUAD_GROUPS, type SquadGroup } from "@/lib/players/squad-groups";
@@ -10,16 +10,39 @@ import type { OverviewCopy } from "./copy";
 
 const SIZE = 200;
 const CENTER = SIZE / 2;
-const RADIUS = 58;
+const RADIUS = 64;
 /** Where the HTML labels sit, in the same units as the SVG. */
-const LABEL_RADIUS = 80;
-const RINGS = Array.from({ length: RADAR_MAX - RADAR_MIN }, (_, i) => RADAR_MIN + i + 1);
+const LABEL_RADIUS = 84;
+
+/** The scale's centre and edge (whole numbers). */
+type Range = { lo: number; hi: number };
+
+/**
+ * The scale fits the numbers: one step below the lowest value at the centre,
+ * the highest value rounded up at the edge, so small differences between the
+ * squad groups can be seen (TJ 2026-12-25). Without numbers, 4 to 9.
+ */
+export function radarRange(values: readonly (number | null)[]): Range {
+  const known = values.filter((v): v is number => v !== null);
+  if (known.length === 0) return { lo: RADAR_MIN, hi: RADAR_MAX };
+  const lo = Math.max(0, Math.floor(Math.min(...known)) - 1);
+  const hi = Math.min(10, Math.max(Math.ceil(Math.max(...known)), lo + 3));
+  return { lo, hi };
+}
+
+function rings({ lo, hi }: Range): number[] {
+  return Array.from({ length: hi - lo }, (_, i) => lo + i + 1);
+}
+
+function scaled(v: number, { lo, hi }: Range): number {
+  return Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
+}
 
 /**
  * One colour in four shades, light to dark: how much of the club's ink colour
  * is mixed into the card's surface. Works in light and dark mode alike.
  */
-const GROUP_SHADE: Record<SquadGroup, number> = { MV: 22, FÖ: 46, MF: 72, AN: 100 };
+const GROUP_SHADE: Record<SquadGroup, number> = { MV: 30, FÖ: 52, MF: 75, AN: 100 };
 
 export function groupColor(group: SquadGroup): string {
   return `color-mix(in srgb, var(--primary-ink) ${GROUP_SHADE[group]}%, var(--surface))`;
@@ -32,14 +55,21 @@ function point(index: number, count: number, r: number): Point {
   return [CENTER + r * Math.cos(angle), CENTER + r * Math.sin(angle)];
 }
 
-function corners(values: (number | null)[]): Point[] {
-  return values.map((v, i) => point(i, values.length, v === null ? 0 : radarRadius(v) * RADIUS));
+function corners(values: (number | null)[], range: Range): Point[] {
+  return values.map((v, i) => point(i, values.length, v === null ? 0 : scaled(v, range) * RADIUS));
 }
 
-function polygon(values: (number | null)[]): string {
-  return corners(values)
+function polygon(values: (number | null)[], range: Range): string {
+  return corners(values, range)
     .map((p) => p.join(","))
     .join(" ");
+}
+
+/** The shoelace area of a polygon. */
+function area(poly: readonly Point[]): number {
+  let sum = 0;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) sum += poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
+  return Math.abs(sum) / 2;
 }
 
 /** Ray casting: is (x, y) inside the polygon? */
@@ -64,8 +94,8 @@ type Hover = { at: Point; groups: SquadGroup[]; axis: number };
 
 /**
  * Rule 10: the category averages of every squad group, each a shade of one
- * colour, with the whole team's average as a dashed line, from 4 at the centre
- * to 9 at the edge. Pointing at the radar names the squad groups under the
+ * colour, with the whole team's average as a dashed line, on a scale that fits
+ * the numbers. Pointing at the radar names the squad groups under the
  * pointer (all of them where they overlap) with their value on the nearest
  * category. A tap or Enter pins the full table (phones have no hover).
  */
@@ -73,6 +103,7 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
   const groups = SQUAD_GROUPS.filter((g) => Object.values(overview.radar.groups[g]).some((v) => v !== null));
   const headingId = useId();
   const detailsId = useId();
+  const softId = `radar-soft-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [focused, setFocused] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [hover, setHover] = useState<Hover | null>(null);
@@ -105,7 +136,8 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
   const values = Object.fromEntries(
     groups.map((g) => [g, categories.map((c) => overview.radar.groups[g][c.id])]),
   ) as Record<SquadGroup, (number | null)[]>;
-  const shapes = Object.fromEntries(groups.map((g) => [g, corners(values[g])])) as Record<SquadGroup, Point[]>;
+  const range = radarRange([...team, ...groups.flatMap((g) => values[g])]);
+  const shapes = Object.fromEntries(groups.map((g) => [g, corners(values[g], range)])) as Record<SquadGroup, Point[]>;
 
   function track(e: ReactPointerEvent) {
     const box = svgRef.current?.getBoundingClientRect();
@@ -117,8 +149,9 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
 
   // What is lit: the groups under the pointer, else the legend entry pointed at.
   const lit: SquadGroup[] = hover?.groups ?? (legendHover ? [legendHover] : []);
-  // Lit groups are drawn last, so no other shape covers them.
-  const order = [...groups].sort((a, b) => Number(lit.includes(a)) - Number(lit.includes(b)));
+  // Biggest shape at the bottom, smallest on top, so a group that is best at
+  // everything never hides the others: their colours lie over it (TJ 2026-12-25).
+  const order = [...groups].sort((a, b) => area(shapes[b]) - area(shapes[a]));
 
   return (
     <section aria-labelledby={headingId} className="flex h-full flex-col gap-1 card p-3">
@@ -142,9 +175,14 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
           >
             <span className="sr-only">{copy.radar.details}</span>
             <svg ref={svgRef} viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 h-full w-full" aria-hidden="true">
+              <defs>
+                <filter id={softId} x="-10%" y="-10%" width="120%" height="120%">
+                  <feGaussianBlur stdDeviation="0.7" />
+                </filter>
+              </defs>
               <g fill="none" stroke="var(--border)" strokeWidth="0.6">
-                {RINGS.map((v) => (
-                  <polygon key={v} points={polygon(categories.map(() => v))} />
+                {rings(range).map((v) => (
+                  <polygon key={v} points={polygon(categories.map(() => v), range)} />
                 ))}
                 {categories.map((c, i) => {
                   const [x, y] = point(i, categories.length, RADIUS);
@@ -152,29 +190,31 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
                 })}
               </g>
               {order.map((g) => {
-                const isLit = lit.includes(g);
-                const dimmed = lit.length > 0 && !isLit;
+                const dimmed = lit.length > 0 && !lit.includes(g);
                 return (
                   <polygon
                     key={g}
                     data-group={g}
-                    points={polygon(values[g])}
+                    points={polygon(values[g], range)}
+                    // One even colour with soft, rounded edges: no outline of
+                    // another shade, just the fill blurred slightly at its rim.
                     fill={groupColor(g)}
-                    fillOpacity={isLit ? 0.38 : dimmed ? 0.04 : 0.14}
                     stroke={groupColor(g)}
-                    strokeOpacity={dimmed ? 0.3 : 1}
-                    strokeWidth={isLit ? 2.2 : 1.3}
+                    strokeWidth="2"
                     strokeLinejoin="round"
-                    className="transition-[fill-opacity,stroke-opacity,stroke-width] duration-150"
+                    opacity={dimmed ? 0.2 : 0.88}
+                    filter={`url(#${softId})`}
+                    className="transition-opacity duration-150"
                   />
                 );
               })}
-              {/* The team's average stays on top as the dashed line. */}
+              {/* The team's average stays on top as a faded dashed line. */}
               <polygon
-                points={polygon(team)}
+                points={polygon(team, range)}
                 fill="none"
                 stroke="var(--foreground)"
-                strokeWidth="1.2"
+                strokeOpacity="0.45"
+                strokeWidth="1"
                 strokeDasharray="3 2"
                 pointerEvents="none"
               />
@@ -234,7 +274,7 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
                     </span>
                   ))}
                   <span className="flex items-center gap-2 text-muted">
-                    <span className="inline-block w-2.5 border-t-2 border-dashed border-foreground" />
+                    <span className="inline-block w-2.5 border-t-2 border-dashed border-foreground/50" />
                     <span className="flex-1">{copy.radar.team}</span>
                     <span className="tabular-nums">{formatScore(team[hover.axis])}</span>
                   </span>
@@ -245,7 +285,7 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
 
           <ul className="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs" aria-hidden="true">
             <li className="flex items-center gap-1.5">
-              <span className="inline-block w-5 border-t-2 border-dashed border-foreground" />
+              <span className="inline-block w-5 border-t-2 border-dashed border-foreground/50" />
               {copy.radar.team}
             </li>
             {groups.map((g) => (
@@ -256,8 +296,8 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
                 onMouseLeave={() => setLegendHover(null)}
               >
                 <span
-                  className="inline-block size-3 rounded-sm border-2"
-                  style={{ borderColor: groupColor(g), background: `color-mix(in srgb, ${groupColor(g)} 35%, transparent)` }}
+                  className="inline-block size-3 rounded-sm"
+                  style={{ background: groupColor(g) }}
                 />
                 {copy.groups[g]}
               </li>
