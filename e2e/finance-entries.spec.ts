@@ -23,9 +23,13 @@ test("an entry with a receipt adds to the row's outcome", async ({ page }, testI
     .selectOption({ label: "Styrelse / ägare" });
   await page.waitForLoadState("networkidle");
 
+  const tabs = page.getByRole("navigation", { name: "Visa" });
+
   // A budget: only budget amounts, the outcome is not typed in by hand.
   await page.goto(`/klubb/${clubId}/ekonomi?ar=${year}`);
   await page.getByRole("button", { name: "Lägg upp budgeten" }).click();
+  // With a budget, Ekonomi opens on its overview; the budget is a tab of its own.
+  await tabs.getByRole("link", { name: "Budget", exact: true }).click();
   await page.getByRole("link", { name: "Ändra budget" }).click();
   const sponsors = page.getByRole("textbox", { name: "Sponsorer, budget" });
   await sponsors.fill("100000");
@@ -98,10 +102,17 @@ test("an entry with a receipt adds to the row's outcome", async ({ page }, testI
   await expect(payment).toBeHidden();
   await expect(page.getByText("Delvis betalt").filter({ visible: true })).toBeVisible();
 
+  // The overview gathers it all, and each part leads to its tab.
+  await tabs.getByRole("link", { name: "Översikt", exact: true }).click();
+  const overview = page.locator("a.card");
+  await expect(overview.filter({ hasText: "Senaste poster" })).toContainText("Matchställ 20 st");
+  await overview.filter({ hasText: "Prognos" }).click();
+  await expect(page.getByText("Prognos för året").filter({ visible: true })).toBeVisible();
+
   // Kassan and Prognos are built from the same entries.
-  await page.getByRole("link", { name: "Kassan", exact: true }).first().click();
+  await tabs.getByRole("link", { name: "Kassan", exact: true }).click();
   await expect(page.getByText("In hittills").filter({ visible: true })).toBeVisible();
-  await page.getByRole("link", { name: "Prognos", exact: true }).first().click();
+  await tabs.getByRole("link", { name: "Prognos", exact: true }).click();
   await expect(page.getByText("Prognos för året").filter({ visible: true })).toBeVisible();
 
   // Next year: the board picks which rows follow and raises one; the outcome stays behind.
@@ -111,6 +122,7 @@ test("an entry with a receipt adds to the row's outcome", async ({ page }, testI
   await page.getByRole("textbox", { name: "Sponsorer, ny budget", exact: true }).fill("120000");
   await expect(page.getByText("+20 %")).toBeVisible();
   await page.getByRole("button", { name: `Lägg upp budgeten för ${year + 1}` }).click();
+  await tabs.getByRole("link", { name: "Budget", exact: true }).click();
   const next = page.getByRole("button", { name: "Sponsorer: visa vad summan består av", exact: true });
   await expect(next).toContainText("120");
   await expect(next).not.toContainText("1 post");

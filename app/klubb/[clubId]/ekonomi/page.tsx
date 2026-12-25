@@ -25,6 +25,7 @@ import { BudgetFold, FitList } from "./budget-fold";
 import { StartFromLastYear } from "./carry-picker";
 import { DeleteEntry, NewEntry, ReceiptIcon } from "./entry-form";
 import { FinanceNav } from "./finance-nav";
+import { FinanceOverview } from "./overview";
 import { buttonPrimary, buttonQuiet } from "../styrelse/ui";
 
 export const metadata: Metadata = { title: `Ekonomi – ${APP_NAME}` };
@@ -88,6 +89,33 @@ async function Finance({ params, searchParams }: Props) {
   const base = `/klubb/${clubId}/ekonomi`;
   const updatedBy = people.find((p) => p.userId === budget.updatedBy)?.name;
   const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)} %` : "–");
+
+  // Without a tab, Ekonomi opens on its overview of the whole year (TJ, 2026-12-25).
+  if (!editing && !query.vy && budget.lines.length > 0)
+    return (
+      <>
+        <div className="card flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+          <FinanceNav clubId={clubId} year={year} years={years} startMonth={startMonth} current="oversikt" entryCount={budget.entries.length} hasBudget />
+          <span className="max-sm:hidden">
+            <NewEntry clubId={clubId} year={year} lines={entryLines} range={range} sponsors={sponsors} />
+          </span>
+          <span className="sm:hidden">
+            <NewEntry clubId={clubId} year={year} lines={entryLines} range={range} sponsors={sponsors} floating />
+          </span>
+        </div>
+        <FinanceOverview
+          clubId={clubId}
+          year={year}
+          startMonth={startMonth}
+          today={today}
+          lines={budget.lines}
+          entries={budget.entries}
+          opening={budget.openingBalance}
+          actualThrough={budget.actualThrough}
+          sponsors={sponsorList}
+        />
+      </>
+    );
 
   return (
     <>
@@ -183,7 +211,7 @@ async function Finance({ params, searchParams }: Props) {
             }))}
           />
         ) : editing ? (
-          <EditForm clubId={clubId} year={year} lines={budget.lines} actualThrough={budget.storedThrough} cancel={`${base}?ar=${year}`} />
+          <EditForm clubId={clubId} year={year} lines={budget.lines} actualThrough={budget.storedThrough} cancel={`${base}?ar=${year}&vy=budget`} />
         ) : showEntries ? (
           <EntryList
             clubId={clubId}

@@ -92,7 +92,8 @@ export const MENU_SUBPAGES: Partial<Record<MenuItem, readonly MenuSubPage[]>> = 
     { path: "styrelse/aret", key: "board.tab.summary", label: "Året i korthet" },
   ],
   finance: [
-    { path: "ekonomi", key: "board.finance.viewBudget", label: "Budget" },
+    { path: "ekonomi", key: "board.finance.viewOverview", label: "Översikt" },
+    { path: "ekonomi?vy=budget", key: "board.finance.viewBudget", label: "Budget" },
     { path: "ekonomi?vy=poster", key: "board.finance.viewEntries", label: "Poster" },
     { path: "ekonomi/kassa", key: "board.finance.viewCash", label: "Kassan" },
     { path: "ekonomi/sponsorer", key: "board.finance.viewSponsors", label: "Sponsorer" },

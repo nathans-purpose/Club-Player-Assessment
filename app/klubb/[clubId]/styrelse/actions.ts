@@ -392,7 +392,7 @@ export async function saveBudget(clubId: string, year: number, form: FormData) {
       { club_id: clubId, year, actual_through: through >= 1 && through <= 12 ? through : null, updated_by: context.userId },
       { onConflict: "club_id,year" },
     );
-  redirect(`/klubb/${clubId}/ekonomi?ar=${year}`);
+  redirect(`/klubb/${clubId}/ekonomi?ar=${year}&vy=budget`);
 }
 
 /** Starts a year from last year's rows and budget, or from the usual rows of a club. */
