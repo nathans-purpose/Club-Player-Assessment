@@ -81,11 +81,16 @@ test("a leader explores the squad overview", async ({ page }, testInfo) => {
   await closeFilter();
   await expect(page.getByRole("button", { name: /^Anfallare: \d,\d$/ })).toBeVisible();
 
-  // Radar: compare the team with a squad group; a tap shows the numbers.
+  // Radar: every squad group is drawn; pointing names the groups under the
+  // pointer, and a tap shows all the numbers.
   await page.mouse.move(0, 0);
-  await page.getByLabel("Jämför med").selectOption({ label: "Försvar" });
+  const radar = page.getByRole("button", { name: "Visa siffrorna" });
+  await expect(radar.locator("polygon[data-group]")).not.toHaveCount(0);
   await expect(page.getByRole("columnheader", { name: "Försvar" })).toBeHidden();
-  await page.getByRole("button", { name: "Visa siffrorna" }).click();
+  const box = (await radar.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 2);
+  await expect(page.getByTestId("radar-hover")).toBeVisible();
+  await radar.click();
   await expect(page.getByRole("columnheader", { name: "Försvar" })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("heading", { name: "Datahub", level: 1 }).click();
