@@ -119,6 +119,7 @@ export const MENU_SUBPAGES: Partial<Record<MenuItem, readonly MenuSubPage[]>> = 
   ],
   scouting: [
     { path: "scouting", key: "scouting.tab.board", label: "Spelare" },
+    { path: "scouting/uppdrag", key: "scouting.tab.assignments", label: "Uppdrag" },
     { path: "scouting/planering", key: "scouting.tab.plan", label: "Kommande säsonger" },
   ],
   training: [

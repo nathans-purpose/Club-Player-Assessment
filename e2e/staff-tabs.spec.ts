@@ -184,4 +184,29 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await need.fill("2");
   await need.press("Enter");
   await expect(page.getByRole("row", { name: /Mittback/ }).getByText("1 kvar").first()).toBeVisible();
+
+  // Uppdrag: the admin sends a priority list and a player type to the
+  // recruitment team, and both show on the page.
+  await page.goto(`/klubb/${clubId}/scouting/uppdrag`);
+  await expect(page.getByRole("heading", { name: "Uppdrag", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("no-head-scout")).toBeVisible();
+  await page.getByRole("button", { name: "+ Nytt uppdrag" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nytt uppdrag till rekryteringsteamet" });
+  await dialog.getByText("Prioritering", { exact: true }).click();
+  await dialog.getByLabel("Dina ord till teamet (valfritt)").fill("Mittbacken först.");
+  await dialog.getByRole("button", { name: "Skicka uppdraget" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId("priorities")).toContainText("Mittbacken först.");
+
+  await page.getByRole("button", { name: "+ Nytt uppdrag" }).click();
+  await dialog.locator("select").first().selectOption("FB");
+  await dialog.getByLabel("Högsta ålder").fill("24");
+  await dialog.getByText("Hela rekryteringsteamet").click();
+  await dialog.getByRole("button", { name: "Skicka uppdraget" }).click();
+  await expect(dialog).toBeHidden();
+  const assignment = page.getByTestId("assignment").filter({ hasText: "Ytterback, upp till 24 år" });
+  await expect(assignment).toContainText("Ledigt att ta");
+  await assignment.getByRole("button", { name: "Avsluta" }).click();
+  await expect(assignment).toContainText("Klar");
+  await expectNoHorizontalScroll(page);
 });

@@ -197,6 +197,12 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     adminId,
   ]);
   await db.query("insert into squad_needs (team_id, year, position_group, wanted) values ($1, 2027, 'CB', 4)", [teamId]);
+  const assignmentId = await one(
+    "insert into scout_assignments (team_id, kind, title, receiver) values ($1, 'profile', 'Snabb ytterback', 'team') returning id",
+    [teamId],
+  );
+  await db.query("insert into scout_assignment_people (assignment_id, user_id) values ($1, $2)", [assignmentId, adminId]);
+  await db.query("insert into club_scout_areas (club_id, user_id, area) values ($1, $2, 'Norr')", [clubId, adminId]);
   const opponentReportId = await one(
     "insert into opponent_reports (id, team_id, opponent) values (gen_random_uuid(), $1, 'Påhittad IK') returning id",
     [teamId],
@@ -397,6 +403,12 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   club_staff_pay: (c) => ["select count(*) from club_staff_pay where club_id = $1", [c.clubId]],
   club_org_units: (c) => ["select count(*) from club_org_units where club_id = $1", [c.clubId]],
   club_org_members: (c) => ["select count(*) from club_org_members where club_id = $1", [c.clubId]],
+  scout_assignments: (c) => ["select count(*) from scout_assignments where team_id = $1", [c.teamId]],
+  scout_assignment_people: (c) => [
+    "select count(*) from scout_assignment_people x join scout_assignments a on a.id = x.assignment_id where a.team_id = $1",
+    [c.teamId],
+  ],
+  club_scout_areas: (c) => ["select count(*) from club_scout_areas where club_id = $1", [c.clubId]],
   club_member_roles: (c) => ["select count(*) from club_member_roles where club_id = $1", [c.clubId]],
   season_rosters: (c) => ["select count(*) from season_rosters where season_id = $1", [c.seasonId]],
   fogis_links: (c) => ["select count(*) from fogis_links where club_id = $1", [c.clubId]],

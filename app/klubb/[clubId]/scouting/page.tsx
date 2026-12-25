@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { isUuid } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { POSITION_GROUP_LABELS, POSITION_GROUPS, isPositionGroup } from "@/lib/playing-idea/attributes";
@@ -32,14 +33,25 @@ const U18_AGE = 18;
 
 async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/scouting">, "params" | "searchParams">) {
   const { clubId } = await params;
-  const { position, sparad } = await searchParams;
+  const { position, sparad, uppdrag } = await searchParams;
   const context = await requireStaffTab(clubId);
   if (!context?.access.scouting) notFound();
   await context.supabase.rpc("purge_closed_scouted_players", { p_team_id: context.team.id });
-  const [all, profile, { data: club }] = await Promise.all([
+  const [all, profile, { data: club }, { data: forAssignment }] = await Promise.all([
     loadScouted(context.supabase, context.team.id),
     loadProfileOrDefault(context.supabase, context.team.id),
     context.supabase.from("clubs").select("scout_keep_months").eq("id", clubId).maybeSingle(),
+    // "Föreslå spelare" from a player-type assignment.
+    typeof uppdrag === "string" && isUuid(uppdrag)
+      ? context.supabase
+          .from("scout_assignments")
+          .select("id, title, position_group")
+          .eq("id", uppdrag)
+          .eq("team_id", context.team.id)
+          .eq("kind", "profile")
+          .in("status", ["new", "active"])
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
   const scoutKeepMonths = (club?.scout_keep_months as number | null) ?? 24;
   const filter = isPositionGroup(position) ? position : null;
@@ -89,7 +101,19 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
             </Link>
           ))}
         </nav>
-        <NewScoutedForm clubId={clubId} />
+        <NewScoutedForm
+          key={forAssignment?.id ?? "new"}
+          clubId={clubId}
+          assignment={
+            forAssignment
+              ? {
+                  id: forAssignment.id as string,
+                  title: forAssignment.title as string,
+                  group: isPositionGroup(forAssignment.position_group) ? forAssignment.position_group : null,
+                }
+              : null
+          }
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">

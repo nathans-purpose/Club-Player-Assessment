@@ -21,6 +21,20 @@ const facts = (over: Partial<NoticeFacts> = {}): NoticeFacts => ({
 });
 
 describe("buildNotices", () => {
+  it("tells the head scout, the scouts and the sender about assignments", () => {
+    const notices = buildNotices(facts({ area: "scouting", scoutAssignments: { toDistribute: 2, mine: 1, free: 1, doneForMe: 1 } }));
+    const assign = notices.filter((n) => n.key.startsWith("assign-"));
+    expect(assign.map((n) => [n.key, n.kind])).toEqual([
+      ["assign-distribute", "todo"],
+      ["assign-mine", "todo"],
+      ["assign-free", "info"],
+      ["assign-done", "info"],
+    ]);
+    expect(assign[0].text).toBe("2 nya uppdrag från sportchefen väntar på att du fördelar dem.");
+    expect(assign.every((n) => n.href === "/klubb/c1/scouting/uppdrag")).toBe(true);
+    expect(buildNotices(facts({ scoutAssignments: { toDistribute: 0, mine: 0, free: 0, doneForMe: 0 } }))).toEqual([]);
+  });
+
   it("is empty when nothing is waiting", () => {
     expect(buildNotices(facts())).toEqual([]);
   });
