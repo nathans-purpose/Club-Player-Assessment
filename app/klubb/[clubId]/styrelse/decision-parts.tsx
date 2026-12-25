@@ -23,6 +23,7 @@ export function DecisionLine({
   userId,
   isBoard,
   today,
+  readOnly = false,
 }: {
   clubId: string;
   decision: Decision;
@@ -30,6 +31,8 @@ export function DecisionLine({
   userId: string;
   isBoard: boolean;
   today: string;
+  /** In the meeting's overview: the status shows, but is changed under Beslut. */
+  readOnly?: boolean;
 }) {
   const owner = people.find((p) => p.userId === decision.ownerId)?.name;
   const late = isLate(decision, today);
@@ -48,7 +51,7 @@ export function DecisionLine({
       <span className={`text-xs whitespace-nowrap ${late ? "font-semibold text-danger" : "text-muted"}`}>
         {[owner, decision.dueOn ? `senast ${shortDate(decision.dueOn, today)}` : null].filter(Boolean).join(" · ")}
       </span>
-      <StatusButtons clubId={clubId} decision={decision} canChange={isBoard || decision.ownerId === userId} today={today} />
+      <StatusButtons clubId={clubId} decision={decision} canChange={!readOnly && (isBoard || decision.ownerId === userId)} today={today} />
     </div>
   );
 }

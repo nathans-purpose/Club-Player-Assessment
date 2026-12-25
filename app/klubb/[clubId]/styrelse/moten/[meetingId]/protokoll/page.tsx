@@ -37,7 +37,10 @@ async function Minutes({ params, searchParams }: Props) {
     loadDecisions(supabase, clubId, { meetingId }),
     loadMemberNames(supabase, clubId),
   ]);
-  const items = agenda.filter((i) => full || !i.boardOnly);
+  // Minutes written as free text print that text instead of the agenda's points.
+  const free = meeting.minutesMode === "free";
+  const items = free ? [] : agenda.filter((i) => full || !i.boardOnly);
+  const loose = decisions.filter((d) => (free || !d.agendaItemId) && (full || !d.boardOnly));
   const nameOf = new Map(people.map((p) => [p.userId, p.name]));
   const back = `/klubb/${clubId}/styrelse?mote=${meetingId}`;
   const here = `/klubb/${clubId}/styrelse/moten/${meetingId}/protokoll`;
@@ -51,6 +54,20 @@ async function Minutes({ params, searchParams }: Props) {
     .map((n) => n.replace(/^och\s+/i, "").trim())
     .filter(Boolean)
     .slice(0, 3);
+  const decided = (d: (typeof decisions)[number]) => (
+                    <p key={d.id} className="mt-1">
+                      <strong>{type.body} {t("board.minutes.decided", "beslutade")}</strong> {d.text.replace(/\.?$/, ".")}
+                      {(d.ownerId || d.dueOn) && (
+                        <span className="text-[#5a6169]">
+                          {" "}
+                          ({[d.ownerId ? `${t("board.decision.owner", "Ansvarig")}: ${nameOf.get(d.ownerId) ?? "–"}` : null, d.dueOn ? `${t("board.decision.due", "senast")} ${shortDate(d.dueOn, today)}` : null]
+                            .filter(Boolean)
+                            .join(", ")}
+                          )
+                        </span>
+                      )}
+                    </p>
+  );
   const signLine = (name: string | null, role: string) => (
     <div className="break-inside-avoid">
       <div className="h-10 border-b border-[#14171a]" />
@@ -127,25 +144,19 @@ async function Minutes({ params, searchParams }: Props) {
                 <div>
                   <h2 className="font-semibold">{item.title}</h2>
                   {item.notes && <p className="whitespace-pre-line">{item.notes}</p>}
-                  {taken.map((d) => (
-                    <p key={d.id} className="mt-1">
-                      <strong>{type.body} {t("board.minutes.decided", "beslutade")}</strong> {d.text.replace(/\.?$/, ".")}
-                      {(d.ownerId || d.dueOn) && (
-                        <span className="text-[#5a6169]">
-                          {" "}
-                          ({[d.ownerId ? `${t("board.decision.owner", "Ansvarig")}: ${nameOf.get(d.ownerId) ?? "–"}` : null, d.dueOn ? `${t("board.decision.due", "senast")} ${shortDate(d.dueOn, today)}` : null]
-                            .filter(Boolean)
-                            .join(", ")}
-                          )
-                        </span>
-                      )}
-                    </p>
-                  ))}
+                  {taken.map((d) => decided(d))}
                 </div>
               </li>
             );
           })}
         </ol>
+        {free && meeting.freeNotes && <p className="mt-6 whitespace-pre-line">{meeting.freeNotes}</p>}
+        {loose.length > 0 && (
+          <section className="mt-6 break-inside-avoid">
+            <h2 className="font-semibold">{t("board.minutes.decisions", "Beslut")}</h2>
+            {loose.map((d) => decided(d))}
+          </section>
+        )}
         <footer className="mt-14 grid grid-cols-2 gap-x-10 gap-y-8 break-inside-avoid">
           <div className="col-span-2 -mb-4 text-xs font-semibold tracking-wide text-[#5a6169] uppercase">{t("board.minutes.byMinutes", "Vid protokollet")}</div>
           {signLine(meeting.secretary, type.secretaryTitle)}

@@ -76,6 +76,15 @@ http
         lastBrand = last;
         return reply(res, body.model, BRAND);
       }
+      if (String(body.system ?? "").includes("minutes of a meeting")) {
+        // Finskrivning: every point with notes comes back marked, and one decision is found.
+        const message = String(body.messages?.[0]?.content ?? "");
+        const points = [...message.matchAll(/<point id="([^"]+)">\n<title>([^<]*)<\/title>\n<notes>([^<]*)<\/notes>/g)].map(([, id, , notes]) => ({
+          id,
+          notes: notes.trim() ? `Finskrivet: ${notes.trim()}` : "",
+        }));
+        return reply(res, body.model, { points, decisions: [{ point_id: points[0]?.id ?? null, text: "Hålla ett extra möte om anläggningen" }] });
+      }
       const block = body.messages?.[0]?.content?.[0] ?? {};
       const text = block.type === "text" ? block.text.replace(/<\/?document>/g, "") : "";
       last = { system: body.system, model: body.model, blockType: block.type };

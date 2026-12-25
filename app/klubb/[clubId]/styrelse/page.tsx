@@ -11,6 +11,7 @@ import {
   deleteMeeting,
   moveAgendaItem,
   saveAgendaItem,
+  saveFreeNotesForm,
   saveMeeting,
   setMinutesDone,
 } from "./actions";
@@ -48,7 +49,9 @@ async function Meetings({ params, searchParams }: Props) {
   const creating = access.board && !year.past && query.nytt === "1";
   const chosen =
     meetings.find((m) => m.id === query.mote) ?? (creating ? null : (upcoming[0] ?? past[0] ?? null));
+  // The meeting opens as an overview; changes are made after pressing Redigera (TJ, 2026-12-25).
   const editing = Boolean(chosen && access.board && query.redigera === "1");
+  const editingDetails = editing && query.uppgifter === "1";
   const [agenda, decisions, people] = chosen
     ? await Promise.all([loadAgenda(supabase, chosen.id), loadDecisions(supabase, clubId, { meetingId: chosen.id }), loadMemberNames(supabase, clubId)])
     : [[], [], await loadMemberNames(supabase, clubId)];
@@ -88,45 +91,65 @@ async function Meetings({ params, searchParams }: Props) {
       <section aria-label={chosen ? `${chosen.title} ${longDate(chosen.heldOn)}` : t("board.meetings.new", "Nytt möte")} className="card flex min-w-0 flex-col p-5">
         {creating && !isMeetingKind(query.typ) ? (
           <KindChooser base={base} />
-        ) : creating || editing ? (
+        ) : creating || editingDetails ? (
           <MeetingForm
             clubId={clubId}
-            meeting={editing ? chosen : null}
-            kind={editing && chosen ? chosen.kind : isMeetingKind(query.typ) ? query.typ : "board"}
+            meeting={editingDetails ? chosen : null}
+            kind={editingDetails && chosen ? chosen.kind : isMeetingKind(query.typ) ? query.typ : "board"}
             earlier={meetings}
           />
         ) : chosen ? (
           <>
-            <MeetingHead clubId={clubId} meeting={chosen} isBoard={access.board} base={base} />
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <h3 className="text-xs font-medium text-muted">{t("board.agenda.title", "Dagordning")}</h3>
-              {access.board && <BlankCount agenda={agenda} />}
-            </div>
-            <ol className="flex flex-col">
-              {agenda.map((item, i) => (
-                <AgendaRow
-                  key={item.id}
-                  clubId={clubId}
-                  item={item}
-                  number={i + 1}
-                  first={i === 0}
-                  last={i === agenda.length - 1}
-                  decisions={decisions.filter((d) => d.agendaItemId === item.id)}
-                  isBoard={access.board}
-                  userId={userId}
-                  people={people}
-                  edit={query.punkt === item.id}
-                  addDecision={query.beslut === item.id}
-                  base={`${base}?mote=${chosen.id}`}
-                  today={today}
-                />
-              ))}
-            </ol>
-            {access.board && (
-              <details className="mt-3 border-t border-border pt-3">
-                <summary className={`${linkButton} cursor-pointer list-none`}>+ {t("board.agenda.add", "Lägg till punkt")}</summary>
-                <AgendaForm clubId={clubId} meetingId={chosen.id} />
-              </details>
+            {query.sparat === "1" && !editing && (
+              <p role="status" className="mb-4 rounded-xl bg-tile px-4 py-2.5 text-sm font-semibold text-primary-ink">
+                {t("board.meetings.saved", "Protokollet är sparat. Besluten från mötet finns under Beslut.")}
+              </p>
+            )}
+            <MeetingHead clubId={clubId} meeting={chosen} isBoard={access.board} editing={editing} base={base} started={Boolean(chosen.freeNotes) || decisions.length > 0} today={today} />
+            {chosen.minutesMode === "free" && !editing ? (
+              <FreeNotes meeting={chosen} decisions={decisions} clubId={clubId} people={people} userId={userId} today={today} />
+            ) : (
+              <>
+                <div className="mt-5 flex flex-wrap items-center gap-2">
+                  <h3 className="text-xs font-medium text-muted">{t("board.agenda.title", "Dagordning")}</h3>
+                  {access.board && <BlankCount agenda={agenda} />}
+                </div>
+                <ol className="flex flex-col">
+                  {agenda.map((item, i) => (
+                    <AgendaRow
+                      key={item.id}
+                      clubId={clubId}
+                      item={item}
+                      number={i + 1}
+                      first={i === 0}
+                      last={i === agenda.length - 1}
+                      decisions={decisions.filter((d) => d.agendaItemId === item.id)}
+                      isBoard={access.board && editing}
+                      userId={userId}
+                      people={people}
+                      edit={editing && query.punkt === item.id}
+                      addDecision={editing && query.beslut === item.id}
+                      base={`${base}?mote=${chosen.id}&redigera=1`}
+                      today={today}
+                    />
+                  ))}
+                </ol>
+                {decisions.some((d) => !d.agendaItemId) && (
+                  <MeetingDecisions decisions={decisions.filter((d) => !d.agendaItemId)} clubId={clubId} people={people} userId={userId} today={today} />
+                )}
+                {editing && chosen.freeNotes && (
+                  <FreeNotesForm clubId={clubId} meeting={chosen} />
+                )}
+              </>
+            )}
+            {editing && (
+              <>
+                <details className="mt-3 border-t border-border pt-3">
+                  <summary className={`${linkButton} cursor-pointer list-none`}>+ {t("board.agenda.add", "Lägg till punkt")}</summary>
+                  <AgendaForm clubId={clubId} meetingId={chosen.id} />
+                </details>
+                {chosen.minutesMode === "free" && !chosen.freeNotes && <FreeNotesForm clubId={clubId} meeting={chosen} />}
+              </>
             )}
           </>
         ) : (
@@ -194,10 +217,27 @@ function MeetingGroup({
   );
 }
 
-function MeetingHead({ clubId, meeting, isBoard, base }: { clubId: string; meeting: Meeting; isBoard: boolean; base: string }) {
+function MeetingHead({
+  clubId,
+  meeting,
+  isBoard,
+  editing,
+  base,
+  started,
+  today,
+}: {
+  clubId: string;
+  meeting: Meeting;
+  isBoard: boolean;
+  editing: boolean;
+  base: string;
+  started: boolean;
+  today: string;
+}) {
   const present = names(meeting.attendees);
   const away = names(meeting.absent);
   const type = MEETING_TYPES[meeting.kind];
+  const write = `${base}/moten/${meeting.id}/skriv`;
   const line = [
     meeting.startsAt,
     meeting.place,
@@ -231,26 +271,126 @@ function MeetingHead({ clubId, meeting, isBoard, base }: { clubId: string; meeti
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {isBoard && (
+        {isBoard && editing ? (
           <>
             <form action={setMinutesDone.bind(null, clubId, meeting.id, !meeting.minutesDone)}>
               <button className={buttonQuiet}>
                 {meeting.minutesDone ? t("board.meetings.reopen", "Öppna protokollet igen") : t("board.meetings.done", "Protokollet är klart")}
               </button>
             </form>
-            <Link href={`${base}?mote=${meeting.id}&redigera=1`} className={buttonQuiet}>
-              {t("board.meetings.edit", "Redigera")}
+            <Link href={`${base}?mote=${meeting.id}&redigera=1&uppgifter=1`} className={buttonQuiet}>
+              {t("board.meetings.details", "Datum, plats och namn")}
+            </Link>
+            <Link href={`${base}?mote=${meeting.id}`} className={buttonPrimary}>
+              {t("board.meetings.doneEditing", "Klar")}
             </Link>
           </>
+        ) : (
+          <>
+            {isBoard && !meeting.minutesDone && (
+              <Link href={write} className={buttonPrimary}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4" fill="currentColor">
+                  <path d="M8 5.5v13l10.5-6.5z" />
+                </svg>
+                {started
+                  ? t("board.meetings.continue", "Fortsätt skriva protokollet")
+                  : meeting.heldOn >= today
+                    ? t("board.meetings.start", "Starta mötet")
+                    : t("board.meetings.write", "Skriv protokollet")}
+              </Link>
+            )}
+            {isBoard && meeting.minutesDone && (
+              <Link href={`${write}?steg=finskriv`} className={buttonQuiet}>
+                {t("board.meetings.polish", "Se över och finskriv")}
+              </Link>
+            )}
+            <Link href={`${base}/moten/${meeting.id}/protokoll`} className={meeting.minutesDone || !isBoard ? buttonPrimary : buttonQuiet}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+              </svg>
+              {t("board.meetings.pdf", "Protokoll som PDF")}
+            </Link>
+            {isBoard && (
+              <Link
+                href={`${base}?mote=${meeting.id}&redigera=1`}
+                aria-label={t("board.meetings.edit", "Redigera")}
+                title={t("board.meetings.edit", "Redigera")}
+                className={`${buttonQuiet} w-10 px-0`}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16v4z" />
+                  <path d="M13.5 6.5l4 4" />
+                </svg>
+              </Link>
+            )}
+          </>
         )}
-        <Link href={`${base}/moten/${meeting.id}/protokoll`} className={buttonPrimary}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-          </svg>
-          {t("board.meetings.pdf", "Protokoll som PDF")}
-        </Link>
       </div>
     </div>
+  );
+}
+
+/** The minutes written as one free text, with the meeting's decisions under it. */
+function FreeNotes({
+  meeting,
+  decisions,
+  clubId,
+  people,
+  userId,
+  today,
+}: {
+  meeting: Meeting;
+  decisions: Decision[];
+  clubId: string;
+  people: { userId: string; name: string; onBoard: boolean }[];
+  userId: string;
+  today: string;
+}) {
+  return (
+    <>
+      <h3 className="mt-5 text-xs font-medium text-muted">{t("board.meetings.notes", "Anteckningar")}</h3>
+      {meeting.freeNotes ? (
+        <p className="mt-1 text-sm whitespace-pre-line text-foreground/80">{meeting.freeNotes}</p>
+      ) : (
+        <p className="mt-1 text-sm text-muted">{t("board.meetings.noNotes", "Inget skrivet ännu.")}</p>
+      )}
+      {decisions.length > 0 && <MeetingDecisions decisions={decisions} clubId={clubId} people={people} userId={userId} today={today} />}
+    </>
+  );
+}
+
+function MeetingDecisions({
+  decisions,
+  clubId,
+  people,
+  userId,
+  today,
+}: {
+  decisions: Decision[];
+  clubId: string;
+  people: { userId: string; name: string; onBoard: boolean }[];
+  userId: string;
+  today: string;
+}) {
+  return (
+    <div className="mt-4 border-t border-border pt-3">
+      <h3 className="text-xs font-medium text-muted">{t("board.meetings.decisions", "Beslut på mötet")}</h3>
+      {decisions.map((d) => (
+        <DecisionLine key={d.id} clubId={clubId} decision={d} people={people} userId={userId} isBoard={false} today={today} readOnly />
+      ))}
+    </div>
+  );
+}
+
+function FreeNotesForm({ clubId, meeting }: { clubId: string; meeting: Meeting }) {
+  return (
+    <form action={saveFreeNotesForm.bind(null, clubId, meeting.id)} className="mt-4 flex flex-col gap-2 border-t border-border pt-3">
+      <label className={label}>
+        {t("board.meetings.freeNotes", "Anteckningar i fritext")}
+        <textarea name="free_notes" rows={8} maxLength={20000} defaultValue={meeting.freeNotes ?? ""} className={area} />
+      </label>
+      <button className={`${buttonQuiet} self-start`}>{t("board.save", "Spara")}</button>
+    </form>
   );
 }
 
@@ -331,7 +471,7 @@ function AgendaRow({
           </>
         )}
         {decisions.map((d) => (
-          <DecisionLine key={d.id} clubId={clubId} decision={d} people={people} userId={userId} isBoard={isBoard} today={today} />
+          <DecisionLine key={d.id} clubId={clubId} decision={d} people={people} userId={userId} isBoard={isBoard} today={today} readOnly={!isBoard} />
         ))}
         {addDecision && (
           <div className="mt-2 rounded-xl border border-border bg-surface p-3">
