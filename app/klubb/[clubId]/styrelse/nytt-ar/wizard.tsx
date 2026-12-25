@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { type DecisionStatus, kronor, MONTHS_SHORT, monthName, shortDate, STATUS_LABELS } from "@/lib/board/model";
+import { type DecisionStatus, MONTHS_SHORT, monthName, shortDate, STATUS_LABELS } from "@/lib/board/model";
 import {
   type BudgetStart,
   DECISION_CHOICE_LABELS,
@@ -13,6 +13,7 @@ import {
   type GoalOutcome,
 } from "@/lib/board/year";
 import { startBoardYear } from "../actions";
+import { carryOf, CarryPicker, type CarryRow, initialCarry } from "../../ekonomi/carry-picker";
 import { buttonPrimary, buttonQuiet, field } from "../ui";
 
 export type WizardData = {
@@ -41,6 +42,8 @@ export type WizardData = {
   teams: { id: string; name: string }[];
   budget: { income: number; expense: number; incomeActual: number; expenseActual: number } | null;
   hasNextBudget: boolean;
+  /** Last year's budget rows, to pick which follow along. Only for the board and the Ekonom. */
+  budgetRows: CarryRow[];
 };
 
 type Item = WizardData["calendar"][number] & { key: string; keep: boolean; fresh: boolean };
@@ -104,7 +107,9 @@ export function StartBoardYearWizard({ data }: { data: WizardData }) {
   const [nexts, setNexts] = useState<Record<string, GoalNext>>(() => Object.fromEntries(data.goals.map((g) => [g.id, "keep"])));
   const [rewrites, setRewrites] = useState<Record<string, string>>({});
   const [newGoals, setNewGoals] = useState<{ teamId: string; text: string }[]>([]);
-  const [budgetStart, setBudgetStart] = useState<BudgetStart>(data.budget ? "same" : "template");
+  const [budgetStart, setBudgetStart] = useState<BudgetStart | "pick">(data.budgetRows.length ? "pick" : "template");
+  const [carry, setCarry] = useState(() => initialCarry(data.budgetRows));
+  const carried = carryOf(data.budgetRows, carry);
 
   const count = (c: DecisionChoice) => data.decisions.filter((d) => choices[d.id] === c).length;
   const keptItems = items.filter((i) => i.keep);
@@ -130,7 +135,7 @@ export function StartBoardYearWizard({ data }: { data: WizardData }) {
           rewrite: rewrites[g.id] ?? null,
         })),
         newGoals: newGoals.filter((g) => g.text.trim()),
-        budget: data.hasNextBudget ? "none" : budgetStart,
+        budget: data.hasNextBudget ? "none" : budgetStart === "pick" ? (carried.length ? carried : "template") : budgetStart,
       }).catch(() => ({ ok: false, message: "Det gick inte att spara. Försök igen." }));
       if (!result.ok) setError(result.message ?? "Det gick inte att spara.");
       else router.push(`/klubb/${data.clubId}/styrelse/beslut`);
@@ -383,7 +388,7 @@ export function StartBoardYearWizard({ data }: { data: WizardData }) {
       )}
 
       {step === 2 && (
-        <div className="grid flex-1 gap-4 lg:grid-cols-[1fr_22rem]">
+        <div className="grid flex-1 gap-4 lg:grid-cols-[1fr_minmax(22rem,34rem)]">
           <section className={box} aria-labelledby="s3a">
             <h3 id="s3a" className="font-semibold">
               Styrelsens mål
@@ -471,54 +476,35 @@ export function StartBoardYearWizard({ data }: { data: WizardData }) {
             ) : (
               <>
                 <p className="mt-1 text-sm text-muted">Vad ska budgeten börja med?</p>
-                <div role="radiogroup" aria-label="Budgeten börjar med" className="mt-3 flex flex-col gap-2">
+                <div role="radiogroup" aria-label="Budgeten börjar med" className="mt-3 flex gap-1 rounded-xl bg-surface-muted p-1 text-sm">
                   {(
                     [
-                      ["same", `Samma rader och belopp som ${data.previousLabel}`, "Ändra sedan det som blir annorlunda."],
-                      ["rows", "Samma rader, tomma belopp", null],
-                      ["template", "Börja från mallen", "De rader en förening brukar ha."],
-                    ] as [BudgetStart, string, string | null][]
+                      ["pick", `Välj från ${data.previousLabel}`],
+                      ["template", "Börja från mallen"],
+                    ] as ["pick" | "template", string][]
                   )
-                    .filter(([v]) => data.budget || v === "template")
-                    .map(([v, title, hint]) => (
-                      <label key={v} className={`flex cursor-pointer gap-2 rounded-xl border p-3 text-sm ${budgetStart === v ? "border-primary ring-1 ring-primary" : "border-border"}`}>
-                        <input type="radio" name="budget" checked={budgetStart === v} onChange={() => setBudgetStart(v)} />
-                        <span>
-                          <span className="font-semibold">{title}</span>
-                          {hint && <span className="block text-xs text-muted">{hint}</span>}
-                        </span>
-                      </label>
+                    .filter(([v]) => data.budgetRows.length || v === "template")
+                    .map(([v, title]) => (
+                      <button
+                        key={v}
+                        type="button"
+                        role="radio"
+                        aria-checked={budgetStart === v}
+                        onClick={() => setBudgetStart(v)}
+                        className={`flex-1 rounded-lg px-3 py-1.5 ${budgetStart === v ? "bg-surface font-semibold shadow-sm" : "text-muted hover:text-foreground"}`}
+                      >
+                        {title}
+                      </button>
                     ))}
                 </div>
+                {budgetStart === "pick" && data.budgetRows.length > 0 ? (
+                  <div className="mt-3">
+                    <CarryPicker rows={data.budgetRows} previousLabel={data.previousLabel} state={carry} onChange={setCarry} compact />
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-muted">De rader en förening brukar ha, med tomma belopp.</p>
+                )}
               </>
-            )}
-            {data.budget && (
-              <table className="mt-4 w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-muted">
-                    <th className="pb-1 text-left font-medium" />
-                    <th className="pb-1 text-right font-medium">{data.previousLabel} budget</th>
-                    <th className="pb-1 text-right font-medium">{data.previousLabel} utfall</th>
-                  </tr>
-                </thead>
-                <tbody className="num">
-                  <tr className="border-t border-border">
-                    <td className="py-2 font-sans">Intäkter</td>
-                    <td className="text-right">{kronor(data.budget.income)}</td>
-                    <td className="text-right">{kronor(data.budget.incomeActual)}</td>
-                  </tr>
-                  <tr className="border-t border-border">
-                    <td className="py-2 font-sans">Kostnader</td>
-                    <td className="text-right">{kronor(data.budget.expense)}</td>
-                    <td className="text-right">{kronor(data.budget.expenseActual)}</td>
-                  </tr>
-                  <tr className="border-t border-border font-semibold">
-                    <td className="py-2 font-sans">Resultat</td>
-                    <td className="text-right">{kronor(data.budget.income - data.budget.expense, { sign: true })}</td>
-                    <td className="text-right">{kronor(data.budget.incomeActual - data.budget.expenseActual, { sign: true })}</td>
-                  </tr>
-                </tbody>
-              </table>
             )}
             <p className="mt-auto rounded-xl border border-border bg-surface p-3 text-xs text-muted">
               Poster och kvitton stannar på {data.previousLabel}. Den budgeten låses inte, så sena kvitton kan läggas in.
@@ -546,11 +532,9 @@ export function StartBoardYearWizard({ data }: { data: WizardData }) {
                 newGoals.filter((g) => g.text.trim()).length ? `${newGoals.filter((g) => g.text.trim()).length} nya mål` : "",
                 data.hasNextBudget
                   ? "Budgeten är redan påbörjad"
-                  : budgetStart === "same"
-                    ? `Budget: samma som ${data.previousLabel}`
-                    : budgetStart === "rows"
-                      ? "Budget: samma rader, tomma belopp"
-                      : "Budget: från mallen",
+                  : budgetStart === "pick" && carried.length
+                    ? `Budget: ${carried.length} av ${data.budgetRows.length} rader från ${data.previousLabel}${carry.change ? ", nya belopp" : ", samma belopp"}`
+                    : "Budget: från mallen",
               ]}
             />
           </div>

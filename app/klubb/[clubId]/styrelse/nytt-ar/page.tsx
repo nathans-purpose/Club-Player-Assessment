@@ -110,6 +110,7 @@ async function StartBoardYear({ params }: Pick<PageProps<"/klubb/[clubId]/styrel
       ? { income: totals.incomeBudget, expense: totals.expenseBudget, incomeActual: totals.income, expenseActual: totals.expense }
       : null,
     hasNextBudget: nextBudget.lines.length > 0,
+    budgetRows: budget.lines.map(({ id, kind, name, budget: amount, actual }) => ({ id, kind, name, budget: amount, actual })),
   };
   return <StartBoardYearWizard data={data} />;
 }

@@ -103,3 +103,34 @@ export type BudgetStart = "same" | "rows" | "template";
 export function isBudgetStart(v: unknown): v is BudgetStart {
   return v === "same" || v === "rows" || v === "template";
 }
+
+/**
+ * The rows of last year's budget that follow into the new year, each with its
+ * new budget (TJ, 2026-12-25): the board picks the kinds of income and costs
+ * and keeps or changes each amount. The outcome never follows; it is built
+ * from the new year's entries.
+ */
+export type BudgetCarry = { lineId: string; budget: number }[];
+
+export function isBudgetCarry(v: unknown): v is BudgetCarry {
+  return (
+    Array.isArray(v) &&
+    v.length <= 200 &&
+    v.every(
+      (r) =>
+        r !== null &&
+        typeof r === "object" &&
+        typeof (r as { lineId: unknown }).lineId === "string" &&
+        Number.isInteger((r as { budget: unknown }).budget) &&
+        (r as { budget: number }).budget >= 0 &&
+        (r as { budget: number }).budget <= 1_000_000_000,
+    )
+  );
+}
+
+/** "+12 %", "−5 %" or "" when unchanged or there was nothing before. */
+export function budgetChange(before: number, after: number): string {
+  if (before <= 0 || before === after) return "";
+  const p = Math.round(((after - before) / before) * 100);
+  return p === 0 ? "" : `${p > 0 ? "+" : "−"}${Math.abs(p)} %`;
+}
