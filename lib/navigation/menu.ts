@@ -136,6 +136,7 @@ export const MENU_SUBPAGES: Partial<Record<MenuItem, readonly MenuSubPage[]>> = 
     { path: "marknadsforing", key: "marketing.tab.new", label: "Nytt inlägg" },
     { path: "marknadsforing/kommentarer", key: "marketing.tab.comments", label: "Kommentarer" },
     { path: "marknadsforing/planerat", key: "marketing.tab.planned", label: "Planerat" },
+    { path: "marknadsforing/statistik", key: "marketing.tab.stats", label: "Statistik" },
   ],
 };
 

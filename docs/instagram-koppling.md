@@ -32,7 +32,8 @@ gratis. Instagram-kontot behöver ingen Facebooksida.
 3. Ge appen namnet **Regia** och fyll i din e-postadress.
 4. Under **Instagram › API-konfiguration med Instagram-inloggning**:
    - Lägg till behörigheterna `instagram_business_basic`,
-     `instagram_business_content_publish` och `instagram_business_manage_comments`.
+     `instagram_business_content_publish`, `instagram_business_manage_comments` och
+     `instagram_business_manage_insights` (för Statistik).
    - Under **Inloggning med Instagram** lägger du till omdirigeringsadressen
      `https://club-player-assessment.vercel.app/api/instagram/callback`.
 5. Under **Appinställningar › Grundläggande**: lägg till länken till integritetspolicyn
@@ -63,7 +64,9 @@ kopplas. Det räcker för att Solna FC ska kunna använda det på riktigt.
 - Kontots nyckel sparas krypterad i Supabase Vault, som FOGIS-nyckeln under Tabell.
   Den förnyas automatiskt innan den går ut (efter 60 dagar).
 - `instagramConnection` i `lib/marketing/connection.ts`: publicera bild, karusell,
-  reel och story, hämta kommentarer, svara och dölja.
+  reel och story, hämta kommentarer, svara och dölja, och hämta siffrorna till
+  Statistik (likes, kommentarer, delningar, sparade, nådde, visningar). En storys
+  siffror finns bara under dess 24 timmar, så de hämtas innan den försvinner.
 - Ett jobb som publicerar planerade inlägg på minuten (Vercel Cron), i stället för när
   någon öppnar sidan.
 - Bilderna lämnas till Instagram via en länk som lever en kort stund, så de behöver

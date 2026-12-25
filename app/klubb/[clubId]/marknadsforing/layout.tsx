@@ -24,9 +24,18 @@ export default function MarketingLayout({ children, params }: LayoutProps<"/klub
                 section="marknadsforing"
                 label={t("marketing.tabs", "Marknadsföring")}
                 tabs={[
-                  { path: "", label: t("marketing.tab.new", "Nytt inlägg") },
-                  { path: "kommentarer", label: t("marketing.tab.comments", "Kommentarer") },
-                  { path: "planerat", label: t("marketing.tab.planned", "Planerat") },
+                  { path: "", label: t("marketing.tab.new", "Nytt inlägg"), icon: <path d="M12 5v14M5 12h14" /> },
+                  {
+                    path: "kommentarer",
+                    label: t("marketing.tab.comments", "Kommentarer"),
+                    icon: <path d="M20 12a8 8 0 01-11.5 7.2L4 20l1-4A8 8 0 1120 12z" />,
+                  },
+                  {
+                    path: "planerat",
+                    label: t("marketing.tab.planned", "Planerat"),
+                    icon: <path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4" />,
+                  },
+                  { path: "statistik", label: t("marketing.tab.stats", "Statistik"), icon: <path d="M5 20V11M12 20V5M19 20v-6" /> },
                 ]}
               />
             </Suspense>
