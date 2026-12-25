@@ -33,7 +33,7 @@ async function SeasonStep({ params, searchParams }: PageProps<"/kom-igang/[clubI
   await requireAdminClub(clubId);
   const context = await loadClubContext(clubId);
   const today = new Date().toISOString().slice(0, 10);
-  const calendar = context ? await loadSeasonCalendar(context.supabase, context.season?.id) : null;
+  const calendar = context ? await loadSeasonCalendar(context.supabase, context.activeSeason?.id) : null;
   const next = `/kom-igang/${clubId}/spelide${klubbmarke === "fel" ? "?klubbmarke=fel" : ""}`;
 
   return (

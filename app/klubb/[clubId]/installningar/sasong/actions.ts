@@ -21,7 +21,7 @@ export async function saveSeasonCalendar(
   const context = await loadClubContext(clubId);
   if (!context) return { status: "error", message: "Du är inte inloggad längre. Logga in och försök igen." };
   if (context.role !== "admin") return { status: "error", message: "Bara klubbens admins kan ändra säsongens upplägg." };
-  if (!context.season) return { status: "error", message: "Klubben har ingen aktiv säsong." };
+  if (!context.activeSeason) return { status: "error", message: "Klubben har ingen aktiv säsong." };
 
   let raw: unknown;
   try {
@@ -32,7 +32,7 @@ export async function saveSeasonCalendar(
   const parsed = parseCalendarInput(raw);
   if (!parsed.ok) return { status: "error", message: parsed.message };
 
-  if (parsed.label !== context.season.label && context.team) {
+  if (parsed.label !== context.activeSeason.label && context.team) {
     const { count } = await context.supabase
       .from("seasons")
       .select("id", { count: "exact", head: true })
@@ -42,7 +42,7 @@ export async function saveSeasonCalendar(
   }
 
   const { error } = await context.supabase.rpc("save_season_calendar", {
-    p_season_id: context.season.id,
+    p_season_id: context.activeSeason.id,
     p_label: parsed.label,
     p_has_cup: parsed.hasCup,
     p_confirm_days: parsed.confirmDays,

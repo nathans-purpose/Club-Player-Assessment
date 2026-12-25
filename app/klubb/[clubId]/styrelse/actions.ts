@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { loadClubContext } from "@/lib/assessment/data";
 import { boardYearCookie, loadBoardAccess, loadBoardYear } from "@/lib/board/data";
+import { lookBackCookieOptions } from "@/lib/season/look-back";
 import { isMeetingKind, MEETING_TYPES, type MeetingKind, nextMeetingSentence, refillPeople, templateAgenda } from "@/lib/board/templates";
 import { BUDGET_TEMPLATE, CALENDAR_TEMPLATE, isDecisionLink, isDecisionStatus } from "@/lib/board/model";
 import {
@@ -409,11 +410,11 @@ async function createBudgetYear(
 // The board's year
 // ---------------------------------------------------------------------------
 
-/** Look at an earlier board year (for an hour), or back at the current one. */
+/** Look at an earlier board year (an hour from the latest page), or back at the current one. */
 export async function viewBoardYear(clubId: string, year: number | null, back: string) {
   const store = await cookies();
   if (year === null) store.delete(boardYearCookie(clubId));
-  else if (Number.isInteger(year)) store.set(boardYearCookie(clubId), String(year), { path: "/", maxAge: 60 * 60, sameSite: "lax", httpOnly: true });
+  else if (Number.isInteger(year)) store.set(boardYearCookie(clubId), String(year), lookBackCookieOptions());
   redirect(back.startsWith(`/klubb/${clubId}/`) ? back : base(clubId));
 }
 

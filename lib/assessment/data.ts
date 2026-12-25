@@ -1,5 +1,6 @@
 import "server-only";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
+import { VIEW_SEASON_COOKIE } from "@/lib/season/look-back";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { setRequestTexts } from "@/lib/i18n";
@@ -67,9 +68,11 @@ export type ClubContext = {
   /** The team's active season. */
   activeSeason: ContextSeason | null;
   /**
-   * True while a closed season is on screen. In a server action `season` is
-   * still the active one; actions that save from a season's pages refuse
-   * while this is set, so nothing from an old page lands in the new season.
+   * True while a closed season is on screen. Actions that save from a
+   * season's pages refuse while this is set and write to activeSeason, so
+   * nothing from an old page lands in the wrong season. `season` itself
+   * stays the viewed one in actions too: Next renders the page again in the
+   * same request after an action, and the top bar must keep the chosen year.
    */
   viewingPast: boolean;
   /** The team's seasons, newest first: the active one and the closed ones. */
@@ -78,8 +81,7 @@ export type ClubContext = {
 
 export type ContextSeason = { id: string; label: string; startsOn: string | null; endsOn: string | null; closed: boolean };
 
-/** Cookie holding the closed season a member is looking at. */
-export const VIEW_SEASON_COOKIE = "cpa-view-season";
+export { VIEW_SEASON_COOKIE } from "@/lib/season/look-back";
 
 /** Cookie holding the team a member chose in a club (one per club). */
 export function teamCookie(clubId: string): string {
@@ -138,10 +140,7 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
     team
       ? supabase.from("seasons").select("id, label, is_active, starts_on, ends_on, closed_at").eq("team_id", team.id)
       : Promise.resolve({ data: [] as never[] });
-  const [first, headerStore] = await Promise.all([loadSeasonRows(), headers()]);
-  // Server actions always work on the current season: an open old season is
-  // only for reading (the database also refuses writes to a closed one).
-  const isAction = headerStore.has("next-action");
+  const first = await loadSeasonRows();
   let seasonRows = first.data;
   // Once the season is over and nobody started the next, the first visit
   // starts it with everything carried over (start_new_season checks the date).
@@ -194,7 +193,7 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
           guardianInfoConfirmedAt: team.guardian_info_confirmed_at,
         }
       : null,
-    season: (isAction ? null : viewed) ?? activeSeason,
+    season: viewed ?? activeSeason,
     activeSeason,
     viewingPast: viewed !== null,
     seasons,

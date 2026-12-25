@@ -13,12 +13,12 @@ export async function setSquadDecision(
 ): Promise<DecisionResult> {
   const context = await loadClubContext(clubId);
   if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
-  if (!context.season) return { ok: false, message: "Laget har ingen aktiv säsong." };
+  if (!context.activeSeason) return { ok: false, message: "Laget har ingen aktiv säsong." };
   if (!isUuid(playerId) || (status !== null && status !== "staying" && status !== "leaving")) {
     return { ok: false, message: "Det gick inte att spara. Försök igen." };
   }
   const { error } = await context.supabase.rpc("set_squad_decision", {
-    p_season_id: context.season.id,
+    p_season_id: context.activeSeason.id,
     p_player_id: playerId,
     p_status: status,
   });

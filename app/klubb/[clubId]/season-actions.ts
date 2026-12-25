@@ -2,14 +2,14 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { isUuid, loadClubContext, VIEW_SEASON_COOKIE } from "@/lib/assessment/data";
-
-const VIEW_SEASON_MAX_AGE = 60 * 60;
+import { isUuid, loadClubContext } from "@/lib/assessment/data";
+import { lookBackCookieOptions, VIEW_SEASON_COOKIE } from "@/lib/season/look-back";
 
 /**
  * Opens a closed season to look back at (read-only), or goes back to the
- * current one when seasonId is null. Kept in a cookie for an hour, so the app
- * opens in the current season again next time instead of staying in the past.
+ * current one when seasonId is null. Kept in a cookie that lasts an hour from
+ * the latest page (see lib/season/look-back.ts), so the year stays while the
+ * member clicks around, and the app opens in the current season again later.
  */
 export async function viewSeason(clubId: string, seasonId: string | null, returnTo: string) {
   if (!isUuid(clubId)) return;
@@ -18,7 +18,7 @@ export async function viewSeason(clubId: string, seasonId: string | null, return
   const store = await cookies();
   const target = seasonId ? context.seasons.find((s) => s.id === seasonId && s.closed) : null;
   if (target) {
-    store.set(VIEW_SEASON_COOKIE, target.id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: VIEW_SEASON_MAX_AGE, secure: process.env.NODE_ENV === "production" });
+    store.set(VIEW_SEASON_COOKIE, target.id, lookBackCookieOptions());
   } else {
     store.delete(VIEW_SEASON_COOKIE);
   }
