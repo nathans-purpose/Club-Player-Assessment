@@ -101,7 +101,7 @@ export function HomeTile({
           className="absolute -inset-1 min-h-11 rounded-xl focus-visible:outline-2 focus-visible:outline-primary-ink sm:hidden"
         />
       </div>
-      <div className="hidden flex-1 flex-col gap-3 sm:flex">{!open && children}</div>
+      <div className="home-tile-body hidden flex-1 flex-col gap-3 sm:flex">{!open && children}</div>
 
       {/* The details on a phone: a sheet from the bottom of the screen. */}
       <dialog

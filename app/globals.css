@@ -906,4 +906,11 @@ html[data-theme="dark"] {
   .home-tile > * {
     min-height: 0;
   }
+  /* What doesn't fit in a card scrolls inside it (TJ: Närmaste), never over the cards below. */
+  .home-tile .home-tile-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
 }

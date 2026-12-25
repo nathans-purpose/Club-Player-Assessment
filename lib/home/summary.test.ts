@@ -67,7 +67,7 @@ describe("homeLayout", () => {
 
     it("gives the board Möten and Beslut together, Årshjul over Närmaste and Tabell over Match", () => {
       const menu = ["home", "notices", "board", "finance", "datahub", "table", "playingIdea", "season"] as const;
-      expect(cards(homeLayout(menu, "board"))).toEqual(["meetingsDecisions", "wheel", "table", "finance", "upcoming", "match"]);
+      expect(cards(homeLayout(menu, "board"))).toEqual(["decisions", "wheel", "table", "finance", "upcoming", "match"]);
     });
 
     it("never shows Tabell without it, and keeps six places for other roles", () => {

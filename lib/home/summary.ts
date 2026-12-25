@@ -43,7 +43,7 @@ export function homeCards(menu: readonly MenuItem[]): HomeCard[] {
 }
 
 /** The board's own cards on Hem: small versions of Styrelse's pages and Ekonomi. */
-export const BOARD_CARDS = ["meetings", "decisions", "wheel", "finance", "upcoming", "meetingsDecisions"] as const;
+export const BOARD_CARDS = ["meetings", "decisions", "wheel", "finance", "upcoming"] as const;
 export type BoardHomeCard = (typeof BOARD_CARDS)[number];
 
 /** How big a card is on Hem: one place, two places side by side (wide) or two on top of each other (tall). */
@@ -60,8 +60,8 @@ export type HomeSlot = { card: HomeCard | BoardHomeCard; size: HomeSize };
  *   Träning och tillgänglighet in the middle, Tabell standing on the right.
  * - Sporting director and the recruitment team: Scouting over Trupp, Datahub
  *   standing in the middle, Tabell over Match on the right.
- * - The board: Möten and Beslut sharing one place, Årshjul over Närmaste,
- *   Tabell over Match; Ekonomi under Möten and Beslut.
+ * - The board: Beslut (Möten left out: its dates are in Närmaste, TJ 2026-12-25), Årshjul over Närmaste,
+ *   Tabell over Match; Ekonomi under Beslut.
  * Without Tabell there is no Tabell card at all, and each role keeps the
  * layout it had before:
  * - The board: Möten, Beslut, Årshjul, Ekonomi and a tall Närmaste.
@@ -75,8 +75,8 @@ export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): H
   if (area === "board" && menu.includes("board")) {
     const finance = menu.includes("finance");
     if (table) {
-      // Row by row: Möten+Beslut, Årshjul, Tabell / Ekonomi, Närmaste, Match.
-      return [small("meetingsDecisions"), small("wheel"), small("table"), ...(finance ? [small("finance")] : []), small("upcoming"), small("match")];
+      // Row by row: Beslut, Årshjul, Tabell / Ekonomi, Närmaste, Match.
+      return [small("decisions"), small("wheel"), small("table"), ...(finance ? [small("finance")] : []), small("upcoming"), small("match")];
     }
     // Möten over Ekonomi, Beslut over Årshjul, and Närmaste standing over both rows on the right.
     const order: BoardHomeCard[] = ["meetings", "decisions", "upcoming", "finance", "wheel"];

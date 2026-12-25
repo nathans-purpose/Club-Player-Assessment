@@ -138,7 +138,7 @@ export function DecisionsCard({
     <Card
       title={t("home.decisions.title", "Beslut")}
       href={href}
-      linkLabel={t("home.decisions.link", "Alla")}
+      linkLabel={t("home.decisions.link", "Alla beslut")}
       icon="board"
       compact={
         <TileValue value={counts.open} label={t("home.board.openShort", "öppna beslut")}>
@@ -451,9 +451,14 @@ export function UpcomingCard({ base, today, entries }: { base: string; today: st
         <Empty>{t("home.upcoming.none", "Inget inlagt för det kommande året.")}</Empty>
       ) : (
         // One column, standing over both rows on the right.
-        <ol className="flex flex-col">
+        // Scrolls inside the card when the list doesn't fit (TJ, 2026-12-25), so it is focusable for the keyboard.
+        <ol
+          className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-primary-ink"
+          tabIndex={0}
+          aria-label={t("home.upcoming.title", "Närmaste")}
+        >
           {shown.map((e, i) => (
-            <li key={e.key} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 border-b border-border py-1.5 last:border-b-0">
+            <li key={e.key} className="grid shrink-0 grid-cols-[5.5rem_1fr_auto] items-center gap-3 border-b border-border py-1.5 last:border-b-0">
               <span className="num text-sm leading-tight">
                 {when(e, today)}
                 {i === 0 && <span className="block font-sans text-[11px] font-normal text-muted">{daysLabel(daysUntil(e.date, today))}</span>}

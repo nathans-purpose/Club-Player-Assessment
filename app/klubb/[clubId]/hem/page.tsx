@@ -50,7 +50,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   const { supabase, team, season } = context;
   const slots = homeLayout(nav?.menu.main ?? [], nav?.area ?? null);
   const cards = new Set(slots.map((s) => s.card));
-  const boardTiles = cards.has("meetings") || cards.has("meetingsDecisions");
+  const boardTiles = cards.has("meetings") || cards.has("decisions");
   const base = `/klubb/${clubId}`;
   const todos = (nav?.notices ?? []).filter((n) => n.kind === "todo");
 
@@ -178,26 +178,9 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
           {slots
             .filter((slot) => team || !NEEDS_TEAM.has(slot.card))
             .map((slot) => (
-              <div key={slot.card} className={`flex min-w-0 *:flex-1 home-tile ${SIZE_CLASS[slot.size]} ${slot.card === "upcoming" ? "max-sm:order-last max-sm:col-span-2" : slot.card === "meetingsDecisions" ? "max-sm:col-span-2" : ""}`}>
+              <div key={slot.card} className={`flex min-w-0 *:flex-1 home-tile ${SIZE_CLASS[slot.size]} ${slot.card === "upcoming" ? "max-sm:order-last max-sm:col-span-2" : ""}`}>
                 {slot.card === "board" && boardCard && <BoardCard base={base} {...boardCard} />}
                 {slot.card === "meetings" && board && <MeetingsCard base={base} today={today} {...meetingLists(board[0], today)} />}
-                {slot.card === "meetingsDecisions" && board && (
-                  // Möten and Beslut share one place when Tabell takes the right column (TJ).
-                  <div className="home-pair grid min-w-0 grid-cols-2 lg:grid-cols-[3fr_2fr] gap-2 sm:gap-3 *:min-w-0">
-                    <MeetingsCard base={base} today={today} {...meetingLists(board[0], today)} />
-                    <DecisionsCard
-                      base={base}
-                      today={today}
-                      counts={boardCounts(board[1], context.userId, today)}
-                      open={filterDecisions(board[1], "open", context.userId, today).map((d) => ({
-                        id: d.id,
-                        text: d.text,
-                        dueOn: d.dueOn,
-                        late: isLate(d, today),
-                      }))}
-                    />
-                  </div>
-                )}
                 {slot.card === "table" && (
                   <TableCard
                     base={base}
