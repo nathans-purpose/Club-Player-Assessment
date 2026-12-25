@@ -158,6 +158,60 @@ describe("sponsors", () => {
   });
 });
 
+// Återkommande (TJ, 2026-12-25): the same people keep the plans; a payment is
+// booked once, and the entries keep their money when the plan goes.
+describe("recurring payments", () => {
+  const addPlan = (who: string, club: string, extra = "") =>
+    asUser(
+      db,
+      who,
+      async (q) =>
+        (
+          await q<{ id: string }>(
+            `insert into board_finance_plans (club_id, kind, line_name, description, every_unit, every_count, first_date, ${extra ? "parts, times" : "amount"})
+             values ($1, 'expense', 'Planhyra', 'Konstgräset', 'month', 3, '2027-01-15', ${extra || "2500"}) returning id`,
+            [club],
+          )
+        ).rows[0].id,
+      { commit: true },
+    );
+
+  it("the board and the Ekonom keep them, nobody else sees them", async () => {
+    expect(await addPlan(u.ekonom, clubId)).toBeTruthy();
+    for (const who of [u.admin, u.sporting, u.outsider]) {
+      await expect(addPlan(who, clubId)).rejects.toThrow(/row-level security/);
+      expect((await asUser(db, who, (q) => q("select id from board_finance_plans where club_id = $1", [clubId]))).rowCount).toBe(0);
+    }
+  });
+
+  it("a total in parts says how many parts it has", async () => {
+    expect(await addPlan(u.board, clubId, "'{5000,2500,2500}', 3")).toBeTruthy();
+    await expect(addPlan(u.board, clubId, "'{5000,2500}', 3")).rejects.toThrow(/check constraint/);
+  });
+
+  it("books each payment once, of its own club's plan, and keeps the money when the plan goes", async () => {
+    const plan = await addPlan(u.board, clubId);
+    const other = await addPlan(u.ekonom, clubId);
+    const book = (planId: string, index: number) =>
+      asUser(
+        db,
+        u.board,
+        (q) =>
+          q<{ id: string }>(
+            "insert into board_finance_entries (club_id, line_id, amount, description, plan_id, plan_index) values ($1, $2, 2500, 'Konstgräset', $3, $4) returning id",
+            [clubId, lineId, planId, index],
+          ),
+        { commit: true },
+      );
+    const entry = (await book(plan, 0)).rows[0].id;
+    await expect(book(plan, 0)).rejects.toThrow(/duplicate key/);
+    expect((await book(other, 0)).rows[0].id).toBeTruthy();
+    await asUser(db, u.board, (q) => q("delete from board_finance_plans where id = $1", [plan]), { commit: true });
+    const { rows } = await db.query("select plan_id, amount from board_finance_entries where id = $1", [entry]);
+    expect(rows[0]).toEqual({ plan_id: null, amount: "2500" });
+  });
+});
+
 describe("deleting the club", () => {
   it("tells an admin outside the board that there are receipts, and nobody else", async () => {
     await db.query(

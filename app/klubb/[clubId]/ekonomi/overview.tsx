@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cashByMonth, forecastLines, forecastTotals, sponsorYear, yearElapsed } from "@/lib/board/finance";
 import type { Sponsor } from "@/lib/board/data";
+import { type FinancePlan, openPayments, plannedByRow } from "@/lib/board/plans";
 import { biggestDeviations, budgetTotals, type BudgetLine, expectedShare, type FinanceEntry, kronor, MONTHS_SHORT, shortDate } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
 import { FitList } from "./budget-fold";
@@ -22,6 +23,8 @@ export function FinanceOverview({
   opening,
   actualThrough,
   sponsors,
+  plans,
+  range,
 }: {
   clubId: string;
   year: number;
@@ -32,16 +35,20 @@ export function FinanceOverview({
   opening: number | null;
   actualThrough: number | null;
   sponsors: Sponsor[];
+  plans: FinancePlan[];
+  range: { from: string; to: string };
 }) {
   const href = (tab: FinanceTab) => financeHref(clubId, tab, year);
-  const months = cashByMonth(entries, lines, year, startMonth, opening, today);
+  const open = openPayments(plans, entries, range);
+  const due = open.filter((p) => p.date <= today).length;
+  const months = cashByMonth(entries, lines, year, startMonth, opening, today, open);
   const past = months.filter((m) => m.balance !== null);
   const cashNow = past.at(-1)?.balance ?? opening ?? 0;
   const totals = budgetTotals(lines);
   const expected = expectedShare(actualThrough, startMonth);
   const deviations = biggestDeviations(lines, expected, 3);
   const elapsed = yearElapsed(year, startMonth, today);
-  const forecast = forecastTotals(forecastLines(lines, elapsed)).result;
+  const forecast = forecastTotals(forecastLines(lines, elapsed, plannedByRow(plans, entries, range))).result;
   const result = cashByMonth(entries, lines, year, startMonth, 0, today).filter((m) => m.balance !== null);
   const sponsorYears = sponsors.map((s) => ({ ...s, y: sponsorYear(s, entries, year, startMonth, today) }));
   const agreed = sponsorYears.reduce((s, r) => s + r.y.agreed, 0);
@@ -64,6 +71,7 @@ export function FinanceOverview({
           labels={months.map((m) => MONTHS_SHORT[m.month - 1])}
           base={0}
           fill
+          ahead={months.some((m) => m.planned.length > 0) ? months.map((m) => m.projected) : undefined}
           label={t("board.finance.balance", "Kassan efter varje månad")}
         />
       </Tile>
@@ -156,6 +164,16 @@ export function FinanceOverview({
       </Tile>
 
       <Tile href={href("poster")} title={`${t("board.finance.latest", "Senaste poster")} (${entries.length})`}>
+        {due > 0 && (
+          <p className="-mt-1 flex shrink-0 items-center gap-2 text-sm">
+            <span className="rounded-full bg-[color-mix(in_srgb,var(--scale-low)_24%,var(--surface))] px-2 py-0.5 text-xs font-semibold text-danger">
+              {due}
+            </span>
+            {due === 1
+              ? t("board.finance.dueRecurringOne", "återkommande betalning att bokföra")
+              : t("board.finance.dueRecurring", "återkommande betalningar att bokföra")}
+          </p>
+        )}
         {entries.length === 0 ? (
           <p className="text-sm text-muted">{t("board.finance.noEntriesShort", "Inga poster ännu.")}</p>
         ) : (
@@ -249,9 +267,12 @@ function Spark({
   fill = false,
   end,
   target,
+  ahead,
   label,
 }: {
   points: (number | null)[];
+  /** Where it is heading if the planned payments come (dashed). */
+  ahead?: (number | null)[];
   labels: string[];
   base: number;
   fill?: boolean;
@@ -260,7 +281,8 @@ function Spark({
   label: string;
 }) {
   const known = points.flatMap((p, i) => (p === null ? [] : [{ i, v: p }]));
-  const values = [base, ...known.map((k) => k.v), ...(end !== undefined ? [end] : []), ...(target !== undefined ? [target] : [])];
+  const coming = (ahead ?? []).flatMap((p, i) => (p === null || i < (known.at(-1)?.i ?? 0) ? [] : [{ i, v: p }]));
+  const values = [base, ...known.map((k) => k.v), ...coming.map((k) => k.v), ...(end !== undefined ? [end] : []), ...(target !== undefined ? [target] : [])];
   const lo = Math.min(...values);
   const hi = Math.max(...values);
   const y = (v: number) => (hi === lo ? 50 : 6 + ((hi - v) / (hi - lo)) * 88);
@@ -295,6 +317,18 @@ function Spark({
               stroke="var(--primary)"
               strokeWidth="2"
               strokeDasharray="4 4"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+          {last && coming.length > 0 && (
+            <polyline
+              points={[`${x(last.i)},${y(last.v)}`, ...coming.filter((k) => k.i > last.i).map((k) => `${x(k.i)},${y(k.v)}`)].join(" ")}
+              fill="none"
+              stroke="var(--primary)"
+              strokeOpacity="0.7"
+              strokeWidth="2"
+              strokeDasharray="4 4"
+              strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
             />
           )}

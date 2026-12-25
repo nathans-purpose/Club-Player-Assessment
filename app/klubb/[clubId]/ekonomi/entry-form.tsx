@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import type { BudgetKind } from "@/lib/board/model";
+import { type BudgetKind, kronor, shortDate } from "@/lib/board/model";
+import { describeEvery, paymentDate, type PlanUnit, splitTotal } from "@/lib/board/plans";
 import { RECEIPT_ACCEPT, RECEIPT_BUCKET, RECEIPT_MAX_BYTES, receiptPath, type ReceiptType } from "@/lib/board/receipts";
 import { toJpeg } from "@/lib/players/import/prepare";
 import { createClient } from "@/lib/supabase/client";
@@ -70,6 +71,9 @@ export function NewEntry({
   const [sponsorId, setSponsorId] = useState(startSponsor);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState("");
+  const [repeat, setRepeat] = useState<Repeat>(NO_REPEAT);
   const [pending, start] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -77,6 +81,7 @@ export function NewEntry({
   const own = lines.filter((l) => l.kind === kind);
   const now = today();
   const defaultDate = now >= range.from && now <= range.to ? now : now < range.from ? range.from : range.to;
+  const firstDate = date || defaultDate;
 
   useEffect(() => {
     const d = dialog.current;
@@ -92,6 +97,9 @@ export function NewEntry({
     setSponsorId(startSponsor);
     setFile(null);
     setError(null);
+    setAmount("");
+    setDate("");
+    setRepeat(NO_REPEAT);
   }
 
   function chose(event: React.ChangeEvent<HTMLInputElement>) {
@@ -160,15 +168,7 @@ export function NewEntry({
               aria-label="Stäng"
               className="-m-2 grid size-10 place-items-center rounded-full text-muted hover:bg-surface-muted"
             >
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                className="size-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              >
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
@@ -216,8 +216,17 @@ export function NewEntry({
               </select>
             </label>
             <label className={label}>
-              Belopp, kr
-              <input name="amount" required inputMode="numeric" autoComplete="off" placeholder="0" className={`${field} num text-right`} />
+              {!repeat.on ? "Belopp, kr" : repeat.mode === "split" ? "Totalbelopp, kr" : "Belopp per gång, kr"}
+              <input
+                name="amount"
+                required={!(repeat.on && repeat.mode === "split")}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="0"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className={`${field} num text-right`}
+              />
             </label>
           </div>
           {lineId === "new" && (
@@ -250,7 +259,16 @@ export function NewEntry({
           <div className="grid grid-cols-[9rem_1fr] gap-3">
             <label className={label}>
               Datum
-              <input type="date" name="date" required defaultValue={defaultDate} min={range.from} max={range.to} className={field} />
+              <input
+                type="date"
+                name="date"
+                required
+                value={firstDate}
+                onChange={(e) => setDate(e.target.value)}
+                min={range.from}
+                max={range.to}
+                className={field}
+              />
             </label>
             <label className={label}>
               Vad gäller det?
@@ -263,6 +281,8 @@ export function NewEntry({
               />
             </label>
           </div>
+
+          <RepeatFields repeat={repeat} setRepeat={setRepeat} amount={amount} firstDate={firstDate} />
 
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-muted">{kind === "income" ? "Underlag (valfritt)" : "Kvitto (valfritt)"}</span>
@@ -313,6 +333,206 @@ export function NewEntry({
         </form>
       </dialog>
     </>
+  );
+}
+
+type Repeat = {
+  on: boolean;
+  /** A ready choice ("month-1") or "custom". */
+  every: string;
+  customCount: string;
+  customUnit: PlanUnit;
+  mode: "same" | "split";
+  times: string;
+  partCount: string;
+  /** Amounts typed for each part; empty means an even share of the total. */
+  parts: string[];
+};
+const NO_REPEAT: Repeat = { on: false, every: "month-1", customCount: "3", customUnit: "month", mode: "same", times: "", partCount: "4", parts: [] };
+const EVERY: [string, string][] = [
+  ["day-1", "Varje dag"],
+  ["week-1", "Varje vecka"],
+  ["week-2", "Varannan vecka"],
+  ["month-1", "Varje månad"],
+  ["month-3", "Var 3:e månad (kvartal)"],
+  ["month-6", "Var 6:e månad"],
+  ["year-1", "Varje år"],
+  ["custom", "Anpassa …"],
+];
+const UNIT_PLURAL: Record<PlanUnit, string> = { day: "dag", week: "vecka", month: "månad", year: "år" };
+
+const wholeKronor = (v: string) => {
+  const n = Math.round(Number(v.replace(/[\s\u00a0\u202f]|kr/gi, "").replace(",", ".")));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
+/**
+ * "Återkommande" in Ny post (TJ, 2026-12-25): the payment comes back every
+ * day, week, month or year, or every n of them. Either the same amount each
+ * time (a number of times, or until further notice), or a total in parts where
+ * each part can have its own amount. The plan's structure shows below, date by
+ * date, so the board sees what it is saying yes to.
+ */
+function RepeatFields({ repeat, setRepeat, amount, firstDate }: { repeat: Repeat; setRepeat: (r: Repeat) => void; amount: string; firstDate: string }) {
+  const set = (patch: Partial<Repeat>) => setRepeat({ ...repeat, ...patch });
+  const [unit, count] =
+    repeat.every === "custom"
+      ? [repeat.customUnit, Math.min(60, Math.max(1, Math.round(Number(repeat.customCount)) || 1))]
+      : [repeat.every.split("-")[0] as PlanUnit, Number(repeat.every.split("-")[1])];
+  const shape = { firstDate, everyUnit: unit, everyCount: count };
+  const total = wholeKronor(amount);
+  const partCount = Math.min(120, Math.max(2, Math.round(Number(repeat.partCount)) || 2));
+  const even = splitTotal(total, partCount);
+  const parts = Array.from({ length: partCount }, (_, i) =>
+    repeat.parts[i] !== undefined && repeat.parts[i] !== "" ? repeat.parts[i] : String(even[i] || ""),
+  );
+  const partSum = parts.reduce((s, p) => s + wholeKronor(p), 0);
+  const times = repeat.times.trim() === "" ? null : Math.max(0, Math.round(Number(repeat.times)) || 0);
+  const shown = repeat.mode === "split" ? partCount : times === null ? 4 : Math.min(times, 6);
+  const sum = repeat.mode === "split" ? partSum : times === null ? null : times * total;
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border p-3">
+      <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+        <input
+          type="checkbox"
+          name="repeat"
+          value="1"
+          checked={repeat.on}
+          onChange={(e) => set({ on: e.target.checked })}
+          className="size-4 accent-[var(--primary)]"
+        />
+        Återkommande betalning
+      </label>
+      {repeat.on && (
+        <>
+          <input type="hidden" name="every_unit" value={unit} />
+          <input type="hidden" name="every_count" value={count} />
+          <div className="grid grid-cols-2 gap-3">
+            <label className={label}>
+              Hur ofta?
+              <select value={repeat.every} onChange={(e) => set({ every: e.target.value })} className={field}>
+                {EVERY.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {repeat.every === "custom" && (
+              <div className={label}>
+                <span id="every-custom">Var …</span>
+                <span className="grid grid-cols-[4.5rem_1fr] gap-2" role="group" aria-labelledby="every-custom">
+                  <input
+                    aria-label="Antal"
+                    inputMode="numeric"
+                    value={repeat.customCount}
+                    onChange={(e) => set({ customCount: e.target.value })}
+                    className={`${field} num text-right`}
+                  />
+                  <select aria-label="Enhet" value={repeat.customUnit} onChange={(e) => set({ customUnit: e.target.value as PlanUnit })} className={field}>
+                    {(["day", "week", "month", "year"] as const).map((u) => (
+                      <option key={u} value={u}>
+                        {UNIT_PLURAL[u]}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </div>
+            )}
+          </div>
+
+          <fieldset className="grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1">
+            <legend className="sr-only">Belopp</legend>
+            {(
+              [
+                ["same", "Samma belopp varje gång"],
+                ["split", "Totalbelopp i delar"],
+              ] as const
+            ).map(([m, l]) => (
+              <label
+                key={m}
+                className={`flex min-h-9 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-xs font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-ink ${
+                  repeat.mode === m ? "bg-surface shadow-sm" : "text-muted"
+                }`}
+              >
+                <input type="radio" name="repeat_mode" value={m} checked={repeat.mode === m} onChange={() => set({ mode: m })} className="sr-only" />
+                {l}
+              </label>
+            ))}
+          </fieldset>
+
+          {repeat.mode === "same" ? (
+            <label className={label}>
+              Hur många gånger? (tomt = tills vidare)
+              <input
+                name="times"
+                inputMode="numeric"
+                placeholder="Tills vidare"
+                value={repeat.times}
+                onChange={(e) => set({ times: e.target.value })}
+                className={`${field} num`}
+              />
+            </label>
+          ) : (
+            <label className={label}>
+              Antal delar
+              <input inputMode="numeric" value={repeat.partCount} onChange={(e) => set({ partCount: e.target.value, parts: [] })} className={`${field} num`} />
+            </label>
+          )}
+
+          <div className="flex flex-col gap-1">
+            <span className="flex items-baseline justify-between text-xs font-medium text-muted">
+              <span>Upplägg · {describeEvery(unit, count).toLowerCase()}</span>
+              {repeat.mode === "split" && repeat.parts.some((p) => p !== "") && (
+                <button type="button" onClick={() => set({ parts: [] })} className="font-semibold text-primary-ink hover:underline">
+                  Dela lika
+                </button>
+              )}
+            </span>
+            <ol className="flex max-h-48 flex-col overflow-y-auto rounded-lg bg-surface-muted px-3 py-1 text-sm">
+              {Array.from({ length: shown }, (_, i) => (
+                <li key={i} className="flex min-h-9 items-center justify-between gap-3 border-t border-border/60 first:border-t-0">
+                  <span className="num text-muted">
+                    {i + 1}. {shortDate(paymentDate(shape, i), today())}
+                    {i === 0 && <span className="ml-1.5 text-xs">(sparas nu)</span>}
+                  </span>
+                  {repeat.mode === "split" ? (
+                    <input
+                      name="part"
+                      aria-label={`Del ${i + 1}, kr`}
+                      inputMode="numeric"
+                      value={parts[i]}
+                      onChange={(e) => {
+                        const next = [...parts];
+                        next[i] = e.target.value;
+                        set({ parts: next });
+                      }}
+                      className="num h-8 w-28 rounded-md border border-border bg-surface px-2 text-right text-sm"
+                    />
+                  ) : (
+                    <span className="num">{total ? kronor(total) : "–"}</span>
+                  )}
+                </li>
+              ))}
+              {repeat.mode === "same" && (times === null || times > shown) && (
+                <li className="min-h-8 border-t border-border/60 py-1.5 text-xs text-muted">
+                  {times === null ? "… och så vidare tills ni avslutar den." : `… och ${times - shown} till.`}
+                </li>
+              )}
+            </ol>
+            <span className="flex justify-between text-xs">
+              <span className="text-muted">Den första betalningen sparas nu. De kommande syns under Poster och räknas med i Prognos och Kassan.</span>
+              {sum !== null && sum > 0 && (
+                <span className={`num shrink-0 pl-3 font-semibold ${repeat.mode === "split" && total && partSum !== total ? "text-danger" : ""}`}>
+                  Totalt {kronor(sum)}
+                </span>
+              )}
+            </span>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

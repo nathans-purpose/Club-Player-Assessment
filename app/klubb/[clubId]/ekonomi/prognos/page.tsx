@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { Peek } from "@/components/peek";
 import { APP_NAME } from "@/lib/config";
 import { cashByMonth, forecastLines, forecastTotals, yearElapsed, type ForecastLine } from "@/lib/board/finance";
-import { kronor, MONTHS_SHORT, monthName } from "@/lib/board/model";
+import { loadPlans } from "@/lib/board/data";
+import { kronor, MONTHS_SHORT, monthName, shortDate } from "@/lib/board/model";
+import { plannedByRow } from "@/lib/board/plans";
 import { t } from "@/lib/i18n";
 import { axisTicks, shortKronor } from "../chart";
 import { FinanceNav, loadFinanceYear } from "../finance-nav";
@@ -30,7 +32,9 @@ async function Forecast({ params, searchParams }: Props) {
   const f = await loadFinanceYear(clubId, query.ar);
   const { budget, year, startMonth, today } = f;
   const elapsed = yearElapsed(year, startMonth, today);
-  const lines = forecastLines(budget.lines, elapsed);
+  const plans = await loadPlans(f.supabase, clubId);
+  const lines = forecastLines(budget.lines, elapsed, plannedByRow(plans, budget.entries, f.range));
+  const anyPlanned = lines.some((l) => l.planned > 0);
   const totals = forecastTotals(lines);
   const months = cashByMonth(budget.entries, budget.lines, year, startMonth, 0, today);
   const sorted = [...lines].sort((a, b) => Math.abs(b.forecast - b.budget) - Math.abs(a.forecast - a.budget) || a.position - b.position);
@@ -57,7 +61,7 @@ async function Forecast({ params, searchParams }: Props) {
         </p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+          <dl className={`grid grid-cols-2 gap-x-6 gap-y-3 ${anyPlanned ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
             <Stat
               label={t("board.finance.forecastResult", "Prognos för året")}
               value={kronor(r.forecast, { sign: true })}
@@ -77,6 +81,14 @@ async function Forecast({ params, searchParams }: Props) {
               value={kronor(r.actual, { sign: true })}
               note={`${Math.round(elapsed * 100)} % ${t("board.finance.ofYear", "av året har gått")}`}
             />
+            {anyPlanned && (
+              <Stat
+                label={t("board.finance.knownResult", "Om bara det planerade kommer")}
+                value={kronor(r.known, { sign: true })}
+                tone={r.known >= 0 ? "" : "text-danger"}
+                note={t("board.finance.knownNote", "Bokfört plus återkommande, inget annat")}
+              />
+            )}
           </dl>
 
           <div className="grid min-h-0 flex-1 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -97,10 +109,15 @@ async function Forecast({ params, searchParams }: Props) {
                       title={l.name}
                       closeLabel={t("common.close", "Stäng")}
                       className="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] sm:grid-cols-[minmax(0,1fr)_5rem_5rem_5.5rem] items-center gap-x-2 rounded-lg px-2 py-1.5 text-sm"
-                      detail={<LineForecast line={l} elapsed={elapsed} />}
+                      detail={<LineForecast line={l} elapsed={elapsed} today={today} />}
                     >
                       <span className="flex min-w-0 items-baseline gap-1.5">
                         <span className="truncate">{l.name}</span>
+                        {l.planned > 0 && (
+                          <span className="shrink-0 text-xs text-primary-ink" title={t("board.finance.hasRecurring", "Har återkommande betalningar")}>
+                            ↻<span className="sr-only">{t("board.finance.hasRecurring", "Har återkommande betalningar")}</span>
+                          </span>
+                        )}
                         <span className="shrink-0 text-xs text-muted">
                           {l.kind === "income" ? t("board.finance.inShort", "in") : t("board.finance.outShort", "ut")}
                         </span>
@@ -128,9 +145,9 @@ function Diff({ line }: { line: ForecastLine }) {
   return <span className={`num text-right whitespace-nowrap ${good ? "text-primary-ink" : "text-danger"}`}>{shortKronor(diff).replace(/^(?!−)/, "+")}</span>;
 }
 
-function LineForecast({ line, elapsed }: { line: ForecastLine; elapsed: number }) {
+function LineForecast({ line, elapsed, today }: { line: ForecastLine; elapsed: number; today: string }) {
   const actual = line.actual ?? 0;
-  const rest = Math.max(0, line.budget - actual);
+  const rest = Math.max(0, line.budget - actual - line.planned);
   return (
     <div className="flex flex-col gap-3 text-sm">
       <dl className="num grid grid-cols-3 gap-2 rounded-xl bg-surface-muted p-3 text-center">
@@ -147,7 +164,28 @@ function LineForecast({ line, elapsed }: { line: ForecastLine; elapsed: number }
           <dd className="font-semibold">{kronor(line.forecast)}</dd>
         </div>
       </dl>
-      <p>
+      {line.planned > 0 && elapsed < 1 && (
+        <div className="flex flex-col gap-1">
+          <p>
+            {t("board.finance.plannedLine", "{actual} har kommit hittills och {planned} till kommer i återkommande betalningar.")
+              .replace("{actual}", kronor(actual))
+              .replace("{planned}", kronor(line.planned))}
+            {rest > 0 && " " + t("board.finance.plannedRest", "Resten upp till budgeten, {rest}, räknas komma enligt budget.").replace("{rest}", kronor(rest))}
+          </p>
+          <ul className="num flex max-h-40 flex-col overflow-y-auto rounded-lg bg-surface-muted px-3 py-1 text-xs">
+            {line.upcoming.map((p, i) => (
+              <li key={i} className="flex justify-between border-t border-border/60 py-1 first:border-t-0">
+                <span className={p.date <= today ? "font-semibold text-danger" : "text-muted"}>
+                  {shortDate(p.date, today)}
+                  {p.date <= today ? ` · ${t("board.finance.notBooked", "inte bokförd")}` : ""}
+                </span>
+                <span>{kronor(p.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className={line.planned > 0 && elapsed < 1 ? "hidden" : ""}>
         {elapsed >= 1
           ? t("board.finance.yearOver", "Året är slut, så prognosen är utfallet.")
           : rest > 0

@@ -957,3 +957,11 @@ html[data-theme="dark"] {
 .finance-fit:has([data-fold-open]) .finance-recent {
   display: none;
 }
+
+/* A recurring payment still to come (Ekonomi's Kassan, TJ 2026-12-25): the
+   bar's colour in stripes, so it reads as planned and not yet in. */
+.planned-bar {
+  background: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1px currentColor;
+  opacity: 0.75;
+}

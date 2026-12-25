@@ -2,6 +2,7 @@
 // year's budget rows and entries. Pure, so they can be tested.
 
 import type { BudgetKind, BudgetLine, FinanceEntry } from "./model";
+import { type PlanPayment, planKey } from "./plans";
 import { boardYearRange, monthOfYear } from "./year";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -16,7 +17,13 @@ export type CashMonth = {
   /** What was in the bank at the end of the month; null for months still to come. */
   balance: number | null;
   entries: FinanceEntry[];
+  /** Recurring payments still to come that fall in the month (overdue ones count in this month). */
+  planned: PlannedPayment[];
+  /** The balance at the month's end if the planned payments come: from this month on, otherwise null. */
+  projected: number | null;
 };
+
+export type PlannedPayment = { date: string; amount: number; kind: BudgetKind; description: string };
 
 /**
  * The year month by month: what came in, what went out and the balance after
@@ -30,9 +37,12 @@ export function cashByMonth(
   startMonth: number,
   opening: number | null,
   today: string,
+  planned: readonly PlannedPayment[] = [],
 ): CashMonth[] {
   const kindOf = new Map(lines.map((l) => [l.id, l.kind]));
   let balance = opening ?? 0;
+  const thisMonth = today.slice(0, 7);
+  let projected: number | null = null;
   return Array.from({ length: 12 }, (_, index) => {
     const { year: y, month } = monthOfYear(year, startMonth, index);
     const key = `${y}-${pad(month)}`;
@@ -42,7 +52,23 @@ export function cashByMonth(
     const expense = sum("expense");
     balance += income - expense;
     const started = `${key}-01` <= today;
-    return { index, year: y, month, income, expense, balance: started ? balance : null, entries: own };
+    const coming = key < thisMonth ? [] : planned.filter((p) => (key === thisMonth ? p.date.slice(0, 7) <= key : p.date.startsWith(key)));
+    if (key >= thisMonth) {
+      // From this month on: the balance so far, then each month's entries (if any are dated ahead) and planned payments.
+      const plannedNet = coming.reduce((s, p) => s + (p.kind === "income" ? p.amount : -p.amount), 0);
+      projected = (projected === null ? balance : projected + income - expense) + plannedNet;
+    }
+    return {
+      index,
+      year: y,
+      month,
+      income,
+      expense,
+      balance: started ? balance : null,
+      entries: own,
+      planned: coming.sort((a, b) => a.date.localeCompare(b.date)),
+      projected: key >= thisMonth ? projected : null,
+    };
   });
 }
 
@@ -60,21 +86,30 @@ export type ForecastLine = BudgetLine & {
   forecast: number;
   /** The year's end if the pace so far holds. */
   pace: number;
+  /** Recurring payments still to come this year (lib/board/plans.ts). */
+  planned: number;
+  upcoming: PlanPayment[];
 };
 
 /**
  * Where each row lands at the end of the year. The main forecast assumes the
  * rest of the year goes as budgeted, because a club's money comes in lumps
  * (fees in spring, a sponsor once): a row is at least its budget, more if it
- * is already past it. The pace is the other view: so far, stretched to a year.
+ * is already past it. Recurring payments still to come count as known money
+ * (TJ, 2026-12-25): a row is at least what is in plus what is planned. The
+ * pace is the other view: so far, stretched to a year.
  */
-export function forecastLines(lines: readonly BudgetLine[], elapsed: number): ForecastLine[] {
+export function forecastLines(lines: readonly BudgetLine[], elapsed: number, planned: ReadonlyMap<string, PlanPayment[]> = new Map()): ForecastLine[] {
   return lines.map((l) => {
     const actual = l.actual ?? 0;
+    const upcoming = elapsed >= 1 ? [] : (planned.get(planKey(l.kind, l.name)) ?? []);
+    const plan = upcoming.reduce((s, p) => s + p.amount, 0);
     return {
       ...l,
-      forecast: elapsed >= 1 ? actual : Math.max(actual, l.budget),
+      forecast: elapsed >= 1 ? actual : Math.max(actual + plan, l.budget),
       pace: elapsed <= 0 ? l.budget : elapsed >= 1 ? actual : Math.round(actual / elapsed),
+      planned: plan,
+      upcoming,
     };
   });
 }
@@ -86,12 +121,14 @@ export function forecastTotals(lines: readonly ForecastLine[]) {
     actual: sum("income", (l) => l.actual ?? 0),
     forecast: sum("income", (l) => l.forecast),
     pace: sum("income", (l) => l.pace),
+    planned: sum("income", (l) => l.planned),
   };
   const expense = {
     budget: sum("expense", (l) => l.budget),
     actual: sum("expense", (l) => l.actual ?? 0),
     forecast: sum("expense", (l) => l.forecast),
     pace: sum("expense", (l) => l.pace),
+    planned: sum("expense", (l) => l.planned),
   };
   return {
     income,
@@ -101,6 +138,8 @@ export function forecastTotals(lines: readonly ForecastLine[]) {
       actual: income.actual - expense.actual,
       forecast: income.forecast - expense.forecast,
       pace: income.pace - expense.pace,
+      /** What is in plus what the recurring payments still bring. */
+      known: income.actual + income.planned - expense.actual - expense.planned,
     },
   };
 }
