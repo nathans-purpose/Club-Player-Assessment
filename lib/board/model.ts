@@ -371,6 +371,9 @@ export type FinanceEntry = {
   createdBy: string | null;
   /** The sponsor a payment in came from, if any. */
   sponsorId?: string | null;
+  /** A payment of a recurring plan, and which one (0 is the first). */
+  planId?: string | null;
+  planIndex?: number | null;
 };
 
 /** A row's outcome: the hand-typed figure plus its entries (null when it has neither). */

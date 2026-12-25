@@ -90,6 +90,7 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
     boardBudgetYears,
     boardFinanceEntries,
     boardSponsors,
+    boardFinancePlans,
     clubStaff,
     clubStaffPay,
     boardYears,
@@ -103,6 +104,7 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
     // The entries, with where each receipt lies; the receipts themselves stay in Storage.
     rows(supabase.from("board_finance_entries").select("*").eq("club_id", clubId)),
     rows(supabase.from("board_sponsors").select("*").eq("club_id", clubId)),
+    rows(supabase.from("board_finance_plans").select("*").eq("club_id", clubId)),
     rows(supabase.from("club_staff").select("*").eq("club_id", clubId)),
     rows(supabase.from("club_staff_pay").select("*").eq("club_id", clubId)),
     rows(supabase.from("board_years").select("*").eq("club_id", clubId)),
@@ -228,6 +230,7 @@ export async function loadClubExport(supabase: Supabase, clubId: string): Promis
       board_budget_years: boardBudgetYears,
       board_finance_entries: boardFinanceEntries,
       board_sponsors: boardSponsors,
+      board_finance_plans: boardFinancePlans,
       club_staff: clubStaff,
       club_staff_pay: clubStaffPay,
       board_years: boardYears,

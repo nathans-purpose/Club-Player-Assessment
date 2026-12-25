@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
-import { loadBoardYear, loadBudget, loadMemberNames, loadSponsors, requireFinance } from "@/lib/board/data";
+import { loadBoardYear, loadBudget, loadMemberNames, loadPlans, loadSponsors, requireFinance } from "@/lib/board/data";
 import { boardYearLabel, boardYearRange } from "@/lib/board/year";
 import {
   biggestDeviations,
@@ -26,6 +26,7 @@ import { StartFromLastYear } from "./carry-picker";
 import { DeleteEntry, NewEntry, ReceiptIcon } from "./entry-form";
 import { FinanceNav } from "./finance-nav";
 import { FinanceOverview } from "./overview";
+import { PlansList } from "./plans-list";
 import { buttonPrimary, buttonQuiet } from "../styrelse/ui";
 
 export const metadata: Metadata = { title: `Ekonomi – ${APP_NAME}` };
@@ -66,10 +67,11 @@ async function Finance({ params, searchParams }: Props) {
   const year = Number.isInteger(asked) && asked > 2000 && asked < 2100 ? asked : thisYear;
   const yearLabel = boardYearLabel(year, startMonth);
   const range = boardYearRange(year, startMonth);
-  const [budget, people, sponsorList] = await Promise.all([
+  const [budget, people, sponsorList, plans] = await Promise.all([
     loadBudget(supabase, clubId, year, today, startMonth),
     loadMemberNames(supabase, clubId),
     loadSponsors(supabase, clubId),
+    loadPlans(supabase, clubId),
   ]);
   const sponsors = sponsorList.map(({ id, name }) => ({ id, name }));
   // A year with no budget yet starts from last year's rows, picked one by one.
@@ -113,6 +115,8 @@ async function Finance({ params, searchParams }: Props) {
           opening={budget.openingBalance}
           actualThrough={budget.actualThrough}
           sponsors={sponsorList}
+          plans={plans}
+          range={range}
         />
       </>
     );
@@ -213,15 +217,18 @@ async function Finance({ params, searchParams }: Props) {
         ) : editing ? (
           <EditForm clubId={clubId} year={year} lines={budget.lines} actualThrough={budget.storedThrough} cancel={`${base}?ar=${year}&vy=budget`} />
         ) : showEntries ? (
-          <EntryList
-            clubId={clubId}
-            entries={onlyLine ? budget.entries.filter((e) => e.lineId === onlyLine.id) : budget.entries}
-            lines={budget.lines}
-            onlyLine={onlyLine}
-            allHref={`${base}?ar=${year}&vy=poster`}
-            people={people}
-            today={today}
-          />
+          <>
+            {!onlyLine && <PlansList clubId={clubId} plans={plans} entries={budget.entries} today={today} />}
+            <EntryList
+              clubId={clubId}
+              entries={onlyLine ? budget.entries.filter((e) => e.lineId === onlyLine.id) : budget.entries}
+              lines={budget.lines}
+              onlyLine={onlyLine}
+              allHref={`${base}?ar=${year}&vy=poster`}
+              people={people}
+              today={today}
+            />
+          </>
         ) : (
           <div className="finance-fit flex flex-1 flex-col gap-4">
             <BudgetFold

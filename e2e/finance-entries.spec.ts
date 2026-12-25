@@ -127,4 +127,30 @@ test("an entry with a receipt adds to the row's outcome", async ({ page }, testI
   await expect(next).toContainText("120");
   await expect(next).not.toContainText("1 post");
   await expect(page.getByRole("button", { name: /^Matchställ:/ })).toHaveCount(0);
+
+  // A payment that comes back: four weekly payments from 1 January, the first saved now.
+  await page.goto(`/klubb/${clubId}/ekonomi?ar=${year}&vy=poster`);
+  await page.getByRole("button", { name: "Ny post" }).first().click();
+  await dialog.getByText("Kostnad (ut)").click();
+  await dialog.getByLabel("Rad i budgeten").selectOption({ label: "+ Ny rad …" });
+  await dialog.getByLabel("Namn på den nya raden").fill("Planhyra");
+  await dialog.getByLabel("Datum").fill(`${year}-01-01`);
+  await dialog.getByLabel("Vad gäller det?").fill("Konstgräset");
+  await dialog.getByLabel("Återkommande betalning").check();
+  await dialog.getByLabel("Hur ofta?").selectOption({ label: "Varje vecka" });
+  await dialog.getByLabel("Belopp per gång, kr").fill("500");
+  await dialog.getByLabel(/^Hur många gånger/).fill("4");
+  await expect(dialog.getByText("4. 22 jan")).toBeVisible();
+  await expect(dialog.getByText("Totalt 2 000 kr")).toBeVisible();
+  await dialog.getByRole("button", { name: "Spara posten" }).click();
+  await expect(dialog).toBeHidden();
+
+  // The rest are due, and one press books the next one.
+  const recurring = page.getByRole("region", { name: "Återkommande" });
+  await expect(recurring).toContainText("Konstgräset");
+  await expect(recurring).toContainText("3 att bokföra");
+  await recurring.getByRole("button", { name: `Bokför Konstgräset ${year}-01-08` }).click();
+  await expect(recurring).toContainText("2 att bokföra");
+  await page.goto(`/klubb/${clubId}/ekonomi/prognos?ar=${year}`);
+  await expect(page.getByText("Om bara det planerade kommer").filter({ visible: true })).toBeVisible();
 });

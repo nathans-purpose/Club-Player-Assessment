@@ -7,6 +7,7 @@ import { BOARD_YEAR_COOKIE_PREFIX } from "@/lib/season/look-back";
 import { loadMyStaffRole } from "@/lib/staff-tabs/data";
 import {
   type AgendaItem,
+  type BudgetKind,
   type BudgetLine,
   type CalendarItem,
   type Decision,
@@ -18,6 +19,7 @@ import {
   type Meeting,
 } from "./model";
 import { isMeetingKind } from "./templates";
+import type { FinancePlan, PlanUnit } from "./plans";
 import { boardYearOf, boardYearRange } from "./year";
 
 type Supabase = ClubContext["supabase"];
@@ -261,7 +263,7 @@ export async function loadFinanceEntries(supabase: Supabase, clubId: string, yea
   const { from, to } = boardYearRange(year, startMonth);
   const { data } = await supabase
     .from("board_finance_entries")
-    .select("id, line_id, entry_date, amount, description, receipt_type, created_by, sponsor_id")
+    .select("id, line_id, entry_date, amount, description, receipt_type, created_by, sponsor_id, plan_id, plan_index")
     .eq("club_id", clubId)
     .gte("entry_date", from)
     .lte("entry_date", to)
@@ -276,6 +278,8 @@ export async function loadFinanceEntries(supabase: Supabase, clubId: string, yea
     receiptType: (e.receipt_type as string | null) ?? null,
     createdBy: (e.created_by as string | null) ?? null,
     sponsorId: (e.sponsor_id as string | null) ?? null,
+    planId: (e.plan_id as string | null) ?? null,
+    planIndex: (e.plan_index as number | null) ?? null,
   }));
 }
 
@@ -304,6 +308,29 @@ export async function loadSponsors(supabase: Supabase, clubId: string): Promise<
     startsOn: (s.starts_on as string | null) ?? null,
     endsOn: (s.ends_on as string | null) ?? null,
     note: (s.note as string | null) ?? null,
+  }));
+}
+
+/** The club's recurring payments (lib/board/plans.ts), all years. */
+export async function loadPlans(supabase: Supabase, clubId: string): Promise<FinancePlan[]> {
+  const { data } = await supabase
+    .from("board_finance_plans")
+    .select("id, kind, line_name, description, sponsor_id, every_unit, every_count, first_date, amount, parts, times, ended_on")
+    .eq("club_id", clubId)
+    .order("first_date");
+  return (data ?? []).map((p) => ({
+    id: p.id as string,
+    kind: p.kind as BudgetKind,
+    lineName: p.line_name as string,
+    description: p.description as string,
+    sponsorId: (p.sponsor_id as string | null) ?? null,
+    everyUnit: p.every_unit as PlanUnit,
+    everyCount: Number(p.every_count),
+    firstDate: p.first_date as string,
+    amount: p.amount === null ? null : Number(p.amount),
+    parts: p.parts ? (p.parts as (number | string)[]).map(Number) : null,
+    times: p.times === null ? null : Number(p.times),
+    endedOn: (p.ended_on as string | null) ?? null,
   }));
 }
 

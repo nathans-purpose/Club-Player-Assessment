@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Peek } from "@/components/peek";
 import { APP_NAME } from "@/lib/config";
-import { loadSponsors } from "@/lib/board/data";
+import { loadPlans, loadSponsors } from "@/lib/board/data";
+import { openPayments } from "@/lib/board/plans";
 import { cashByMonth, type CashMonth } from "@/lib/board/finance";
 import { type BudgetKind, kronor, MONTHS_SHORT, monthName, shortDate } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
@@ -32,7 +33,10 @@ async function Cash({ params, searchParams }: Props) {
   const f = await loadFinanceYear(clubId, query.ar);
   const { budget, year, startMonth, today } = f;
   const sponsors = (await loadSponsors(f.supabase, clubId)).map(({ id, name }) => ({ id, name }));
-  const months = cashByMonth(budget.entries, budget.lines, year, startMonth, budget.openingBalance, today);
+  const plans = await loadPlans(f.supabase, clubId);
+  const open = openPayments(plans, budget.entries, f.range);
+  const months = cashByMonth(budget.entries, budget.lines, year, startMonth, budget.openingBalance, today, open);
+  const yearEnd = open.length > 0 ? months.at(-1)?.projected : null;
   const past = months.filter((m) => m.balance !== null);
   const now = past.at(-1)?.balance ?? budget.openingBalance ?? 0;
   const income = months.reduce((s, m) => s + m.income, 0);
@@ -64,7 +68,7 @@ async function Cash({ params, searchParams }: Props) {
         )}
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
+      <dl className={`grid grid-cols-2 gap-x-6 gap-y-3 ${yearEnd !== null && yearEnd !== undefined ? "sm:grid-cols-6" : "sm:grid-cols-5"}`}>
         <Stat label={t("board.finance.cashNow", "I kassan nu")} value={kronor(now)} tone={now < 0 ? "text-danger" : "text-primary-ink"} big />
         <Stat
           label={t("board.finance.opening", "Ingående kassa")}
@@ -78,6 +82,9 @@ async function Cash({ params, searchParams }: Props) {
           value={lowest ? kronor(lowest.balance ?? 0) : "–"}
           extra={lowest ? <span className="text-xs text-muted">{monthName(lowest.month)}</span> : null}
         />
+        {yearEnd !== null && yearEnd !== undefined && (
+          <Stat label={t("board.finance.yearEndPlanned", "Väntat vid årets slut")} value={kronor(yearEnd)} tone={yearEnd < 0 ? "text-danger" : ""} />
+        )}
       </dl>
       {budget.openingBalance === null && budget.entries.length > 0 && (
         <p className="-mt-1 text-xs text-muted">
@@ -117,12 +124,22 @@ const COST = "color-mix(in srgb, var(--foreground) 38%, transparent)";
  * under the mouse and opens its entries.
  */
 function CashChart({ months, today, kinds }: { months: CashMonth[]; today: string; kinds: Map<string, BudgetKind> }) {
-  const balances = months.flatMap((m) => (m.balance === null ? [] : [m.balance]));
+  const balances = months.flatMap((m) => [...(m.balance === null ? [] : [m.balance]), ...(m.planned.length && m.projected !== null ? [m.projected] : [])]);
   const ticks = axisTicks(Math.min(0, ...balances), Math.max(0, ...balances));
   const lo = ticks[0];
   const hi = ticks.at(-1)!;
   const y = (v: number) => (hi === lo ? 50 : ((hi - v) / (hi - lo)) * 100);
-  const flow = Math.max(1, ...months.map((m) => Math.max(m.income, m.expense)));
+  const plannedIn = (m: CashMonth) => m.planned.filter((p) => p.kind === "income").reduce((s, p) => s + p.amount, 0);
+  const plannedOut = (m: CashMonth) => m.planned.filter((p) => p.kind === "expense").reduce((s, p) => s + p.amount, 0);
+  const flow = Math.max(1, ...months.map((m) => Math.max(m.income + plannedIn(m), m.expense + plannedOut(m))));
+  const lastReal = months.filter((m) => m.balance !== null).at(-1);
+  const ahead =
+    lastReal && months.some((m) => m.planned.length > 0)
+      ? [
+          `${((lastReal.index + 0.5) / 12) * 100},${y(lastReal.balance!)}`,
+          ...months.filter((m) => m.index > lastReal.index && m.projected !== null).map((m) => `${((m.index + 0.5) / 12) * 100},${y(m.projected!)}`),
+        ]
+      : [];
   const flowTicks = axisTicks(0, flow);
   const flowMax = flowTicks.at(-1)!;
   const points = months.filter((m) => m.balance !== null).map((m) => `${((m.index + 0.5) / 12) * 100},${y(m.balance!)}`);
@@ -166,6 +183,18 @@ function CashChart({ months, today, kinds }: { months: CashMonth[]; today: strin
                   <polyline points={points.join(" ")} fill="none" stroke={INCOME} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
                 </>
               )}
+              {ahead.length > 1 && (
+                <polyline
+                  points={ahead.join(" ")}
+                  fill="none"
+                  stroke={INCOME}
+                  strokeOpacity="0.7"
+                  strokeWidth="2"
+                  strokeDasharray="5 4"
+                  vectorEffect="non-scaling-stroke"
+                  strokeLinejoin="round"
+                />
+              )}
             </svg>
             {months.map((m) =>
               m.balance === null ? null : (
@@ -190,6 +219,12 @@ function CashChart({ months, today, kinds }: { months: CashMonth[]; today: strin
             <span className="size-2.5 rounded-sm" style={{ background: COST }} aria-hidden="true" />
             {t("board.finance.out", "Ut")}
           </span>
+          {months.some((m) => m.planned.length > 0) && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="planned-bar size-2.5 rounded-sm" style={{ color: INCOME }} aria-hidden="true" />
+              {t("board.finance.plannedLegend", "Återkommande, kommer")}
+            </span>
+          )}
         </div>
 
         {/* In and out */}
@@ -207,8 +242,14 @@ function CashChart({ months, today, kinds }: { months: CashMonth[]; today: strin
             ))}
             {months.map((m) => (
               <span key={m.index} className="relative flex items-end justify-center gap-0.5 px-[14%]" aria-hidden="true">
-                <span className="w-1/2 max-w-4 rounded-t" style={{ height: `${(m.income / flowMax) * 100}%`, background: INCOME }} />
-                <span className="w-1/2 max-w-4 rounded-t" style={{ height: `${(m.expense / flowMax) * 100}%`, background: COST }} />
+                <span className="flex h-full w-1/2 max-w-4 flex-col justify-end">
+                  {plannedIn(m) > 0 && <span className="planned-bar rounded-t" style={{ height: `${(plannedIn(m) / flowMax) * 100}%`, color: INCOME }} />}
+                  <span className={plannedIn(m) > 0 ? "" : "rounded-t"} style={{ height: `${(m.income / flowMax) * 100}%`, background: INCOME }} />
+                </span>
+                <span className="flex h-full w-1/2 max-w-4 flex-col justify-end">
+                  {plannedOut(m) > 0 && <span className="planned-bar rounded-t" style={{ height: `${(plannedOut(m) / flowMax) * 100}%`, color: COST }} />}
+                  <span className={plannedOut(m) > 0 ? "" : "rounded-t"} style={{ height: `${(m.expense / flowMax) * 100}%`, background: COST }} />
+                </span>
               </span>
             ))}
           </div>
@@ -222,7 +263,7 @@ function CashChart({ months, today, kinds }: { months: CashMonth[]; today: strin
               label={`${monthName(m.month)} ${m.year}: ${t("board.finance.showMonth", "visa månadens poster")}`}
               title={`${monthName(m.month)} ${m.year}`}
               closeLabel={t("common.close", "Stäng")}
-              tip={m.balance === null ? undefined : `${kronor(m.balance)}`}
+              tip={m.balance !== null ? kronor(m.balance) : m.projected !== null && m.planned.length ? `≈ ${kronor(m.projected)}` : undefined}
               className="h-full !rounded-lg"
               detail={<MonthDetail month={m} today={today} kinds={kinds} />}
             >
@@ -262,6 +303,22 @@ function MonthDetail({ month, today, kinds }: { month: CashMonth; today: string;
           <dd className="font-semibold">{month.balance === null ? "–" : kronor(month.balance)}</dd>
         </div>
       </dl>
+      {month.planned.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <h3 className="text-xs font-semibold text-muted">{t("board.finance.plannedMonth", "Återkommande som ska komma")}</h3>
+          <ul className="flex flex-col rounded-lg bg-surface-muted px-3 py-1">
+            {month.planned.map((p, i) => (
+              <li key={i} className="flex items-center gap-2 border-t border-border/60 py-1.5 first:border-t-0">
+                <span className={`num w-14 shrink-0 text-xs ${p.date <= today ? "font-semibold text-danger" : "text-muted"}`}>{shortDate(p.date, today)}</span>
+                <span className="min-w-0 flex-1 truncate">{p.description}</span>
+                <span className={`num whitespace-nowrap ${p.kind === "expense" ? "" : "text-primary-ink"}`}>
+                  {kronor(p.kind === "expense" ? -p.amount : p.amount, { sign: true })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {month.entries.length === 0 ? (
         <p className="text-muted">{t("board.finance.noMonthEntries", "Inga poster den här månaden.")}</p>
       ) : (
