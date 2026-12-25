@@ -29,9 +29,9 @@ async function PitchRoles({ params, searchParams }: PageProps<"/klubb/[clubId]/s
   const [staff, idea] = await Promise.all([loadStaff(context), loadPlayingIdea(context.supabase, context.team.id)]);
   const writable = myWritableParts(context, staff);
   const canWrite = writable.includes("game");
-  if (!canWrite && !canReadPart(staff.me, "game", staff.rules)) notFound();
+  if (!canWrite && !canReadPart(staff.mine, "game", staff.rules)) notFound();
   // "Spara och fortsätt" follows only the role's own parts; a part filled in as a stand-in only closes.
-  const steps = flowSteps(ownParts(staff.me), Boolean(onboardingNext));
+  const steps = flowSteps(ownParts(staff.mine), Boolean(onboardingNext));
 
   return (
     <>

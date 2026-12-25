@@ -11,9 +11,19 @@ export type Note = { id: string; part: Part; body: string; authorId: string; max
 
 export type Staff = {
   roles: StaffRole[];
-  /** The signed-in member's role; null when they have none. */
+  /** The signed-in member's main role; null when they have none. */
   me: StaffRole | null;
-  members: { userId: string; name: string; isAdmin: boolean; roleId: string | null }[];
+  /** Every role the signed-in member holds, the main role first (TJ, 2026-12-25: one person can be several roles). */
+  mine: StaffRole[];
+  members: {
+    userId: string;
+    name: string;
+    isAdmin: boolean;
+    /** The main role. */
+    roleId: string | null;
+    /** Further roles, beside the main role. */
+    extraRoleIds: string[];
+  }[];
   /** part → role ids that may read it. */
   rules: Record<Part, string[]>;
   /** part → may the author hide single answers further. */
@@ -28,9 +38,10 @@ const emptyByPart = <T,>(make: () => T) =>
 
 export async function loadStaff(context: Pick<ClubContext, "supabase" | "userId" | "club">): Promise<Staff> {
   const { supabase, userId, club } = context;
-  const [{ data: roleRows }, { data: memberRows }, { data: ruleRows }, { data: partRows }] = await Promise.all([
+  const [{ data: roleRows }, { data: memberRows }, { data: extraRows }, { data: ruleRows }, { data: partRows }] = await Promise.all([
     supabase.from("staff_roles").select("id, key, name, level, area").eq("club_id", club.id).order("sort_order").order("name"),
     supabase.from("club_members").select("user_id, role, staff_role_id").eq("club_id", club.id),
+    supabase.from("club_member_roles").select("user_id, staff_role_id").eq("club_id", club.id),
     supabase.from("visibility_rules").select("part, staff_role_id").eq("club_id", club.id),
     supabase.from("visibility_parts").select("part, author_may_restrict").eq("club_id", club.id),
   ]);
@@ -51,10 +62,18 @@ export async function loadStaff(context: Pick<ClubContext, "supabase" | "userId"
   const mayRestrict = emptyByPart(() => false);
   for (const p of partRows ?? []) if (isPart(p.part)) mayRestrict[p.part] = Boolean(p.author_may_restrict);
 
+  const extras = new Map<string, string[]>();
+  for (const r of extraRows ?? []) extras.set(r.user_id as string, [...(extras.get(r.user_id as string) ?? []), r.staff_role_id as string]);
   const myRoleId = (memberRows ?? []).find((m) => m.user_id === userId)?.staff_role_id as string | null | undefined;
+  const mine = [
+    ...roles.filter((r) => r.id === myRoleId),
+    ...roles.filter((r) => r.id !== myRoleId && (extras.get(userId) ?? []).includes(r.id)),
+  ];
   return {
     roles,
-    me: roles.find((r) => r.id === myRoleId) ?? null,
+    // Without a main role, the first further role stands in as main.
+    me: mine[0] ?? null,
+    mine,
     members: (memberRows ?? [])
       .map((m) => ({
         userId: m.user_id as string,
@@ -62,6 +81,7 @@ export async function loadStaff(context: Pick<ClubContext, "supabase" | "userId"
         name: names.get(m.user_id as string) || roles.find((r) => r.id === m.staff_role_id)?.name || "Ledare",
         isAdmin: m.role === "admin",
         roleId: (m.staff_role_id as string | null) ?? null,
+        extraRoleIds: (extras.get(m.user_id as string) ?? []).filter((id) => id !== m.staff_role_id),
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "sv")),
     rules,
@@ -110,12 +130,12 @@ export async function loadStoredProfile(supabase: Supabase, teamId: string): Pro
 
 /** The roles someone in the club holds, for writableParts(). */
 export function heldRoles(staff: Staff): StaffRole[] {
-  return staff.roles.filter((r) => staff.members.some((m) => m.roleId === r.id));
+  return staff.roles.filter((r) => staff.members.some((m) => m.roleId === r.id || m.extraRoleIds.includes(r.id)));
 }
 
 /** The parts the signed-in member fills in (see writableParts). */
 export function myWritableParts(context: Pick<ClubContext, "role">, staff: Staff): Part[] {
-  return writableParts({ myRole: staff.me, isAdmin: context.role === "admin", heldRoles: heldRoles(staff) });
+  return writableParts({ myRole: staff.mine, isAdmin: context.role === "admin", heldRoles: heldRoles(staff) });
 }
 
 /** Display names of the people who wrote answers, for "Ifyllt av". */

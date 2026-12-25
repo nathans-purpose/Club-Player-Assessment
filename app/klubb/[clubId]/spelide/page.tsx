@@ -47,7 +47,7 @@ async function PlayingIdea({ params }: Pick<PageProps<"/klubb/[clubId]/spelide">
   // Only the board and the Ekonom get the budget (RLS and Ekonomi's own check).
   const budget = access.finance ? await loadBudget(supabase, clubId, thisYear) : null;
   const writable = myWritableParts(context, staff);
-  const reads = (part: Part) => writable.includes(part) || canReadPart(staff.me, part, staff.rules);
+  const reads = (part: Part) => writable.includes(part) || canReadPart(staff.mine, part, staff.rules);
   const base = `/klubb/${clubId}/spelide`;
   const href = (part: Part) => `${base}/${PART_SLUGS[part]}`;
   const mine = (part: Part) => writable.includes(part);

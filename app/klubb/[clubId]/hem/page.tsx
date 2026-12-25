@@ -69,7 +69,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
   const context = await requireClubMember(clubId);
   const nav = await loadClubNav(clubId);
   const { supabase, team, season } = context;
-  const slots = homeLayout(nav?.menu.main ?? [], nav?.area ?? null);
+  const slots = homeLayout(nav?.homeMenu ?? [], nav?.area ?? null);
   const cards = new Set(slots.map((s) => s.card));
   const boardTiles = cards.has("meetings") || cards.has("decisions");
   const base = `/klubb/${clubId}`;
@@ -312,7 +312,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
                     base={base}
                     showIdea={nav?.menu.main.includes("playingIdea") ?? false}
                     showSeason={nav?.menu.main.includes("season") ?? false}
-                    parts={IDEA_PARTS.filter((part) => staff && canReadPart(staff.me, part, staff.rules))
+                    parts={IDEA_PARTS.filter((part) => staff && canReadPart(staff.mine, part, staff.rules))
                       .map((part) => ({
                         label: PART_LABELS[part],
                         href: `${base}/spelide/${PART_SLUGS[part]}`,

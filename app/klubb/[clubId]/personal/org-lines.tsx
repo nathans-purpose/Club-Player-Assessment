@@ -10,7 +10,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 // under them sit beside the line, never on it.
 //
 // Anchors:  data-org-anchor="g-<group id> m-<member id> …" (space separated)
-// Targets:  data-org-child="<anchor key>" data-org-kind="group" | "person"
+// Targets:  data-org-child="<anchor key>" data-org-kind="group" | "person" | "member"
 
 type Line = { d: string; person: boolean };
 
@@ -35,12 +35,14 @@ export function OrgLines({ children }: { children: ReactNode }) {
         if (!from || from.width === 0) return;
         const to = el.getBoundingClientRect();
         const person = el.dataset.orgKind === "person";
+        const member = el.dataset.orgKind === "member";
         const ax = Math.round(from.left + from.width / 2 - base.left);
         const ay = Math.round(from.bottom - base.top);
         const tx = Math.round(to.left + to.width / 2 - base.left);
         const ty = Math.round(to.top - base.top);
         // Person lines turn a little higher, so they never run along a group's line.
-        const mid = Math.max(ay + 6, ty - (person ? 26 : 12));
+        // Members hang from a line just above their row.
+        const mid = Math.max(ay + 6, ty - (person ? 26 : member ? 10 : 12));
         next.push({ d: `M${ax} ${ay} V${mid} H${tx} V${ty}`, person });
       });
       setLines(next);

@@ -72,10 +72,13 @@ function WideTree({ node, e }: { node: OrgNode } & E) {
   const left = [...node.members.filter((m) => sideOf.get(m.memberId) === "left"), ...plain.slice(0, cut)];
   const right = [...plain.slice(cut), ...node.members.filter((m) => sideOf.get(m.memberId) === "right")];
   const anchor = [`g-${node.id}`, node.lead ? `m-${node.lead.memberId}` : ""].join(" ").trim();
+  const top = node.lead ? `m-${node.lead.memberId}` : `g-${node.id}`;
   const chips = (people: OrgPerson[], side: "left" | "right") => (
     <ul className={`flex min-w-0 flex-1 flex-wrap gap-2 ${side === "left" ? "justify-end" : "justify-start"}`}>
       {people.map((m) => (
-        <li key={m.memberId}>
+        <li key={m.memberId} className="flex flex-col items-center">
+          {/* Everyone in the group hangs from its leader (TJ, 2026-12-25). */}
+          <span aria-hidden="true" className="block h-0 w-0" data-org-child={top} data-org-kind="member" />
           <MemberChip person={m} e={e} />
         </li>
       ))}
@@ -89,7 +92,7 @@ function WideTree({ node, e }: { node: OrgNode } & E) {
         {node.lead && <LeadCard person={node.lead} depth={node.depth} e={e} />}
       </div>
       {node.members.length > 0 && (
-        <div className="mt-3 flex w-full items-start">
+        <div className="mt-7 flex w-full items-start">
           {chips(left, "left")}
           {/* The group's line passes down through this gap. */}
           <span aria-hidden="true" className="w-10 shrink-0" />
@@ -228,9 +231,6 @@ function LeadCard({ person, depth, e }: { person: OrgPerson; depth: number } & E
           </span>
         )}
         <span className="mt-2 block truncate text-sm font-semibold">{person.name}</span>
-        {person.title && person.roleName && person.title !== person.roleName && (
-          <span className="block truncate text-xs text-muted">{person.roleName}</span>
-        )}
       </span>
     </span>
   );
