@@ -21,6 +21,8 @@ import { SeasonPicker } from "./season-picker";
 import { viewSeason } from "./season-actions";
 import { canCreateClub } from "@/lib/platform";
 import { TeamSwitcher } from "./team-switcher";
+import { loadBoardAccess } from "@/lib/board/data";
+import { MeetingReminder, type ReminderMeeting } from "./meeting-reminder";
 
 export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[clubId]">) {
   return (
@@ -83,9 +85,33 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
             {children}
           </div>
         </div>
+        <Suspense fallback={null}>
+          <Reminder params={params} />
+        </Suspense>
       </div>
     </TextEditProvider>
   );
+}
+
+/** Meetings whose reminder goes to the member's role, for the pop-up before they start. */
+async function Reminder({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
+  const { clubId } = await params;
+  const context = await loadClubContext(clubId);
+  if (!context) return null;
+  const { data } = await context.supabase.rpc("my_meeting_reminders", { p_club_id: clubId });
+  const rows = (data ?? []) as { id: string; title: string; held_on: string; starts_at: string; place: string | null; remind_minutes: number; can_open: boolean }[];
+  if (!rows.length) return null;
+  const access = await loadBoardAccess(clubId);
+  const meetings: ReminderMeeting[] = rows.map((m) => ({
+    id: m.id,
+    title: m.title,
+    heldOn: m.held_on,
+    startsAt: m.starts_at.slice(0, 5),
+    place: m.place,
+    remindMinutes: m.remind_minutes,
+    canOpen: m.can_open,
+  }));
+  return <MeetingReminder clubId={clubId} meetings={meetings} canWrite={access.board} />;
 }
 
 async function ClubTheme({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {

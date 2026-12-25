@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { APP_NAME } from "@/lib/config";
 import { loadAgenda, loadBoardYear, loadDecisions, loadMeetings, loadMemberNames, requireBoard } from "@/lib/board/data";
 import { boardYearLabel, boardYearRange } from "@/lib/board/year";
-import { type AgendaItem, type Decision, type Meeting, longDate, MONTHS_SHORT, names, splitMeetings } from "@/lib/board/model";
+import { type AgendaItem, type Decision, type Meeting, longDate, MONTHS_SHORT, names, REMINDER_CHOICES, splitMeetings } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
 import {
   deleteAgendaItem,
@@ -97,6 +97,7 @@ async function Meetings({ params, searchParams }: Props) {
             meeting={editingDetails ? chosen : null}
             kind={editingDetails && chosen ? chosen.kind : isMeetingKind(query.typ) ? query.typ : "board"}
             earlier={meetings}
+            roles={(await supabase.from("staff_roles").select("id, name, area").eq("club_id", clubId).order("sort_order")).data ?? []}
           />
         ) : chosen ? (
           <>
@@ -563,7 +564,19 @@ function KindChooser({ base }: { base: string }) {
   );
 }
 
-function MeetingForm({ clubId, meeting, kind, earlier }: { clubId: string; meeting: Meeting | null; kind: MeetingKind; earlier: Meeting[] }) {
+function MeetingForm({
+  clubId,
+  meeting,
+  kind,
+  earlier,
+  roles,
+}: {
+  clubId: string;
+  meeting: Meeting | null;
+  kind: MeetingKind;
+  earlier: Meeting[];
+  roles: { id: string; name: string; area: string }[];
+}) {
   const base = `/klubb/${clubId}/styrelse`;
   const back = meeting ? `${base}?mote=${meeting.id}` : `${base}?nytt=1`;
   const type = MEETING_TYPES[kind];
@@ -614,6 +627,41 @@ function MeetingForm({ clubId, meeting, kind, earlier }: { clubId: string; meeti
           <input name="adjusters" maxLength={160} defaultValue={meeting?.adjusters ?? ""} className={field} />
         </label>
       </div>
+      <div className={label}>
+        <label htmlFor="remind_minutes">{t("board.meetings.reminder", "Påminnelse")}</label>
+        <select id="remind_minutes" name="remind_minutes" aria-describedby="remind_hint" defaultValue={meeting ? (meeting.remindMinutes ?? "") : 15} className={`${field} sm:max-w-xs`}>
+          {REMINDER_CHOICES.map((c) => (
+            <option key={c.label} value={c.minutes ?? ""}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <p id="remind_hint" className="font-normal">
+          {t("board.meetings.reminderHint", "En ruta dyker upp var man än är på sidan. Styrelsen kan starta mötet direkt därifrån. Kräver att mötet har en tid.")}
+        </p>
+      </div>
+      {roles.length > 0 && (
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1 text-xs font-medium text-muted">{t("board.meetings.reminderWho", "Vilka får påminnelsen?")}</legend>
+          <div className="flex flex-wrap gap-2">
+            {roles.map((r) => (
+              <label key={r.id} className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-tile has-[:checked]:font-semibold">
+                <input
+                  type="checkbox"
+                  name="remind_roles"
+                  value={r.id}
+                  defaultChecked={meeting ? meeting.remindRoleIds.includes(r.id) : r.area === "board"}
+                  className="size-4 accent-[var(--primary)]"
+                />
+                {r.name}
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-muted">
+            {t("board.meetings.reminderWhoHint", "Den som inte får läsa Styrelse ser bara mötets namn, tid och plats, aldrig dagordningen.")}
+          </p>
+        </fieldset>
+      )}
       {!meeting && kind === "other" && earlier.length > 0 && (
         <label className={label}>
           {t("board.meetings.copyFrom", "Utgå från dagordningen i ett tidigare möte (valfritt)")}

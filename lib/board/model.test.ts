@@ -183,3 +183,16 @@ describe("board years", () => {
     ]);
   });
 });
+
+describe("reminder before a meeting", () => {
+  it("shows from the chosen minutes before until two hours after the start", async () => {
+    const { reminderWindow } = await import("./model");
+    const w = reminderWindow("2027-02-10", "19:00", 15)!;
+    expect(w.start).toEqual(new Date(2027, 1, 10, 19, 0));
+    expect(w.from).toEqual(new Date(2027, 1, 10, 18, 45));
+    expect(w.to).toEqual(new Date(2027, 1, 10, 21, 0));
+    expect(reminderWindow("2027-02-10", "19:00", 1440)!.from).toEqual(new Date(2027, 1, 9, 19, 0));
+    expect(reminderWindow("2027-02-10", null, 15)).toBeNull();
+    expect(reminderWindow("2027-02-10", "19:00", null)).toBeNull();
+  });
+});
