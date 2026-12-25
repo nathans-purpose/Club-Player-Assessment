@@ -9,14 +9,12 @@ export function Facts({ overview, copy }: { overview: Overview; copy: OverviewCo
   const { facts } = overview;
   const name = (id: string) => overview.categories.find((c) => c.id === id)?.name ?? "";
   const squad = [
-    ...SQUAD_GROUPS.filter((g) => facts.groupCounts[g] > 0).map(
-      (g) => `${facts.groupCounts[g]} ${copy.groups[g].toLocaleLowerCase("sv")}`,
-    ),
-    ...(facts.withoutGroup > 0 ? [copy.facts.withoutGroup.replace("{n}", String(facts.withoutGroup))] : []),
+    ...SQUAD_GROUPS.map((g) => `${facts.naturalCounts[g]} ${copy.facts.people[g][facts.naturalCounts[g] === 1 ? 0 : 1]}`),
+    ...(facts.withoutNatural > 0 ? [copy.facts.withoutNatural.replace("{n}", String(facts.withoutNatural))] : []),
   ];
 
   const items = [
-    squad.length > 0 && copy.facts.squad.replace("{list}", squad.join(", ")),
+    overview.players.length > 0 && copy.facts.squad.replace("{list}", squad.join(", ")),
     facts.thinPositions.length > 0
       ? copy.facts.thin.replace(
           "{list}",

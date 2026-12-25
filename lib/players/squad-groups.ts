@@ -1,3 +1,5 @@
+import type { PositionCode } from "@/lib/positions";
+
 export const SQUAD_GROUPS = ["MV", "FÖ", "MF", "AN"] as const;
 export type SquadGroup = (typeof SQUAD_GROUPS)[number];
 
@@ -6,6 +8,23 @@ export const SQUAD_GROUP_LABELS: Record<SquadGroup, string> = {
   FÖ: "Försvar",
   MF: "Mittfält",
   AN: "Anfall",
+};
+
+/** Which squad group (line) each pitch position belongs to. */
+export const POSITION_SQUAD_GROUP: Record<PositionCode, SquadGroup> = {
+  MV: "MV",
+  VB: "FÖ",
+  VMB: "FÖ",
+  HMB: "FÖ",
+  HB: "FÖ",
+  DM: "MF",
+  VM: "MF",
+  CM: "MF",
+  HM: "MF",
+  OM: "MF",
+  VY: "AN",
+  HY: "AN",
+  A: "AN",
 };
 
 export function isSquadGroup(value: unknown): value is SquadGroup {

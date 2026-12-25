@@ -453,7 +453,7 @@ export function UpcomingCard({ base, today, entries }: { base: string; today: st
         // One column, standing over both rows on the right.
         // Scrolls inside the card when the list doesn't fit (TJ, 2026-12-25), so it is focusable for the keyboard.
         <ol
-          className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-primary-ink"
+          className="-mx-1 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-primary-ink"
           tabIndex={0}
           aria-label={t("home.upcoming.title", "Närmaste")}
         >
