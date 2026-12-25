@@ -2,7 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { isUuid, loadClubContext, requireClubMember, type ClubContext } from "@/lib/assessment/data";
 import { isMenuItemOff } from "@/lib/settings/features";
-import { connectionFor } from "./connection";
+import { connectionFor, type PostStats } from "./connection";
 import { isPostKind, MEDIA_BUCKET, parseMedia, type Media, type Platform, type PostKind, type PostStatus } from "./model";
 
 type Supabase = ClubContext["supabase"];
@@ -23,6 +23,8 @@ export type Post = {
   test: boolean;
   error: string | null;
   createdAt: string;
+  stats: PostStats | null;
+  statsAt: string | null;
 };
 
 export type Comment = {
@@ -68,7 +70,10 @@ export async function loadAccount(supabase: Supabase, clubId: string, platform: 
   return data ? { handle: data.handle as string, mode: data.mode === "live" ? "live" : "test" } : null;
 }
 
-const POST_SELECT = "id, kind, caption, location, tagged, alt_text, media, status, scheduled_at, published_at, test, error, created_at";
+const POST_SELECT =
+  "id, kind, caption, location, tagged, alt_text, media, status, scheduled_at, published_at, test, error, created_at, external_id, stat_likes, stat_comments, stat_shares, stat_saves, stat_reach, stat_views, stats_at";
+
+const num = (v: unknown) => (typeof v === "number" ? v : null);
 
 /** Links to a post's files that live an hour, made in one call for all posts. */
 async function withUrls(supabase: Supabase, clubId: string, rows: Record<string, unknown>[]): Promise<Post[]> {
@@ -93,6 +98,17 @@ async function withUrls(supabase: Supabase, clubId: string, rows: Record<string,
     test: Boolean(r.test),
     error: (r.error as string | null) ?? null,
     createdAt: r.created_at as string,
+    stats: r.stats_at
+      ? {
+          likes: num(r.stat_likes),
+          comments: num(r.stat_comments),
+          shares: num(r.stat_shares),
+          saves: num(r.stat_saves),
+          reach: num(r.stat_reach),
+          views: num(r.stat_views),
+        }
+      : null,
+    statsAt: (r.stats_at as string | null) ?? null,
   }));
 }
 
@@ -229,4 +245,62 @@ export async function publishDue(supabase: Supabase, clubId: string): Promise<vo
     .limit(10);
   if (!data?.length) return;
   for (const post of await withUrls(supabase, clubId, data)) await publishPost(supabase, clubId, post, account);
+}
+
+/** Published posts since a moment, newest first, for Statistik. */
+export async function loadPublishedSince(supabase: Supabase, clubId: string, since: Date): Promise<Post[]> {
+  const { data } = await supabase
+    .from("marketing_posts")
+    .select(POST_SELECT)
+    .eq("club_id", clubId)
+    .eq("platform", "instagram")
+    .eq("status", "published")
+    .gte("published_at", since.toISOString())
+    .order("published_at", { ascending: false })
+    .limit(100);
+  return withUrls(supabase, clubId, data ?? []);
+}
+
+/** How long fetched numbers are kept before they are asked for again. */
+const STATS_FRESH_MS = 30 * 60000;
+
+/**
+ * Fetches new numbers for the published posts of the last 90 days whose
+ * numbers are older than half an hour. Runs when Statistik is opened.
+ */
+export async function refreshStats(supabase: Supabase, clubId: string): Promise<void> {
+  const account = await loadAccount(supabase, clubId);
+  if (!account) return;
+  const since = new Date(Date.now() - 90 * 86400000).toISOString();
+  const stale = new Date(Date.now() - STATS_FRESH_MS).toISOString();
+  const { data } = await supabase
+    .from("marketing_posts")
+    .select("id, kind, external_id, published_at, test")
+    .eq("club_id", clubId)
+    .eq("status", "published")
+    .gte("published_at", since)
+    .not("external_id", "is", null)
+    .or(`stats_at.is.null,stats_at.lt.${stale}`)
+    .limit(50);
+  for (const p of data ?? []) {
+    const link = connectionFor("instagram", p.test ? "test" : account.mode);
+    try {
+      const s = await link.stats(p.external_id as string, isPostKind(p.kind) ? p.kind : "image", new Date(p.published_at as string));
+      await supabase
+        .from("marketing_posts")
+        .update({
+          stat_likes: s.likes,
+          stat_comments: s.comments,
+          stat_shares: s.shares,
+          stat_saves: s.saves,
+          stat_reach: s.reach,
+          stat_views: s.views,
+          stats_at: new Date().toISOString(),
+        })
+        .eq("id", p.id as string)
+        .eq("club_id", clubId);
+    } catch {
+      // The old numbers stay; the next visit tries again.
+    }
+  }
 }

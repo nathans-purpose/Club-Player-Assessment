@@ -136,6 +136,70 @@ export async function loadAvailability(supabase: Supabase, playerIds: string[]):
   return new Map((data ?? []).flatMap((r) => (isAvailability(r.status) ? [[r.player_id as string, r.status]] : [])));
 }
 
+/** When each player is expected back, set by the medical staff. Every member reads it; no reason. */
+export async function loadExpectedBack(supabase: Supabase, playerIds: string[]): Promise<Map<string, string>> {
+  if (playerIds.length === 0) return new Map();
+  const { data } = await supabase
+    .from("player_availability")
+    .select("player_id, expected_back")
+    .in("player_id", playerIds)
+    .not("expected_back", "is", null);
+  return new Map((data ?? []).map((r) => [r.player_id as string, r.expected_back as string]));
+}
+
+export type PlayerInjury = {
+  id: string;
+  playerId: string;
+  kind: "injury" | "illness";
+  typeKey: string;
+  label: string | null;
+  side: "left" | "right" | null;
+  note: string | null;
+  startedOn: string;
+  expectedBack: string | null;
+  backOn: string | null;
+};
+
+export type HealthRecords = {
+  /** Player id → who said yes. */
+  consents: Map<string, { givenBy: "player" | "guardian"; givenOn: string }>;
+  injuries: PlayerInjury[];
+};
+
+/**
+ * Consents and injuries of a team. Only the medical role gets any rows (RLS);
+ * old injuries are purged first.
+ */
+export async function loadHealthRecords(supabase: Supabase, teamId: string, playerIds: string[]): Promise<HealthRecords> {
+  if (playerIds.length === 0) return { consents: new Map(), injuries: [] };
+  await supabase.rpc("purge_old_injuries", { p_team_id: teamId });
+  const [{ data: consents }, { data: injuries }] = await Promise.all([
+    supabase.from("player_health_consents").select("player_id, given_by, given_on").in("player_id", playerIds),
+    supabase
+      .from("player_injuries")
+      .select("id, player_id, kind, type_key, label, side, note, started_on, expected_back, back_on")
+      .in("player_id", playerIds)
+      .order("started_on", { ascending: false }),
+  ]);
+  return {
+    consents: new Map(
+      (consents ?? []).map((c) => [c.player_id as string, { givenBy: c.given_by as "player" | "guardian", givenOn: c.given_on as string }]),
+    ),
+    injuries: (injuries ?? []).map((i) => ({
+      id: i.id,
+      playerId: i.player_id,
+      kind: i.kind as PlayerInjury["kind"],
+      typeKey: i.type_key,
+      label: i.label,
+      side: i.side as PlayerInjury["side"],
+      note: i.note,
+      startedOn: i.started_on,
+      expectedBack: i.expected_back,
+      backOn: i.back_on,
+    })),
+  };
+}
+
 /**
  * Matches each player took part in this season, counted from the match reports
  * (started, or got minutes). `reported` is false while the season has no report

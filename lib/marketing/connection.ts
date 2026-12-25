@@ -1,5 +1,8 @@
 import "server-only";
 import type { Media, Platform, PostKind } from "./model";
+import { type PostStats, testStats } from "./stats";
+
+export type { PostStats };
 
 // The link between Regia and a service such as Instagram. The pages and the
 // database talk only to this interface, so the test link below can be
@@ -26,6 +29,8 @@ export interface SocialConnection {
   comments(externalId: string, since: Date | null): Promise<IncomingComment[]>;
   reply(commentExternalId: string | null, text: string): Promise<void>;
   setHidden(commentExternalId: string | null, hidden: boolean): Promise<void>;
+  /** The post's numbers now (Instagram's media insights). */
+  stats(externalId: string, kind: PostKind, publishedAt: Date): Promise<PostStats>;
 }
 
 /** Example comments, so Kommentarer can be tried in test mode. Clearly made up. */
@@ -55,6 +60,9 @@ export const testConnection: SocialConnection = {
   },
   async reply() {},
   async setHidden() {},
+  async stats(externalId, kind, publishedAt) {
+    return testStats(externalId, kind, publishedAt);
+  },
 };
 
 /**
