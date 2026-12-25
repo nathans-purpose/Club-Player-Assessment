@@ -22,6 +22,11 @@
   --part-3: color-mix(in srgb, var(--primary) 60%, var(--surface));
   --part-4: color-mix(in srgb, var(--primary) 44%, var(--surface));
   --part-5: color-mix(in srgb, var(--primary) 30%, var(--surface));
+  /* Squad groups in Datahub's radar: four calm, clearly different colours (TJ, 2026-12-25). */
+  --group-mv: #d9a43a;
+  --group-fo: #3d74b8;
+  --group-mf: #2f9a62;
+  --group-an: #c9573f;
   --primary: #1f5c3a;
   /* Text, links and focus rings in the brand colour; darker than --primary when that is too light to read. */
   --primary-ink: #1f5c3a;
@@ -86,6 +91,10 @@ html[data-theme="dark"] {
   --part-3: color-mix(in srgb, var(--primary) 56%, var(--foreground));
   --part-4: color-mix(in srgb, var(--primary) 41%, var(--foreground));
   --part-5: color-mix(in srgb, var(--primary) 27%, var(--foreground));
+  --group-mv: #e2b75c;
+  --group-fo: #6f9fe0;
+  --group-mf: #58c58b;
+  --group-an: #e57f66;
   --primary-ink: var(--primary-ink-dark);
   --danger: #f2555a;
   --glass: rgba(12, 18, 22, 0.78);
