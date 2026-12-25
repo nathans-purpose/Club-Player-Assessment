@@ -26,6 +26,8 @@ export const MENU_ITEMS = [
   "table",
   "playingIdea",
   "season",
+  // Marknadsföring (TJ, 2026-12-25): the club's Instagram, for admins, the board and the Marknadsansvarig.
+  "marketing",
 ] as const;
 export type MenuItem = (typeof MENU_ITEMS)[number];
 
@@ -46,6 +48,7 @@ export const MENU_PATHS: Record<MenuItem, string> = {
   staff: "personal",
   playingIdea: "spelide",
   season: "sasong",
+  marketing: "marknadsforing",
 };
 
 /** Other pages that belong to an item, so the item stays marked there: Bedöm spelare, Fastställ truppen and Ålder och kontrakt are part of Trupp. */
@@ -68,6 +71,7 @@ export const MENU_LABELS: Record<MenuItem, string> = {
   staff: "Personal",
   playingIdea: "Identitet",
   season: "Säsong",
+  marketing: "Marknadsföring",
 };
 
 /** A page under a menu item: the same pages as the tabs on the item's own pages. */
@@ -128,6 +132,11 @@ export const MENU_SUBPAGES: Partial<Record<MenuItem, readonly MenuSubPage[]>> = 
     { path: "matcher/monster", key: "matches.tab.patterns", label: "Mönster över säsongen" },
     { path: "matcher/motstandare", key: "matches.tab.opponents", label: "Motståndare" },
   ],
+  marketing: [
+    { path: "marknadsforing", key: "marketing.tab.new", label: "Nytt inlägg" },
+    { path: "marknadsforing/kommentarer", key: "marketing.tab.comments", label: "Kommentarer" },
+    { path: "marknadsforing/planerat", key: "marketing.tab.planned", label: "Planerat" },
+  ],
 };
 
 /**
@@ -159,13 +168,13 @@ export function currentSubPage(
 }
 
 /** Items that belong to the club as a whole rather than the daily work; shown under "Klubben". */
-export const CLUB_ITEMS: readonly MenuItem[] = ["playingIdea", "season"];
+export const CLUB_ITEMS: readonly MenuItem[] = ["playingIdea", "season", "marketing"];
 
 // What each role works with. Coaches (and roles without an area) see everything.
 const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
   // The board's menu is its own work (TJ, 2026-12-23): the squad in numbers stays, the daily sporting pages go.
   // Tabell is for everyone in the club, the board too (TJ, 2026-12-24).
-  board: ["home", "notices", "board", "finance", "staff", "datahub", "table", "playingIdea", "season"],
+  board: ["home", "notices", "board", "finance", "staff", "datahub", "table", "playingIdea", "season", "marketing"],
   sporting: ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea", "season"],
   coaching: MENU_ITEMS,
   // Rekryteringsteam (scouts and analysts, TJ 2026-12-24): coming opponents and match evaluations live under Match.
@@ -173,8 +182,8 @@ const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
   medical: ["home", "notices", "training", "table"],
   // Ekonom: the budget under Ekonomi (canSeeFinance) and the club's line.
   finance: ["home", "notices", "finance", "table", "playingIdea"],
-  // Marknadsansvarig: the matches and the club's line; the app has no marketing pages yet.
-  marketing: ["home", "notices", "match", "table", "playingIdea"],
+  // Marknadsansvarig: the club's Instagram, the matches and the club's line.
+  marketing: ["home", "notices", "marketing", "match", "table", "playingIdea"],
   other: MENU_ITEMS,
 };
 
@@ -187,6 +196,7 @@ export function clubMenu({
   canScout,
   canReadBoard = false,
   canSeeFinance = false,
+  canMarket = false,
   features = ALL_FEATURES,
 }: {
   area: StaffArea | null;
@@ -201,13 +211,15 @@ export function clubMenu({
   canReadBoard?: boolean;
   /** Ekonomi: the board's own members and the Ekonom, never a reader of Styrelse or an admin. */
   canSeeFinance?: boolean;
+  /** Marknadsföring: admins, the board and the Marknadsansvarig (can_manage_marketing()). */
+  canMarket?: boolean;
   /** The parts the club has chosen to use (Inställningar › Funktioner). A part that is off is gone for everyone. */
   features?: readonly ClubFeature[];
 }): Menu {
   // Datahub, Taktik, Scouting, Träning and Match need a team; Scouting also needs the right to scout.
   const exists = (item: MenuItem) =>
     !isMenuItemOff(item, features) &&
-    (item === "board" || item === "staff" ? canReadBoard : item === "finance" ? canSeeFinance : true) &&
+    (item === "board" || item === "staff" ? canReadBoard : item === "finance" ? canSeeFinance : item === "marketing" ? canMarket : true) &&
     (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" || item === "tactics" || item === "datahub" || item === "table" ? hasTeam : true);
   const mine = new Set<MenuItem>(area ? BY_AREA[area] : MENU_ITEMS);
   // A reader of Styrelse (e.g. the sporting director) has it in the menu too.

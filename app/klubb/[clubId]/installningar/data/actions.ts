@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 export type DataActionResult = { ok: boolean; message?: string };
 
 // Every bucket keeps a club's files under <club_id>/.
-const CLUB_BUCKETS = ["club-crests", "club-assets", "player-imports", "brand-imports", "finance-receipts"] as const;
+const CLUB_BUCKETS = ["club-crests", "club-assets", "player-imports", "brand-imports", "finance-receipts", "marketing-media"] as const;
 
 async function adminContext(clubId: string) {
   const context = isUuid(clubId) ? await loadClubContext(clubId) : null;
