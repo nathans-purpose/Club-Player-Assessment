@@ -1,7 +1,7 @@
 "use client";
 
 import { EditableText } from "@/components/text-edit";
-import { useEffect, useId, useRef, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
 import { RADAR_MAX, RADAR_MIN, radarRadius } from "@/lib/calc";
 import { formatScore } from "@/lib/format";
 import type { Overview } from "@/lib/overview";
@@ -15,38 +15,77 @@ const RADIUS = 58;
 const LABEL_RADIUS = 80;
 const RINGS = Array.from({ length: RADAR_MAX - RADAR_MIN }, (_, i) => RADAR_MIN + i + 1);
 
-function point(index: number, count: number, r: number): [number, number] {
+/**
+ * One colour in four shades, light to dark: how much of the club's ink colour
+ * is mixed into the card's surface. Works in light and dark mode alike.
+ */
+const GROUP_SHADE: Record<SquadGroup, number> = { MV: 22, FÖ: 46, MF: 72, AN: 100 };
+
+export function groupColor(group: SquadGroup): string {
+  return `color-mix(in srgb, var(--primary-ink) ${GROUP_SHADE[group]}%, var(--surface))`;
+}
+
+type Point = [number, number];
+
+function point(index: number, count: number, r: number): Point {
   const angle = -Math.PI / 2 + (index * 2 * Math.PI) / count;
   return [CENTER + r * Math.cos(angle), CENTER + r * Math.sin(angle)];
 }
 
-function polygon(values: (number | null)[]): string {
-  return values.map((v, i) => point(i, values.length, v === null ? 0 : radarRadius(v) * RADIUS).join(",")).join(" ");
+function corners(values: (number | null)[]): Point[] {
+  return values.map((v, i) => point(i, values.length, v === null ? 0 : radarRadius(v) * RADIUS));
 }
 
+function polygon(values: (number | null)[]): string {
+  return corners(values)
+    .map((p) => p.join(","))
+    .join(" ");
+}
+
+/** Ray casting: is (x, y) inside the polygon? */
+export function insidePolygon([x, y]: Point, poly: readonly Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** The category axis closest to the pointer's direction from the centre. */
+function nearestAxis([x, y]: Point, count: number): number {
+  const angle = Math.atan2(y - CENTER, x - CENTER) + Math.PI / 2;
+  const step = (2 * Math.PI) / count;
+  return ((Math.round(angle / step) % count) + count) % count;
+}
+
+type Hover = { at: Point; groups: SquadGroup[]; axis: number };
+
 /**
- * Rule 10: the category averages of the whole team against one squad group,
- * from 4 at the centre to 9 at the edge. Only the radar shows; the numbers
- * pop up beside it on hover or focus, and a tap pins them (phones have no hover).
+ * Rule 10: the category averages of every squad group, each a shade of one
+ * colour, with the whole team's average as a dashed line, from 4 at the centre
+ * to 9 at the edge. Pointing at the radar names the squad groups under the
+ * pointer (all of them where they overlap) with their value on the nearest
+ * category. A tap or Enter pins the full table (phones have no hover).
  */
 export function RadarCard({ overview, copy }: { overview: Overview; copy: OverviewCopy }) {
-  const groupsWithData = SQUAD_GROUPS.filter((g) => Object.values(overview.radar.groups[g]).some((v) => v !== null));
-  const [group, setGroup] = useState<SquadGroup>(groupsWithData.includes("MF") ? "MF" : (groupsWithData[0] ?? "MF"));
+  const groups = SQUAD_GROUPS.filter((g) => Object.values(overview.radar.groups[g]).some((v) => v !== null));
   const headingId = useId();
-  const selectId = useId();
   const detailsId = useId();
-  const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [pinned, setPinned] = useState(false);
+  const [hover, setHover] = useState<Hover | null>(null);
+  const [legendHover, setLegendHover] = useState<SquadGroup | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const open = pinned || hovered || focused;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const open = pinned || focused;
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setPinned(false);
-        setHovered(false);
         setFocused(false);
       }
     };
@@ -60,58 +99,49 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [open]);
+
   const { categories } = overview;
   const team = categories.map((c) => overview.radar.team[c.id]);
-  const selected = categories.map((c) => overview.radar.groups[group][c.id]);
+  const values = Object.fromEntries(
+    groups.map((g) => [g, categories.map((c) => overview.radar.groups[g][c.id])]),
+  ) as Record<SquadGroup, (number | null)[]>;
+  const shapes = Object.fromEntries(groups.map((g) => [g, corners(values[g])])) as Record<SquadGroup, Point[]>;
+
+  function track(e: ReactPointerEvent) {
+    const box = svgRef.current?.getBoundingClientRect();
+    if (!box || box.width === 0) return;
+    const at: Point = [((e.clientX - box.left) / box.width) * SIZE, ((e.clientY - box.top) / box.height) * SIZE];
+    const under = groups.filter((g) => insidePolygon(at, shapes[g]));
+    setHover(under.length ? { at, groups: under, axis: nearestAxis(at, categories.length) } : null);
+  }
+
+  // What is lit: the groups under the pointer, else the legend entry pointed at.
+  const lit: SquadGroup[] = hover?.groups ?? (legendHover ? [legendHover] : []);
+  // Lit groups are drawn last, so no other shape covers them.
+  const order = [...groups].sort((a, b) => Number(lit.includes(a)) - Number(lit.includes(b)));
 
   return (
     <section aria-labelledby={headingId} className="flex h-full flex-col gap-1 card p-3">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <EditableText as="h2" id={headingId} className="text-sm font-semibold" {...copy.editable.radar} />
-        {/* A small pill on top; the real select is a 44 px target laid over it. */}
-        <div className="relative inline-flex h-7 items-center gap-1 rounded-full border border-border bg-surface-muted px-2.5 text-xs font-semibold focus-within:outline-2 focus-within:outline-primary-ink">
-          <label htmlFor={selectId} className="sr-only">
-            {copy.radar.compare}
-          </label>
-          <span aria-hidden="true">{copy.groups[group]}</span>
-          <span aria-hidden="true" className="text-[10px] text-muted">
-            ▼
-          </span>
-          <select
-            id={selectId}
-            value={group}
-            onChange={(e) => setGroup(e.target.value as SquadGroup)}
-            className="absolute inset-x-0 top-1/2 h-11 w-full -translate-y-1/2 cursor-pointer appearance-none opacity-0"
-          >
-            {SQUAD_GROUPS.map((g) => (
-              <option key={g} value={g}>
-                {copy.groups[g]}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+      <EditableText as="h2" id={headingId} className="text-sm font-semibold" {...copy.editable.radar} />
 
       {categories.length < 3 ? (
         <p className="text-sm text-muted">{copy.radar.tooFew}</p>
       ) : (
-        <div
-          ref={wrapRef}
-          className="relative flex flex-1 flex-col justify-center"
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
-        >
+        <div ref={wrapRef} className="relative flex flex-1 flex-col justify-center">
           <button
             type="button"
             aria-expanded={open}
             aria-controls={detailsId}
             onClick={() => setPinned((p) => !p)}
-            onFocus={() => setFocused(true)}
+            onFocus={(e) => setFocused(e.currentTarget.matches(":focus-visible"))}
             onBlur={() => setFocused(false)}
+            onPointerMove={track}
+            onPointerDown={track}
+            onPointerLeave={() => setHover(null)}
             className="relative mx-auto block aspect-square w-full max-w-[19rem] rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
           >
             <span className="sr-only">{copy.radar.details}</span>
-            <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 h-full w-full" aria-hidden="true">
+            <svg ref={svgRef} viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 h-full w-full" aria-hidden="true">
               <g fill="none" stroke="var(--border)" strokeWidth="0.6">
                 {RINGS.map((v) => (
                   <polygon key={v} points={polygon(categories.map(() => v))} />
@@ -121,19 +151,44 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
                   return <line key={c.id} x1={CENTER} y1={CENTER} x2={x} y2={y} />;
                 })}
               </g>
+              {order.map((g) => {
+                const isLit = lit.includes(g);
+                const dimmed = lit.length > 0 && !isLit;
+                return (
+                  <polygon
+                    key={g}
+                    data-group={g}
+                    points={polygon(values[g])}
+                    fill={groupColor(g)}
+                    fillOpacity={isLit ? 0.38 : dimmed ? 0.04 : 0.14}
+                    stroke={groupColor(g)}
+                    strokeOpacity={dimmed ? 0.3 : 1}
+                    strokeWidth={isLit ? 2.2 : 1.3}
+                    strokeLinejoin="round"
+                    className="transition-[fill-opacity,stroke-opacity,stroke-width] duration-150"
+                  />
+                );
+              })}
+              {/* The team's average stays on top as the dashed line. */}
               <polygon
                 points={polygon(team)}
                 fill="none"
                 stroke="var(--foreground)"
                 strokeWidth="1.2"
                 strokeDasharray="3 2"
+                pointerEvents="none"
               />
-              <polygon
-                points={polygon(selected)}
-                fill="color-mix(in srgb, var(--scale-high) 40%, transparent)"
-                stroke="var(--primary)"
-                strokeWidth="1.5"
-              />
+              {hover && (
+                <line
+                  x1={CENTER}
+                  y1={CENTER}
+                  x2={point(hover.axis, categories.length, RADIUS)[0]}
+                  y2={point(hover.axis, categories.length, RADIUS)[1]}
+                  stroke="var(--foreground)"
+                  strokeOpacity="0.35"
+                  strokeWidth="1"
+                />
+              )}
             </svg>
             {categories.map((c, i) => {
               const [x, y] = point(i, categories.length, LABEL_RADIUS);
@@ -142,57 +197,114 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
                   key={c.id}
                   aria-hidden="true"
                   style={{ left: `${(x / SIZE) * 100}%`, top: `${(y / SIZE) * 100}%` }}
-                  className="absolute w-[30%] -translate-x-1/2 -translate-y-1/2 text-center text-[11px] font-semibold leading-tight hyphens-auto"
+                  className={`absolute w-[30%] -translate-x-1/2 -translate-y-1/2 text-center text-[11px] leading-tight hyphens-auto ${
+                    hover?.axis === i ? "font-bold" : "font-semibold"
+                  }`}
                 >
                   {c.name}
                 </span>
               );
             })}
+
+            {hover && (
+              <span
+                aria-hidden="true"
+                data-testid="radar-hover"
+                style={{
+                  left: `${(hover.at[0] / SIZE) * 100}%`,
+                  top: `${(hover.at[1] / SIZE) * 100}%`,
+                }}
+                // Beside the pointer, on the side away from the centre, so the shapes stay in view.
+                className={`pointer-events-none absolute z-20 w-max max-w-[13rem] -translate-y-1/2 rounded-lg border border-border bg-surface/95 px-2.5 py-1.5 text-left text-xs shadow-lg ${
+                  hover.at[0] >= CENTER ? "translate-x-4" : "-translate-x-[calc(100%+1rem)]"
+                }`}
+              >
+                <span className="block font-semibold">
+                  {hover.groups.length > 1
+                    ? copy.radar.overlap.replace("{n}", String(hover.groups.length))
+                    : copy.groups[hover.groups[0]]}
+                </span>
+                <span className="block text-muted">{categories[hover.axis].name}</span>
+                <span className="mt-1 flex flex-col gap-0.5">
+                  {hover.groups.map((g) => (
+                    <span key={g} className="flex items-center gap-2">
+                      <span className="inline-block size-2.5 rounded-sm" style={{ background: groupColor(g) }} />
+                      <span className="flex-1">{copy.groups[g]}</span>
+                      <span className="font-semibold tabular-nums">{formatScore(values[g][hover.axis])}</span>
+                    </span>
+                  ))}
+                  <span className="flex items-center gap-2 text-muted">
+                    <span className="inline-block w-2.5 border-t-2 border-dashed border-foreground" />
+                    <span className="flex-1">{copy.radar.team}</span>
+                    <span className="tabular-nums">{formatScore(team[hover.axis])}</span>
+                  </span>
+                </span>
+              </span>
+            )}
           </button>
 
-          <ul className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs" aria-hidden="true">
-            <li className="flex items-center gap-2">
+          <ul className="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs" aria-hidden="true">
+            <li className="flex items-center gap-1.5">
               <span className="inline-block w-5 border-t-2 border-dashed border-foreground" />
               {copy.radar.team}
             </li>
-            <li className="flex items-center gap-2">
-              <span className="inline-block size-3 rounded-sm border-2 border-primary bg-scale-high/40" />
-              {copy.groups[group]}
-            </li>
+            {groups.map((g) => (
+              <li
+                key={g}
+                className={`flex items-center gap-1.5 transition-opacity ${lit.length && !lit.includes(g) ? "opacity-40" : ""}`}
+                onMouseEnter={() => setLegendHover(g)}
+                onMouseLeave={() => setLegendHover(null)}
+              >
+                <span
+                  className="inline-block size-3 rounded-sm border-2"
+                  style={{ borderColor: groupColor(g), background: `color-mix(in srgb, ${groupColor(g)} 35%, transparent)` }}
+                />
+                {copy.groups[g]}
+              </li>
+            ))}
           </ul>
 
           <div
             id={detailsId}
             hidden={!open}
-            className="absolute left-0 right-0 top-full z-30 mt-1 rounded-lg border border-border bg-surface p-3 shadow-lg lg:left-auto lg:right-full lg:top-0 lg:mr-2 lg:mt-0 lg:w-64"
+            className="absolute left-0 right-0 top-full z-30 mt-1 rounded-lg border border-border bg-surface p-3 shadow-lg lg:left-auto lg:right-full lg:top-0 lg:mr-2 lg:mt-0 lg:w-[22rem]"
           >
-          <table className="w-full text-sm">
-            <caption className="sr-only">{copy.radar.caption}</caption>
-            <thead>
-              <tr className="border-b border-border text-left text-muted">
-                <th scope="col" className="py-1 font-medium">
-                  {copy.radar.category}
-                </th>
-                <th scope="col" className="py-1 text-right font-medium">
-                  {copy.radar.team}
-                </th>
-                <th scope="col" className="py-1 text-right font-medium">
-                  {copy.groups[group]}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {categories.map((c, i) => (
-                <tr key={c.id} className="border-b border-border last:border-0">
-                  <th scope="row" className="py-1 text-left font-normal">
-                    {c.name}
+            <table className="w-full text-sm">
+              <caption className="sr-only">{copy.radar.caption}</caption>
+              <thead>
+                <tr className="border-b border-border text-left text-muted">
+                  <th scope="col" className="py-1 font-medium">
+                    {copy.radar.category}
                   </th>
-                  <td className="py-1 text-right">{formatScore(team[i])}</td>
-                  <td className="py-1 text-right font-semibold">{formatScore(selected[i])}</td>
+                  <th scope="col" className="py-1 pl-2 text-right font-medium">
+                    {copy.radar.team}
+                  </th>
+                  {groups.map((g) => (
+                    <th key={g} scope="col" className="py-1 pl-2 text-right font-medium">
+                      <span aria-hidden="true" title={copy.groups[g]}>
+                        {g}
+                      </span>
+                      <span className="sr-only">{copy.groups[g]}</span>
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {categories.map((c, i) => (
+                  <tr key={c.id} className="border-b border-border last:border-0">
+                    <th scope="row" className="py-1 text-left font-normal">
+                      {c.name}
+                    </th>
+                    <td className="py-1 pl-2 text-right">{formatScore(team[i])}</td>
+                    {groups.map((g) => (
+                      <td key={g} className="py-1 pl-2 text-right font-semibold tabular-nums">
+                        {formatScore(values[g][i])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

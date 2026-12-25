@@ -10,6 +10,7 @@ import {
   toCalcAssessment,
 } from "@/lib/assessment/data";
 import { buildOverview, type Overview } from "@/lib/overview";
+import { IDEA_CATEGORY_PREFIX } from "@/lib/playing-idea/rating";
 
 /**
  * The squad overview for the team's active season, from submitted
@@ -45,7 +46,9 @@ export async function loadOverview(
   const playerIds = new Set(players.map((p) => p.id));
   return buildOverview({
     players,
-    categories: categories.all,
+    // The team's own categories only. The requirement profile's groups
+    // ("Identitet: Teknik" and so on) repeat them, so they stay out (TJ 2026-12-25).
+    categories: categories.all.filter((c) => !c.id.startsWith(IDEA_CATEGORY_PREFIX)),
     phases,
     targets,
     assessments: (rows ?? [])
