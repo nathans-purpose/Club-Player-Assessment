@@ -112,14 +112,18 @@ function Tile({ node, e }: { node: OrgNode } & E) {
       <GroupPill node={node} e={e} />
       {node.lead && <Stem />}
       {node.lead && <LeadCard person={node.lead} depth={node.depth} e={e} />}
-      <Stem short />
-      <div className="card flex w-full flex-1 flex-col gap-3 p-3">
-        {node.members.length > 0 && <MemberList people={node.members} e={e} />}
-        {node.children.map((c) => (
-          <Branch key={c.id} node={c} e={e} />
-        ))}
-        {!hasBody && <p className="px-1 text-xs text-muted">{t("staff.org.noPeople", "Inga fler personer här ännu.")}</p>}
-      </div>
+      {/* Nothing more under the group: the tree simply ends here (TJ, 2026-12-25). */}
+      {hasBody && (
+        <>
+          <Stem short />
+          <div className="card flex w-full flex-1 flex-col gap-3 p-3">
+            {node.members.length > 0 && <MemberList people={node.members} e={e} />}
+            {node.children.map((c) => (
+              <Branch key={c.id} node={c} e={e} />
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -130,7 +134,10 @@ function Branch({ node, e }: { node: OrgNode } & E) {
     <section aria-label={node.name} className={`border-l-2 pl-3 ${dotted}`}>
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <Editable e={e} target={groupPopover(node.id)} label={`${t("staff.org.change", "Ändra")} ${node.name}`} className="min-w-0 rounded-md px-1 -mx-1">
-          <h3 className="truncate text-sm font-semibold">{node.name}</h3>
+          <h3 className="truncate text-sm font-semibold">
+            <Level depth={node.depth} />
+            {node.name}
+          </h3>
         </Editable>
         {e && <GroupTarget node={node} e={e} />}
         <Count n={node.total} depth={node.depth} />
@@ -259,6 +266,7 @@ function GroupPill({ node, inline, e }: { node: OrgNode; inline?: boolean } & E)
             className="block rounded-xl border-2 bg-surface px-5 py-2 text-center text-sm font-semibold whitespace-nowrap"
             style={{ borderColor: tone(node.depth + (node.depth === 0 ? 0 : 1)) }}
           >
+            <Level depth={node.depth} />
             {node.name}
             {inline && <span className="num ml-2 font-normal text-muted">{node.total}</span>}
           </span>
@@ -271,6 +279,18 @@ function GroupPill({ node, inline, e }: { node: OrgNode; inline?: boolean } & E)
       </div>
       {e && <GroupTarget node={node} e={e} />}
     </div>
+  );
+}
+
+/**
+ * The level in the tree, counted from the top (Styrelse = 1, the groups under
+ * it = 2 …), so the club can talk about "nivå 3" (TJ, 2026-12-25). Kept small.
+ */
+function Level({ depth }: { depth: number }) {
+  return (
+    <span title={t("staff.org.levelTitle", "Nivå {n}").replace("{n}", String(depth + 1))} className="num mr-1.5 align-middle text-[10px] font-semibold text-muted">
+      <span className="sr-only">{t("staff.org.level", "Nivå")} </span>N{depth + 1}
+    </span>
   );
 }
 
