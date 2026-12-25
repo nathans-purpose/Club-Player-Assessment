@@ -15,12 +15,16 @@ describe("access", () => {
   it("follows the staff area, and admins may do everything", () => {
     // Rekryteringsteam: scouting, opponents and match evaluations.
     expect(staffAccess("scouting", false)).toMatchObject({ scouting: true, writeNeeds: false, opponents: true, writeMatches: true, writeFitness: false });
-    expect(staffAccess("coaching", false)).toMatchObject({ writeAvailability: false, writeFitness: true, writeMatches: true });
-    expect(staffAccess("medical", false)).toMatchObject({ writeAvailability: true, writeMatches: false, scouting: false, opponents: false });
+    expect(staffAccess(null, true)).toMatchObject({ health: false, writeAvailability: true });
+    expect(staffAccess("coaching", false)).toMatchObject({ health: false, writeAvailability: false, writeFitness: true, writeMatches: true });
+    expect(staffAccess("medical", false)).toMatchObject({ health: true, writeAvailability: true, writeMatches: false, scouting: false, opponents: false });
     expect(staffAccess("board", false)).toMatchObject({ opponents: false, writeAvailability: false });
     expect(staffAccess("finance", false)).toMatchObject({ scouting: false, writeMatches: false, writeAvailability: false, opponents: false });
     expect(staffAccess("marketing", false)).toMatchObject({ scouting: false, writeMatches: false, writeAvailability: false, opponents: false });
-    expect(Object.values(staffAccess(null, true)).every(Boolean)).toBe(true);
+    // Admins may do everything except read health data, which needs the medical role.
+    const { health, ...rest } = staffAccess(null, true);
+    expect(health).toBe(false);
+    expect(Object.values(rest).every(Boolean)).toBe(true);
   });
 });
 

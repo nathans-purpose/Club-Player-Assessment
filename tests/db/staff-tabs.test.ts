@@ -143,7 +143,7 @@ describe("Fys", () => {
     }
   });
 
-  it("only medical staff and admins set availability, and there is no field for a reason", async () => {
+  it("only medical staff and admins set availability, and there is no field for a reason on it", async () => {
     await asUser(db, u.medical, (q) =>
       q("insert into player_availability (player_id, status) values ($1, 'limited')", [playerId]),
     );
@@ -155,7 +155,7 @@ describe("Fys", () => {
     const { rows } = await db.query(
       "select column_name from information_schema.columns where table_name = 'player_availability' order by ordinal_position",
     );
-    expect(rows.map((r) => r.column_name)).toEqual(["player_id", "status", "updated_by", "created_at", "updated_at"]);
+    expect(rows.map((r) => r.column_name)).toEqual(["player_id", "status", "updated_by", "created_at", "updated_at", "expected_back"]);
   });
 
   it("coaches set birth year and contract year; the medical role cannot", async () => {

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isUuid, loadClubContext } from "@/lib/assessment/data";
 import { AVAILABILITY, QUALITIES } from "@/lib/staff-tabs/fitness";
+import { isInjuryTypeKey, OTHER_TYPE } from "@/lib/staff-tabs/injuries";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; message: string };
 
@@ -11,8 +12,14 @@ const SIGNED_OUT: ActionResult = { ok: false, message: "Du är inte inloggad lä
 const FAILED: ActionResult = { ok: false, message: "Det gick inte att spara. Försök igen." };
 const NOT_ALLOWED: ActionResult = { ok: false, message: "Din roll kan inte ändra det här. Be en admin om hjälp." };
 
+const NO_CONSENT: ActionResult = { ok: false, message: "Spelaren har inte sagt ja än. Fyll i samtycket först." };
+
 const failed = (message: string): ActionResult =>
-  message.includes("row-level security") || message.includes("Not allowed") ? NOT_ALLOWED : FAILED;
+  message.includes("has not agreed")
+    ? NO_CONSENT
+    : message.includes("row-level security") || message.includes("Not allowed") || message.includes("read-only")
+      ? NOT_ALLOWED
+      : FAILED;
 
 async function teamContext(clubId: string) {
   const context = await loadClubContext(clubId);
@@ -99,12 +106,21 @@ export async function saveFitnessRatings(clubId: string, input: z.infer<typeof r
   return { ok: true };
 }
 
-export async function setAvailability(clubId: string, playerId: string, status: string): Promise<ActionResult> {
+export async function setAvailability(
+  clubId: string,
+  playerId: string,
+  status: string,
+  expectedBack: string | null = null,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context || !isUuid(playerId)) return SIGNED_OUT;
   const parsed = z.enum(AVAILABILITY).safeParse(status);
-  if (!parsed.success) return FAILED;
-  const { error } = await context.supabase.from("player_availability").upsert({ player_id: playerId, status: parsed.data });
+  const back = z.iso.date().nullable().safeParse(expectedBack);
+  if (!parsed.success || !back.success) return FAILED;
+  // A spelbar player is not expected back from anything.
+  const { error } = await context.supabase
+    .from("player_availability")
+    .upsert({ player_id: playerId, status: parsed.data, expected_back: parsed.data === "available" ? null : back.data });
   if (error) return failed(error.message);
   revalidatePath(`/klubb/${clubId}`, "layout");
   return { ok: true };
@@ -135,5 +151,114 @@ export async function setTrackContracts(clubId: string, on: boolean): Promise<Ac
   const { error } = await context.supabase.from("clubs").update({ track_contracts: on }).eq("id", clubId);
   if (error) return FAILED;
   revalidatePath(`/klubb/${clubId}`, "layout");
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Injuries and illness: the medical role only (RLS in 20270125000000_player_injuries.sql)
+// ---------------------------------------------------------------------------
+
+export async function saveHealthConsent(clubId: string, playerId: string, givenBy: string): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context || !isUuid(playerId)) return SIGNED_OUT;
+  const parsed = z.enum(["player", "guardian"]).safeParse(givenBy);
+  if (!parsed.success) return FAILED;
+  const { error } = await context.supabase
+    .from("player_health_consents")
+    .upsert({ player_id: playerId, given_by: parsed.data, given_on: new Date().toISOString().slice(0, 10) });
+  if (error) return failed(error.message);
+  revalidatePath(`/klubb/${clubId}/fys`, "layout");
+  return { ok: true };
+}
+
+/** Withdrawn consent: the database deletes the player's injuries with it. */
+export async function withdrawHealthConsent(clubId: string, playerId: string): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context || !isUuid(playerId)) return SIGNED_OUT;
+  const { error } = await context.supabase.from("player_health_consents").delete().eq("player_id", playerId);
+  if (error) return failed(error.message);
+  revalidatePath(`/klubb/${clubId}/fys`, "layout");
+  return { ok: true };
+}
+
+const injurySchema = z
+  .object({
+    id: z.string().refine(isUuid).nullable(),
+    playerId: z.string().refine(isUuid),
+    kind: z.enum(["injury", "illness"]),
+    typeKey: z.string().refine(isInjuryTypeKey),
+    label: z.string().trim().max(80).nullable(),
+    side: z.enum(["left", "right"]).nullable(),
+    note: z.string().trim().max(500).nullable(),
+    startedOn: z.iso.date(),
+    expectedBack: z.iso.date().nullable(),
+    status: z.enum(["limited", "unavailable"]),
+  })
+  .refine((i) => i.typeKey !== OTHER_TYPE || Boolean(i.label), { message: "label" })
+  .refine((i) => !i.expectedBack || i.expectedBack >= i.startedOn, { message: "dates" });
+
+export async function saveInjury(clubId: string, input: z.infer<typeof injurySchema>): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  const parsed = injurySchema.safeParse(input);
+  if (!parsed.success) {
+    const why = parsed.error.issues[0]?.message;
+    if (why === "label") return { ok: false, message: "Skriv vad det är för skada eller sjukdom." };
+    if (why === "dates") return { ok: false, message: "Tillbaka-datumet kan inte vara före start." };
+    return FAILED;
+  }
+  const i = parsed.data;
+  const row = {
+    player_id: i.playerId,
+    kind: i.kind,
+    type_key: i.typeKey,
+    label: i.typeKey === OTHER_TYPE ? i.label : null,
+    side: i.side,
+    note: i.note || null,
+    started_on: i.startedOn,
+    expected_back: i.expectedBack,
+  };
+  const { data, error } = i.id
+    ? await context.supabase.from("player_injuries").update(row).eq("id", i.id).select("id").single()
+    : await context.supabase.from("player_injuries").insert(row).select("id").single();
+  if (error) return failed(error.message);
+  // Everyone else only sees this: the status and roughly when.
+  const { error: statusError } = await context.supabase
+    .from("player_availability")
+    .upsert({ player_id: i.playerId, status: i.status, expected_back: i.expectedBack });
+  if (statusError) return failed(statusError.message);
+  revalidatePath(`/klubb/${clubId}`, "layout");
+  return { ok: true, id: data.id };
+}
+
+/** Back in full training: the injury is closed and the player is spelbar again, unless another injury is still open. */
+export async function markInjuryBack(clubId: string, injuryId: string, playerId: string): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context || !isUuid(injuryId) || !isUuid(playerId)) return SIGNED_OUT;
+  const today = new Date().toISOString().slice(0, 10);
+  const { error } = await context.supabase.from("player_injuries").update({ back_on: today }).eq("id", injuryId);
+  if (error) return failed(error.message);
+  const { data: open } = await context.supabase
+    .from("player_injuries")
+    .select("expected_back")
+    .eq("player_id", playerId)
+    .is("back_on", null)
+    .order("expected_back", { ascending: false, nullsFirst: true })
+    .limit(1);
+  const still = open?.[0];
+  const { error: statusError } = still
+    ? await context.supabase.from("player_availability").update({ expected_back: still.expected_back }).eq("player_id", playerId)
+    : await context.supabase.from("player_availability").upsert({ player_id: playerId, status: "available", expected_back: null });
+  if (statusError) return failed(statusError.message);
+  revalidatePath(`/klubb/${clubId}`, "layout");
+  return { ok: true };
+}
+
+export async function deleteInjury(clubId: string, injuryId: string): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context || !isUuid(injuryId)) return SIGNED_OUT;
+  const { error } = await context.supabase.from("player_injuries").delete().eq("id", injuryId);
+  if (error) return failed(error.message);
+  revalidatePath(`/klubb/${clubId}/fys`, "layout");
   return { ok: true };
 }
