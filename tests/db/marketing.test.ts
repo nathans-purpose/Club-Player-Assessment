@@ -119,4 +119,24 @@ describe("marketing", () => {
       asUser(db, u.admin, (q) => q("insert into marketing_posts (club_id, kind, media) values ($1, 'carousel', $2)", [clubId, eleven])),
     ).rejects.toThrow(/check constraint/);
   });
+
+  it("shows the Marknadsansvarig the sponsors' names, never the amounts", async () => {
+    await db.query(
+      "insert into board_sponsors (club_id, name, level, yearly_amount, note) values ($1, 'Bageriet', 'Huvudsponsor', 50000, 'hemligt')",
+      [clubId],
+    );
+    const names = await asUser(db, u.marketing, (q) => q("select * from sponsor_names($1)", [clubId]));
+    expect(names.rows).toHaveLength(1);
+    expect(names.rows[0]).toMatchObject({ name: "Bageriet", level: "Huvudsponsor" });
+    expect(Object.keys(names.rows[0])).not.toContain("yearly_amount");
+    expect(Object.keys(names.rows[0])).not.toContain("note");
+    // The table itself stays closed to marketing.
+    const table = await asUser(db, u.marketing, (q) => q("select yearly_amount from board_sponsors where club_id = $1", [clubId]));
+    expect(table.rows).toHaveLength(0);
+    // Coaches and other clubs get no names.
+    for (const who of [u.coach, u.outsider]) {
+      const none = await asUser(db, who, (q) => q("select * from sponsor_names($1)", [clubId]));
+      expect(none.rows).toHaveLength(0);
+    }
+  });
 });

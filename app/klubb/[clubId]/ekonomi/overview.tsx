@@ -236,7 +236,7 @@ function Figure({ label, value, tone = "", note, big = false }: { label: string;
 }
 
 /** Share of the budget used: a bar with the figure beside it. */
-function Meter({ label, value, note }: { label: string; value: number; note?: string }) {
+export function Meter({ label, value, note }: { label: string; value: number; note?: string }) {
   return (
     <span className="flex flex-col gap-1 text-sm">
       <span className="flex items-baseline justify-between gap-3">
@@ -260,7 +260,7 @@ function Meter({ label, value, note }: { label: string; value: number; note?: st
  * A small line over the year's months: what has happened (solid), and where
  * it is heading (dashed to the year's end) with a thin target line.
  */
-function Spark({
+export function Spark({
   points,
   labels,
   base,
