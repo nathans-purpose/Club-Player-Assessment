@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { type ClubContext, loadClubContext, requireClubMember } from "@/lib/assessment/data";
+import { BOARD_YEAR_COOKIE_PREFIX } from "@/lib/season/look-back";
 import { loadMyStaffRole } from "@/lib/staff-tabs/data";
 import {
   type AgendaItem,
@@ -42,9 +43,9 @@ export const loadBoardAccess = cache(async (clubId: string): Promise<BoardAccess
   return { read: data === true, board: false, finance };
 });
 
-/** The board year a member looks at; cookie per club, kept for an hour like the season's. */
+/** The board year a member looks at; cookie per club, kept like the season's (lib/season/look-back.ts). */
 export function boardYearCookie(clubId: string): string {
-  return `cpa-board-year-${clubId}`;
+  return `${BOARD_YEAR_COOKIE_PREFIX}${clubId}`;
 }
 
 export type BoardYear = {

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { lookBackCookieOptions, lookBackCookiesToRenew } from "@/lib/season/look-back";
 import { supabaseEnv } from "./env";
 
 // Paths reachable without signing in, with everything below them.
@@ -59,6 +60,12 @@ export async function updateSession(request: NextRequest) {
     const redirect = NextResponse.redirect(loginUrl);
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
+  }
+
+  // A chosen earlier year (season or board year) lasts an hour from the
+  // latest page, so it stays while the member clicks around.
+  for (const { name, value } of lookBackCookiesToRenew(request.cookies.getAll(), request.headers.has("next-action"))) {
+    response.cookies.set(name, value, lookBackCookieOptions());
   }
 
   return response;

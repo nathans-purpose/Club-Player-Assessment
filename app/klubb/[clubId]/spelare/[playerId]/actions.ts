@@ -45,7 +45,7 @@ async function persist(
   if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
   if (context.viewingPast) return { ok: false, message: PAST_SEASON };
   if (!context.canEditTeam) return { ok: false, message: VIEW_ONLY };
-  const { supabase, team, season } = context;
+  const { supabase, team, activeSeason: season } = context;
   if (!team || !season) return { ok: false, message: "Laget har ingen aktiv säsong." };
   if (!isUuid(playerId)) return { ok: false, message: "Spelaren hittades inte." };
 
@@ -144,7 +144,7 @@ export async function saveTopScore(
   if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
   if (context.viewingPast) return { ok: false, message: PAST_SEASON };
   if (!context.canEditTeam) return { ok: false, message: VIEW_ONLY };
-  const { supabase, userId, team, season } = context;
+  const { supabase, userId, team, activeSeason: season } = context;
   if (!team || !season) return { ok: false, message: "Laget har ingen aktiv säsong." };
   if (!isUuid(playerId)) return { ok: false, message: "Spelaren hittades inte." };
 
@@ -194,7 +194,7 @@ async function setSkipped(clubId: string, playerId: string, skipped: boolean) {
   if (!context) return { ok: false as const, message: "Du är inte inloggad längre. Logga in och försök igen." };
   if (context.viewingPast) return { ok: false as const, message: PAST_SEASON };
   if (!context.canEditTeam) return { ok: false as const, message: VIEW_ONLY };
-  const { supabase, userId, team, season } = context;
+  const { supabase, userId, team, activeSeason: season } = context;
   if (!team || !season) return { ok: false as const, message: "Laget har ingen aktiv säsong." };
   if (!isUuid(playerId)) return { ok: false as const, message: "Spelaren hittades inte." };
 

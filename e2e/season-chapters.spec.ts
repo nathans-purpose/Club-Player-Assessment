@@ -1,5 +1,5 @@
 import { expect, test } from "./test";
-import { openClubMenu, signInHere, uniqueEmail } from "./helpers";
+import { goToClubPage, openClubMenu, signInHere, uniqueEmail } from "./helpers";
 
 // Every season is its own chapter: an autumn-to-spring club starts its next
 // season, and the closed one can still be opened, read-only.
@@ -37,6 +37,21 @@ test("a club starts the next season and looks back at the closed one", async ({ 
   await openClubMenu(page);
   await page.getByTestId("season-chip").locator("visible=true").click();
   await page.getByRole("button", { name: new RegExp(`^${first.replace("/", "\\/")}`) }).click();
+  await expect(page.getByTestId("past-season-banner")).toContainText(`Säsong ${first}`);
+
+  // Saving something that belongs to no season (here a scouted player) keeps
+  // the chosen year, on the page and on Hem afterwards.
+  const chosen = new RegExp(first.replace("/", "\\/"));
+  await page.goto(`/klubb/${clubId}/scouting`);
+  await page.getByRole("button", { name: "+ Ny spelare" }).click();
+  await page.getByLabel("Namn").fill("Påhittad Mittback");
+  await page.getByRole("combobox", { name: /^Position/ }).selectOption({ label: "Mittback" });
+  await page.getByRole("button", { name: "Lägg till" }).click();
+  await expect(page.getByRole("heading", { name: /Påhittad Mittback/, level: 1 })).toBeVisible();
+  await expect(page.getByTestId("season-chip").first()).toHaveText(chosen);
+  await goToClubPage(page, "Hem");
+  await expect(page).toHaveURL(/\/hem$/);
+  await expect(page.getByTestId("season-chip").first()).toHaveText(chosen);
   await expect(page.getByTestId("past-season-banner")).toContainText(`Säsong ${first}`);
   await page.getByRole("button", { name: /^(Tillbaka till|Till) / }).click();
   await expect(page.getByTestId("past-season-banner")).toHaveCount(0);
