@@ -3,7 +3,8 @@ import { signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
 // Ekonomi during the year (TJ, 2026-12-24): a new sponsor or a purchase is
 // added as an entry, with a photo or PDF of the receipt, without opening the
-// whole budget. The row's outcome is what was typed in by hand plus its entries.
+// whole budget. Since 2026-12-25 the outcome comes only from entries (TJ), and
+// a row opens the entries behind its sum.
 test("an entry with a receipt adds to the row's outcome", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const year = new Date().getFullYear();
@@ -22,12 +23,13 @@ test("an entry with a receipt adds to the row's outcome", async ({ page }, testI
     .selectOption({ label: "Styrelse / ägare" });
   await page.waitForLoadState("networkidle");
 
-  // A budget with sponsors already partly in, typed by hand.
+  // A budget: only budget amounts, the outcome is not typed in by hand.
   await page.goto(`/klubb/${clubId}/ekonomi?ar=${year}`);
   await page.getByRole("button", { name: "Lägg upp budgeten" }).click();
+  await page.getByRole("link", { name: "Ändra budget" }).click();
   const sponsors = page.getByRole("textbox", { name: "Sponsorer, budget" });
   await sponsors.fill("100000");
-  await page.getByRole("textbox", { name: "Sponsorer, utfall" }).fill("20000");
+  await expect(page.getByRole("textbox", { name: "Sponsorer, utfall" })).toHaveCount(0);
   await page.getByRole("button", { name: "Spara" }).click();
   await expect(page.getByRole("button", { name: "Ny post" })).toBeVisible();
 
@@ -42,10 +44,16 @@ test("an entry with a receipt adds to the row's outcome", async ({ page }, testI
   await dialog.getByRole("button", { name: "Spara posten" }).click();
   await expect(dialog).toBeHidden();
 
-  // 20 000 by hand + 15 000 as an entry.
-  const row = page.getByRole("row", { name: /Sponsorer/ }).first();
-  await expect(row).toContainText("35");
+  // The row's outcome is its entry, and pressing the row shows the entry behind the sum.
+  const row = page.getByRole("button", { name: "Sponsorer: visa vad summan består av", exact: true });
+  await expect(row).toContainText("15");
   await expect(row).toContainText("1 post");
+  await row.click();
+  const parts = page.getByRole("dialog", { name: "Sponsorer" });
+  await expect(parts.getByText("Byggfirman, första delen")).toBeVisible();
+  await parts.getByRole("button", { name: "Stäng" }).click();
+  // The latest entries also show under the budget.
+  await expect(page.getByRole("region", { name: "Senaste poster" }).getByText("Byggfirman, första delen")).toBeVisible();
 
   // Costs can get a row of their own too.
   await page.getByRole("button", { name: "Ny post" }).click();
@@ -56,10 +64,10 @@ test("an entry with a receipt adds to the row's outcome", async ({ page }, testI
   await dialog.getByLabel("Vad gäller det?").fill("Matchställ 20 st");
   await dialog.getByRole("button", { name: "Spara posten" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("row", { name: /Matchställ/ })).toContainText("8");
+  await expect(page.getByRole("button", { name: "Matchställ: visa vad summan består av", exact: true })).toContainText("8");
 
   // The entries, with the receipt behind its link.
-  await page.getByRole("link", { name: "Poster (2)" }).click();
+  await page.getByRole("link", { name: "Poster (2)", exact: true }).click();
   await expect(page.getByText("Byggfirman, första delen", { exact: true }).filter({ visible: true })).toBeVisible();
   const receipt = page.getByRole("link", { name: "Öppna kvittot: Byggfirman, första delen" });
   const response = await page.request.get((await receipt.getAttribute("href"))!);
@@ -69,5 +77,17 @@ test("an entry with a receipt adds to the row's outcome", async ({ page }, testI
   // Removing it takes the outcome back.
   await page.getByRole("button", { name: "Ta bort Byggfirman, första delen" }).click();
   await page.getByRole("dialog", { name: "Ta bort posten?" }).getByRole("button", { name: "Ta bort" }).click();
-  await expect(page.getByRole("link", { name: "Poster (1)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Poster (1)", exact: true })).toBeVisible();
+
+  // Next year: the board picks which rows follow and raises one; the outcome stays behind.
+  await page.goto(`/klubb/${clubId}/ekonomi?ar=${year + 1}`);
+  await page.getByRole("checkbox", { name: "Matchställ följer med", exact: true }).uncheck();
+  await page.getByRole("radio", { name: /Ändra belopp/ }).click();
+  await page.getByRole("textbox", { name: "Sponsorer, ny budget", exact: true }).fill("120000");
+  await expect(page.getByText("+20 %")).toBeVisible();
+  await page.getByRole("button", { name: `Lägg upp budgeten för ${year + 1}` }).click();
+  const next = page.getByRole("button", { name: "Sponsorer: visa vad summan består av", exact: true });
+  await expect(next).toContainText("120");
+  await expect(next).not.toContainText("1 post");
+  await expect(page.getByRole("button", { name: /^Matchställ:/ })).toHaveCount(0);
 });

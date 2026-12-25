@@ -5,7 +5,7 @@ import { t } from "@/lib/i18n";
 // checks that the reader sits on the board.
 export default function FinanceLayout({ children }: LayoutProps<"/klubb/[clubId]/ekonomi">) {
   return (
-    <main className="mx-auto flex w-full flex-col gap-4 px-4 py-4">
+    <main className="finance-page mx-auto flex w-full flex-col gap-4 px-4 py-4">
       <h1 className="text-xl font-semibold">{t("board.tab.finance", "Ekonomi")}</h1>
       {children}
     </main>

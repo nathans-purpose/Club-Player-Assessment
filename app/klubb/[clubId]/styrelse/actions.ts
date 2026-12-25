@@ -14,6 +14,8 @@ import {
   type DecisionChoice,
   type GoalNext,
   type GoalOutcome,
+  type BudgetCarry,
+  isBudgetCarry,
   isBudgetStart,
   isGoalNext,
   isGoalOutcome,
@@ -323,7 +325,11 @@ export async function applyCalendarTemplate(clubId: string) {
 // Ekonomi
 // ---------------------------------------------------------------------------
 
-/** Saves the whole year's table at once: names, budget and actual per row, and how far the actual runs. */
+/**
+ * Saves the whole year's budget at once: names and budget per row. The
+ * outcome is not typed in here any more (TJ, 2026-12-25); it comes from the
+ * entries. A figure typed in by hand before can only be removed.
+ */
 export async function saveBudget(clubId: string, year: number, form: FormData) {
   const context = await finance(clubId);
   if (!context || !Number.isInteger(year)) return;
@@ -338,7 +344,7 @@ export async function saveBudget(clubId: string, year: number, form: FormData) {
       if (!name) return null;
       return supabase
         .from("board_budget_lines")
-        .update({ name, budget: amount(form, `budget-${lineId}`) ?? 0, actual: amount(form, `actual-${lineId}`) })
+        .update({ name, budget: amount(form, `budget-${lineId}`) ?? 0, ...(form.get(`clear-actual-${lineId}`) === "on" ? { actual: null } : {}) })
         .eq("id", lineId)
         .eq("club_id", clubId);
     }),
@@ -356,7 +362,6 @@ export async function saveBudget(clubId: string, year: number, form: FormData) {
               kind,
               name,
               budget: amount(form, `new-${kind}-${n}-budget`) ?? 0,
-              actual: amount(form, `new-${kind}-${n}-actual`),
               position: 100 + n,
             },
           ]
@@ -365,7 +370,14 @@ export async function saveBudget(clubId: string, year: number, form: FormData) {
   );
   if (added.length) await supabase.from("board_budget_lines").insert(added);
 
-  const through = Number(form.get("actual_through"));
+  // The month only matters while some row still has a figure typed in by hand.
+  const { count: manualLeft } = await supabase
+    .from("board_budget_lines")
+    .select("id", { count: "exact", head: true })
+    .eq("club_id", clubId)
+    .eq("year", year)
+    .not("actual", "is", null);
+  const through = manualLeft ? Number(form.get("actual_through")) : 0;
   await supabase
     .from("board_budget_years")
     .upsert(
@@ -383,27 +395,51 @@ export async function startBudgetYear(clubId: string, year: number) {
 }
 
 /**
- * A year's budget rows, from last year's rows and amounts ("same"), last
- * year's rows with no amounts ("rows"), or the template. Nothing happens when
- * the year already has rows. True when rows were made.
+ * A year's budget rows: last year's rows and amounts ("same"), last year's
+ * rows with no amounts ("rows"), the template, or the rows the board picked
+ * with their new amounts (a carry list). Only names and budgets follow, never
+ * an outcome. Nothing happens when the year already has rows. True when rows
+ * were made.
  */
 async function createBudgetYear(
   supabase: NonNullable<Awaited<ReturnType<typeof loadClubContext>>>["supabase"],
   clubId: string,
   year: number,
-  start: BudgetStart,
+  start: BudgetStart | BudgetCarry,
 ): Promise<boolean> {
   const { count } = await supabase.from("board_budget_lines").select("id", { count: "exact", head: true }).eq("club_id", clubId).eq("year", year);
   if (count) return false;
   const { data: previous } =
     start === "template"
       ? { data: [] }
-      : await supabase.from("board_budget_lines").select("kind, name, budget, position").eq("club_id", clubId).eq("year", year - 1).order("position");
-  const rows = previous?.length
-    ? previous.map((l) => ({ club_id: clubId, year, kind: l.kind, name: l.name, budget: start === "same" ? l.budget : 0, position: l.position }))
-    : BUDGET_TEMPLATE.map((l, i) => ({ club_id: clubId, year, kind: l.kind, name: l.name, budget: 0, position: i + 1 }));
+      : await supabase.from("board_budget_lines").select("id, kind, name, budget, position").eq("club_id", clubId).eq("year", year - 1).order("position");
+  let rows;
+  if (Array.isArray(start)) {
+    const chosen = new Map(start.map((r) => [r.lineId, r.budget]));
+    rows = (previous ?? [])
+      .filter((l) => chosen.has(l.id as string))
+      .map((l) => ({ club_id: clubId, year, kind: l.kind, name: l.name, budget: chosen.get(l.id as string) ?? 0, position: l.position }));
+    if (!rows.length) return false;
+  } else {
+    rows = previous?.length
+      ? previous.map((l) => ({ club_id: clubId, year, kind: l.kind, name: l.name, budget: start === "same" ? l.budget : 0, position: l.position }))
+      : BUDGET_TEMPLATE.map((l, i) => ({ club_id: clubId, year, kind: l.kind, name: l.name, budget: 0, position: i + 1 }));
+  }
   const { error } = await supabase.from("board_budget_lines").insert(rows);
   return !error;
+}
+
+/**
+ * Ekonomi's own start of a new year: the rows the board picked from last year
+ * with their new amounts, or the template. Returns a message when it fails.
+ */
+export async function startBudgetFrom(clubId: string, year: number, carry: BudgetCarry | "template"): Promise<string | null> {
+  const context = await finance(clubId);
+  if (!context || !Number.isInteger(year)) return "Bara styrelsen och ekonom kan lägga upp budgeten.";
+  if (carry !== "template" && (!isBudgetCarry(carry) || carry.length === 0)) return "Välj minst en rad som ska följa med.";
+  if (!(await createBudgetYear(context.supabase, clubId, year, carry))) return "Det gick inte att lägga upp budgeten. Försök igen.";
+  refresh();
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -436,7 +472,8 @@ export type StartYearInput = {
   meetingPlace: string | null;
   goals: { id: string; teamId: string; text: string; outcome: GoalOutcome | null; next: GoalNext; rewrite: string | null }[];
   newGoals: { teamId: string; text: string }[];
-  budget: BudgetStart | "none";
+  /** "none" when the year's budget is already started; a carry list when the board picked rows. */
+  budget: BudgetStart | BudgetCarry | "none";
 };
 
 /**
@@ -527,7 +564,8 @@ export async function startBoardYear(clubId: string, input: StartYearInput): Pro
     if (body && teamIds.has(g.teamId)) await supabase.from("playing_idea_notes").insert({ team_id: g.teamId, part: "goals", body });
   }
 
-  if (isBudgetStart(input.budget)) await createBudgetYear(supabase, clubId, year, input.budget);
+  if (isBudgetStart(input.budget) || (isBudgetCarry(input.budget) && input.budget.length > 0))
+    await createBudgetYear(supabase, clubId, year, input.budget);
 
   (await cookies()).delete(boardYearCookie(clubId));
   return { ok: true };
