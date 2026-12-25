@@ -915,9 +915,15 @@ html[data-theme="dark"] {
   .home-tile > * {
     min-height: 0;
   }
-  /* What doesn't fit in a card scrolls inside it (TJ: Närmaste), never over the cards below. */
+  /* What doesn't fit in a card scrolls inside it (TJ: Närmaste), never over the cards below.
+   * Only up and down, never sideways (TJ, 2026-12-25): the rows' hover
+   * backgrounds reach a little outside the text, so the body gets that room
+   * as padding and clips anything wider instead of scrolling. */
   .home-tile .home-tile-body {
     min-height: 0;
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;

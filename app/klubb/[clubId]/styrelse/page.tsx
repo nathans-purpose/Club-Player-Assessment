@@ -63,8 +63,8 @@ async function Meetings({ params, searchParams }: Props) {
   }
 
   return (
-    <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[20rem_1fr]">
-      <section aria-labelledby="meetings" className="card flex flex-col p-5">
+    <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <section aria-labelledby="meetings" className="card flex min-w-0 flex-col p-5">
         <div className="flex items-center justify-between">
           <h2 id="meetings" className="font-semibold">
             {t("board.meetings.title", "Möten")}
