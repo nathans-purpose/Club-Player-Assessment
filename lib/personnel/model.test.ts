@@ -6,6 +6,7 @@ const person = (over: Partial<StaffPerson>): StaffPerson => ({
   userId: null,
   name: "Anna Berg",
   roleName: null,
+  roleKey: null,
   area: null,
   roleId: null,
   title: null,

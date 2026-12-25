@@ -69,6 +69,8 @@ export type StaffPerson = {
   userId: string | null;
   name: string;
   roleName: string | null;
+  /** The role's built-in key, e.g. "head_coach"; null for the club's own roles. */
+  roleKey: string | null;
   area: StaffArea | null;
   /** Hand-added people's role, for the form. */
   roleId: string | null;
