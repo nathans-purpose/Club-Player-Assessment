@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isUuid, loadClubContext } from "@/lib/assessment/data";
 import { isAttributeKey, POSITION_GROUPS, type PositionGroup } from "@/lib/playing-idea/attributes";
+import { ASSIGNMENT_KINDS, PRIORITY_LEVELS, RECEIVERS } from "@/lib/staff-tabs/assignments";
 import { FEET, SCOUT_STATUSES } from "@/lib/staff-tabs/scouting";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; message: string };
@@ -27,7 +28,12 @@ const playerSchema = z.object({
   foot: z.enum(FEET).nullable(),
 });
 
-export async function createScouted(clubId: string, input: z.infer<typeof playerSchema>): Promise<ActionResult> {
+export async function createScouted(
+  clubId: string,
+  input: z.infer<typeof playerSchema>,
+  /** A player proposed for a player-type assignment points back to it. */
+  assignmentId: string | null = null,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context) return SIGNED_OUT;
   const parsed = playerSchema.safeParse(input);
@@ -42,6 +48,7 @@ export async function createScouted(clubId: string, input: z.infer<typeof player
       current_club: p.currentClub || null,
       position_group: p.group,
       foot: p.foot,
+      assignment_id: assignmentId && isUuid(assignmentId) ? assignmentId : null,
     })
     .select("id")
     .single();
@@ -155,9 +162,12 @@ export async function saveScoutReport(clubId: string, scoutedId: string, input: 
     ratings: r.ratings,
     summary: r.summary || null,
   };
+  // A new report answers the open assignment about this player, if any:
+  // "titta närmare på" first, else the player type it was proposed for.
+  const assignmentId = r.id ? undefined : await openAssignmentFor(context.supabase, scoutedId);
   const { error, count } = r.id
     ? await context.supabase.from("scout_reports").update(row, { count: "exact" }).eq("id", r.id).eq("scouted_player_id", scoutedId)
-    : await context.supabase.from("scout_reports").insert(row, { count: "exact" });
+    : await context.supabase.from("scout_reports").insert({ ...row, assignment_id: assignmentId ?? null }, { count: "exact" });
   if (error) return failed(error.message);
   if (!count) return NOT_ALLOWED;
   // Touch the player so the board shows recent activity first.
@@ -202,4 +212,145 @@ export async function saveNeed(clubId: string, input: z.infer<typeof needSchema>
   if (error) return failed(error.message);
   revalidatePath(`/klubb/${clubId}/scouting`, "layout");
   return { ok: true };
+}
+
+type Supabase = NonNullable<Awaited<ReturnType<typeof teamContext>>>["supabase"];
+
+async function openAssignmentFor(supabase: Supabase, scoutedId: string) {
+  const { data: direct } = await supabase
+    .from("scout_assignments")
+    .select("id")
+    .eq("scouted_player_id", scoutedId)
+    .in("status", ["new", "active"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (direct) return direct.id as string;
+  const { data: player } = await supabase.from("scouted_players").select("assignment_id").eq("id", scoutedId).maybeSingle();
+  if (!player?.assignment_id) return null;
+  const { data: proposed } = await supabase
+    .from("scout_assignments")
+    .select("id")
+    .eq("id", player.assignment_id)
+    .in("status", ["new", "active"])
+    .maybeSingle();
+  return (proposed?.id as string | undefined) ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Assignments (Scouting › Uppdrag)
+// ---------------------------------------------------------------------------
+
+const DENIED = (message: string): ActionResult =>
+  message.includes("no head scout")
+    ? { ok: false, message: "Klubben har ingen huvudscout än. Välj hela rekryteringsteamet eller en viss scout." }
+    : message.includes("Not a scout")
+      ? { ok: false, message: "Den personen är inte med i rekryteringsteamet." }
+      : message.includes("Not allowed")
+        ? NOT_ALLOWED
+        : FAILED;
+
+const assignmentSchema = z
+  .object({
+    kind: z.enum(ASSIGNMENT_KINDS),
+    title: z.string().trim().max(120),
+    receiver: z.enum(RECEIVERS),
+    scoutId: z.string().refine(isUuid).nullable(),
+    group: z.enum(POSITION_GROUPS).nullable(),
+    ageMin: z.number().int().min(10).max(60).nullable(),
+    ageMax: z.number().int().min(10).max(60).nullable(),
+    foot: z.enum(FEET).nullable(),
+    attributes: z.array(z.string().refine(isAttributeKey)).max(8),
+    where: z.string().trim().max(200).nullable(),
+    note: z.string().trim().max(1000).nullable(),
+    priority: z.enum(PRIORITY_LEVELS),
+    dueOn: z.iso.date().nullable(),
+    scoutedPlayerId: z.string().refine(isUuid).nullable(),
+    newPlayer: playerSchema.nullable(),
+    priorities: z.array(z.object({ group: z.enum(POSITION_GROUPS), level: z.enum(PRIORITY_LEVELS) })).max(6),
+  })
+  .refine((a) => a.ageMin === null || a.ageMax === null || a.ageMin <= a.ageMax);
+
+export async function createAssignment(clubId: string, input: z.infer<typeof assignmentSchema>): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  const parsed = assignmentSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Kontrollera uppgifterna. Åldern skrivs som två tal, det lägre först." };
+  const a = parsed.data;
+  if (a.kind === "priority" && a.priorities.length === 0) return { ok: false, message: "Lägg till minst en position." };
+  if (a.kind === "profile" && !a.group) return { ok: false, message: "Välj position." };
+  if (a.receiver === "scout" && !a.scoutId) return { ok: false, message: "Välj vilken scout som ska ta uppdraget." };
+
+  let scoutedPlayerId = a.kind === "player" ? a.scoutedPlayerId : null;
+  let title = a.title;
+  if (a.kind === "player" && !scoutedPlayerId) {
+    if (!a.newPlayer) return { ok: false, message: "Välj en spelare från tavlan eller skriv in en ny." };
+    const created = await createScouted(clubId, a.newPlayer);
+    if (!created.ok) return created;
+    scoutedPlayerId = created.id ?? null;
+  }
+  if (a.kind === "player") {
+    const { data: sp } = await context.supabase.from("scouted_players").select("full_name").eq("id", scoutedPlayerId).maybeSingle();
+    if (!sp) return NOT_ALLOWED;
+    title = sp.full_name as string;
+  }
+  if (a.kind === "priority") title = title || "Prioriteringar";
+  if (!title) return { ok: false, message: "Skriv en rubrik." };
+
+  const { data, error } = await context.supabase.rpc("create_scout_assignment", {
+    p_team_id: context.team.id,
+    p_kind: a.kind,
+    p_title: title,
+    p_receiver: a.receiver,
+    p_scout_id: a.receiver === "scout" ? a.scoutId : null,
+    p_position_group: a.kind === "profile" ? a.group : null,
+    p_age_min: a.kind === "profile" ? a.ageMin : null,
+    p_age_max: a.kind === "profile" ? a.ageMax : null,
+    p_foot: a.kind === "profile" ? a.foot : null,
+    p_attributes: a.kind === "profile" ? a.attributes : [],
+    p_where: a.kind === "player" ? null : a.where,
+    p_note: a.note,
+    p_priority: a.priority,
+    p_due_on: a.kind === "priority" ? null : a.dueOn,
+    p_scouted_player_id: scoutedPlayerId,
+    p_priorities: a.kind === "priority" ? a.priorities : [],
+  });
+  if (error) return DENIED(error.message);
+  revalidatePath(`/klubb/${clubId}`, "layout");
+  return { ok: true, id: data as string };
+}
+
+async function rpc(clubId: string, fn: string, args: Record<string, unknown>): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  const { error } = await context.supabase.rpc(fn, args);
+  if (error) return DENIED(error.message);
+  revalidatePath(`/klubb/${clubId}`, "layout");
+  return { ok: true };
+}
+
+export async function distributeAssignment(clubId: string, id: string, userIds: string[], note: string): Promise<ActionResult> {
+  if (!isUuid(id) || !userIds.every(isUuid)) return FAILED;
+  if (userIds.length === 0) return { ok: false, message: "Välj minst en scout." };
+  return rpc(clubId, "distribute_scout_assignment", { p_id: id, p_user_ids: userIds, p_note: note.trim().slice(0, 500) || null });
+}
+
+export async function takeAssignment(clubId: string, id: string): Promise<ActionResult> {
+  if (!isUuid(id)) return FAILED;
+  return rpc(clubId, "take_scout_assignment", { p_id: id });
+}
+
+export async function setAssignmentPartDone(clubId: string, id: string, done: boolean): Promise<ActionResult> {
+  if (!isUuid(id)) return FAILED;
+  return rpc(clubId, "set_scout_assignment_part_done", { p_id: id, p_done: done });
+}
+
+export async function setAssignmentStatus(clubId: string, id: string, status: "active" | "done" | "cancelled"): Promise<ActionResult> {
+  if (!isUuid(id) || !["active", "done", "cancelled"].includes(status)) return FAILED;
+  return rpc(clubId, "set_scout_assignment_status", { p_id: id, p_status: status });
+}
+
+export async function setScoutArea(clubId: string, userId: string, area: string): Promise<ActionResult> {
+  if (!isUuid(clubId) || !isUuid(userId)) return FAILED;
+  return rpc(clubId, "set_scout_area", { p_club_id: clubId, p_user_id: userId, p_area: area.trim().slice(0, 80) });
 }

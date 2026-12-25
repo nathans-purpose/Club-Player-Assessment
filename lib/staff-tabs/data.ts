@@ -1,12 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { loadPlayers, requireClubMember, type ClubContext, type Player } from "@/lib/assessment/data";
-import { isAttributeKey, POSITION_GROUPS, type PositionGroup } from "@/lib/playing-idea/attributes";
+import { isAttributeKey, isPositionGroup, POSITION_GROUPS, type PositionGroup } from "@/lib/playing-idea/attributes";
 import { loadStoredProfile, type StoredProfile } from "@/lib/playing-idea/data";
 import { defaultProfile } from "@/lib/playing-idea/profile";
 import { isStaffArea, type StaffArea } from "@/lib/playing-idea/staff";
 import { isPositionCode, type PositionCode } from "@/lib/positions";
 import { staffAccess, type StaffAccess } from "./access";
+import { isAssignmentStatus, isKind, isPriorityLevel, isReceiver, type Assignment } from "./assignments";
 import { isAvailability, isQuality, type Availability, type Quality } from "./fitness";
 import { isAspect, type Aspect, type Opponent } from "./matches";
 import { isFoot, isScoutStatus, playerGroup, type Foot, type Ratings, type ScoutStatus } from "./scouting";
@@ -457,4 +458,108 @@ export async function loadProfileOrDefault(supabase: Supabase, teamId: string): 
 export async function loadNeeds(supabase: Supabase, teamId: string): Promise<Map<string, number>> {
   const { data } = await supabase.from("squad_needs").select("year, position_group, wanted").eq("team_id", teamId);
   return new Map((data ?? []).map((r) => [`${r.year}:${r.position_group}`, r.wanted as number]));
+}
+
+export type ScoutPerson = { userId: string; name: string; area: string | null; isHead: boolean };
+
+/** The recruitment team with names and areas, the head scout first. */
+export async function loadScouts(supabase: Supabase, clubId: string): Promise<ScoutPerson[]> {
+  const { data } = await supabase.rpc("club_scouts", { p_club_id: clubId });
+  return ((data ?? []) as { user_id: string; full_name: string; area: string | null; is_head: boolean }[]).map((r) => ({
+    userId: r.user_id,
+    name: r.full_name,
+    area: r.area,
+    isHead: r.is_head,
+  }));
+}
+
+/** Who sends and who distributes assignments, for the signed-in member. */
+export async function loadAssignmentRights(supabase: Supabase, clubId: string, userId: string) {
+  const [direct, head] = await Promise.all([
+    supabase.rpc("can_direct_scouting", { p_club_id: clubId }),
+    supabase.rpc("head_scout_id", { p_club_id: clubId }),
+  ]);
+  const headScoutId = (head.data as string | null) ?? null;
+  const canDirect = direct.data === true;
+  return { canDirect, headScoutId, isHeadScout: headScoutId === userId, canLead: canDirect || headScoutId === userId };
+}
+
+/** The team's assignments, newest first, with who has them and what came back. */
+export async function loadAssignments(supabase: Supabase, teamId: string): Promise<Assignment[]> {
+  const { data } = await supabase
+    .from("scout_assignments")
+    .select(
+      "id, kind, title, position_group, age_min, age_max, foot, attributes, where_note, note, priority, due_on, scouted_player_id, priorities, receiver, delegate_note, status, done_at, created_by, created_at, scout_assignment_people(user_id, done_at, created_at), scouted_players!scout_assignments_scouted_player_id_fkey(id, full_name, current_club, birth_year, position_group)",
+    )
+    .eq("team_id", teamId)
+    .order("created_at", { ascending: false });
+  const rows = data ?? [];
+  const ids = rows.map((r) => r.id as string);
+  const [{ data: proposals }, { data: reports }] = ids.length
+    ? await Promise.all([
+        supabase.from("scouted_players").select("assignment_id").in("assignment_id", ids),
+        supabase.from("scout_reports").select("assignment_id, scouted_player_id, author_id, created_at").in("assignment_id", ids),
+      ])
+    : [{ data: [] }, { data: [] }];
+  type PersonRow = { user_id: string; done_at: string | null; created_at: string };
+  const userIds = new Set<string>();
+  for (const r of rows) {
+    if (r.created_by) userIds.add(r.created_by as string);
+    for (const p of (r.scout_assignment_people ?? []) as PersonRow[]) userIds.add(p.user_id);
+  }
+  for (const r of reports ?? []) userIds.add(r.author_id as string);
+  const { data: profiles } = userIds.size
+    ? await supabase.from("profiles").select("id, full_name").in("id", [...userIds])
+    : { data: [] };
+  const names = new Map((profiles ?? []).map((p) => [p.id as string, (p.full_name as string | null)?.trim() || "Ledare"]));
+  const name = (id: string | null) => (id ? (names.get(id) ?? "Ledare") : "Ledare");
+
+  return rows.flatMap((r): Assignment[] => {
+    if (!isKind(r.kind) || !isReceiver(r.receiver) || !isAssignmentStatus(r.status)) return [];
+    const sp = r.scouted_players as unknown as {
+      id: string;
+      full_name: string;
+      current_club: string | null;
+      birth_year: number | null;
+      position_group: string;
+    } | null;
+    return [
+      {
+        id: r.id as string,
+        kind: r.kind,
+        title: r.title as string,
+        group: isPositionGroup(r.position_group) ? r.position_group : null,
+        ageMin: (r.age_min as number | null) ?? null,
+        ageMax: (r.age_max as number | null) ?? null,
+        foot: isFoot(r.foot) ? r.foot : null,
+        attributes: ((r.attributes as string[] | null) ?? []).filter(isAttributeKey),
+        where: (r.where_note as string | null) ?? null,
+        note: (r.note as string | null) ?? null,
+        priority: isPriorityLevel(r.priority) ? r.priority : "normal",
+        dueOn: (r.due_on as string | null) ?? null,
+        player:
+          sp && isPositionGroup(sp.position_group)
+            ? { id: sp.id, name: sp.full_name, club: sp.current_club, birthYear: sp.birth_year, group: sp.position_group }
+            : null,
+        priorities: ((r.priorities as { group: unknown; level: unknown }[] | null) ?? []).flatMap((p) =>
+          isPositionGroup(p.group) && isPriorityLevel(p.level) ? [{ group: p.group, level: p.level }] : [],
+        ),
+        receiver: r.receiver,
+        delegateNote: (r.delegate_note as string | null) ?? null,
+        status: r.status,
+        doneAt: (r.done_at as string | null) ?? null,
+        createdBy: (r.created_by as string | null) ?? null,
+        createdByName: name((r.created_by as string | null) ?? null),
+        createdAt: r.created_at as string,
+        people: ((r.scout_assignment_people ?? []) as PersonRow[])
+          .sort((a, b) => a.created_at.localeCompare(b.created_at))
+          .map((p) => ({ userId: p.user_id, name: name(p.user_id), doneAt: p.done_at })),
+        proposals: (proposals ?? []).filter((p) => p.assignment_id === r.id).length,
+        reports: (reports ?? [])
+          .filter((x) => x.assignment_id === r.id)
+          .map((x) => ({ scoutedPlayerId: x.scouted_player_id as string, authorName: name(x.author_id as string), createdAt: x.created_at as string }))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      },
+    ];
+  });
 }

@@ -42,6 +42,8 @@ export type NoticeFacts = {
   seasonToStart?: { current: string; next: string } | null;
   /** For the board: a board year to go through, from a month before it begins (lib/board/year.ts). */
   boardYearToReview?: { label: string; started: boolean } | null;
+  /** Scouting assignments (Scouting › Uppdrag) for this member: to pass on as head scout, own open parts, free ones for the team, and ones this member sent that came back done in the last week. */
+  scoutAssignments?: { toDistribute: number; mine: number; free: number; doneForMe: number } | null;
   /** Board decisions this member is responsible for and that are not done. */
   boardDecisions?: { open: number; late: number } | null;
 };
@@ -171,6 +173,46 @@ export function buildNotices(f: NoticeFacts): Notice[] {
       href: `${club}/fys/tillganglighet`,
       action: "Se tillgänglighet",
     });
+  }
+  if (f.scoutAssignments) {
+    const { toDistribute, mine, free, doneForMe } = f.scoutAssignments;
+    const href = `${club}/scouting/uppdrag`;
+    if (toDistribute) {
+      notices.push({
+        key: "assign-distribute",
+        kind: "todo",
+        text: `${plural(toDistribute, "nytt uppdrag", "nya uppdrag")} från sportchefen väntar på att du fördelar ${toDistribute === 1 ? "det" : "dem"}.`,
+        href,
+        action: "Fördela",
+      });
+    }
+    if (mine) {
+      notices.push({
+        key: "assign-mine",
+        kind: "todo",
+        text: `Du har ${plural(mine, "scoutinguppdrag", "scoutinguppdrag")} att göra.`,
+        href,
+        action: "Se uppdragen",
+      });
+    }
+    if (free) {
+      notices.push({
+        key: "assign-free",
+        kind: "info",
+        text: `${plural(free, "uppdrag", "uppdrag")} till hela rekryteringsteamet ${free === 1 ? "väntar" : "väntar"} på att någon tar ${free === 1 ? "det" : "dem"}.`,
+        href,
+        action: "Ta ett uppdrag",
+      });
+    }
+    if (doneForMe) {
+      notices.push({
+        key: "assign-done",
+        kind: "info",
+        text: `${plural(doneForMe, "uppdrag", "uppdrag")} du skickade till scouterna ${doneForMe === 1 ? "är" : "är"} klara.`,
+        href,
+        action: "Läs rapporterna",
+      });
+    }
   }
   if (f.access.scouting && f.signingTargets) {
     notices.push({

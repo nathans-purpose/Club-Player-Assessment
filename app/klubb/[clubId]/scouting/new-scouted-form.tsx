@@ -2,16 +2,24 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import type { PositionGroup } from "@/lib/playing-idea/attributes";
 import { buttonPrimary, buttonSecondary, card } from "../spelide/ui";
 import { createScouted } from "./actions";
 import { ScoutedFieldsEditor, yearOrNull, type ScoutedFields } from "./scouted-fields";
 
 const EMPTY: ScoutedFields = { fullName: "", birthYear: "", currentClub: "", group: "", foot: "" };
 
-export function NewScoutedForm({ clubId }: { clubId: string }) {
+export function NewScoutedForm({
+  clubId,
+  assignment = null,
+}: {
+  clubId: string;
+  /** Opened with "Föreslå spelare" from a player-type assignment: the player points back to it. */
+  assignment?: { id: string; title: string; group: PositionGroup | null } | null;
+}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(EMPTY);
+  const [open, setOpen] = useState(Boolean(assignment));
+  const [value, setValue] = useState<ScoutedFields>(assignment?.group ? { ...EMPTY, group: assignment.group } : EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -48,7 +56,7 @@ export function NewScoutedForm({ clubId }: { clubId: string }) {
         currentClub: value.currentClub.trim() || null,
         group: value.group as Exclude<ScoutedFields["group"], "">,
         foot: value.foot || null,
-      });
+      }, assignment?.id ?? null);
       if (!result.ok) {
         setError(result.message);
         return;
@@ -61,7 +69,7 @@ export function NewScoutedForm({ clubId }: { clubId: string }) {
   return (
     <form onSubmit={submit} className={`${card} w-full`} aria-labelledby="new-scouted">
       <h2 id="new-scouted" className="mb-3 text-lg font-semibold">
-        Ny spelare
+        {assignment ? `Föreslå spelare för: ${assignment.title}` : "Ny spelare"}
       </h2>
       <ScoutedFieldsEditor value={value} onChange={(patch) => setValue((v) => ({ ...v, ...patch }))} />
       <p role="alert" className="mt-2 text-sm text-danger">

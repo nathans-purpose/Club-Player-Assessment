@@ -103,6 +103,29 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
       : Promise.resolve({ data: null }),
   ]);
 
+  // Scouting assignments: the head scout passes new ones on, scouts do theirs,
+  // and the sender hears when they come back done.
+  let scoutAssignments: { toDistribute: number; mine: number; free: number; doneForMe: number } | null = null;
+  if (team && access.scouting && !isMenuItemOff("scouting", context.club.features)) {
+    const [{ data: rows }, { data: head }] = await Promise.all([
+      supabase
+        .from("scout_assignments")
+        .select("status, receiver, created_by, done_at, scout_assignment_people(user_id, done_at)")
+        .eq("team_id", team.id)
+        .in("status", ["new", "active", "done"]),
+      supabase.rpc("head_scout_id", { p_club_id: clubId }),
+    ]);
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+    const people = (r: NonNullable<typeof rows>[number]) => (r.scout_assignment_people ?? []) as { user_id: string; done_at: string | null }[];
+    const isScout = areas.includes("scouting") || head === userId;
+    scoutAssignments = {
+      toDistribute: head === userId ? (rows ?? []).filter((r) => r.status === "new").length : 0,
+      mine: (rows ?? []).filter((r) => r.status === "active" && people(r).some((p) => p.user_id === userId && !p.done_at)).length,
+      free: isScout ? (rows ?? []).filter((r) => r.status === "active" && r.receiver === "team" && people(r).length === 0).length : 0,
+      doneForMe: (rows ?? []).filter((r) => r.status === "done" && r.created_by === userId && (r.done_at as string) > weekAgo).length,
+    };
+  }
+
   // The squad is confirmed from a few weeks before the league starts.
   const confirm = calendar ? confirmWindow(calendar, today) : null;
   let squadToConfirm: { left: number; total: number; leagueStart: string } | null = null;
@@ -174,6 +197,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     seasonDatesMissing: Boolean(calendar && calendar.dates.length === 0),
     seasonToStart,
     boardYearToReview,
+    scoutAssignments,
     boardDecisions: myDecisions.data
       ? {
           open: myDecisions.data.length,
