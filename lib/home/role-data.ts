@@ -5,6 +5,8 @@ import { boardYearRange } from "@/lib/board/year";
 import { addDays, fromLocal, localDate, weekStart } from "@/lib/marketing/model";
 import { loadPostsBetween } from "@/lib/marketing/data";
 import {
+  loadAssignmentRights,
+  loadAssignments,
   loadAvailability,
   loadMatchesWithReports,
   loadNeeds,
@@ -15,6 +17,7 @@ import {
 } from "@/lib/staff-tabs/data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
 import { playingTime } from "@/lib/staff-tabs/matches";
+import { assignmentState, myOpenPart } from "@/lib/staff-tabs/assignments";
 import { comingYears, defaultWanted, planCell } from "@/lib/staff-tabs/scouting";
 import { POSITION_GROUPS } from "@/lib/playing-idea/attributes";
 import type { BlockGroup, MedicalPlayer } from "./roles";
@@ -176,13 +179,16 @@ export async function loadRecruitmentHome(
   team: { id: string; gameFormat: number },
   season: Season,
   today: string,
+  userId: string,
 ) {
-  const [scouted, squad, needs, matches, { data: club }] = await Promise.all([
+  const [scouted, squad, needs, matches, { data: club }, assignments, rights] = await Promise.all([
     loadScouted(supabase, team.id),
     loadSquad(supabase, team.id, season?.id ?? null),
     loadNeeds(supabase, team.id),
     season ? loadMatchesWithReports(supabase, season.id) : Promise.resolve([]),
     supabase.from("clubs").select("track_contracts").eq("id", clubId).maybeSingle(),
+    loadAssignments(supabase, team.id),
+    loadAssignmentRights(supabase, clubId, userId),
   ]);
   const trackContracts = Boolean(club?.track_contracts);
   const year = comingYears(season?.label ?? null)[0];
@@ -208,10 +214,26 @@ export async function loadRecruitmentHome(
     .flatMap((p) => p.reports.map((r) => ({ ...r, playerId: p.id, playerName: p.fullName, group: p.group })))
     .sort((a, b) => (b.watchedOn ?? b.createdAt.slice(0, 10)).localeCompare(a.watchedOn ?? a.createdAt.slice(0, 10)))
     .slice(0, 8);
+  // Mina uppdrag (TJ, 2026-12-25 late): my open parts, what the head scout
+  // has left to distribute, and my parts finished in the last two weeks.
+  const recent = new Date(`${today}T00:00:00Z`);
+  recent.setUTCDate(recent.getUTCDate() - 14);
+  const since = recent.toISOString();
+  const mine = assignments.filter((a) => a.kind !== "priority" && a.people.some((p) => p.userId === userId));
+  const myAssignments = {
+    open: mine.filter((a) => myOpenPart(a, userId)),
+    toDistribute: rights.isHeadScout ? assignments.filter((a) => a.status === "new") : [],
+    free: assignments.filter((a) => a.kind !== "priority" && assignmentState(a) === "free"),
+    done: mine.filter((a) => !myOpenPart(a, userId) && a.status !== "cancelled" && (a.people.find((p) => p.userId === userId)?.doneAt ?? a.doneAt ?? "") >= since),
+  };
+  // Prioriteringar: the sporting director's active list, if there is one.
+  const priorityList = assignments.find((a) => a.kind === "priority" && a.status === "active") ?? null;
   return {
     year,
     followed: open,
     gaps,
+    myAssignments,
+    priorityList,
     next,
     opponentReports: reports.map((r) => ({ id: r.id as string, playedOn: r.played_on as string, live: r.status === "live", against: (r.against as string | null) ?? null })),
     latestReports,

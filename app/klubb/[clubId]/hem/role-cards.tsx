@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n";
 import { addDays, dayLabel, localDate, localTime, POST_KIND_COPY, whenLabel } from "@/lib/marketing/model";
 import { POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
 import { AVAILABILITY_LABELS } from "@/lib/staff-tabs/fitness";
+import { ASSIGNMENT_KIND_LABELS, isLate, PRIORITY_LABELS, shortDay, STATE_LABELS } from "@/lib/staff-tabs/assignments";
 import { SCOUT_STATUS_LABELS } from "@/lib/staff-tabs/scouting";
 import { FitList } from "../ekonomi/budget-fold";
 import { NewEntry } from "../ekonomi/entry-form";
@@ -689,8 +690,163 @@ export function LoadCard({ base, data, wide }: { base: string; data: MedicalHome
 // ===========================================================================
 
 const STEPS = ["target", "watching", "found"] as const;
+const green = `${badge} bg-[color-mix(in_srgb,var(--scale-high)_24%,var(--surface))] text-primary-ink`;
 
-export function FollowedCard({ base, data }: { base: string; data: RecruitmentHome }) {
+type MyAssignment = RecruitmentHome["myAssignments"]["open"][number];
+
+/** Mina uppdrag (TJ, 2026-12-25 late): what I should do, for whom and by when. */
+export function AssignmentsCard({ base, data, today }: { base: string; data: RecruitmentHome; today: string }) {
+  const href = `${base}/scouting/uppdrag`;
+  const { open, toDistribute, free, done } = data.myAssignments;
+  const todo = open.length + toDistribute.length;
+  const sections: { key: string; label: string; items: MyAssignment[]; state: string; tone: string }[] = [
+    { key: "distribute", label: t("home.assignments.distribute", "Att fördela"), items: toDistribute, state: STATE_LABELS.toDistribute, tone: red },
+    { key: "open", label: t("home.assignments.open", "Att göra"), items: open, state: STATE_LABELS.working, tone: quiet },
+    { key: "free", label: t("home.assignments.free", "Ledigt att ta"), items: free, state: STATE_LABELS.free, tone: quiet },
+    { key: "done", label: t("home.assignments.done", "Klart"), items: done, state: STATE_LABELS.done, tone: green },
+  ].filter((section) => section.items.length > 0);
+  return (
+    <Card
+      title={t("home.assignments.title", "Mina uppdrag")}
+      shortTitle={t("home.assignments.short", "Uppdrag")}
+      href={href}
+      linkLabel={t("home.assignments.link", "Uppdrag")}
+      icon="scouting"
+      compact={
+        todo ? (
+          <TileValue value={todo} label={t("home.assignments.tile", "att göra")} />
+        ) : (
+          <TileEmpty>{t("home.assignments.tileNone", "Inget att göra")}</TileEmpty>
+        )
+      }
+    >
+      {sections.length === 0 ? (
+        <Empty>{t("home.assignments.none", "Du har inga uppdrag just nu. Sportchefen skickar dem under Scouting › Uppdrag.")}</Empty>
+      ) : (
+        <div
+          className="-mx-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-primary-ink"
+          tabIndex={0}
+          aria-label={t("home.assignments.title", "Mina uppdrag")}
+        >
+          {sections.map((section) => (
+            <section key={section.key} aria-label={section.label}>
+              <p className="sticky top-0 z-[1] bg-surface/90 pt-1.5 pb-0.5 text-xs font-medium text-muted backdrop-blur-sm">{section.label}</p>
+              <ul>
+                {section.items.map((a) => {
+                  const late = isLate(a, today);
+                  return (
+                    <li key={a.id}>
+                      <Link href={href} className={`${row} !items-start py-1.5`}>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">
+                            {a.kind === "player" ? `${ASSIGNMENT_KIND_LABELS.player}: ${a.title}` : a.title}
+                          </span>
+                          {(a.note || a.delegateNote) && <span className="block line-clamp-2 text-xs text-muted">{a.note || a.delegateNote}</span>}
+                          <span className={`block text-xs ${late ? "text-danger" : "text-muted"}`}>
+                            {[
+                              a.createdByName && t("home.assignments.from", "Från {name}").replace("{name}", a.createdByName),
+                              a.dueOn && t("home.assignments.due", "sista dag {day}").replace("{day}", shortDay(a.dueOn)),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        {(late || section.key !== "free") && (
+                          <span className={late ? red : section.tone}>{late ? t("home.assignments.late", "Sen") : section.state}</span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * Prioriteringar: the sporting director's order of positions, with how many
+ * are left and how many candidates we have. Until the director has sent a
+ * list, the thin positions from Kommande säsonger as before.
+ */
+export function PrioritiesCard({ base, data }: { base: string; data: RecruitmentHome }) {
+  const tone = { short: "bg-scale-low", thin: "bg-scale-mid", ok: "bg-scale-high" } as const;
+  const byGroup = new Map(data.gaps.map((g) => [g.group, g]));
+  const list = data.priorityList;
+  const rows = list
+    ? list.priorities.flatMap((p) => {
+        const g = byGroup.get(p.group);
+        return g ? [{ ...g, level: p.level }] : [];
+      })
+    : data.gaps
+        .filter((g) => g.status !== "ok")
+        .sort((a, b) => a.left - a.wanted - (b.left - b.wanted))
+        .map((g) => ({ ...g, level: null }));
+  return (
+    <Card
+      title={t("home.priorities.title", "Prioriteringar {year}").replace("{year}", String(data.year))}
+      shortTitle={t("home.priorities.short", "Prioriteringar")}
+      href={list ? `${base}/scouting/uppdrag` : `${base}/scouting/planering`}
+      linkLabel={list ? t("home.assignments.link", "Uppdrag") : t("home.needs.link", "Kommande säsonger")}
+      icon="scouting"
+      compact={
+        rows.length ? (
+          <TileValue value={rows.length} label={list ? t("home.priorities.tile", "positioner") : t("home.needs.tile", "tunna positioner")}>
+            <span className="truncate text-[11px] text-muted">{POSITION_GROUP_LABELS[rows[0].group]}</span>
+          </TileValue>
+        ) : (
+          <TileEmpty>{t("home.needs.tileNone", "Truppen räcker")}</TileEmpty>
+        )
+      }
+    >
+      {list?.note && <p className="line-clamp-2 text-[13px] text-muted">{list.createdByName ? `${list.createdByName}: ` : ""}{list.note}</p>}
+      {!list && rows.length > 0 && <p className="text-xs text-muted">{t("home.priorities.fallback", "Ingen lista från sportchefen än. Tunna positioner i truppen:")}</p>}
+      {rows.length === 0 ? (
+        <Empty>{t("home.needs.none", "Truppen räcker på alla positioner nästa säsong.")}</Empty>
+      ) : (
+        <Scroll label={t("home.priorities.short", "Prioriteringar")}>
+          {rows.map((g, i) => (
+            <li key={g.group} className="grid shrink-0 grid-cols-[1.1rem_minmax(0,1fr)_auto] items-center gap-2 border-b border-border py-1.5 text-sm last:border-b-0">
+              {list ? (
+                <span className="num text-xs text-muted">{i + 1}.</span>
+              ) : (
+                <span className={`size-2.5 rounded-full ${tone[g.status]}`} aria-hidden="true" />
+              )}
+              <span className="min-w-0">
+                <span className="flex items-center gap-2">
+                  <span className="truncate">{POSITION_GROUP_LABELS[g.group]}</span>
+                  {g.level && g.level !== "normal" && (
+                    <span className={g.level === "urgent" ? red : quiet}>{PRIORITY_LABELS[g.level]}</span>
+                  )}
+                </span>
+                <span className="block truncate text-xs text-muted">
+                  {g.status === "short"
+                    ? t("home.needs.short2", "{n} för få").replace("{n}", String(g.wanted - g.left))
+                    : g.status === "thin"
+                      ? t("home.needs.thin", "{n} äldre kan sluta").replace("{n}", String(g.older))
+                      : t("home.priorities.ok", "räcker")}
+                  {" · "}
+                  {g.candidates} {g.candidates === 1 ? t("home.needs.candidate", "kandidat") : t("home.needs.candidates", "kandidater")}
+                </span>
+              </span>
+              <span className="num text-right">
+                {g.left}
+                <span className="text-muted">/{g.wanted}</span>
+              </span>
+            </li>
+          ))}
+        </Scroll>
+      )}
+    </Card>
+  );
+}
+
+
+/** Spelare vi följer. Standing (no Tabell) it lists the players; in one place it shows the counts and the latest reports. */
+export function FollowedCard({ base, data, today, tall }: { base: string; data: RecruitmentHome; today: string; tall: boolean }) {
   const href = `${base}/scouting`;
   const count = (s: (typeof STEPS)[number]) => data.followed.filter((p) => p.status === s).length;
   return (
@@ -711,7 +867,25 @@ export function FollowedCard({ base, data }: { base: string; data: RecruitmentHo
           <Big key={s} value={count(s)} label={SCOUT_STATUS_LABELS[s].toLowerCase()} />
         ))}
       </div>
-      {data.followed.length === 0 ? (
+      {!tall && data.followed.length > 0 ? (
+        data.latestReports.length === 0 ? (
+          <p className="text-sm text-muted">{t("home.scoutReports.none", "Inga scoutrapporter än.")}</p>
+        ) : (
+          <Scroll label={t("home.scoutReports.title", "Senaste scoutrapporter")}>
+            {data.latestReports.slice(0, 3).map((r) => (
+              <li key={r.id}>
+                <Link href={`${href}/${r.playerId}`} className={`${row} !items-start py-1`}>
+                  <span className="num w-14 shrink-0 pt-0.5 text-xs text-muted">{shortDate(r.watchedOn ?? r.createdAt.slice(0, 10), today)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{r.playerName}</span>
+                    <span className="block truncate text-xs text-muted">{[r.authorName, r.summary].filter(Boolean).join(" · ")}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </Scroll>
+        )
+      ) : data.followed.length === 0 ? (
         <Empty>{t("home.followed.none", "Inga spelare på scoutingtavlan än.")}</Empty>
       ) : (
         <div
@@ -745,54 +919,27 @@ export function FollowedCard({ base, data }: { base: string; data: RecruitmentHo
               </section>
             );
           })}
+          {data.latestReports.length > 0 && (
+            <section aria-label={t("home.scoutReports.title", "Senaste scoutrapporter")}>
+              <p className="sticky top-0 z-[1] bg-surface/90 pt-1.5 pb-0.5 text-xs font-medium text-muted backdrop-blur-sm">
+                {t("home.scoutReports.title", "Senaste scoutrapporter")}
+              </p>
+              <ul>
+                {data.latestReports.slice(0, 3).map((r) => (
+                  <li key={r.id}>
+                    <Link href={`${href}/${r.playerId}`} className={`${row} !items-start py-1`}>
+                      <span className="num w-14 shrink-0 pt-0.5 text-xs text-muted">{shortDate(r.watchedOn ?? r.createdAt.slice(0, 10), today)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{r.playerName}</span>
+                        <span className="block line-clamp-2 text-xs text-muted">{[r.authorName, r.summary].filter(Boolean).join(" · ")}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
-      )}
-    </Card>
-  );
-}
-
-export function NeedsCard({ base, data }: { base: string; data: RecruitmentHome }) {
-  const gaps = data.gaps.filter((g) => g.status !== "ok").sort((a, b) => a.left - a.wanted - (b.left - b.wanted));
-  const tone = { short: "bg-scale-low", thin: "bg-scale-mid", ok: "bg-scale-high" } as const;
-  return (
-    <Card
-      title={t("home.needs.title", "Behov {year}").replace("{year}", String(data.year))}
-      shortTitle={t("home.needs.short", "Behov")}
-      href={`${base}/scouting/planering`}
-      linkLabel={t("home.needs.link", "Kommande säsonger")}
-      icon="scouting"
-      compact={
-        gaps.length ? (
-          <TileValue value={gaps.length} label={t("home.needs.tile", "tunna positioner")} />
-        ) : (
-          <TileEmpty>{t("home.needs.tileNone", "Truppen räcker")}</TileEmpty>
-        )
-      }
-    >
-      {gaps.length === 0 ? (
-        <Empty>{t("home.needs.none", "Truppen räcker på alla positioner nästa säsong.")}</Empty>
-      ) : (
-        <Scroll label={t("home.needs.short", "Behov")}>
-          {gaps.map((g) => (
-            <li key={g.group} className="grid shrink-0 grid-cols-[0.6rem_minmax(0,1fr)_auto] items-center gap-2 border-b border-border py-1.5 text-sm last:border-b-0">
-              <span className={`size-2.5 rounded-full ${tone[g.status]}`} aria-hidden="true" />
-              <span className="min-w-0">
-                <span className="block truncate">{POSITION_GROUP_LABELS[g.group]}</span>
-                <span className="block text-xs text-muted">
-                  {g.status === "short"
-                    ? t("home.needs.short2", "{n} för få").replace("{n}", String(g.wanted - g.left))
-                    : t("home.needs.thin", "{n} äldre kan sluta").replace("{n}", String(g.older))}
-                  {" · "}
-                  {g.candidates} {g.candidates === 1 ? t("home.needs.candidate", "kandidat") : t("home.needs.candidates", "kandidater")}
-                </span>
-              </span>
-              <span className="num text-right">
-                {g.left}
-                <span className="text-muted">/{g.wanted}</span>
-              </span>
-            </li>
-          ))}
-        </Scroll>
       )}
     </Card>
   );
@@ -853,42 +1000,6 @@ export function OpponentCard({ base, data, today }: { base: string; data: Recrui
         </>
       ) : (
         <Empty>{t("home.opponent.none", "Ingen kommande match inlagd. Matcherna läggs in under Säsong.")}</Empty>
-      )}
-    </Card>
-  );
-}
-
-export function ScoutReportsCard({ base, data, today, wide }: { base: string; data: RecruitmentHome; today: string; wide: boolean }) {
-  return (
-    <Card
-      title={t("home.scoutReports.title", "Senaste scoutrapporter")}
-      shortTitle={t("home.scoutReports.short", "Rapporter")}
-      href={`${base}/scouting`}
-      linkLabel={t("home.scouting.link", "Scoutingtavlan")}
-      icon="scouting"
-      compact={<TileValue value={data.latestReports.length} label={t("home.scoutReports.tile", "senaste")} />}
-    >
-      {data.latestReports.length === 0 ? (
-        <Empty>{t("home.scoutReports.none", "Inga scoutrapporter än.")}</Empty>
-      ) : (
-        <Scroll label={t("home.scoutReports.title", "Senaste scoutrapporter")}>
-          {data.latestReports.map((r) => (
-            <li key={r.id}>
-              <Link href={`${base}/scouting/${r.playerId}`} className={`${row} !items-start py-1`}>
-                <span className="num w-14 shrink-0 pt-0.5 text-xs text-muted">{shortDate(r.watchedOn ?? r.createdAt.slice(0, 10), today)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex gap-2">
-                    <span className="truncate font-medium">{r.playerName}</span>
-                    <span className="shrink-0 text-xs text-muted">{POSITION_GROUP_LABELS[r.group]}</span>
-                  </span>
-                  <span className={`block text-xs text-muted ${wide ? "line-clamp-2" : "truncate"}`}>
-                    {[r.authorName, r.matchLabel, r.summary].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </Scroll>
       )}
     </Card>
   );

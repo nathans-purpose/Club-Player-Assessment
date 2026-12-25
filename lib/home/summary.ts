@@ -68,11 +68,11 @@ export const ROLE_CARDS = [
   "matchday",
   "returning",
   "load",
-  // Rekryteringsteamet: "Vem ska vi titta på härnäst?"
+  // Rekryteringsteamet: "Vad ska jag göra, och vem ska vi titta på härnäst?"
+  "assignments",
+  "priorities",
   "followed",
-  "needs",
   "opponent",
-  "scoutReports",
 ] as const;
 export type RoleHomeCard = (typeof ROLE_CARDS)[number];
 
@@ -175,9 +175,10 @@ export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): H
  * - Medicinskt ansvarig: the squad's availability standing on the left, Nästa
  *   match and Förväntas tillbaka / Belastning and Tabell. Without Tabell,
  *   Belastning is wide.
- * - Rekryteringsteamet: the players we follow standing on the left, Behov and
- *   Nästa motståndare / Senaste scoutrapporter and Tabell. Without Tabell, the
- *   reports are wide.
+ * - Rekryteringsteamet (scout and analyst alike, TJ 2026-12-25 late): Mina
+ *   uppdrag standing on the left, Prioriteringar over Nästa motståndare in the
+ *   middle, Spelare vi följer over Tabell on the right. Without Tabell,
+ *   Spelare vi följer stands in the right column.
  * Null when the role has no own Hem, or lacks the page it is built on (the
  * cards then follow the menu as before).
  */
@@ -202,7 +203,9 @@ function roleLayout(
       return [tall("availability"), small("matchday"), small("returning"), ...(table ? [small("load"), small("table")] : [wide("load")])];
     case "scouting":
       if (!has("scouting")) return null;
-      return [tall("followed"), small("needs"), small("opponent"), ...(table ? [small("scoutReports"), small("table")] : [wide("scoutReports")])];
+      return table
+        ? [tall("assignments"), small("priorities"), small("followed"), small("opponent"), small("table")]
+        : [tall("assignments"), small("priorities"), tall("followed"), small("opponent")];
     default:
       return null;
   }
