@@ -6,7 +6,7 @@ import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { authorName, loadPlayingIdea, loadStaff, myWritableParts } from "@/lib/playing-idea/data";
 import { NOTE_PARTS, NOTE_PROMPTS, sectionsOf } from "@/lib/playing-idea/questions";
-import { canReadPart, maxLevelChoices, ownParts, PART_LABELS, PART_OWNERS, PART_SLUGS, partFromSlug } from "@/lib/playing-idea/staff";
+import { canReadPart, maxLevelChoices, ownParts, topLevel, PART_LABELS, PART_OWNERS, PART_SLUGS, partFromSlug } from "@/lib/playing-idea/staff";
 import { FlowBack, FlowTrail, flowSteps, onboardingNextFrom } from "../flow";
 import { FlowFooter } from "../flow-footer";
 import { NotesEditor } from "../notes-editor";
@@ -35,15 +35,16 @@ async function PartEditor({ params, searchParams }: PageProps<"/klubb/[clubId]/s
   const { supabase, team } = context;
   if (!team) notFound();
   const [staff, idea] = await Promise.all([loadStaff(context), loadPlayingIdea(supabase, team.id)]);
-  const me = staff.me;
+
   const writable = myWritableParts(context, staff);
   const canWrite = writable.includes(part);
   // A part the member may not read does not exist for them.
-  if (!canWrite && !canReadPart(me, part, staff.rules)) notFound();
+  if (!canWrite && !canReadPart(staff.mine, part, staff.rules)) notFound();
   // "Spara och fortsätt" follows only the role's own parts; a part filled in as a stand-in only closes.
-  const steps = flowSteps(ownParts(staff.me), Boolean(onboardingNext));
+  const steps = flowSteps(ownParts(staff.mine), Boolean(onboardingNext));
   const step = part === "game" ? "spelet" : PART_SLUGS[part];
-  const levels = me && staff.mayRestrict[part] ? maxLevelChoices(me.level) : [null];
+  const level = topLevel(staff.mine);
+  const levels = level && staff.mayRestrict[part] ? maxLevelChoices(level) : [null];
   const sections = sectionsOf(part);
   const authors = Object.fromEntries(Object.entries(idea.meta).map(([k, m]) => [k, authorName(staff, m.authorId)]));
 

@@ -182,6 +182,7 @@ export type Menu = { main: MenuItem[]; more: MenuItem[] };
 
 export function clubMenu({
   area,
+  areas,
   isAdmin,
   hasTeam,
   canScout,
@@ -189,7 +190,10 @@ export function clubMenu({
   canSeeFinance = false,
   features = ALL_FEATURES,
 }: {
-  area: StaffArea | null;
+  /** One role's area. */
+  area?: StaffArea | null;
+  /** Every area of a person with several roles (TJ, 2026-12-25): the menu holds what each role works with. Wins over area. */
+  areas?: readonly StaffArea[];
   isAdmin: boolean;
   hasTeam: boolean;
   /** staffAccess().scouting: scouted players are closed to everyone else in the database. */
@@ -209,7 +213,8 @@ export function clubMenu({
     !isMenuItemOff(item, features) &&
     (item === "board" || item === "staff" ? canReadBoard : item === "finance" ? canSeeFinance : true) &&
     (item === "scouting" ? hasTeam && canScout : item === "training" || item === "match" || item === "tactics" || item === "datahub" || item === "table" ? hasTeam : true);
-  const mine = new Set<MenuItem>(area ? BY_AREA[area] : MENU_ITEMS);
+  const held = areas?.length ? areas : area ? [area] : [];
+  const mine = new Set<MenuItem>(held.length ? held.flatMap((a) => BY_AREA[a]) : MENU_ITEMS);
   // A reader of Styrelse (e.g. the sporting director) has it in the menu too.
   if (canReadBoard) {
     mine.add("board");

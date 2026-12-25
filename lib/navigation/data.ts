@@ -16,12 +16,21 @@ import { buildNotices, type Notice } from "./notices";
 
 export type ClubNavData = {
   isAdmin: boolean;
-  /** What the member's staff role works with; Hem lays its cards out by it. */
+  /** What the member's main staff role works with; Hem lays its cards out by it. */
   area: StaffArea | null;
+  /** Every area of every role the member holds; the menu and the rights add them up. */
+  areas: StaffArea[];
+  /** The member's roles, main role first, e.g. "Huvudtränare · Styrelse / ägare". */
   roleName: string | null;
   /** The signed-in person's name (or e-mail), shown with the role at the bottom of the menu. */
   personName: string | null;
   menu: Menu;
+  /**
+   * The menu of the main role alone: Hem lays its cards out by it, so a head
+   * coach who also sits on the board keeps the coach's even Hem. The further
+   * roles' pages are in the side menu and the calendar strip.
+   */
+  homeMenu: Menu["main"];
   notices: Notice[];
 };
 
@@ -37,10 +46,11 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   const isAdmin = context.role === "admin";
   const role = await loadMyStaffRole(context);
   const area = role?.area ?? null;
-  const access = staffAccess(area, isAdmin);
+  const areas = role?.areas ?? [];
+  const access = staffAccess(areas, isAdmin);
   // Notices about the daily work follow the role, not the admin rights: an
   // admin who is on the board isn't asked to evaluate matches.
-  const work = area ? staffAccess(area, false) : access;
+  const work = areas.length ? staffAccess(areas, false) : access;
   const today = new Date().toISOString().slice(0, 10);
 
   const boardAccess = await loadBoardAccess(clubId);
@@ -141,6 +151,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   const notices = buildNotices({
     clubId,
     area,
+    areas,
     isAdmin,
     access: work,
     playersLeft: season ? playerIds.filter((id) => !done.has(id)).length : null,
@@ -164,20 +175,29 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
       : null,
   });
 
+  const menuInput = {
+    isAdmin,
+    hasTeam: Boolean(team),
+    canScout: access.scouting,
+    canReadBoard: boardAccess.read,
+    canSeeFinance: boardAccess.finance,
+    features: context.club.features,
+  };
+  // What the main role alone would have of Styrelse and Ekonomi.
+  const mainOnly = {
+    canScout: staffAccess(area, isAdmin).scouting,
+    canReadBoard: area === "board" ? true : boardAccess.read && !boardAccess.board,
+    canSeeFinance: area === "board" || area === "finance",
+  };
+
   return {
     isAdmin,
     area,
-    roleName: role?.name ?? null,
+    areas,
+    roleName: role ? role.names.join(" · ") : null,
     personName: (me.data?.full_name as string | null) || null,
-    menu: clubMenu({
-      area,
-      isAdmin,
-      hasTeam: Boolean(team),
-      canScout: access.scouting,
-      canReadBoard: boardAccess.read,
-      canSeeFinance: boardAccess.finance,
-      features: context.club.features,
-    }),
+    menu: clubMenu({ ...menuInput, areas }),
+    homeMenu: areas.length > 1 && area ? clubMenu({ ...menuInput, areas: [area], ...mainOnly }).main : clubMenu({ ...menuInput, areas }).main,
     // Someone who may only look at this team has nothing to do here.
     notices: context.canEditTeam ? notices : [],
   };
