@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import { t } from "@/lib/i18n";
 import { type OrgNode, type OrgPerson, responsibleIds } from "@/lib/personnel/org";
 import { Initials } from "../styrelse/ui";
+import { EditWindows, GroupTarget, groupPopover, type OrgEdit, PersonTarget, personPopover, Trigger } from "./org-edit";
 
 // Organisation chart in Personal (TJ, 2026-12-25, after TJ's example picture):
 // person cards with their task, groups with the number of people under them,
@@ -20,21 +22,27 @@ const tone = (depth: number) =>
 
 const dotted = "border-dotted border-[color-mix(in_srgb,var(--muted)_70%,transparent)]";
 
-export function OrgChart({ roots }: { roots: OrgNode[] }) {
+/** Set while the board changes the chart: groups and people become buttons (org-edit.tsx). */
+type E = { e?: OrgEdit };
+
+export function OrgChart({ roots, edit }: { roots: OrgNode[]; edit?: OrgEdit }) {
   // A tall tree scrolls down inside its own area on the computer, never sideways (TJ, 2026-12-25).
   return (
-    <div className="flex flex-col gap-8 lg:max-h-[calc(100dvh-8.5rem)] lg:overflow-x-hidden lg:overflow-y-auto lg:pb-2">
-      {roots.map((root) => (
-        <div key={root.id}>
-          <div className="max-lg:hidden">
-            <WideTree node={root} />
+    <>
+      <div className={`flex flex-col gap-8 ${edit ? "lg:max-h-[calc(100dvh-13rem)]" : "lg:max-h-[calc(100dvh-8.5rem)]"} lg:overflow-x-hidden lg:overflow-y-auto lg:px-1 lg:pt-1 lg:pb-2`}>
+        {roots.map((root) => (
+          <div key={root.id}>
+            <div className="max-lg:hidden">
+              <WideTree node={root} e={edit} />
+            </div>
+            <div className="lg:hidden">
+              <Stacked node={root} e={edit} />
+            </div>
           </div>
-          <div className="lg:hidden">
-            <Stacked node={root} />
-          </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+      {edit && !edit.moving && <EditWindows roots={roots} e={edit} />}
+    </>
   );
 }
 
@@ -48,25 +56,25 @@ const spread = (node: OrgNode): number =>
  * column gets as much width as it has tiles. Further down, groups stack
  * inside their tile.
  */
-function WideTree({ node }: { node: OrgNode }) {
+function WideTree({ node, e }: { node: OrgNode } & E) {
   // A group at the second level, or one with nothing under it, ends in a tile.
-  if (node.depth >= 2 || (node.depth > 0 && node.children.length === 0)) return <Tile node={node} />;
+  if (node.depth >= 2 || (node.depth > 0 && node.children.length === 0)) return <Tile node={node} e={e} />;
   // People responsible for a group below are drawn above that group, not here.
   const away = responsibleIds(node);
   const chips = node.members.filter((m) => !away.has(m.memberId));
   return (
     <section aria-label={node.name} className="flex w-full flex-col items-center">
-      <Responsible node={node} />
-      <GroupPill node={node} />
+      <Responsible node={node} e={e} />
+      <GroupPill node={node} e={e} />
       {node.lead && <Stem />}
-      {node.lead && <LeadCard person={node.lead} depth={node.depth} />}
+      {node.lead && <LeadCard person={node.lead} depth={node.depth} e={e} />}
       {chips.length > 0 && (
         <>
           <Stem short />
           <ul className="flex max-w-3xl flex-wrap justify-center gap-2">
             {chips.map((m) => (
               <li key={m.memberId}>
-                <MemberChip person={m} />
+                <MemberChip person={m} e={e} />
               </li>
             ))}
           </ul>
@@ -85,7 +93,7 @@ function WideTree({ node }: { node: OrgNode }) {
                   style={{ left: i === 0 ? "50%" : 0, right: i === node.children.length - 1 ? "50%" : 0 }}
                 />
                 <span aria-hidden="true" className={`absolute top-0 left-1/2 h-6 border-l-2 ${dotted}`} />
-                <WideTree node={child} />
+                <WideTree node={child} e={e} />
               </li>
             ))}
           </ul>
@@ -96,19 +104,19 @@ function WideTree({ node }: { node: OrgNode }) {
 }
 
 /** A group at the bottom of the wide chart: its leader, the group, and a tile with its people and any groups under it. */
-function Tile({ node }: { node: OrgNode }) {
+function Tile({ node, e }: { node: OrgNode } & E) {
   const hasBody = node.members.length > 0 || node.children.length > 0;
   return (
     <section aria-label={node.name} className="flex w-full max-w-[20rem] flex-1 flex-col items-center">
-      <Responsible node={node} />
-      <GroupPill node={node} />
+      <Responsible node={node} e={e} />
+      <GroupPill node={node} e={e} />
       {node.lead && <Stem />}
-      {node.lead && <LeadCard person={node.lead} depth={node.depth} />}
+      {node.lead && <LeadCard person={node.lead} depth={node.depth} e={e} />}
       <Stem short />
       <div className="card flex w-full flex-1 flex-col gap-3 p-3">
-        {node.members.length > 0 && <MemberList people={node.members} />}
+        {node.members.length > 0 && <MemberList people={node.members} e={e} />}
         {node.children.map((c) => (
-          <Branch key={c.id} node={c} />
+          <Branch key={c.id} node={c} e={e} />
         ))}
         {!hasBody && <p className="px-1 text-xs text-muted">{t("staff.org.noPeople", "Inga fler personer här ännu.")}</p>}
       </div>
@@ -117,11 +125,14 @@ function Tile({ node }: { node: OrgNode }) {
 }
 
 /** A group further down: a dotted line on the left, its leader and people, its own groups indented. */
-function Branch({ node }: { node: OrgNode }) {
+function Branch({ node, e }: { node: OrgNode } & E) {
   return (
     <section aria-label={node.name} className={`border-l-2 pl-3 ${dotted}`}>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <h3 className="min-w-0 truncate text-sm font-semibold">{node.name}</h3>
+        <Editable e={e} target={groupPopover(node.id)} label={`${t("staff.org.change", "Ändra")} ${node.name}`} className="min-w-0 rounded-md px-1 -mx-1">
+          <h3 className="truncate text-sm font-semibold">{node.name}</h3>
+        </Editable>
+        {e && <GroupTarget node={node} e={e} />}
         <Count n={node.total} depth={node.depth} />
       </div>
       {node.responsible && (
@@ -129,12 +140,12 @@ function Branch({ node }: { node: OrgNode }) {
           {t("staff.org.under", "Under")} {node.responsible.name}
         </p>
       )}
-      {node.lead && <MemberRow person={node.lead} lead />}
-      {node.members.length > 0 && <MemberList people={node.members} />}
+      {node.lead && <MemberRow person={node.lead} lead e={e} />}
+      {node.members.length > 0 && <MemberList people={node.members} e={e} />}
       {node.children.length > 0 && (
         <div className="mt-2 flex flex-col gap-2">
           {node.children.map((c) => (
-            <Branch key={c.id} node={c} />
+            <Branch key={c.id} node={c} e={e} />
           ))}
         </div>
       )}
@@ -143,7 +154,7 @@ function Branch({ node }: { node: OrgNode }) {
 }
 
 /** The phone and narrow windows: the same tree, top to bottom. */
-function Stacked({ node }: { node: OrgNode }) {
+function Stacked({ node, e }: { node: OrgNode } & E) {
   return (
     <section aria-label={node.name} className="flex flex-col gap-2">
       {node.responsible && (
@@ -153,18 +164,18 @@ function Stacked({ node }: { node: OrgNode }) {
         </p>
       )}
       <div className="flex items-center gap-2">
-        <GroupPill node={node} inline />
+        <GroupPill node={node} inline e={e} />
       </div>
-      {node.lead && <LeadCard person={node.lead} depth={node.depth} />}
+      {node.lead && <LeadCard person={node.lead} depth={node.depth} e={e} />}
       {node.members.length > 0 && (
         <div className="card p-3">
-          <MemberList people={node.members} />
+          <MemberList people={node.members} e={e} />
         </div>
       )}
       {node.children.length > 0 && (
         <div className={`ml-3 flex flex-col gap-4 border-l-2 pt-1 pl-4 ${dotted}`}>
           {node.children.map((c) => (
-            <Stacked key={c.id} node={c} />
+            <Stacked key={c.id} node={c} e={e} />
           ))}
         </div>
       )}
@@ -173,11 +184,11 @@ function Stacked({ node }: { node: OrgNode }) {
 }
 
 /** The person in the group above who this group hangs under, e.g. the board's CFO above Ekonomi. */
-function Responsible({ node }: { node: OrgNode }) {
+function Responsible({ node, e }: { node: OrgNode } & E) {
   if (!node.responsible) return null;
   return (
     <>
-      <LeadCard person={node.responsible} depth={Math.max(node.depth - 1, 0)} />
+      <LeadCard person={node.responsible} depth={Math.max(node.depth - 1, 0)} e={e} />
       <Stem />
     </>
   );
@@ -188,11 +199,11 @@ function Stem({ short }: { short?: boolean }) {
 }
 
 /** A leader: picture circle on the left edge, the task as a tag in the corner, as in TJ's example. */
-function LeadCard({ person, depth }: { person: OrgPerson; depth: number }) {
+function LeadCard({ person, depth, e }: { person: OrgPerson; depth: number } & E) {
   const color = tone(depth);
   const tag = person.title ?? person.roleName;
-  return (
-    <div className="relative w-full max-w-64 pl-6">
+  const card = (
+    <span className="relative block w-full pl-6">
       <span
         aria-hidden="true"
         className="absolute top-1/2 left-0 z-10 grid size-12 -translate-y-1/2 place-items-center rounded-full border-[3px] bg-tile text-sm font-semibold text-primary-ink"
@@ -200,7 +211,7 @@ function LeadCard({ person, depth }: { person: OrgPerson; depth: number }) {
       >
         {initials(person.name)}
       </span>
-      <div className="relative min-h-16 rounded-2xl border-[3px] bg-surface py-3 pr-3 pl-9 shadow-sm" style={{ borderColor: color }}>
+      <span className="relative block min-h-16 rounded-2xl border-[3px] bg-surface py-3 pr-3 pl-9 shadow-sm" style={{ borderColor: color }}>
         {tag && (
           <span
             className="absolute -top-[3px] right-3 max-w-[70%] truncate rounded-b-md px-2 py-0.5 text-[10px] font-bold tracking-wide text-on-primary uppercase"
@@ -209,31 +220,56 @@ function LeadCard({ person, depth }: { person: OrgPerson; depth: number }) {
             {tag}
           </span>
         )}
-        <div className="mt-2 truncate text-sm font-semibold">{person.name}</div>
+        <span className="mt-2 block truncate text-sm font-semibold">{person.name}</span>
         {person.title && person.roleName && person.title !== person.roleName && (
-          <div className="truncate text-xs text-muted">{person.roleName}</div>
+          <span className="block truncate text-xs text-muted">{person.roleName}</span>
         )}
-      </div>
+      </span>
+    </span>
+  );
+  return (
+    <div className="flex w-full max-w-64 flex-col items-center gap-1.5">
+      <Editable e={e} target={personPopover(person.memberId)} label={`${t("staff.org.change", "Ändra")} ${person.name}`} className="w-full">
+        {card}
+      </Editable>
+      {e && <PersonTarget person={person} e={e} />}
     </div>
   );
 }
 
-/** A group, with the number of people in it and under it on its lower edge. */
-function GroupPill({ node, inline }: { node: OrgNode; inline?: boolean }) {
+/** In edit mode a part of the chart opens its window when pressed; otherwise it is just shown. */
+function Editable({ e, target, label, className, children }: { e?: OrgEdit; target: string; label: string; className?: string; children: ReactNode }) {
+  if (!e || e.moving) return <span className={`block ${className ?? ""}`}>{children}</span>;
   return (
-    <div className={`relative ${inline ? "" : "pb-2.5"}`}>
-      <h2
-        className="rounded-xl border-2 bg-surface px-5 py-2 text-center text-sm font-semibold whitespace-nowrap"
-        style={{ borderColor: tone(node.depth + (node.depth === 0 ? 0 : 1)) }}
-      >
-        {node.name}
-        {inline && <span className="num ml-2 font-normal text-muted">{node.total}</span>}
-      </h2>
-      {!inline && (
-        <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2">
-          <Count n={node.total} depth={node.depth} />
-        </span>
-      )}
+    <Trigger target={target} label={label} className={className}>
+      {children}
+    </Trigger>
+  );
+}
+
+/** A group, with the number of people in it and under it on its lower edge. */
+function GroupPill({ node, inline, e }: { node: OrgNode; inline?: boolean } & E) {
+  return (
+    <div className={`flex items-center gap-2 ${inline ? "" : "flex-col"}`}>
+      <div className={`relative ${inline ? "" : "pb-2.5"}`}>
+        <Editable e={e} target={groupPopover(node.id)} label={`${t("staff.org.change", "Ändra")} ${node.name}`} className="rounded-xl">
+          <span
+            role="heading"
+            aria-level={2}
+            className="block rounded-xl border-2 bg-surface px-5 py-2 text-center text-sm font-semibold whitespace-nowrap"
+            style={{ borderColor: tone(node.depth + (node.depth === 0 ? 0 : 1)) }}
+          >
+            {node.name}
+            {inline && <span className="num ml-2 font-normal text-muted">{node.total}</span>}
+          </span>
+        </Editable>
+        {!inline && (
+          <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2">
+            <Count n={node.total} depth={node.depth} />
+          </span>
+        )}
+      </div>
+      {e && <GroupTarget node={node} e={e} />}
     </div>
   );
 }
@@ -250,21 +286,32 @@ function Count({ n, depth }: { n: number; depth: number }) {
   );
 }
 
-function MemberList({ people }: { people: OrgPerson[] }) {
+function MemberList({ people, e }: { people: OrgPerson[] } & E) {
   return (
     <ul className="flex flex-col">
       {people.map((p) => (
         <li key={p.memberId}>
-          <MemberRow person={p} />
+          <MemberRow person={p} e={e} />
         </li>
       ))}
     </ul>
   );
 }
 
-function MemberRow({ person, lead }: { person: OrgPerson; lead?: boolean }) {
+function MemberRow({ person, lead, e }: { person: OrgPerson; lead?: boolean } & E) {
   return (
-    <div className="flex min-h-9 min-w-0 items-center py-0.5">
+    <div className="flex min-w-0 items-center justify-between gap-2">
+      <Editable e={e} target={personPopover(person.memberId)} label={`${t("staff.org.change", "Ändra")} ${person.name}`} className="min-w-0 flex-1 rounded-lg">
+        <MemberRowBody person={person} lead={lead} />
+      </Editable>
+      {e && <PersonTarget person={person} e={e} />}
+    </div>
+  );
+}
+
+function MemberRowBody({ person, lead }: { person: OrgPerson; lead?: boolean }) {
+  return (
+    <span className="flex min-h-9 min-w-0 items-center py-0.5">
       <Initials name={person.name} />
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium">
@@ -273,16 +320,21 @@ function MemberRow({ person, lead }: { person: OrgPerson; lead?: boolean }) {
         </span>
         <span className="block truncate text-xs text-muted">{person.title ?? person.roleName ?? t("staff.noRole", "Utan roll")}</span>
       </span>
-    </div>
+    </span>
   );
 }
 
-function MemberChip({ person }: { person: OrgPerson }) {
+function MemberChip({ person, e }: { person: OrgPerson } & E) {
   return (
-    <div className="flex items-center rounded-full border border-border bg-surface py-1 pr-3 pl-1">
-      <Initials name={person.name} />
-      <span className="text-sm font-medium">{person.name}</span>
-      {(person.title ?? person.roleName) && <span className="ml-1.5 text-xs text-muted">{person.title ?? person.roleName}</span>}
+    <div className="flex items-center gap-1.5">
+      <Editable e={e} target={personPopover(person.memberId)} label={`${t("staff.org.change", "Ändra")} ${person.name}`} className="rounded-full">
+        <span className="flex items-center rounded-full border border-border bg-surface py-1 pr-3 pl-1">
+          <Initials name={person.name} />
+          <span className="text-sm font-medium">{person.name}</span>
+          {(person.title ?? person.roleName) && <span className="ml-1.5 text-xs text-muted">{person.title ?? person.roleName}</span>}
+        </span>
+      </Editable>
+      {e && <PersonTarget person={person} e={e} />}
     </div>
   );
 }

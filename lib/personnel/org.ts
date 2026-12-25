@@ -23,7 +23,16 @@ export type OrgMemberRow = {
   sortOrder: number;
 };
 
-export type OrgPerson = { memberId: string; key: string; name: string; roleName: string | null; title: string | null };
+export type OrgPerson = {
+  memberId: string;
+  /** The group the person sits in. */
+  unitId: string;
+  lead: boolean;
+  key: string;
+  name: string;
+  roleName: string | null;
+  title: string | null;
+};
 
 export type OrgNode = {
   id: string;
@@ -53,7 +62,7 @@ export function buildOrgTree(units: readonly OrgUnitRow[], members: readonly Org
       .sort((a, b) => a.sortOrder - b.sortOrder || byKey.get(a.personKey)!.name.localeCompare(byKey.get(b.personKey)!.name, "sv"))
       .map((m) => {
         const p = byKey.get(m.personKey)!;
-        return { row: m, person: { memberId: m.id, key: m.personKey, name: p.name, roleName: p.roleName, title: m.title ?? p.title } };
+        return { row: m, person: { memberId: m.id, unitId: m.unitId, lead: m.isLead, key: m.personKey, name: p.name, roleName: p.roleName, title: m.title ?? p.title } };
       });
     const next = new Set(seen).add(u.id);
     const here = placed.map((x) => x.person);
