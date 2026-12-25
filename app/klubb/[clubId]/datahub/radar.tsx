@@ -38,14 +38,11 @@ function scaled(v: number, { lo, hi }: Range): number {
   return Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
 }
 
-/**
- * One colour in four shades, light to dark: how much of the club's ink colour
- * is mixed into the card's surface. Works in light and dark mode alike.
- */
-const GROUP_SHADE: Record<SquadGroup, number> = { MV: 30, FÖ: 52, MF: 75, AN: 100 };
+/** Each squad group has its own colour (light and dark mode in globals.css). */
+const GROUP_VAR: Record<SquadGroup, string> = { MV: "--group-mv", FÖ: "--group-fo", MF: "--group-mf", AN: "--group-an" };
 
 export function groupColor(group: SquadGroup): string {
-  return `color-mix(in srgb, var(--primary-ink) ${GROUP_SHADE[group]}%, var(--surface))`;
+  return `var(${GROUP_VAR[group]})`;
 }
 
 type Point = [number, number];
@@ -93,7 +90,7 @@ function nearestAxis([x, y]: Point, count: number): number {
 type Hover = { at: Point; groups: SquadGroup[]; axis: number };
 
 /**
- * Rule 10: the category averages of every squad group, each a shade of one
+ * Rule 10: the category averages of every squad group, each in its own
  * colour, with the whole team's average as a dashed line, on a scale that fits
  * the numbers. Pointing at the radar names the squad groups under the
  * pointer (all of them where they overlap) with their value on the nearest
@@ -197,12 +194,12 @@ export function RadarCard({ overview, copy }: { overview: Overview; copy: Overvi
                     data-group={g}
                     points={polygon(values[g], range)}
                     // One even colour with soft, rounded edges: no outline of
-                    // another shade, just the fill blurred slightly at its rim.
+                    // another colour, just the fill blurred slightly at its rim.
                     fill={groupColor(g)}
                     stroke={groupColor(g)}
                     strokeWidth="2"
                     strokeLinejoin="round"
-                    opacity={dimmed ? 0.2 : 0.88}
+                    opacity={dimmed ? 0.15 : 0.82}
                     filter={`url(#${softId})`}
                     className="transition-opacity duration-150"
                   />
