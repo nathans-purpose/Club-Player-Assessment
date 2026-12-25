@@ -40,14 +40,19 @@ test("a board meeting starts from a template and its minutes hold up", async ({ 
   await expect(page.getByText("Ordförande Anna Berg hälsar alla välkomna och förklarar mötet öppnat.")).toBeVisible();
   await expect(page.getByText("Styrelsen beslutar att utse Omar Ali att tillsammans med ordföranden justera dagens protokoll.")).toBeVisible();
   await expect(page.getByText(/luckor kvar att fylla i/)).toBeVisible();
-  await expect(page.getByText(/aldrig varför/)).toBeVisible();
 
   // Changing the chair afterwards changes the opening sentence too.
+  // The meeting is an overview; changes start from the pencil (TJ, 2026-12-25).
+  await expect(page.getByRole("link", { name: "Ändra" })).toHaveCount(0);
   await page.getByRole("link", { name: "Redigera" }).click();
+  await expect(page.getByRole("link", { name: "Ändra" }).first()).toBeVisible();
+  await expect(page.getByText(/aldrig varför/)).toBeVisible();
+  await page.getByRole("link", { name: "Datum, plats och namn" }).click();
   await page.getByLabel("Ordförande").fill("Per Ek");
   await page.getByRole("button", { name: "Spara" }).click();
   await expect(page.getByText("Ordförande Per Ek hälsar alla välkomna och förklarar mötet öppnat.")).toBeVisible();
 
+  await page.getByRole("link", { name: "Klar" }).click();
   await page.getByRole("link", { name: "Protokoll som PDF" }).click();
   const minutes = page.locator("article.minutes");
   await expect(minutes.getByRole("heading", { name: `Styrelseprotokoll – ${club}`, level: 1 })).toBeVisible();
@@ -63,4 +68,64 @@ test("a board meeting starts from a template and its minutes hold up", async ({ 
   await page.getByRole("button", { name: "Skapa mötet" }).click();
   await expect(page.getByRole("heading", { name: "Fastställande av röstlängd för mötet", level: 4 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Fråga om ansvarsfrihet för styrelsen", level: 4 })).toBeVisible();
+});
+
+// Starta mötet (TJ, 2026-12-25): the secretary writes point by point or as free
+// text, decisions go straight into Beslut tied to the meeting, and at the end
+// the notes are saved as they are or read through and finskrivna.
+test("the minutes are written during the meeting and decisions land in Beslut", async ({ page }, testInfo) => {
+  test.setTimeout(150_000);
+  const club = `Mötesklubben ${testInfo.project.name} ${Date.now()}`;
+  await page.goto("/kom-igang");
+  await signInHere(page, uniqueEmail("motet", testInfo.project.name));
+  await page.getByLabel("Klubbens namn").fill(club);
+  await page.getByLabel("Lagets namn").fill("Herr A");
+  await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
+  await page.getByRole("button", { name: "Skapa klubben" }).click();
+  await skipPlayingIdea(page);
+  const clubId = page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1];
+  await page.goto(`/klubb/${clubId}/installningar/roller`);
+  await page.getByRole("combobox", { name: /^Roll för/ }).first().selectOption({ label: "Styrelse / ägare" });
+  await page.waitForLoadState("networkidle");
+
+  await page.goto(`/klubb/${clubId}/styrelse?nytt=1&typ=board`);
+  const today = new Date().toISOString().slice(0, 10);
+  await page.getByLabel("Datum").fill(today);
+  await page.getByRole("button", { name: "Skapa mötet" }).click();
+  await page.getByRole("link", { name: "Starta mötet" }).click();
+
+  // Point by point: jump to Ekonomi, write, and take a decision there.
+  await expect(page.getByText("Mötet pågår")).toBeVisible();
+  await page.getByRole("navigation", { name: "Dagordningen" }).getByRole("button", { name: /Ekonomi/ }).click();
+  await expect(page.getByRole("heading", { name: /Ekonomi/, level: 2 })).toBeVisible();
+  await page.getByLabel("Vad sades?").fill("kassören visade läget, 40 000 kr i kassan");
+  await page.getByLabel("Vad beslutades?").fill("Köpa nya matchställ till A-laget");
+  await page.getByRole("button", { name: "+ Lägg till beslut" }).click();
+  await expect(page.getByText("Köpa nya matchställ till A-laget")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Sparat" })).toBeVisible();
+
+  // A point of their own.
+  await page.getByRole("button", { name: "+ Egen punkt" }).click();
+  await page.getByLabel("Ny punkt").fill("Klubbresa");
+  await page.getByRole("button", { name: "Lägg till", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /Klubbresa/, level: 2 })).toBeVisible();
+
+  // End, then read through and finskriv.
+  await page.getByRole("button", { name: "Avsluta mötet" }).first().click();
+  await expect(page.getByRole("heading", { name: "Allt är sparat" })).toBeVisible();
+  await page.getByRole("button", { name: "Se över och finskriv" }).click();
+  await page.getByRole("button", { name: "Finskriv" }).click();
+  await expect(page.getByRole("textbox", { name: /Ekonomi/ })).toHaveValue(/^Finskrivet: kassören visade läget/);
+  await expect(page.getByText("Hålla ett extra möte om anläggningen")).toBeVisible();
+  await page.getByLabel("Protokollet är klart").check();
+  await page.getByRole("button", { name: "Spara protokollet" }).click();
+
+  // The overview shows it read-only, with both decisions.
+  await expect(page.getByText("Protokollet är sparat. Besluten från mötet finns under Beslut.")).toBeVisible();
+  await expect(page.getByText(/Finskrivet: kassören visade läget/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ändra" })).toHaveCount(0);
+  await page.goto(`/klubb/${clubId}/styrelse/beslut`);
+  const row = page.getByRole("row", { name: /Köpa nya matchställ till A-laget/ });
+  await expect(row.getByRole("link", { name: /Från Styrelsemöte/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Hålla ett extra möte om anläggningen/ })).toBeVisible();
 });

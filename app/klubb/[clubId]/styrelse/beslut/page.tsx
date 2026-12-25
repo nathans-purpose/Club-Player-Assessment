@@ -178,8 +178,15 @@ async function Decisions({ params, searchParams }: Props) {
                         )}
                         <span className="mt-0.5 block text-xs text-muted">
                           {meeting ? (
-                            <Link href={`/klubb/${clubId}/styrelse?mote=${meeting.id}`} className="hover:underline">
-                              {t("board.decisions.meeting", "Möte")} {shortDate(meeting.heldOn, today)}
+                            <Link
+                              href={`/klubb/${clubId}/styrelse?mote=${meeting.id}`}
+                              className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 font-semibold text-foreground/80 hover:underline"
+                            >
+                              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                                <rect x="4" y="5" width="16" height="15" rx="2" />
+                                <path d="M8 3v4M16 3v4M4 10h16" />
+                              </svg>
+                              {t("board.decisions.fromMeeting", "Från")} {meeting.title} {shortDate(meeting.heldOn, today)}
                             </Link>
                           ) : (
                             t("board.decisions.noMeeting", "Utanför möte")

@@ -110,7 +110,7 @@ export async function requireBoard(clubId: string, { boardOnly = false } = {}): 
 export async function loadMeetings(supabase: Supabase, clubId: string): Promise<Meeting[]> {
   const { data } = await supabase
     .from("board_meetings")
-    .select("id, title, held_on, starts_at, place, attendees, absent, adjusters, minutes_done, kind, chair, secretary")
+    .select("id, title, held_on, starts_at, place, attendees, absent, adjusters, minutes_done, kind, chair, secretary, minutes_mode, free_notes")
     .eq("club_id", clubId)
     .order("held_on", { ascending: false });
   return (data ?? []).map((m) => ({
@@ -126,6 +126,8 @@ export async function loadMeetings(supabase: Supabase, clubId: string): Promise<
     kind: isMeetingKind(m.kind) ? m.kind : "board",
     chair: (m.chair as string | null) ?? null,
     secretary: (m.secretary as string | null) ?? null,
+    minutesMode: m.minutes_mode === "free" ? "free" : "points",
+    freeNotes: (m.free_notes as string | null) ?? null,
   }));
 }
 

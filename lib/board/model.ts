@@ -50,6 +50,9 @@ export type Meeting = {
   kind: MeetingKind;
   chair: string | null;
   secretary: string | null;
+  /** How the minutes are written: point by point, or as one free text (freeNotes). */
+  minutesMode: "points" | "free";
+  freeNotes: string | null;
 };
 
 export type AgendaItem = {
