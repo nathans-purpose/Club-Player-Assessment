@@ -59,6 +59,28 @@ export async function setMemberRole(clubId: string, userId: string, roleId: stri
   return { ok: true };
 }
 
+/**
+ * Gives a member a further role beside the main one, or takes it away (TJ,
+ * 2026-12-25: one person can be several roles). The rights add up.
+ */
+export async function setMemberExtraRole(clubId: string, userId: string, roleId: string, held: boolean): Promise<ActionResult> {
+  const context = await admin(clubId);
+  if (!context) return { ok: false, message: ADMINS_ONLY };
+  const { error } = held
+    ? await context.supabase
+        .from("club_member_roles")
+        .upsert({ club_id: clubId, user_id: userId, staff_role_id: roleId }, { onConflict: "club_id,user_id,staff_role_id", ignoreDuplicates: true })
+    : await context.supabase
+        .from("club_member_roles")
+        .delete()
+        .eq("club_id", clubId)
+        .eq("user_id", userId)
+        .eq("staff_role_id", roleId);
+  if (error) return { ok: false, message: FAILED };
+  refresh();
+  return { ok: true };
+}
+
 /** One box in the matrix: may members with this role read this part? */
 export async function setRule(clubId: string, part: string, roleId: string, allowed: boolean): Promise<ActionResult> {
   const context = await admin(clubId);

@@ -24,7 +24,6 @@ export function RoleBanner({
   /** Who fills in the part, e.g. "Styrelsen". */
   owner: string;
 }) {
-  const me = staff.me;
   const box = "flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-4 py-2.5 text-sm";
   if (!canWrite) {
     return (
@@ -36,12 +35,13 @@ export function RoleBanner({
       </p>
     );
   }
-  const own = Boolean(me && PART_WRITERS[part].includes(me.area));
+  // With several roles, the one that fills in this part is named.
+  const own = staff.mine.find((r) => PART_WRITERS[part].includes(r.area)) ?? null;
   return (
     <p className={`${box} bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]`}>
       {own ? (
         <span>
-          {t("idea.role.youAre", "Du fyller i som")} <strong>{me!.name}</strong>.
+          {t("idea.role.youAre", "Du fyller i som")} <strong>{own.name}</strong>.
         </span>
       ) : (
         <>

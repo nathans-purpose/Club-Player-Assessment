@@ -24,7 +24,7 @@ export type StaffRoleOption = { id: string; name: string; area: StaffArea | null
  * pay is asked for only for the board; the database refuses it to others too.
  */
 export async function loadStaff(supabase: Supabase, clubId: string, { withPay }: { withPay: boolean }) {
-  const [{ data: members }, { data: rows }, { data: roles }, pay] = await Promise.all([
+  const [{ data: members }, { data: rows }, { data: roles }, pay, { data: extraRoles }] = await Promise.all([
     supabase.from("club_members").select("user_id, staff_roles(id, name, area, key)").eq("club_id", clubId),
     supabase
       .from("club_staff")
@@ -32,6 +32,7 @@ export async function loadStaff(supabase: Supabase, clubId: string, { withPay }:
       .eq("club_id", clubId),
     supabase.from("staff_roles").select("id, name, area, key, sort_order").eq("club_id", clubId).order("sort_order"),
     withPay ? supabase.from("club_staff_pay").select("staff_id, amount, period, note").eq("club_id", clubId) : Promise.resolve({ data: [] }),
+    supabase.from("club_member_roles").select("user_id, staff_role_id").eq("club_id", clubId),
   ]);
   const ids = (members ?? []).map((m) => m.user_id as string);
   const { data: profiles } = ids.length ? await supabase.from("profiles").select("id, full_name").in("id", ids) : { data: [] };
@@ -43,6 +44,12 @@ export async function loadStaff(supabase: Supabase, clubId: string, { withPay }:
     key: (r.key as string | null) ?? null,
   }));
   const roleById = new Map(roleOptions.map((r) => [r.id, r]));
+  // Further roles beside the main one (one person can hold several), named after it.
+  const extraNames = new Map<string, string[]>();
+  for (const r of extraRoles ?? []) {
+    const name = roleById.get(r.staff_role_id as string)?.name;
+    if (name) extraNames.set(r.user_id as string, [...(extraNames.get(r.user_id as string) ?? []), name]);
+  }
   const pays = new Map(
     (pay.data ?? []).flatMap((p): [string, Pay][] =>
       isPayPeriod(p.period) ? [[p.staff_id as string, { amount: Number(p.amount), period: p.period, note: (p.note as string | null) ?? null }]] : [],
@@ -70,7 +77,7 @@ export async function loadStaff(supabase: Supabase, clubId: string, { withPay }:
       ...details(byUser.get(userId)),
       userId,
       name: names.get(userId) || role?.name || "Ledare",
-      roleName: role?.name ?? null,
+      roleName: [role?.name, ...(extraNames.get(userId) ?? [])].filter(Boolean).join(" · ") || null,
       roleKey: role?.key ?? null,
       area: role && isStaffArea(role.area) ? role.area : null,
       roleId: null,
