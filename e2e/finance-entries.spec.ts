@@ -20,7 +20,7 @@ test("an entry with a receipt adds to the row's outcome", async ({ page }, testI
   await page
     .getByRole("combobox", { name: /^Roll för/ })
     .first()
-    .selectOption({ label: "Styrelse / ägare" });
+    .selectOption({ label: "Styrelse" });
   await page.waitForLoadState("networkidle");
 
   const tabs = page.getByRole("navigation", { name: "Visa" });

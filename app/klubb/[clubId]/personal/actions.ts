@@ -115,40 +115,76 @@ function personColumns(key: string): { user_id: string } | { staff_id: string } 
   return m[1] === "u" ? { user_id: m[2] } : { staff_id: m[2] };
 }
 
-export async function saveOrgUnit(clubId: string, form: FormData) {
+const isId = (v: string | null | undefined): v is string => !!v && /^[0-9a-f-]{36}$/i.test(v);
+
+// Everything is done right in the chart (TJ, 2026-12-25): each button on a
+// group or a person calls one of these with where it sits in the tree.
+
+/** A new group under a group, or under one person in that group; null and null for the top. */
+export async function addOrgUnit(clubId: string, parentId: string | null, parentMemberId: string | null, form: FormData) {
   const context = await board(clubId);
-  if (!context) return;
-  const id = uuid(form, "id");
   const name = text(form, "name", 60);
-  if (!name) redirect(chart(clubId));
-  // "Under" is a group, or a group and one of its people: "<unit id>" or "<unit id>:<member id>".
-  const [parent, member] = String(form.get("parent") ?? "").split(":");
-  const ok = (v: string | undefined) => (v && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
-  const row = { name, parent_id: ok(parent), parent_member_id: ok(parent) ? ok(member) : null };
-  if (id) {
-    await context.supabase.from("club_org_units").update(row).eq("id", id).eq("club_id", clubId);
-  } else {
-    const { count } = await context.supabase.from("club_org_units").select("id", { count: "exact", head: true }).eq("club_id", clubId);
-    await context.supabase.from("club_org_units").insert({ club_id: clubId, ...row, sort_order: count ?? 0 });
+  if (!context || !name) redirect(chart(clubId));
+  const { count } = await context.supabase.from("club_org_units").select("id", { count: "exact", head: true }).eq("club_id", clubId);
+  await context.supabase.from("club_org_units").insert({
+    club_id: clubId,
+    name,
+    parent_id: isId(parentId) ? parentId : null,
+    parent_member_id: isId(parentId) && isId(parentMemberId) ? parentMemberId : null,
+    sort_order: count ?? 0,
+  });
+  redirect(chart(clubId));
+}
+
+export async function renameOrgUnit(clubId: string, unitId: string, form: FormData) {
+  const context = await board(clubId);
+  const name = text(form, "name", 60);
+  if (context && name && isId(unitId)) await context.supabase.from("club_org_units").update({ name }).eq("id", unitId).eq("club_id", clubId);
+  redirect(chart(clubId));
+}
+
+/** Moves a group, with everything under it, to the place picked in the chart. */
+export async function moveOrgUnit(clubId: string, unitId: string, parentId: string | null, parentMemberId: string | null) {
+  const context = await board(clubId);
+  if (context && isId(unitId)) {
+    await context.supabase
+      .from("club_org_units")
+      .update({ parent_id: isId(parentId) ? parentId : null, parent_member_id: isId(parentId) && isId(parentMemberId) ? parentMemberId : null })
+      .eq("id", unitId)
+      .eq("club_id", clubId);
   }
   redirect(chart(clubId));
 }
 
 export async function removeOrgUnit(clubId: string, unitId: string) {
   const context = await board(clubId);
-  if (!context || !/^[0-9a-f-]{36}$/i.test(unitId)) return;
+  if (!context || !isId(unitId)) return;
   await context.supabase.from("club_org_units").delete().eq("id", unitId).eq("club_id", clubId);
   redirect(chart(clubId));
 }
 
-/** Places a person in a group, as its leader or as a member. A new leader takes over from the old one. */
-export async function placeOrgPerson(clubId: string, unitId: string, form: FormData) {
+/**
+ * Puts someone in a group: a person already in Personal ("person"), or a new
+ * one typed in right here ("new_name"), who is then also added to Personal's
+ * list. A new leader takes over from the old one.
+ */
+export async function addOrgPerson(clubId: string, unitId: string, form: FormData) {
   const context = await board(clubId);
-  if (!context || !/^[0-9a-f-]{36}$/i.test(unitId)) return;
-  const who = personColumns(String(form.get("person") ?? ""));
+  if (!context || !isId(unitId)) redirect(chart(clubId));
+  const { supabase } = context;
+  let who = personColumns(String(form.get("person") ?? ""));
+  const newName = text(form, "new_name", 80);
+  if (!who && newName) {
+    const role = uuid(form, "staff_role_id");
+    const { data } = await supabase
+      .from("club_staff")
+      .insert({ club_id: clubId, name: newName, staff_role_id: role, title: text(form, "title", 60) })
+      .select("id")
+      .single();
+    if (data) who = { staff_id: data.id as string };
+  }
   if (!who) redirect(chart(clubId));
   const isLead = form.get("lead") === "1";
-  const { supabase } = context;
   if (isLead) {
     await supabase.from("club_org_members").update({ is_lead: false }).eq("unit_id", unitId).eq("club_id", clubId).eq("is_lead", true);
   }
@@ -161,9 +197,35 @@ export async function placeOrgPerson(clubId: string, unitId: string, form: FormD
   redirect(chart(clubId));
 }
 
+/** A person's task in the group, and whether they lead it. */
+export async function updateOrgPerson(clubId: string, unitId: string, memberId: string, form: FormData) {
+  const context = await board(clubId);
+  if (!context || !isId(memberId) || !isId(unitId)) redirect(chart(clubId));
+  const { supabase } = context;
+  const isLead = form.get("lead") === "1";
+  if (isLead) {
+    await supabase.from("club_org_members").update({ is_lead: false }).eq("unit_id", unitId).eq("club_id", clubId).eq("is_lead", true).neq("id", memberId);
+  }
+  await supabase.from("club_org_members").update({ is_lead: isLead, title: text(form, "title", 60) }).eq("id", memberId).eq("club_id", clubId);
+  redirect(chart(clubId));
+}
+
+/** Moves a person to another group. Groups that hung under them stay, right under their old group. */
+export async function moveOrgPerson(clubId: string, memberId: string, unitId: string) {
+  const context = await board(clubId);
+  if (context && isId(memberId) && isId(unitId)) {
+    const { supabase } = context;
+    await supabase.from("club_org_units").update({ parent_member_id: null }).eq("parent_member_id", memberId).eq("club_id", clubId);
+    const { error } = await supabase.from("club_org_members").update({ unit_id: unitId, is_lead: false }).eq("id", memberId).eq("club_id", clubId);
+    // Already in that group: leave the old place.
+    if (error) await supabase.from("club_org_members").delete().eq("id", memberId).eq("club_id", clubId);
+  }
+  redirect(chart(clubId));
+}
+
 export async function removeOrgPerson(clubId: string, memberId: string) {
   const context = await board(clubId);
-  if (!context || !/^[0-9a-f-]{36}$/i.test(memberId)) return;
+  if (!context || !isId(memberId)) return;
   await context.supabase.from("club_org_members").delete().eq("id", memberId).eq("club_id", clubId);
   redirect(chart(clubId));
 }

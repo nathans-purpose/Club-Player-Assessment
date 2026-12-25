@@ -15,7 +15,7 @@ test("the board goes through a new year and can look back at the old one", async
   await skipPlayingIdea(page);
   const clubId = page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1];
   await page.goto(`/klubb/${clubId}/installningar/roller`);
-  await page.getByRole("combobox", { name: /^Roll för/ }).first().selectOption({ label: "Styrelse / ägare" });
+  await page.getByRole("combobox", { name: /^Roll för/ }).first().selectOption({ label: "Styrelse" });
   await page.waitForLoadState("networkidle");
 
   // A decision and a year wheel for the current year.

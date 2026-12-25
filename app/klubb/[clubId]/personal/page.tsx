@@ -24,7 +24,7 @@ import {
 import { buttonPrimary, buttonQuiet, field, Initials, label, LockPill } from "../styrelse/ui";
 import { removeStaffPerson, saveStaffPerson, startOrgChart } from "./actions";
 import { OrgChart } from "./org-chart";
-import { OrgEditor } from "./org-editor";
+import { EditBar, readMoving } from "./org-edit";
 
 export const metadata: Metadata = { title: `Personal – ${APP_NAME}` };
 
@@ -78,6 +78,7 @@ async function Staff({ params, searchParams }: Props) {
     const roots = buildOrgTree(units, members, people, today);
     const editOrg = access.board && query.redigera === "1";
     const current = people.filter((p) => !former.includes(p));
+    const edit = { clubId, base, moving: readMoving(query.flytta, roots), people: current, roles };
     return (
       <>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -98,7 +99,10 @@ async function Staff({ params, searchParams }: Props) {
           )}
         </div>
         {editOrg ? (
-          <OrgEditor clubId={clubId} roots={roots} people={current} unplaced={unplaced(roots, people, today)} done={orgHref} />
+          <>
+            <EditBar e={edit} done={orgHref} unplacedCount={unplaced(roots, people, today).length} />
+            <OrgChart roots={roots} edit={edit} />
+          </>
         ) : roots.length > 0 ? (
           <OrgChart roots={roots} />
         ) : (
