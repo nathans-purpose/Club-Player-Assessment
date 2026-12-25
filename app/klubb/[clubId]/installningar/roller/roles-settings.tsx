@@ -92,18 +92,18 @@ export function RolesSettings({
           som fyller i får dölja enskilda svar för lägre nivåer. Spärren gäller i databasen, inte bara på skärmen.
         </p>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+          <table className="w-full border-collapse text-sm sm:table-fixed">
             <thead>
               <tr>
-                <th scope="col" className="p-2 text-left">
+                <th scope="col" className="p-2 text-left sm:w-40">
                   Del
                 </th>
                 {staff.roles.map((r) => (
-                  <th key={r.id} scope="col" className="p-2 text-center font-semibold">
+                  <th key={r.id} scope="col" className="p-1 text-center align-bottom text-xs leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere]">
                     {r.name}
                   </th>
                 ))}
-                <th scope="col" className="p-2 text-center">
+                <th scope="col" className="p-1 text-center align-bottom text-xs leading-tight hyphens-auto">
                   Får döljas mer
                 </th>
               </tr>
@@ -158,14 +158,14 @@ export function RolesSettings({
           här. De ser inte det som är märkt bara styrelsen, och aldrig ekonomin. Att vara admin räcker inte.
         </p>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+          <table className="w-full border-collapse text-sm sm:table-fixed">
             <thead>
               <tr>
-                <th scope="col" className="p-2 text-left">
+                <th scope="col" className="p-2 text-left sm:w-40">
                   Uppgift
                 </th>
                 {staff.roles.map((r) => (
-                  <th key={r.id} scope="col" className="p-2 text-center font-semibold">
+                  <th key={r.id} scope="col" className="p-1 text-center align-bottom text-xs leading-tight font-semibold hyphens-auto [overflow-wrap:anywhere]">
                     {r.name}
                   </th>
                 ))}
@@ -173,7 +173,7 @@ export function RolesSettings({
             </thead>
             <tbody>
               <tr className="border-t border-border">
-                <th scope="row" className="min-w-44 p-2 text-left font-medium">
+                <th scope="row" className="min-w-44 p-2 text-left font-medium sm:min-w-0">
                   Fastställa truppen
                 </th>
                 {staff.roles.map((r) => (
@@ -190,7 +190,7 @@ export function RolesSettings({
                 ))}
               </tr>
               <tr className="border-t border-border">
-                <th scope="row" className="min-w-44 p-2 text-left font-medium">
+                <th scope="row" className="min-w-44 p-2 text-left font-medium sm:min-w-0">
                   Läsa styrelsens del
                 </th>
                 {staff.roles.map((r) => (

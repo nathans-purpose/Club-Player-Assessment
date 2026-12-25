@@ -22,7 +22,7 @@ export function CalendarStrip({ base, days }: { base: string; days: CalendarDay[
       <ol
         tabIndex={0}
         aria-labelledby="home-calendar"
-        className="home-calendar-days focus-visible:outline-2 focus-visible:outline-primary-ink -mx-1 grid snap-x snap-mandatory auto-cols-[calc((100%-1rem)/5)] grid-flow-col gap-1 overflow-x-auto px-1 sm:auto-cols-[minmax(4.75rem,1fr)] sm:snap-none">
+        className="home-calendar-days focus-visible:outline-2 focus-visible:outline-primary-ink -mx-1 grid snap-x snap-mandatory auto-cols-[calc((100%-1rem)/5)] grid-flow-col gap-1 overflow-x-auto px-1 sm:auto-cols-[minmax(4.75rem,1fr)] sm:snap-none lg:auto-cols-[minmax(0,1fr)] lg:overflow-x-hidden">
         {days.map((day, i) => (
           <Day key={day.date} base={base} day={day} first={i === 0} />
         ))}
@@ -41,7 +41,7 @@ function Day({ base, day, first }: { base: string; day: CalendarDay; first: bool
       className={`relative flex min-w-0 snap-start flex-col gap-0.5 rounded-xl px-1 py-0.5 ${day.isToday ? "bg-surface-muted ring-1 ring-primary" : ""} ${day.weekday === 1 && !day.isToday ? "border-l border-border" : ""}`}
       aria-current={day.isToday ? "date" : undefined}
     >
-      <div className={`flex items-baseline gap-1 whitespace-nowrap px-0.5 text-[11px] leading-tight ${day.isToday ? "font-semibold text-primary-ink" : "text-muted"}`}>
+      <div className={`flex items-baseline gap-1 overflow-hidden whitespace-nowrap px-0.5 text-[11px] leading-tight ${day.isToday ? "font-semibold text-primary-ink" : "text-muted"}`}>
         {day.isToday ? (
           <>
             <span>{t("home.calendar.today", "Idag")}</span>

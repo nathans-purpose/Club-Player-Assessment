@@ -370,7 +370,7 @@ export function LineupPanel({
           </svg>
         </button>
         <div id="lineup-table" className={`overflow-x-auto ${listOpen ? "max-sm:border-t max-sm:border-border" : "max-sm:hidden"}`}>
-          <table className={`w-full border-collapse text-sm ${compact ? "" : "md:min-w-[720px]"}`}>
+          <table className={`w-full border-collapse text-sm ${compact ? "" : "md:max-lg:min-w-[720px] xl:min-w-[720px]"}`}>
             <thead>
               <tr className="border-b border-border text-left text-[11px] font-semibold text-muted">
                 <th scope="col" className="px-1.5 py-1">{copy.colPos}</th>
@@ -384,8 +384,8 @@ export function LineupPanel({
                 </th>
                 <th scope="col" className="px-1.5 py-1">{copy.colPlayer}</th>
                 <th scope="col" className={`hidden px-1.5 py-1 sm:table-cell ${WIDE}`}>{copy.colFits}</th>
-                <th scope="col" className={`hidden px-1.5 py-1 md:table-cell ${WIDE}`}>{copy.colPositions}</th>
-                <th scope="col" className={`hidden px-1.5 py-1 md:table-cell ${WIDE}`}>{copy.colStatus}</th>
+                <th scope="col" className={`hidden px-1.5 py-1 md:table-cell lg:max-xl:hidden ${WIDE}`}>{copy.colPositions}</th>
+                <th scope="col" className={`hidden px-1.5 py-1 md:table-cell lg:max-xl:hidden ${WIDE}`}>{copy.colStatus}</th>
                 <th scope="col" className={`hidden px-1.5 py-1 text-right md:table-cell ${WIDE}`}>{copy.colMatches}</th>
               </tr>
             </thead>
@@ -598,7 +598,7 @@ function PlayerCells({ player, copy }: { player: TacticPlayer | undefined; copy:
   const statusText = status ? copy[status] : copy.unknown;
   return (
     <>
-      <td className={`hidden whitespace-nowrap px-1.5 py-0.5 text-xs md:table-cell ${WIDE}`}>
+      <td className={`hidden whitespace-nowrap px-1.5 py-0.5 text-xs md:table-cell lg:max-xl:hidden ${WIDE}`}>
         {positions.map((p, i) => (
           <span key={p.code} className={p.level === 3 ? "font-bold" : "text-muted"}>
             {i > 0 && ", "}
@@ -606,7 +606,7 @@ function PlayerCells({ player, copy }: { player: TacticPlayer | undefined; copy:
           </span>
         ))}
       </td>
-      <td className={`hidden px-1.5 py-0.5 md:table-cell ${WIDE}`}>
+      <td className={`hidden px-1.5 py-0.5 md:table-cell lg:max-xl:hidden ${WIDE}`}>
         <span className="inline-flex items-center gap-1.5 text-xs" title={statusText}>
           <span className={`size-2.5 rounded-full ${dot}`} aria-hidden="true" />
           {status && status !== "available" ? (
