@@ -3,7 +3,9 @@
 import { redirect } from "next/navigation";
 import { loadClubContext } from "@/lib/assessment/data";
 import { loadBoardAccess } from "@/lib/board/data";
-import { isEngagement, isPayPeriod } from "@/lib/personnel/model";
+import { loadStaff } from "@/lib/personnel/data";
+import { hasLeft, isEngagement, isPayPeriod } from "@/lib/personnel/model";
+import { STARTER, starterGroupOf } from "@/lib/personnel/org";
 
 // Personal's saves. Only the board writes (and only the board reads the pay);
 // supabase/migrations/20270107000000_club_staff.sql holds the same rule.
@@ -70,7 +72,7 @@ export async function saveStaffPerson(clubId: string, form: FormData) {
     const { data } = await supabase.from("club_staff").insert({ club_id: clubId, ...details, ...own }).select("id").single();
     savedId = (data?.id as string | undefined) ?? null;
   }
-  if (!savedId) redirect(base(clubId));
+  if (!savedId) redirect(`${base(clubId)}?vy=lista`);
 
   const pay = amount(form, "pay_amount");
   const period = String(form.get("pay_period") ?? "");
@@ -89,7 +91,7 @@ export async function saveStaffPerson(clubId: string, form: FormData) {
       { onConflict: "staff_id" },
     );
   }
-  redirect(base(clubId));
+  redirect(`${base(clubId)}?vy=lista`);
 }
 
 /** Removes a hand-added person, or what the board wrote about a member (the member stays in the list). */
@@ -97,5 +99,112 @@ export async function removeStaffPerson(clubId: string, staffId: string) {
   const context = await board(clubId);
   if (!context || !/^[0-9a-f-]{36}$/i.test(staffId)) return;
   await context.supabase.from("club_staff").delete().eq("id", staffId).eq("club_id", clubId);
-  redirect(base(clubId));
+  redirect(`${base(clubId)}?vy=lista`);
+}
+
+// ---------------------------------------------------------------------------
+// Organisation chart (TJ, 2026-12-25). Board only, like the rest of Personal.
+// ---------------------------------------------------------------------------
+
+const chart = (clubId: string) => `${base(clubId)}?redigera=1`;
+
+/** "u-<uuid>" or "s-<uuid>" into the column it belongs in. */
+function personColumns(key: string): { user_id: string } | { staff_id: string } | null {
+  const m = /^([us])-([0-9a-f-]{36})$/i.exec(key);
+  if (!m) return null;
+  return m[1] === "u" ? { user_id: m[2] } : { staff_id: m[2] };
+}
+
+export async function saveOrgUnit(clubId: string, form: FormData) {
+  const context = await board(clubId);
+  if (!context) return;
+  const id = uuid(form, "id");
+  const name = text(form, "name", 60);
+  if (!name) redirect(chart(clubId));
+  // "Under" is a group, or a group and one of its people: "<unit id>" or "<unit id>:<member id>".
+  const [parent, member] = String(form.get("parent") ?? "").split(":");
+  const ok = (v: string | undefined) => (v && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
+  const row = { name, parent_id: ok(parent), parent_member_id: ok(parent) ? ok(member) : null };
+  if (id) {
+    await context.supabase.from("club_org_units").update(row).eq("id", id).eq("club_id", clubId);
+  } else {
+    const { count } = await context.supabase.from("club_org_units").select("id", { count: "exact", head: true }).eq("club_id", clubId);
+    await context.supabase.from("club_org_units").insert({ club_id: clubId, ...row, sort_order: count ?? 0 });
+  }
+  redirect(chart(clubId));
+}
+
+export async function removeOrgUnit(clubId: string, unitId: string) {
+  const context = await board(clubId);
+  if (!context || !/^[0-9a-f-]{36}$/i.test(unitId)) return;
+  await context.supabase.from("club_org_units").delete().eq("id", unitId).eq("club_id", clubId);
+  redirect(chart(clubId));
+}
+
+/** Places a person in a group, as its leader or as a member. A new leader takes over from the old one. */
+export async function placeOrgPerson(clubId: string, unitId: string, form: FormData) {
+  const context = await board(clubId);
+  if (!context || !/^[0-9a-f-]{36}$/i.test(unitId)) return;
+  const who = personColumns(String(form.get("person") ?? ""));
+  if (!who) redirect(chart(clubId));
+  const isLead = form.get("lead") === "1";
+  const { supabase } = context;
+  if (isLead) {
+    await supabase.from("club_org_members").update({ is_lead: false }).eq("unit_id", unitId).eq("club_id", clubId).eq("is_lead", true);
+  }
+  const [column, value] = Object.entries(who)[0];
+  const row = { is_lead: isLead, title: text(form, "title", 60) };
+  // Someone already in the group is updated in place, so groups under them stay under them.
+  const { data: existing } = await supabase.from("club_org_members").select("id").eq("unit_id", unitId).eq(column, value).maybeSingle();
+  if (existing) await supabase.from("club_org_members").update(row).eq("id", existing.id as string);
+  else await supabase.from("club_org_members").insert({ club_id: clubId, unit_id: unitId, ...who, ...row });
+  redirect(chart(clubId));
+}
+
+export async function removeOrgPerson(clubId: string, memberId: string) {
+  const context = await board(clubId);
+  if (!context || !/^[0-9a-f-]{36}$/i.test(memberId)) return;
+  await context.supabase.from("club_org_members").delete().eq("id", memberId).eq("club_id", clubId);
+  redirect(chart(clubId));
+}
+
+/** A first structure from the staff list (lib/personnel/org.ts STARTER), only while the chart is empty. */
+export async function startOrgChart(clubId: string) {
+  const context = await board(clubId);
+  if (!context) return;
+  const { supabase } = context;
+  const { count } = await supabase.from("club_org_units").select("id", { count: "exact", head: true }).eq("club_id", clubId);
+  if (count) redirect(chart(clubId));
+  const today = new Date().toISOString().slice(0, 10);
+  const { people } = await loadStaff(supabase, clubId, { withPay: false });
+  const current = people.filter((p) => !hasLeft(p, today));
+  const ids = new Map<string, string>();
+  for (const [i, draft] of STARTER.entries()) {
+    const inGroup = current.filter((p) => starterGroupOf(p) === draft.group && draft.group !== null);
+    const lead = draft.leadRole
+      ? current.find((p) => p.roleKey === draft.leadRole)
+      : draft.group === "board"
+        ? inGroup.find((p) => /ordförande/i.test(p.title ?? ""))
+        : undefined;
+    // Only the top two levels are always made; the rest when someone belongs there.
+    if (draft.parent && draft.parent !== "Styrelse" && inGroup.length === 0 && !lead) continue;
+    const parent = draft.parent ? ids.get(draft.parent) : null;
+    if (draft.parent && !parent) continue;
+    const { data } = await supabase
+      .from("club_org_units")
+      .insert({ club_id: clubId, name: draft.name, parent_id: parent ?? null, sort_order: i })
+      .select("id")
+      .single();
+    if (!data) continue;
+    ids.set(draft.name, data.id as string);
+    const rows = [
+      ...(lead ? [{ person: lead, is_lead: true }] : []),
+      ...inGroup.filter((p) => p !== lead).map((p) => ({ person: p, is_lead: false })),
+    ];
+    for (const r of rows) {
+      const who = personColumns(r.person.userId ? `u-${r.person.userId}` : `s-${r.person.id}`);
+      if (who) await supabase.from("club_org_members").insert({ club_id: clubId, unit_id: data.id, ...who, is_lead: r.is_lead });
+    }
+  }
+  redirect(chart(clubId));
 }
