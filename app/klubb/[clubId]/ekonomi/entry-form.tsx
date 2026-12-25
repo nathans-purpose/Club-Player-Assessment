@@ -42,6 +42,11 @@ export function NewEntry({
   startKind = "income",
   floating = false,
   range = { from: `${year}-01-01`, to: `${year}-12-31` },
+  sponsors = [],
+  startSponsor = "",
+  startLine = "",
+  buttonLabel = "Ny post",
+  quietButton = false,
 }: {
   clubId: string;
   year: number;
@@ -51,10 +56,18 @@ export function NewEntry({
   startKind?: BudgetKind;
   /** On a phone: a round button at the bottom right, within reach of the thumb. */
   floating?: boolean;
+  /** The club's sponsors: a payment in can name the sponsor it came from. */
+  sponsors?: { id: string; name: string }[];
+  /** Opened from a sponsor: the payment is theirs from the start. */
+  startSponsor?: string;
+  startLine?: string;
+  buttonLabel?: string;
+  quietButton?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<BudgetKind>(startKind);
-  const [lineId, setLineId] = useState("");
+  const [lineId, setLineId] = useState(startLine);
+  const [sponsorId, setSponsorId] = useState(startSponsor);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -75,7 +88,8 @@ export function NewEntry({
 
   function reset() {
     form.current?.reset();
-    setLineId("");
+    setLineId(startLine);
+    setSponsorId(startSponsor);
     setFile(null);
     setError(null);
   }
@@ -118,14 +132,16 @@ export function NewEntry({
         className={
           floating
             ? "fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
-            : primary
+            : quietButton
+              ? quiet
+              : primary
         }
         onClick={() => setOpen(true)}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
           <path d="M12 5v14M5 12h14" />
         </svg>
-        Ny post
+        {buttonLabel}
       </button>
       <dialog
         ref={dialog}
@@ -175,6 +191,7 @@ export function NewEntry({
                   onChange={() => {
                     setKind(k);
                     setLineId("");
+                    setSponsorId("");
                   }}
                   className="sr-only"
                 />
@@ -213,6 +230,20 @@ export function NewEntry({
                 placeholder={kind === "income" ? "T.ex. Sponsor Byggfirman" : "T.ex. Domarkostnader"}
                 className={field}
               />
+            </label>
+          )}
+
+          {kind === "income" && sponsors.length > 0 && (
+            <label className={label}>
+              Från sponsor (valfritt)
+              <select name="sponsor_id" value={sponsorId} onChange={(e) => setSponsorId(e.target.value)} className={field}>
+                <option value="">Ingen sponsor</option>
+                {sponsors.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
             </label>
           )}
 

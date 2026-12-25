@@ -91,6 +91,13 @@ export const MENU_SUBPAGES: Partial<Record<MenuItem, readonly MenuSubPage[]>> = 
     { path: "styrelse/arshjul", key: "board.tab.year", label: "Årshjul" },
     { path: "styrelse/aret", key: "board.tab.summary", label: "Året i korthet" },
   ],
+  finance: [
+    { path: "ekonomi", key: "board.finance.viewBudget", label: "Budget" },
+    { path: "ekonomi?vy=poster", key: "board.finance.viewEntries", label: "Poster" },
+    { path: "ekonomi/kassa", key: "board.finance.viewCash", label: "Kassan" },
+    { path: "ekonomi/sponsorer", key: "board.finance.viewSponsors", label: "Sponsorer" },
+    { path: "ekonomi/prognos", key: "board.finance.viewForecast", label: "Prognos" },
+  ],
   squad: [
     { path: "trupp", key: "squad.tab.list", label: "Truppen" },
     { path: "spelare", key: "squad.tab.assess", label: "Bedöm spelare" },

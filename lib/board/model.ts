@@ -369,6 +369,8 @@ export type FinanceEntry = {
   description: string;
   receiptType: string | null;
   createdBy: string | null;
+  /** The sponsor a payment in came from, if any. */
+  sponsorId?: string | null;
 };
 
 /** A row's outcome: the hand-typed figure plus its entries (null when it has neither). */

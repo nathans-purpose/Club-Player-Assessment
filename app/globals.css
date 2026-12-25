@@ -927,7 +927,7 @@ html[data-theme="dark"] {
 }
 @media (min-width: 1024px) and (min-height: 640px) {
   .finance-page:has(.finance-fit) {
-    max-height: calc(100dvh - 3.75rem - 5px);
+    height: calc(100dvh - 3.75rem - 5px);
     min-height: 0;
   }
   .finance-fit {
