@@ -104,14 +104,67 @@ describe("finance entries", () => {
   });
 });
 
+// Sponsorer (TJ, 2026-12-25): the same people keep the sponsor agreements, and
+// a payment can name a sponsor of its own club only.
+describe("sponsors", () => {
+  const addSponsor = (who: string, club: string) =>
+    asUser(
+      db,
+      who,
+      async (q) =>
+        (await q<{ id: string }>("insert into board_sponsors (club_id, name, yearly_amount) values ($1, 'Byggfirman', 30000) returning id", [club])).rows[0].id,
+      {
+        commit: true,
+      },
+    );
+
+  it("the board and the Ekonom keep them, nobody else sees them", async () => {
+    const sponsor = await addSponsor(u.ekonom, clubId);
+    expect(sponsor).toBeTruthy();
+    for (const who of [u.admin, u.sporting, u.outsider]) {
+      await expect(addSponsor(who, clubId)).rejects.toThrow(/row-level security/);
+      expect((await asUser(db, who, (q) => q("select id from board_sponsors where club_id = $1", [clubId]))).rowCount).toBe(0);
+    }
+  });
+
+  it("a payment names a sponsor of its own club, and keeps its money when the sponsor goes", async () => {
+    const own = await addSponsor(u.board, clubId);
+    const other = await addSponsor(u.outsider, otherClubId);
+    const pay = (sponsor: string) =>
+      asUser(
+        db,
+        u.board,
+        (q) =>
+          q<{ id: string }>(
+            "insert into board_finance_entries (club_id, line_id, amount, description, sponsor_id) values ($1, $2, 10000, 'Byggfirman del 1', $3) returning id",
+            [clubId, lineId, sponsor],
+          ),
+        { commit: true },
+      );
+    await expect(pay(other)).rejects.toThrow(/foreign key/);
+    const entry = (await pay(own)).rows[0].id;
+    await asUser(db, u.board, (q) => q("delete from board_sponsors where id = $1", [own]), { commit: true });
+    const { rows } = await db.query("select sponsor_id, club_id from board_finance_entries where id = $1", [entry]);
+    expect(rows[0]).toEqual({ sponsor_id: null, club_id: clubId });
+  });
+
+  it("the year's opening balance is kept with the budget year", async () => {
+    await asUser(db, u.ekonom, (q) => q("insert into board_budget_years (club_id, year, opening_balance) values ($1, 2027, 42000)", [clubId]), {
+      commit: true,
+    });
+    await expect(
+      asUser(db, u.sporting, (q) => q("update board_budget_years set opening_balance = 0 where club_id = $1 returning year", [clubId])).then((r) => r.rowCount),
+    ).resolves.toBe(0);
+  });
+});
+
 describe("deleting the club", () => {
   it("tells an admin outside the board that there are receipts, and nobody else", async () => {
     await db.query(
       "insert into board_finance_entries (club_id, line_id, amount, description, receipt_path, receipt_type) values ($1, $2, 900, 'Bollar', $3, 'application/pdf')",
       [clubId, lineId, `${clubId}/2027/b.pdf`],
     );
-    const ask = (who: string) =>
-      asUser(db, who, async (q) => (await q<{ ok: boolean }>("select club_has_finance_receipts($1) as ok", [clubId])).rows[0].ok);
+    const ask = (who: string) => asUser(db, who, async (q) => (await q<{ ok: boolean }>("select club_has_finance_receipts($1) as ok", [clubId])).rows[0].ok);
     expect(await ask(u.admin)).toBe(true);
     expect(await ask(u.sporting)).toBe(false);
     expect(await ask(u.outsider)).toBe(false);

@@ -232,6 +232,7 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     budgetLineId,
   ]);
   await db.query("insert into board_budget_years (club_id, year, actual_through) values ($1, 2026, 11)", [clubId]);
+  await db.query("insert into board_sponsors (club_id, name, yearly_amount) values ($1, 'Byggfirman', 25000)", [clubId]);
   await db.query("insert into board_years (club_id, year, reviewed) values ($1, 2026, true) on conflict do nothing", [clubId]);
   await db.query("insert into board_goal_reviews (club_id, year, text, next) values ($1, 2026, 'Topp 3', 'keep')", [clubId]);
   const staffId = (await db.query<{ id: string }>("insert into club_staff (club_id, name) values ($1, 'Kalle Materialare') returning id", [clubId]))
@@ -368,6 +369,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   board_budget_lines: (c) => ["select count(*) from board_budget_lines where club_id = $1", [c.clubId]],
   board_budget_years: (c) => ["select count(*) from board_budget_years where club_id = $1", [c.clubId]],
   board_finance_entries: (c) => ["select count(*) from board_finance_entries where club_id = $1", [c.clubId]],
+  board_sponsors: (c) => ["select count(*) from board_sponsors where club_id = $1", [c.clubId]],
   board_years: (c) => ["select count(*) from board_years where club_id = $1", [c.clubId]],
   board_goal_reviews: (c) => ["select count(*) from board_goal_reviews where club_id = $1", [c.clubId]],
   club_staff: (c) => ["select count(*) from club_staff where club_id = $1", [c.clubId]],

@@ -79,6 +79,31 @@ test("an entry with a receipt adds to the row's outcome", async ({ page }, testI
   await page.getByRole("dialog", { name: "Ta bort posten?" }).getByRole("button", { name: "Ta bort" }).click();
   await expect(page.getByRole("link", { name: "Poster (1)", exact: true })).toBeVisible();
 
+  // Sponsorer: an agreement, and a payment that names it counts against it.
+  await page.goto(`/klubb/${clubId}/ekonomi/sponsorer?ar=${year}`);
+  await page.getByRole("button", { name: "Ny sponsor" }).click();
+  const sponsorDialog = page.getByRole("dialog", { name: "Ny sponsor" });
+  await sponsorDialog.getByLabel("Namn").fill("Byggfirman Nord");
+  await sponsorDialog.getByLabel("Avtalat per år, kr").fill("30000");
+  await sponsorDialog.getByRole("button", { name: "Spara" }).click();
+  await expect(sponsorDialog).toBeHidden();
+  await expect(page.getByText("Inte betalt").filter({ visible: true })).toBeVisible();
+  await page.getByRole("button", { name: "Betalning" }).click();
+  const payment = page.getByRole("dialog", { name: `Ny post ${year}` });
+  await expect(payment.getByLabel("Från sponsor (valfritt)")).toHaveValue(/.+/);
+  await payment.getByLabel("Rad i budgeten").selectOption({ label: "Sponsorer" });
+  await payment.getByLabel("Belopp, kr").fill("10000");
+  await payment.getByLabel("Vad gäller det?").fill("Byggfirman Nord, del 1");
+  await payment.getByRole("button", { name: "Spara posten" }).click();
+  await expect(payment).toBeHidden();
+  await expect(page.getByText("Delvis betalt").filter({ visible: true })).toBeVisible();
+
+  // Kassan and Prognos are built from the same entries.
+  await page.getByRole("link", { name: "Kassan", exact: true }).first().click();
+  await expect(page.getByText("In hittills").filter({ visible: true })).toBeVisible();
+  await page.getByRole("link", { name: "Prognos", exact: true }).first().click();
+  await expect(page.getByText("Prognos för året").filter({ visible: true })).toBeVisible();
+
   // Next year: the board picks which rows follow and raises one; the outcome stays behind.
   await page.goto(`/klubb/${clubId}/ekonomi?ar=${year + 1}`);
   await page.getByRole("checkbox", { name: "Matchställ följer med", exact: true }).uncheck();

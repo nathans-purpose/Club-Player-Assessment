@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
-import { loadBoardYear, loadBudget, loadMemberNames, requireFinance } from "@/lib/board/data";
+import { loadBoardYear, loadBudget, loadMemberNames, loadSponsors, requireFinance } from "@/lib/board/data";
 import { boardYearLabel, boardYearRange } from "@/lib/board/year";
 import {
   biggestDeviations,
@@ -24,7 +24,8 @@ import { saveBudget } from "../styrelse/actions";
 import { BudgetFold, FitList } from "./budget-fold";
 import { StartFromLastYear } from "./carry-picker";
 import { DeleteEntry, NewEntry, ReceiptIcon } from "./entry-form";
-import { buttonPrimary, buttonQuiet, LockPill } from "../styrelse/ui";
+import { FinanceNav } from "./finance-nav";
+import { buttonPrimary, buttonQuiet } from "../styrelse/ui";
 
 export const metadata: Metadata = { title: `Ekonomi – ${APP_NAME}` };
 
@@ -64,7 +65,12 @@ async function Finance({ params, searchParams }: Props) {
   const year = Number.isInteger(asked) && asked > 2000 && asked < 2100 ? asked : thisYear;
   const yearLabel = boardYearLabel(year, startMonth);
   const range = boardYearRange(year, startMonth);
-  const [budget, people] = await Promise.all([loadBudget(supabase, clubId, year, today, startMonth), loadMemberNames(supabase, clubId)]);
+  const [budget, people, sponsorList] = await Promise.all([
+    loadBudget(supabase, clubId, year, today, startMonth),
+    loadMemberNames(supabase, clubId),
+    loadSponsors(supabase, clubId),
+  ]);
+  const sponsors = sponsorList.map(({ id, name }) => ({ id, name }));
   // A year with no budget yet starts from last year's rows, picked one by one.
   const previous = budget.lines.length === 0 ? await loadBudget(supabase, clubId, year - 1, today, startMonth) : null;
   const editing = query.redigera === "1" && budget.lines.length > 0;
@@ -130,50 +136,15 @@ async function Finance({ params, searchParams }: Props) {
 
       <section aria-label={`${t("board.tab.finance", "Ekonomi")} ${yearLabel}`} className="card flex min-h-0 flex-1 flex-col p-5 pt-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {budget.lines.length > 0 && !editing && (
-              <nav aria-label={t("board.finance.view", "Visa")} className="mr-2 flex rounded-full bg-surface-muted p-1">
-                {[
-                  {
-                    key: "budget",
-                    label: t("board.finance.viewBudget", "Budget"),
-                    href: `${base}?ar=${year}`,
-                    current: !showEntries,
-                  },
-                  {
-                    key: "poster",
-                    label: `${t("board.finance.viewEntries", "Poster")} (${budget.entries.length})`,
-                    href: `${base}?ar=${year}&vy=poster`,
-                    current: showEntries,
-                  },
-                ].map((v) => (
-                  <Link
-                    key={v.key}
-                    href={v.href}
-                    aria-current={v.current ? "page" : undefined}
-                    className={`inline-flex min-h-8 items-center rounded-full px-3.5 text-sm font-semibold ${v.current ? "bg-surface shadow-sm" : "text-muted hover:text-foreground"}`}
-                  >
-                    {v.label}
-                  </Link>
-                ))}
-              </nav>
-            )}
-            <nav aria-label={t("board.finance.year", "År")} className="flex gap-2">
-              {years.map((y) => (
-                <Link
-                  key={y}
-                  href={`${base}?ar=${y}${showEntries ? "&vy=poster" : ""}`}
-                  aria-current={y === year ? "page" : undefined}
-                  className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm ${
-                    y === year ? "border-primary bg-primary font-semibold text-on-primary" : "border-border bg-surface hover:bg-surface-muted"
-                  }`}
-                >
-                  {boardYearLabel(y, startMonth)}
-                </Link>
-              ))}
-            </nav>
-            <LockPill>{t("board.financeOnly", "Bara styrelsen och ekonom")}</LockPill>
-          </div>
+          <FinanceNav
+            clubId={clubId}
+            year={year}
+            years={years}
+            startMonth={startMonth}
+            current={showEntries ? "poster" : "budget"}
+            entryCount={budget.entries.length}
+            hasBudget={budget.lines.length > 0}
+          />
           <div className="flex flex-wrap items-center gap-3">
             {budget.actualThrough && (
               <span className="text-xs text-muted">
@@ -187,10 +158,10 @@ async function Finance({ params, searchParams }: Props) {
                   {t("board.finance.edit", "Ändra budget")}
                 </Link>
                 <span className="max-sm:hidden">
-                  <NewEntry clubId={clubId} year={year} lines={entryLines} range={range} />
+                  <NewEntry clubId={clubId} year={year} lines={entryLines} range={range} sponsors={sponsors} />
                 </span>
                 <span className="sm:hidden">
-                  <NewEntry clubId={clubId} year={year} lines={entryLines} range={range} floating />
+                  <NewEntry clubId={clubId} year={year} lines={entryLines} range={range} sponsors={sponsors} floating />
                 </span>
               </>
             )}

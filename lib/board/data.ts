@@ -223,7 +223,7 @@ export async function loadBudget(
       .eq("year", year)
       .order("position")
       .order("created_at"),
-    supabase.from("board_budget_years").select("actual_through, updated_by, updated_at").eq("club_id", clubId).eq("year", year).maybeSingle(),
+    supabase.from("board_budget_years").select("actual_through, opening_balance, updated_by, updated_at").eq("club_id", clubId).eq("year", year).maybeSingle(),
     supabase.from("board_budget_lines").select("year").eq("club_id", clubId),
     loadFinanceEntries(supabase, clubId, year, startMonth),
   ]);
@@ -248,6 +248,8 @@ export async function loadBudget(
     actualThrough: stored ?? impliedThrough(year, today, entries.length > 0, startMonth),
     /** The month typed in by hand, for the edit form. */
     storedThrough: stored,
+    /** What was in the bank when the year began, if anyone has said (Kassan). */
+    openingBalance: meta?.opening_balance === null || meta?.opening_balance === undefined ? null : Number(meta.opening_balance),
     updatedBy: (meta?.updated_by as string | null) ?? null,
     updatedAt: (meta?.updated_at as string | null) ?? null,
     years: [...new Set((years ?? []).map((y) => y.year as number))].sort((a, b) => b - a),
@@ -259,7 +261,7 @@ export async function loadFinanceEntries(supabase: Supabase, clubId: string, yea
   const { from, to } = boardYearRange(year, startMonth);
   const { data } = await supabase
     .from("board_finance_entries")
-    .select("id, line_id, entry_date, amount, description, receipt_type, created_by")
+    .select("id, line_id, entry_date, amount, description, receipt_type, created_by, sponsor_id")
     .eq("club_id", clubId)
     .gte("entry_date", from)
     .lte("entry_date", to)
@@ -273,6 +275,35 @@ export async function loadFinanceEntries(supabase: Supabase, clubId: string, yea
     description: e.description as string,
     receiptType: (e.receipt_type as string | null) ?? null,
     createdBy: (e.created_by as string | null) ?? null,
+    sponsorId: (e.sponsor_id as string | null) ?? null,
+  }));
+}
+
+export type Sponsor = {
+  id: string;
+  name: string;
+  level: string | null;
+  yearlyAmount: number;
+  startsOn: string | null;
+  endsOn: string | null;
+  note: string | null;
+};
+
+/** The club's sponsors, by name. Only the board and the Ekonom get any (RLS). */
+export async function loadSponsors(supabase: Supabase, clubId: string): Promise<Sponsor[]> {
+  const { data } = await supabase
+    .from("board_sponsors")
+    .select("id, name, level, yearly_amount, starts_on, ends_on, note")
+    .eq("club_id", clubId)
+    .order("name");
+  return (data ?? []).map((s) => ({
+    id: s.id as string,
+    name: s.name as string,
+    level: (s.level as string | null) ?? null,
+    yearlyAmount: Number(s.yearly_amount),
+    startsOn: (s.starts_on as string | null) ?? null,
+    endsOn: (s.ends_on as string | null) ?? null,
+    note: (s.note as string | null) ?? null,
   }));
 }
 
