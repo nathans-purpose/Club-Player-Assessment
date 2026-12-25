@@ -4,10 +4,10 @@ import { boardYearLabel, boardYearRange } from "@/lib/board/year";
 import { t } from "@/lib/i18n";
 import { LockPill } from "../styrelse/ui";
 
-// Ekonomi's tabs (TJ, 2026-12-25): Budget and Poster, plus Kassan, Sponsorer
-// and Prognos, each going deeper into one part, with the year beside them.
+// Ekonomi's tabs (TJ, 2026-12-25): Översikt, Budget and Poster, plus Kassan,
+// Sponsorer and Prognos, each going deeper into one part, with the year beside them.
 
-export type FinanceTab = "budget" | "poster" | "kassa" | "sponsorer" | "prognos";
+export type FinanceTab = "oversikt" | "budget" | "poster" | "kassa" | "sponsorer" | "prognos";
 
 /** The board year a page shows (?ar=2026, else the current one) and its budget. */
 export async function loadFinanceYear(clubId: string, asked: string | string[] | undefined) {
@@ -34,7 +34,8 @@ export async function loadFinanceYear(clubId: string, asked: string | string[] |
 
 export function financeHref(clubId: string, tab: FinanceTab, year: number) {
   const base = `/klubb/${clubId}/ekonomi`;
-  if (tab === "budget") return `${base}?ar=${year}`;
+  if (tab === "oversikt") return `${base}?ar=${year}`;
+  if (tab === "budget") return `${base}?ar=${year}&vy=budget`;
   if (tab === "poster") return `${base}?ar=${year}&vy=poster`;
   return `${base}/${tab}?ar=${year}`;
 }
@@ -57,6 +58,7 @@ export function FinanceNav({
   hasBudget: boolean;
 }) {
   const tabs: { key: FinanceTab; label: string }[] = [
+    ...(hasBudget ? ([{ key: "oversikt", label: t("board.finance.viewOverview", "Översikt") }] as const) : []),
     { key: "budget", label: t("board.finance.viewBudget", "Budget") },
     ...(hasBudget
       ? ([
