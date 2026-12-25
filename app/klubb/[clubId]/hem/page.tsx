@@ -237,7 +237,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
                 {marketing && slot.card === "stats" && <StatsCard base={base} data={marketing} wide={slot.size === "wide"} />}
                 {marketing && slot.card === "sponsorNames" && <SponsorNamesCard base={base} data={marketing} today={today} />}
                 {medical && slot.card === "availability" && (
-                  <AvailabilityCard base={base} clubId={clubId} data={medical} canEdit={staffAccess(nav?.area ?? null, nav?.isAdmin ?? false).writeAvailability} />
+                  <AvailabilityCard base={base} clubId={clubId} data={medical} canEdit={staffAccess(nav?.areas ?? [], nav?.isAdmin ?? false).writeAvailability} />
                 )}
                 {medical && slot.card === "matchday" && <MatchdayCard base={base} data={medical} />}
                 {medical && slot.card === "returning" && <ReturningCard base={base} data={medical} today={today} />}
