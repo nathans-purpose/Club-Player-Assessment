@@ -12,6 +12,8 @@ export type ReminderMeeting = {
   startsAt: string;
   place: string | null;
   remindMinutes: number;
+  /** May open the meeting; a role ticked for the reminder only may not. */
+  canOpen: boolean;
 };
 
 const closedKey = (id: string) => `regia-meeting-reminder-${id}`;
@@ -19,7 +21,8 @@ const closedKey = (id: string) => `regia-meeting-reminder-${id}`;
 /**
  * Påminnelse före mötet (TJ, 2026-12-25): a box that pops up on every page
  * the chosen time before a board meeting, until two hours after its start.
- * Whoever writes the minutes starts the meeting from it; anyone can close it,
+ * It goes to the roles the board ticked. Whoever writes the minutes starts
+ * the meeting from it, others who may read Styrelse open it; anyone can close it,
  * and then it stays closed for that meeting on this device.
  */
 export function MeetingReminder({ clubId, meetings, canWrite }: { clubId: string; meetings: ReminderMeeting[]; canWrite: boolean }) {
@@ -99,6 +102,7 @@ export function MeetingReminder({ clubId, meetings, canWrite }: { clubId: string
         >
           Stäng
         </button>
+        {(canWrite || m.canOpen) && (
         <Link
           href={canWrite ? `/klubb/${clubId}/styrelse/moten/${m.id}/skriv` : `/klubb/${clubId}/styrelse?mote=${m.id}`}
           onClick={close}
@@ -111,6 +115,7 @@ export function MeetingReminder({ clubId, meetings, canWrite }: { clubId: string
           )}
           {canWrite ? "Starta mötet" : "Öppna mötet"}
         </Link>
+        )}
       </div>
     </div>
   );

@@ -178,3 +178,29 @@ describe("board", () => {
     });
   });
 });
+
+describe("meeting reminders", () => {
+  it("go to the ticked roles only, and tell a role without access that it may not open the meeting", async () => {
+    const roles = (
+      await db.query<{ key: string; id: string }>("select key, id from staff_roles where club_id = $1 and key in ('board', 'head_coach')", [clubId])
+    ).rows;
+    const roleId = (key: string) => roles.find((r) => r.key === key)!.id;
+    await asUser(
+      db,
+      u.board,
+      (q) =>
+        q(
+          `insert into board_meetings (club_id, title, held_on, starts_at, remind_minutes, remind_role_ids)
+           values ($1, 'Påminnelsemöte', current_date, '19:00', 15, $2)`,
+          [clubId, [roleId("board"), roleId("head_coach")]],
+        ),
+      { commit: true },
+    );
+    const mine = (user: string) =>
+      asUser(db, user, async (q) => (await q<{ title: string; can_open: boolean }>("select title, can_open from my_meeting_reminders($1)", [clubId])).rows);
+    expect(await mine(u.board)).toEqual([{ title: "Påminnelsemöte", can_open: true }]);
+    expect(await mine(u.coach)).toEqual([{ title: "Påminnelsemöte", can_open: false }]);
+    expect(await mine(u.sporting)).toEqual([]);
+    expect(await mine(u.outsider)).toEqual([]);
+  });
+});

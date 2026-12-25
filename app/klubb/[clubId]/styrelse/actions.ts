@@ -66,6 +66,14 @@ const reminder = (form: FormData) => {
   return String(form.get("remind_minutes") ?? "") !== "" && Number.isInteger(n) && n >= 0 && n <= 1440 ? n : null;
 };
 
+/** The ticked roles that are the club's own. */
+async function clubRoles(supabase: NonNullable<Awaited<ReturnType<typeof board>>>["supabase"], clubId: string, ticked: string[]) {
+  const ids = ticked.filter((v) => /^[0-9a-f-]{36}$/i.test(v));
+  if (!ids.length) return [];
+  const { data } = await supabase.from("staff_roles").select("id").eq("club_id", clubId).in("id", ids);
+  return (data ?? []).map((r) => r.id as string);
+}
+
 const base = (clubId: string) => `/klubb/${clubId}/styrelse`;
 
 // ---------------------------------------------------------------------------
@@ -91,6 +99,7 @@ export async function saveMeeting(clubId: string, form: FormData) {
     chair: text(form, "chair", 80),
     secretary: text(form, "secretary", 80),
     remind_minutes: reminder(form),
+    remind_role_ids: await clubRoles(context.supabase, clubId, form.getAll("remind_roles").map(String)),
   };
   if (meetingId) {
     const { data: before } = await supabase

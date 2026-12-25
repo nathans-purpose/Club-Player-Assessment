@@ -93,33 +93,24 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
   );
 }
 
-/** The board's coming meetings with a reminder, for the pop-up before they start. */
+/** Meetings whose reminder goes to the member's role, for the pop-up before they start. */
 async function Reminder({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
   const { clubId } = await params;
   const context = await loadClubContext(clubId);
   if (!context) return null;
+  const { data } = await context.supabase.rpc("my_meeting_reminders", { p_club_id: clubId });
+  const rows = (data ?? []) as { id: string; title: string; held_on: string; starts_at: string; place: string | null; remind_minutes: number; can_open: boolean }[];
+  if (!rows.length) return null;
   const access = await loadBoardAccess(clubId);
-  if (!access.read) return null;
-  const today = new Date();
-  const iso = (days: number) => new Date(today.getTime() + days * 86_400_000).toISOString().slice(0, 10);
-  const { data } = await context.supabase
-    .from("board_meetings")
-    .select("id, title, held_on, starts_at, place, remind_minutes")
-    .eq("club_id", clubId)
-    .eq("minutes_done", false)
-    .not("starts_at", "is", null)
-    .not("remind_minutes", "is", null)
-    .gte("held_on", iso(-1))
-    .lte("held_on", iso(2));
-  const meetings: ReminderMeeting[] = (data ?? []).map((m) => ({
-    id: m.id as string,
-    title: m.title as string,
-    heldOn: m.held_on as string,
-    startsAt: (m.starts_at as string).slice(0, 5),
-    place: (m.place as string | null) ?? null,
-    remindMinutes: m.remind_minutes as number,
+  const meetings: ReminderMeeting[] = rows.map((m) => ({
+    id: m.id,
+    title: m.title,
+    heldOn: m.held_on,
+    startsAt: m.starts_at.slice(0, 5),
+    place: m.place,
+    remindMinutes: m.remind_minutes,
+    canOpen: m.can_open,
   }));
-  if (!meetings.length) return null;
   return <MeetingReminder clubId={clubId} meetings={meetings} canWrite={access.board} />;
 }
 

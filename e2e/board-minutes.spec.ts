@@ -157,6 +157,7 @@ test("a reminder pops up before the meeting, anywhere in the app", async ({ page
   await page.getByLabel("Datum").fill(start.date);
   await page.getByLabel("Tid").fill(start.time);
   await expect(page.getByLabel("Påminnelse")).toHaveValue("15");
+  await expect(page.getByRole("group", { name: "Vilka får påminnelsen?" }).getByLabel("Styrelse / ägare")).toBeChecked();
   await page.getByRole("button", { name: "Skapa mötet" }).click();
 
   await page.goto(`/klubb/${clubId}/trupp`);

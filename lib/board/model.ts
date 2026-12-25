@@ -55,6 +55,8 @@ export type Meeting = {
   freeNotes: string | null;
   /** Minutes before the start that the reminder pops up; null for none. */
   remindMinutes: number | null;
+  /** The club's staff roles that get the reminder. */
+  remindRoleIds: string[];
 };
 
 export type AgendaItem = {
