@@ -9,21 +9,19 @@ import {
   INJURY_TYPES,
   injuryLabel,
   injuryType,
-  needsGuardian,
   OTHER_TYPE,
   SIDE_LABELS,
   type InjuryKind,
   type Side,
 } from "@/lib/staff-tabs/injuries";
 import { buttonDanger, buttonPrimary, buttonSecondary, card, input, label, segment, segments } from "../../spelide/ui";
-import { deleteInjury, markInjuryBack, saveHealthConsent, saveInjury, withdrawHealthConsent } from "../actions";
+import { deleteInjury, deletePlayerInjuries, markInjuryBack, saveInjury } from "../actions";
 import { shortDate, todayIso } from "./dates";
 
 export type HealthPlayer = {
   id: string;
   name: string;
   birthYear: number | null;
-  consent: { givenBy: "player" | "guardian"; givenOn: string } | null;
   injuries: PlayerInjury[];
 };
 
@@ -33,7 +31,7 @@ export function HealthPanel({ clubId, player }: { clubId: string; player: Health
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState<PlayerInjury | "new" | null>(null);
-  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const run = (fn: () => Promise<{ ok: boolean; message?: string }>, after?: () => void) => {
     setError(null);
@@ -59,100 +57,103 @@ export function HealthPanel({ clubId, player }: { clubId: string; player: Health
         {error}
       </p>
 
-      {!player.consent ? (
-        <ConsentForm
-          birthYear={player.birthYear}
-          pending={pending}
-          onSave={(givenBy) => run(() => saveHealthConsent(clubId, player.id, givenBy))}
-        />
-      ) : (
-        <>
-          {editing ? (
-            <InjuryForm
-              key={editing === "new" ? "new" : editing.id}
-              injury={editing === "new" ? null : editing}
-              pending={pending}
-              onCancel={() => setEditing(null)}
-              onSave={(values) => run(() => saveInjury(clubId, { ...values, playerId: player.id }), () => setEditing(null))}
-            />
-          ) : (
-            <>
-              {open.length === 0 ? (
-                <p className="text-sm">Ingen pågående skada eller sjukdom.</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {open.map((i) => (
-                    <InjuryCard key={i.id} injury={i}>
-                      <button
-                        type="button"
-                        className={buttonPrimary}
-                        disabled={pending}
-                        onClick={() => run(() => markInjuryBack(clubId, i.id, player.id))}
-                      >
-                        Tillbaka i träning
-                      </button>
-                      <button type="button" className={buttonSecondary} disabled={pending} onClick={() => setEditing(i)}>
-                        Ändra
-                      </button>
-                    </InjuryCard>
-                  ))}
-                </ul>
-              )}
-              <button type="button" className={`${buttonSecondary} self-start`} onClick={() => setEditing("new")}>
-                Ny skada eller sjukdom
-              </button>
-            </>
-          )}
-
-          {closed.length > 0 && !editing && (
-            <div>
-              <h3 className="text-sm font-semibold">Tidigare</h3>
-              <ul className="mt-1 divide-y divide-border text-sm">
-                {closed.map((i) => (
-                  <li key={i.id} className="flex items-center justify-between gap-2 py-1.5">
-                    <span>
-                      {injuryLabel(i.typeKey, i.label)}
-                      {i.side ? `, ${SIDE_LABELS[i.side].toLowerCase()}` : ""}
-                      <span className="text-muted">
-                        {" "}
-                        · {shortDate(i.startedOn)}–{shortDate(i.backOn!)}
-                      </span>
-                    </span>
-                    <button type="button" className={buttonDanger} disabled={pending} onClick={() => run(() => deleteInjury(clubId, i.id))}>
-                      Ta bort
+      <>
+        {editing ? (
+          <InjuryForm
+            key={editing === "new" ? "new" : editing.id}
+            injury={editing === "new" ? null : editing}
+            pending={pending}
+            onCancel={() => setEditing(null)}
+            onSave={(values) =>
+              run(
+                () => saveInjury(clubId, { ...values, playerId: player.id }),
+                () => setEditing(null),
+              )
+            }
+          />
+        ) : (
+          <>
+            {open.length === 0 ? (
+              <p className="text-sm">Ingen pågående skada eller sjukdom.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {open.map((i) => (
+                  <InjuryCard key={i.id} injury={i}>
+                    <button
+                      type="button"
+                      className={buttonPrimary}
+                      disabled={pending}
+                      onClick={() => run(() => markInjuryBack(clubId, i.id, player.id))}
+                    >
+                      Tillbaka i träning
                     </button>
-                  </li>
+                    <button type="button" className={buttonSecondary} disabled={pending} onClick={() => setEditing(i)}>
+                      Ändra
+                    </button>
+                  </InjuryCard>
                 ))}
               </ul>
-              <p className="mt-1 text-xs text-muted">Raderas av sig själv 12 månader efter att spelaren kom tillbaka.</p>
-            </div>
-          )}
+            )}
+            <button type="button" className={`${buttonSecondary} self-start`} onClick={() => setEditing("new")}>
+              Ny skada eller sjukdom
+            </button>
+          </>
+        )}
 
+        {closed.length > 0 && !editing && (
+          <div>
+            <h3 className="text-sm font-semibold">Tidigare</h3>
+            <ul className="mt-1 divide-y divide-border text-sm">
+              {closed.map((i) => (
+                <li key={i.id} className="flex items-center justify-between gap-2 py-1.5">
+                  <span>
+                    {injuryLabel(i.typeKey, i.label)}
+                    {i.side ? `, ${SIDE_LABELS[i.side].toLowerCase()}` : ""}
+                    <span className="text-muted">
+                      {" "}
+                      · {shortDate(i.startedOn)}–{shortDate(i.backOn!)}
+                    </span>
+                  </span>
+                  <button type="button" className={buttonDanger} disabled={pending} onClick={() => run(() => deleteInjury(clubId, i.id))}>
+                    Ta bort
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-muted">Raderas av sig själv 12 månader efter att spelaren kom tillbaka.</p>
+          </div>
+        )}
+
+        {player.injuries.length > 0 && (
           <div className="border-t border-border pt-3 text-sm text-muted">
-            {player.consent.givenBy === "guardian" ? "Vårdnadshavare" : "Spelaren"} sa ja {shortDate(player.consent.givenOn)}.{" "}
-            {confirmWithdraw ? (
+            {confirmDelete ? (
               <span className="text-foreground">
-                Alla skador för {player.name} raderas.{" "}
+                Alla skador och sjukdomar för {player.name} raderas.{" "}
                 <button
                   type="button"
                   className={buttonDanger}
                   disabled={pending}
-                  onClick={() => run(() => withdrawHealthConsent(clubId, player.id), () => setConfirmWithdraw(false))}
+                  onClick={() =>
+                    run(
+                      () => deletePlayerInjuries(clubId, player.id),
+                      () => setConfirmDelete(false),
+                    )
+                  }
                 >
-                  Ja, ta tillbaka
+                  Ja, radera
                 </button>
-                <button type="button" className="min-h-11 px-2 underline" onClick={() => setConfirmWithdraw(false)}>
+                <button type="button" className="min-h-11 px-2 underline" onClick={() => setConfirmDelete(false)}>
                   Avbryt
                 </button>
               </span>
             ) : (
-              <button type="button" className="min-h-11 underline" onClick={() => setConfirmWithdraw(true)}>
-                Ångrat sig? Ta tillbaka samtycket
+              <button type="button" className="min-h-11 underline" onClick={() => setConfirmDelete(true)}>
+                Radera alla uppgifter om {player.name}s skador
               </button>
             )}
           </div>
-        </>
-      )}
+        )}
+      </>
     </section>
   );
 }
@@ -173,48 +174,6 @@ function InjuryCard({ injury, children }: { injury: PlayerInjury; children: Reac
       {injury.note && <p className="mt-1 text-sm">{injury.note}</p>}
       <div className="mt-2 flex flex-wrap gap-2">{children}</div>
     </li>
-  );
-}
-
-function ConsentForm({
-  birthYear,
-  pending,
-  onSave,
-}: {
-  birthYear: number | null;
-  pending: boolean;
-  onSave: (givenBy: "player" | "guardian") => void;
-}) {
-  const guardian = needsGuardian(birthYear, new Date().getFullYear());
-  const [givenBy, setGivenBy] = useState<"player" | "guardian">(guardian === false ? "player" : "guardian");
-  return (
-    <div className="flex flex-col gap-3">
-      <h3 className="font-semibold">Fråga först</h3>
-      <p className="text-sm">
-        Skador och sjukdom är hälsouppgifter och får bara sparas om spelaren säger ja, eller en vårdnadshavare om spelaren är under 16. Berätta
-        det här när du frågar:
-      </p>
-      <ul className="list-disc pl-5 text-sm">
-        <li>Bara medicinskt ansvarig ser vad det är. Tränarna ser bara status och ungefär när spelaren är tillbaka.</li>
-        <li>Skadan raderas 12 månader efter att spelaren är tillbaka.</li>
-        <li>Spelaren kan ångra sig när som helst, och då raderas allt direkt.</li>
-      </ul>
-      {guardian !== null && (
-        <p className="text-sm text-muted">
-          Född {birthYear}: {guardian ? "under 16, så en vårdnadshavare säger ja." : "16 eller äldre, så spelaren säger ja själv."}
-        </p>
-      )}
-      <div role="group" aria-label="Vem sa ja?" className={`${segments} self-start`}>
-        {(["player", "guardian"] as const).map((g) => (
-          <button key={g} type="button" aria-pressed={givenBy === g} className={segment} onClick={() => setGivenBy(g)}>
-            {g === "player" ? "Spelaren sa ja" : "Vårdnadshavare sa ja"}
-          </button>
-        ))}
-      </div>
-      <button type="button" className={`${buttonPrimary} self-start`} disabled={pending} onClick={() => onSave(givenBy)}>
-        Spara samtycket
-      </button>
-    </div>
   );
 }
 

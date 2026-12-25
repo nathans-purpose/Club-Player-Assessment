@@ -12,14 +12,8 @@ const SIGNED_OUT: ActionResult = { ok: false, message: "Du är inte inloggad lä
 const FAILED: ActionResult = { ok: false, message: "Det gick inte att spara. Försök igen." };
 const NOT_ALLOWED: ActionResult = { ok: false, message: "Din roll kan inte ändra det här. Be en admin om hjälp." };
 
-const NO_CONSENT: ActionResult = { ok: false, message: "Spelaren har inte sagt ja än. Fyll i samtycket först." };
-
 const failed = (message: string): ActionResult =>
-  message.includes("has not agreed")
-    ? NO_CONSENT
-    : message.includes("row-level security") || message.includes("Not allowed") || message.includes("read-only")
-      ? NOT_ALLOWED
-      : FAILED;
+  message.includes("row-level security") || message.includes("Not allowed") || message.includes("read-only") ? NOT_ALLOWED : FAILED;
 
 async function teamContext(clubId: string) {
   const context = await loadClubContext(clubId);
@@ -155,27 +149,14 @@ export async function setTrackContracts(clubId: string, on: boolean): Promise<Ac
 }
 
 // ---------------------------------------------------------------------------
-// Injuries and illness: the medical role only (RLS in 20270127000000_player_injuries.sql)
+// Injuries and illness: the medical role only (RLS in 20270127000000_player_injuries.sql and 20270129000000)
 // ---------------------------------------------------------------------------
 
-export async function saveHealthConsent(clubId: string, playerId: string, givenBy: string): Promise<ActionResult> {
+/** Deletes all of a player's injuries, for example when the player asks for it. */
+export async function deletePlayerInjuries(clubId: string, playerId: string): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context || !isUuid(playerId)) return SIGNED_OUT;
-  const parsed = z.enum(["player", "guardian"]).safeParse(givenBy);
-  if (!parsed.success) return FAILED;
-  const { error } = await context.supabase
-    .from("player_health_consents")
-    .upsert({ player_id: playerId, given_by: parsed.data, given_on: new Date().toISOString().slice(0, 10) });
-  if (error) return failed(error.message);
-  revalidatePath(`/klubb/${clubId}/fys`, "layout");
-  return { ok: true };
-}
-
-/** Withdrawn consent: the database deletes the player's injuries with it. */
-export async function withdrawHealthConsent(clubId: string, playerId: string): Promise<ActionResult> {
-  const context = await teamContext(clubId);
-  if (!context || !isUuid(playerId)) return SIGNED_OUT;
-  const { error } = await context.supabase.from("player_health_consents").delete().eq("player_id", playerId);
+  const { error } = await context.supabase.from("player_injuries").delete().eq("player_id", playerId);
   if (error) return failed(error.message);
   revalidatePath(`/klubb/${clubId}/fys`, "layout");
   return { ok: true };

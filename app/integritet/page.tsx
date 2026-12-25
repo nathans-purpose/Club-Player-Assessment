@@ -44,7 +44,7 @@ export default function PrivacyPage() {
           <li>
             {t(
               "privacy.what.health",
-              "Skador och sjukdom, bara om spelaren har sagt ja (eller en vårdnadshavare, om spelaren är under 16): vilken typ av skada eller sjukdom, sida, datum och en kort anteckning. Inga diagnoser från vården och inga journaler.",
+              "Skador och sjukdom: vilken typ av skada eller sjukdom, sida, datum och en kort anteckning. Inga diagnoser från vården och inga journaler.",
             )}
           </li>
           <li>
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
         <p>
           {t(
             "privacy.health.body",
-            "Uppgifter om skador och sjukdom är hälsouppgifter, som dataskyddsförordningen (GDPR) skyddar extra. De sparas bara med spelarens uttryckliga samtycke, eller en vårdnadshavares om spelaren är under 16. Bara klubbens medicinskt ansvariga ser vad det är; tränare, styrelse och administratörer ser bara om spelaren är spelbar och ungefär när hen är tillbaka. Den som har sagt ja kan ångra sig när som helst genom att säga till klubben, och då raderas alla uppgifterna direkt. Annars raderas en skada 12 månader efter att spelaren är tillbaka. Tiderna som appen föreslår är ungefärliga och ersätter inte en bedömning från vården.",
+            "Uppgifter om skador och sjukdom är hälsouppgifter, som dataskyddsförordningen (GDPR) skyddar extra. Klubbens medicinskt ansvariga fyller i dem, och bara de ser vad det är; tränare, styrelse och administratörer ser bara om spelaren är spelbar och ungefär när hen är tillbaka. Klubben ansvarar för att informera spelarna, och vårdnadshavare för spelare under 18, och för att ha en rättslig grund för uppgifterna. Den som vill få sina skadeuppgifter raderade säger till klubben, och de raderas direkt. Annars raderas en skada 12 månader efter att spelaren är tillbaka. Tiderna som appen föreslår är ungefärliga och ersätter inte en bedömning från vården.",
           )}
         </p>
       </LegalSection>

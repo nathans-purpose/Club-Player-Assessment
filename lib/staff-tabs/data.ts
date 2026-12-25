@@ -160,31 +160,21 @@ export type PlayerInjury = {
   backOn: string | null;
 };
 
-export type HealthRecords = {
-  /** Player id → who said yes. */
-  consents: Map<string, { givenBy: "player" | "guardian"; givenOn: string }>;
-  injuries: PlayerInjury[];
-};
+export type HealthRecords = { injuries: PlayerInjury[] };
 
 /**
- * Consents and injuries of a team. Only the medical role gets any rows (RLS);
- * old injuries are purged first.
+ * Injuries of a team. Only the medical role gets any rows (RLS); old
+ * injuries are purged first.
  */
 export async function loadHealthRecords(supabase: Supabase, teamId: string, playerIds: string[]): Promise<HealthRecords> {
-  if (playerIds.length === 0) return { consents: new Map(), injuries: [] };
+  if (playerIds.length === 0) return { injuries: [] };
   await supabase.rpc("purge_old_injuries", { p_team_id: teamId });
-  const [{ data: consents }, { data: injuries }] = await Promise.all([
-    supabase.from("player_health_consents").select("player_id, given_by, given_on").in("player_id", playerIds),
-    supabase
-      .from("player_injuries")
-      .select("id, player_id, kind, type_key, label, side, note, started_on, expected_back, back_on")
-      .in("player_id", playerIds)
-      .order("started_on", { ascending: false }),
-  ]);
+  const { data: injuries } = await supabase
+    .from("player_injuries")
+    .select("id, player_id, kind, type_key, label, side, note, started_on, expected_back, back_on")
+    .in("player_id", playerIds)
+    .order("started_on", { ascending: false });
   return {
-    consents: new Map(
-      (consents ?? []).map((c) => [c.player_id as string, { givenBy: c.given_by as "player" | "guardian", givenOn: c.given_on as string }]),
-    ),
     injuries: (injuries ?? []).map((i) => ({
       id: i.id,
       playerId: i.player_id,
