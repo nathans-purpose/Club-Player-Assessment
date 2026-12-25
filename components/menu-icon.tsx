@@ -104,6 +104,13 @@ const ICONS: Record<MenuItem, ReactNode> = {
       <path d="M3 10h18M8 3v4M16 3v4" />
     </>
   ),
+  // Marknadsföring: a megaphone.
+  marketing: (
+    <>
+      <path d="M4 10v4h3l8 4.5v-13L7 10z" {...soft} />
+      <path d="M18 9.5a3.5 3.5 0 010 5M7 14l1.5 5.5h2.5L10 15" />
+    </>
+  ),
 };
 
 /** A menu item's icon, in the current text colour. */

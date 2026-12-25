@@ -44,6 +44,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   const today = new Date().toISOString().slice(0, 10);
 
   const boardAccess = await loadBoardAccess(clubId);
+  const canMarket = (await supabase.rpc("can_manage_marketing", { p_club_id: clubId })).data === true;
   const players = team ? await loadPlayers(supabase, team.id) : [];
   const playerIds = players.map((p) => p.id);
   const [me, mine, availability, matches, targets, profile, invites, calendar, myDecisions] = await Promise.all([
@@ -176,6 +177,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
       canScout: access.scouting,
       canReadBoard: boardAccess.read,
       canSeeFinance: boardAccess.finance,
+      canMarket,
       features: context.club.features,
     }),
     // Someone who may only look at this team has nothing to do here.
