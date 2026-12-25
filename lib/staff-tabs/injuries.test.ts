@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, formatDays, INJURY_TYPES, injuryLabel, isInjuryTypeKey, needsGuardian } from "./injuries";
+import { addDays, formatDays, INJURY_TYPES, injuryLabel, isInjuryTypeKey } from "./injuries";
 
 describe("injury types", () => {
   it("have unique keys the database accepts and sane ranges", () => {
@@ -26,10 +26,7 @@ describe("injury types", () => {
     expect(injuryLabel("cold", null)).toBe("Förkylning utan feber");
   });
 
-  it("adds days across months and asks for a guardian under 16", () => {
+  it("adds days across months", () => {
     expect(addDays("2027-01-28", 5)).toBe("2027-02-02");
-    expect(needsGuardian(2012, 2027)).toBe(true);
-    expect(needsGuardian(2011, 2027)).toBe(false);
-    expect(needsGuardian(null, 2027)).toBe(null);
   });
 });

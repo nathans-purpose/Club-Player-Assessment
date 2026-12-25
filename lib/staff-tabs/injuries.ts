@@ -155,10 +155,5 @@ export function addDays(from: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Players under 16 need a guardian's yes (IMY: from 16, as a rule, the player can consent). */
-export function needsGuardian(birthYear: number | null, year: number): boolean | null {
-  return birthYear === null ? null : year - birthYear < 16;
-}
-
 export const SIDE_LABELS = { left: "Vänster", right: "Höger" } as const;
 export type Side = keyof typeof SIDE_LABELS;

@@ -3,7 +3,7 @@ import type { Client } from "pg";
 import { asUser, createTestDatabase, createUser } from "./helpers";
 
 // Injuries and illness are health data: only the medical role reads or writes
-// them, only after consent, and withdrawn consent deletes them.
+// them, and they can be deleted per player.
 
 let db: Client;
 let drop: () => Promise<void>;
@@ -77,22 +77,7 @@ const addInjury = (q: Client["query"], player = playerId) =>
   );
 
 describe("Skador", () => {
-  it("nothing can be recorded before the player has agreed", async () => {
-    await expect(asUser(db, u.medical, (q) => addInjury(q))).rejects.toThrow(/has not agreed/);
-  });
-
-  it("only the medical role records consent", async () => {
-    for (const who of [u.admin, u.coach]) {
-      await expect(
-        asUser(db, who, (q) => q("insert into player_health_consents (player_id, given_by) values ($1, 'player')", [playerId])),
-      ).rejects.toThrow();
-    }
-    await asUser(db, u.medical, (q) => q("insert into player_health_consents (player_id, given_by) values ($1, 'guardian')", [playerId]), {
-      commit: true,
-    });
-  });
-
-  it("the medical role records an injury after consent", async () => {
+  it("the medical role records an injury straight away", async () => {
     await asUser(db, u.medical, (q) => addInjury(q), { commit: true });
     const { rows } = await asUser(db, u.medical, (q) => q("select type_key, side from player_injuries"));
     expect(rows).toEqual([{ type_key: "ankle_sprain", side: "left" }]);
@@ -102,8 +87,6 @@ describe("Skador", () => {
     for (const who of [u.admin, u.coach]) {
       const read = await asUser(db, who, (q) => q("select * from player_injuries"));
       expect(read.rows).toHaveLength(0);
-      const consent = await asUser(db, who, (q) => q("select * from player_health_consents"));
-      expect(consent.rows).toHaveLength(0);
       await expect(asUser(db, who, (q) => addInjury(q))).rejects.toThrow();
       const upd = await asUser(db, who, (q) => q("update player_injuries set note = 'x'"));
       expect(upd.rowCount).toBe(0);
@@ -113,9 +96,7 @@ describe("Skador", () => {
   it("medical staff of another club see nothing and cannot write here", async () => {
     const read = await asUser(db, u.otherMedical, (q) => q("select * from player_injuries"));
     expect(read.rows).toHaveLength(0);
-    await expect(
-      asUser(db, u.otherMedical, (q) => q("insert into player_health_consents (player_id, given_by) values ($1, 'player')", [playerId])),
-    ).rejects.toThrow();
+    await expect(asUser(db, u.otherMedical, (q) => addInjury(q))).rejects.toThrow();
     await expect(asUser(db, u.medical, (q) => addInjury(q, otherPlayerId))).rejects.toThrow();
   });
 
@@ -172,10 +153,23 @@ describe("Skador", () => {
     );
   });
 
-  it("withdrawn consent deletes the player's injuries", async () => {
+  it("the medical role deletes all of a player's injuries; others delete nothing", async () => {
+    const coach = await asUser(db, u.coach, (q) => q("delete from player_injuries where player_id = $1", [playerId]));
+    expect(coach.rowCount).toBe(0);
     await asUser(db, u.medical, async (q) => {
-      await q("delete from player_health_consents where player_id = $1", [playerId]);
+      await q("delete from player_injuries where player_id = $1", [playerId]);
       expect((await q("select * from player_injuries")).rows).toHaveLength(0);
     });
+  });
+
+  it("an injury cannot move to another player", async () => {
+    const other = (await db.query<{ id: string }>("insert into players (team_id, full_name) values ($1, 'Spelare Två') returning id", [teamId]))
+      .rows[0].id;
+    await expect(asUser(db, u.medical, (q) => q("update player_injuries set player_id = $1", [other]))).rejects.toThrow(/cannot move/);
+  });
+
+  it("the consent table is gone", async () => {
+    const { rows } = await db.query("select to_regclass('public.player_health_consents') as t");
+    expect(rows[0].t).toBeNull();
   });
 });

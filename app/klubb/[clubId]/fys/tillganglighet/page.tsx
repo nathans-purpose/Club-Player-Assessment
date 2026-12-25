@@ -59,7 +59,6 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
             id: p.id,
             name: p.fullName,
             birthYear: p.birthYear,
-            consent: health.consents.get(p.id) ?? null,
             injuries: health.injuries.filter((i) => i.playerId === p.id),
           }))}
         />
@@ -111,7 +110,7 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
             <p className="mt-1 text-sm text-muted">
               {t(
                 "fitness.availability.reason",
-                "Medicinskt ansvarig kan fylla i skada eller sjukdom om spelaren har sagt ja. Bara medicinskt ansvariga ser det, inte tränare eller admins. Hälsouppgifter har ett starkare skydd i dataskyddslagen (GDPR), och många spelare är under 18.",
+                "Medicinskt ansvarig kan fylla i skada eller sjukdom. Bara medicinskt ansvariga ser det, inte tränare eller admins. Hälsouppgifter har ett starkare skydd i dataskyddslagen (GDPR), och många spelare är under 18.",
               )}
             </p>
           </section>
