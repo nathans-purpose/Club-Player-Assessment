@@ -58,7 +58,7 @@ export function TableCard({
         )
       }
     >
-      <p className="-mt-1 text-xs text-muted">
+      <p className="text-xs text-muted">
         {[main.name, earlier ? t("home.table.final", "slutställning {season}").replace("{season}", seasonLabel ?? "") : played ? t("table.afterRounds", "efter {n} omgångar").replace("{n}", String(played)) : null]
           .filter(Boolean)
           .join(" · ")}
@@ -96,7 +96,7 @@ export function TacticsCard({ base, tactic }: { base: string; tactic: HomeTactic
       icon="tactics"
       compact={<TileValue value={tactic.formation} label={tactic.name} />}
     >
-      <p className="-mt-1 text-xs text-muted">
+      <p className="text-xs text-muted">
         {[tactic.name, tactic.formation, placed ? null : t("home.tactics.noPlayers", "inga spelare utsatta")].filter(Boolean).join(" · ")}
       </p>
       {/* Standing up, the goalkeeper at the bottom, as high as the two cards beside it. */}

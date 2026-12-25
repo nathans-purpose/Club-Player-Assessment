@@ -183,7 +183,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
                 {slot.card === "meetings" && board && <MeetingsCard base={base} today={today} {...meetingLists(board[0], today)} />}
                 {slot.card === "meetingsDecisions" && board && (
                   // Möten and Beslut share one place when Tabell takes the right column (TJ).
-                  <div className="home-pair grid min-w-0 grid-cols-2 lg:grid-cols-[3fr_2fr] gap-2 sm:gap-3 *:min-w-0">
+                  <div className="home-pair grid min-w-0 grid-cols-2 min-[1400px]:grid-cols-[3fr_2fr] gap-2 sm:gap-3 *:min-w-0">
                     <MeetingsCard base={base} today={today} {...meetingLists(board[0], today)} />
                     <DecisionsCard
                       base={base}
