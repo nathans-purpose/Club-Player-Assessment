@@ -59,7 +59,7 @@ export function MeetingsCard({
     <Card
       title={t("home.meetings.title", "Möten")}
       href={href}
-      linkLabel={t("home.meetings.link", "Alla")}
+      linkLabel={t("home.meetings.link", "Alla möten")}
       icon="board"
       compact={
         next ? (
@@ -138,7 +138,7 @@ export function DecisionsCard({
     <Card
       title={t("home.decisions.title", "Beslut")}
       href={href}
-      linkLabel={t("home.decisions.link", "Alla")}
+      linkLabel={t("home.decisions.link", "Alla beslut")}
       icon="board"
       compact={
         <TileValue value={counts.open} label={t("home.board.openShort", "öppna beslut")}>
