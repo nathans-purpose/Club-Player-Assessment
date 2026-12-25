@@ -53,6 +53,23 @@ describe("clubMenu", () => {
     expect(clubMenu({ ...base, area: "board", canReadBoard: true, canSeeFinance: true }).main).toContain("finance");
   });
 
+  it("gives Marknadsföring to the Marknadsansvarig, the board and admins who may use it", () => {
+    expect(clubMenu({ ...base, area: "marketing", canScout: false, canMarket: true }).main).toEqual([
+      "home",
+      "notices",
+      "match",
+      "playingIdea",
+      "marketing",
+    ]);
+    expect(clubMenu({ ...base, area: "board", canReadBoard: true, canMarket: true }).main).toContain("marketing");
+    expect(clubMenu({ ...base, area: "coaching", isAdmin: true, canMarket: true }).main).toContain("marketing");
+    expect(clubMenu({ ...base, area: "sporting", isAdmin: true, canMarket: true }).more).toContain("marketing");
+    // Without the right, or with the part turned off, it is nowhere.
+    expect(clubMenu({ ...base, area: "coaching" }).main).not.toContain("marketing");
+    const off = clubMenu({ ...base, area: "marketing", canMarket: true, features: ["match"] });
+    expect([...off.main, ...off.more]).not.toContain("marketing");
+  });
+
   it("leaves out the team pages when the club has no team, and Scouting without the right to scout", () => {
     expect(clubMenu({ ...base, area: "coaching", hasTeam: false }).main).toEqual([
       "home",

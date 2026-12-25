@@ -248,7 +248,7 @@ describe("display options", () => {
 describe("club features", () => {
   it("are all on for existing clubs and readable by members", async () => {
     const row = await asUser(db, LEADER_A1, async (q) => (await q("select features from clubs where id = $1", [CLUB_A])).rows[0]);
-    expect(row).toEqual({ features: ["scouting", "training", "match", "season", "tactics"] });
+    expect(row).toEqual({ features: ["scouting", "training", "match", "season", "tactics", "marketing"] });
   });
 
   it("can be changed by the club's admins only", async () => {

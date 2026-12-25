@@ -5,7 +5,7 @@
 
 import type { MenuItem } from "@/lib/navigation/menu";
 
-export const CLUB_FEATURES = ["tactics", "scouting", "training", "match", "table", "season"] as const;
+export const CLUB_FEATURES = ["tactics", "scouting", "training", "match", "table", "season", "marketing"] as const;
 export type ClubFeature = (typeof CLUB_FEATURES)[number];
 
 /**
@@ -23,6 +23,7 @@ export const FEATURE_MENU_ITEM: Record<ClubFeature, MenuItem> = {
   match: "match",
   table: "table",
   season: "season",
+  marketing: "marketing",
 };
 
 export function isClubFeature(value: unknown): value is ClubFeature {
@@ -78,5 +79,11 @@ export const FEATURE_COPY: Record<ClubFeature, { title: string; who: string; bod
     who: "För ledare och styrelse som utvärderar och planerar",
     body: "Ledarnas utvärdering av säsongen, resultat, önskad trupp och värvningsmål inför nästa år.",
     menuLabel: "Säsong",
+  },
+  marketing: {
+    title: "Marknadsföring",
+    who: "För klubbar som lägger ut på Instagram",
+    body: "Gör inlägg, karuseller, reels och stories på datorn och se dem i en telefon innan de publiceras. Svara på kommentarer och planera veckans inlägg.",
+    menuLabel: "Marknadsföring",
   },
 };
