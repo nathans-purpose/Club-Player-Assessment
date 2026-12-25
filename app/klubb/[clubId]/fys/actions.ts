@@ -155,7 +155,7 @@ export async function setTrackContracts(clubId: string, on: boolean): Promise<Ac
 }
 
 // ---------------------------------------------------------------------------
-// Injuries and illness: the medical role only (RLS in 20270125000000_player_injuries.sql)
+// Injuries and illness: the medical role only (RLS in 20270127000000_player_injuries.sql)
 // ---------------------------------------------------------------------------
 
 export async function saveHealthConsent(clubId: string, playerId: string, givenBy: string): Promise<ActionResult> {

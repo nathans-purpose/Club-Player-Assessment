@@ -9,7 +9,7 @@ export type StaffAccess = {
   writeMatches: boolean;
   writeFitness: boolean;
   writeAvailability: boolean;
-  /** Read and record injuries and illness (health data). Only the medical role, not admins: can_read_health() in 20270125000000_player_injuries.sql. */
+  /** Read and record injuries and illness (health data). Only the medical role, not admins: can_read_health() in 20270127000000_player_injuries.sql. */
   health: boolean;
   /** Read and write scouted players and reports. */
   scouting: boolean;
