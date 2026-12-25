@@ -102,18 +102,18 @@ test("an entry with a receipt adds to the row's outcome", async ({ page }, testI
   await expect(payment).toBeHidden();
   await expect(page.getByText("Delvis betalt").filter({ visible: true })).toBeVisible();
 
-  // The overview gathers it all, and each part leads to its tab.
-  await tabs.getByRole("link", { name: "Översikt", exact: true }).click();
-  const overview = page.locator("a.card");
-  await expect(overview.filter({ hasText: "Senaste poster" })).toContainText("Matchställ 20 st");
-  await overview.filter({ hasText: "Prognos" }).click();
-  await expect(page.getByText("Prognos för året").filter({ visible: true })).toBeVisible();
-
   // Kassan and Prognos are built from the same entries.
   await tabs.getByRole("link", { name: "Kassan", exact: true }).click();
   await expect(page.getByText("In hittills").filter({ visible: true })).toBeVisible();
   await tabs.getByRole("link", { name: "Prognos", exact: true }).click();
   await expect(page.getByText("Prognos för året").filter({ visible: true })).toBeVisible();
+
+  // The overview gathers it all, and each part leads to its tab.
+  await page.goto(`/klubb/${clubId}/ekonomi?ar=${year}`);
+  const overview = page.locator("a.card");
+  await expect(overview.filter({ hasText: "Senaste poster" })).toContainText("Matchställ 20 st");
+  await overview.filter({ hasText: "Kassan" }).click();
+  await expect(page).toHaveURL(/\/ekonomi\/kassa\?ar=/);
 
   // Next year: the board picks which rows follow and raises one; the outcome stays behind.
   await page.goto(`/klubb/${clubId}/ekonomi?ar=${year + 1}`);
