@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
 import { loadPlayers, requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
-import { homeLayout, type HomeSize, matchSummary, scoutingSummary, trainingSummary } from "@/lib/home/summary";
+import { homeLayout, ROLE_COOKIE, type HomeSize, matchSummary, scoutingSummary, trainingSummary } from "@/lib/home/summary";
 import { t, te } from "@/lib/i18n";
 import { loadClubNav } from "@/lib/navigation/data";
 import { loadOverview } from "@/lib/overview-data";
@@ -25,6 +26,7 @@ import { DecisionsCard, FinanceCard, MeetingsCard, UpcomingCard, WheelCard } fro
 import { TodoStrip } from "./tile";
 import { TableCard, TacticsCard } from "./table-cards";
 import { CalendarStrip } from "./calendar-strip";
+import { RoleSwitch } from "./role-switch";
 import { buildCalendar, calendarDates, type CalendarShow } from "@/lib/home/calendar";
 import { loadCalendarRows } from "@/lib/home/calendar-data";
 import { loadFinanceHome, loadMarketingHome, loadMedicalHome, loadRecruitmentHome } from "@/lib/home/role-data";
@@ -54,22 +56,27 @@ export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 // Hem: a short summary of everything in the app, meant to fit one computer
 // screen. Each card shows a number or a small chart and links to the page
 // with the details. The cards follow the member's role, like the menu.
-export default function HomePage({ params }: PageProps<"/klubb/[clubId]/hem">) {
+export default function HomePage({ params, searchParams }: PageProps<"/klubb/[clubId]/hem">) {
   return (
     <main className="home-page mx-auto flex w-full flex-col gap-3 lg:flex-1 px-3 py-3 max-sm:min-h-[calc(100dvh-4px)] sm:gap-4 sm:px-4 sm:py-4">
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
-        <Home params={params} />
+        <Home params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">) {
+async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/hem">, "params" | "searchParams">) {
   const { clubId } = await params;
+  const { roll } = await searchParams;
   const context = await requireClubMember(clubId);
   const nav = await loadClubNav(clubId);
   const { supabase, team, season } = context;
-  const slots = homeLayout(nav?.homeMenu ?? [], nav?.area ?? null);
+  // With several roles, Hem shows one role's cards at a time: the one asked for, else the last chosen on this device, else the main role.
+  const roles = nav?.homeRoles ?? [];
+  const remembered = (await cookies()).get(`${ROLE_COOKIE}-${clubId}`)?.value;
+  const homeRole = roles.find((r) => r.area === roll) ?? roles.find((r) => r.area === remembered) ?? roles[0] ?? null;
+  const slots = homeRole ? homeLayout(homeRole.menu, homeRole.area) : homeLayout(nav?.homeMenu ?? [], nav?.area ?? null);
   const cards = new Set(slots.map((s) => s.card));
   const boardTiles = cards.has("meetings") || cards.has("decisions");
   const base = `/klubb/${clubId}`;
@@ -159,6 +166,14 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     <>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <EditableText as="h1" className="text-xl font-semibold" {...te("home.title", "Hem")} />
+        {homeRole && (
+          <RoleSwitch
+            clubId={clubId}
+            current={homeRole.area}
+            roles={roles.map(({ area, name }) => ({ area, name }))}
+            labels={{ button: t("home.role.switch", "Byt roll"), heading: t("home.role.heading", "Visa Hem för") }}
+          />
+        )}
         <span className="flex-1" />
         {seasonLine && (
           <p className="order-last w-full rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium sm:order-none sm:w-auto sm:px-3 sm:py-1 sm:text-sm" data-testid="season-line">
@@ -166,7 +181,11 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
           </p>
         )}
         {(nav?.notices.length ?? 0) > 0 && (
-          <Link href={`${base}/notiser`} className="-my-2 ml-auto inline-flex min-h-11 items-center text-[13px] font-medium text-primary-ink hover:underline sm:my-0 sm:ml-0">
+          // With the role switch beside Hem there is no room on a phone; Notiser is in the menu there.
+          <Link
+            href={`${base}/notiser`}
+            className={`-my-2 ml-auto inline-flex min-h-11 items-center text-[13px] font-medium text-primary-ink hover:underline sm:my-0 sm:ml-0 ${homeRole ? "max-sm:hidden" : ""}`}
+          >
             {t("home.allNotices", "Alla notiser")}
           </Link>
         )}

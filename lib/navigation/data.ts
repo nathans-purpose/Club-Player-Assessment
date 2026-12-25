@@ -31,6 +31,12 @@ export type ClubNavData = {
    * roles' pages are in the side menu and the calendar strip.
    */
   homeMenu: Menu["main"];
+  /**
+   * For a member with roles in more than one area (TJ, 2026-12-25): one Hem
+   * per area, main role first, to switch between on Hem itself. Empty with a
+   * single area.
+   */
+  homeRoles: { area: StaffArea; name: string; menu: Menu["main"] }[];
   notices: Notice[];
 };
 
@@ -185,12 +191,22 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     canMarket,
     features: context.club.features,
   };
-  // What the main role alone would have of Styrelse and Ekonomi.
-  const mainOnly = {
-    canScout: staffAccess(area, isAdmin).scouting,
-    canReadBoard: area === "board" ? true : boardAccess.read && !boardAccess.board,
-    canSeeFinance: area === "board" || area === "finance",
-  };
+  // What one role alone would have of Scouting, Styrelse and Ekonomi.
+  const only = (a: StaffArea) => ({
+    canScout: staffAccess(a, isAdmin).scouting,
+    canReadBoard: a === "board" ? true : boardAccess.read && !boardAccess.board,
+    canSeeFinance: a === "board" || (a === "finance" && boardAccess.finance),
+  });
+  const mainOnly = area ? only(area) : {};
+  const homeRoles =
+    role && areas.length > 1
+      ? areas.map((a) => ({
+          area: a,
+          // Two roles in one area (Huvudtränare and Hjälptränare) share one Hem, named after the first.
+          name: role.roles.find((r) => r.area === a)?.name ?? a,
+          menu: clubMenu({ ...menuInput, areas: [a], ...only(a) }).main,
+        }))
+      : [];
 
   return {
     isAdmin,
@@ -200,6 +216,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     personName: (me.data?.full_name as string | null) || null,
     menu: clubMenu({ ...menuInput, areas }),
     homeMenu: areas.length > 1 && area ? clubMenu({ ...menuInput, areas: [area], ...mainOnly }).main : clubMenu({ ...menuInput, areas }).main,
+    homeRoles,
     // Someone who may only look at this team has nothing to do here.
     notices: context.canEditTeam ? notices : [],
   };
