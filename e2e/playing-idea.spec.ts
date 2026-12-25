@@ -152,9 +152,9 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await expectNoHorizontalScroll(page);
 
   // The admin becomes the board for a moment and writes a board-only line.
-  await setMyRole(page, clubId, "Styrelse / ägare");
+  await setMyRole(page, clubId, "Styrelse");
   await page.goto(`/klubb/${clubId}/spelide/klubbens-linje`);
-  await expect(page.getByText(/Du fyller i som/)).toContainText("Styrelse / ägare");
+  await expect(page.getByText(/Du fyller i som/)).toContainText("Styrelse");
   await page.getByLabel("Något mer klubben står för?").fill("Byta tränare om vi inte är topp 5 i juli");
   await page.getByLabel("Vem ser raden").selectOption("1");
   await page.getByRole("button", { name: "Lägg till" }).click();

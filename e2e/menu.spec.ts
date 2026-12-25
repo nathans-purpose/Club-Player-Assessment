@@ -4,7 +4,7 @@ import { goToClubPage, openClubMenu, signInHere, skipPlayingIdea, uniqueEmail } 
 const visible = (page: Page, text: string) => page.getByText(text).filter({ visible: true }).first();
 
 // The side menu follows the member's staff role. The creator of a club is
-// admin and head coach: every page is in the menu. As Styrelse / ägare the
+// admin and head coach: every page is in the menu. As Styrelse the
 // menu shows the board's pages, and the rest moves to Fler sidor.
 test("the menu follows the role and Notiser lists what is waiting", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
@@ -68,15 +68,16 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await page.getByRole("link", { name: "Bedöm spelare" }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/spelare$/);
 
-  // Switch to Styrelse / ägare: Träning and Match leave the menu for Fler sidor.
+  // Switch to Styrelse: Träning and Match leave the menu for Fler sidor.
   await page.goto(`/klubb/${clubId}/installningar/roller`);
   await page
     .getByRole("combobox", { name: /^Roll för/ })
     .first()
-    .selectOption({ label: "Styrelse / ägare" });
+    .selectOption({ label: "Styrelse" });
   await page.reload();
   await openClubMenu(page);
-  await expect(nav.getByText("Styrelse / ägare", { exact: true })).toBeVisible();
+  // The role under the person's name (the menu also has a link called Styrelse).
+  await expect(nav.locator('span.text-xs:text-is("Styrelse")')).toBeVisible();
   await expect(nav.getByRole("link", { name: "Träning" })).toBeHidden();
   // The board gets its own page, Styrelse, high up in the menu.
   await expect(nav.getByRole("link", { name: "Styrelse", exact: true })).toBeVisible();
