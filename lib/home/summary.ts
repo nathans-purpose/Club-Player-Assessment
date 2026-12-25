@@ -76,12 +76,19 @@ export const ROLE_CARDS = [
 ] as const;
 export type RoleHomeCard = (typeof ROLE_CARDS)[number];
 
+/**
+ * The head coach's own cards (TJ, 2026-12-25): who is away and when they are
+ * back, and the scouts' report on the next opponent.
+ */
+export const COACH_CARDS = ["away", "nextOpponent"] as const;
+export type CoachHomeCard = (typeof COACH_CARDS)[number];
+
 /** The cookie (per club: `hem-roll-<clubId>`) that keeps whose Hem a member with several roles saw last. */
 export const ROLE_COOKIE = "hem-roll";
 
 /** How big a card is on Hem: one place, two places side by side (wide) or two on top of each other (tall). */
 export type HomeSize = "small" | "wide" | "tall";
-export type HomeSlot = { card: HomeCard | BoardHomeCard | RoleHomeCard; size: HomeSize };
+export type HomeSlot = { card: HomeCard | BoardHomeCard | RoleHomeCard | CoachHomeCard; size: HomeSize };
 
 /**
  * The cards on Hem and their sizes, by the member's role (TJ, 2026-12-24).
@@ -89,8 +96,8 @@ export type HomeSlot = { card: HomeCard | BoardHomeCard | RoleHomeCard; size: Ho
  * row, and a tall card takes its column in both rows.
  *
  * With Tabell turned on (TJ, 2026-12-24, late):
- * - Head coach and assistant coaches: Taktik standing on the left, Match over
- *   Träning och tillgänglighet in the middle, Tabell standing on the right.
+ * - Head coach and assistant coaches: since 2026-12-25 their own Hem, see
+ *   the coaching branch below.
  * - Sporting director and the recruitment team: Scouting over Trupp, Datahub
  *   standing in the middle, Tabell over Match on the right.
  * - The board: Beslut (Möten left out: its dates are in Närmaste, TJ 2026-12-25), Årshjul over Närmaste,
@@ -138,12 +145,19 @@ export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): H
     const order: HomeCard[] = ["scouting", "pitch", "squad", "match"];
     return order.filter(has).map((card) => ({ card, size: size[card] ?? "small" }));
   }
-  if (area === "coaching" && table) {
-    // Row by row: Taktik (tall), Match, Tabell (tall) / Träning. Without Taktik the
-    // pitch (Planen) stands there; without Match or Träning, Trupp takes the place.
-    const left: HomeCard = menu.includes("tactics") ? "tactics" : "pitch";
-    const middle = (["match", "training", "squad"] as const).filter(has).slice(0, 2);
-    return [tall(left), ...(middle[0] ? [small(middle[0])] : []), tall("table"), ...middle.slice(1).map(small)];
+  if (area === "coaching") {
+    // The coach prepares the next match (TJ, 2026-12-25), read left to right:
+    // Borta over a small Tabell, Nästa motståndare standing in the middle and
+    // Taktik standing on the right. Without Tabell, Borta stands alone.
+    // Without Match the middle is Träning; without Taktik the pitch stands there.
+    const middle: HomeSlot["card"] | null = has("match") ? "nextOpponent" : has("training") ? "training" : null;
+    const right: HomeSlot["card"] | null = menu.includes("tactics") ? "tactics" : has("pitch") ? "pitch" : null;
+    return [
+      table ? small("away") : tall("away"),
+      ...(middle ? [tall(middle)] : []),
+      ...(right ? [tall(right)] : []),
+      ...(table ? [small("table")] : []),
+    ];
   }
   // Six places: with Tabell on, Klubben gives way so the grid stays even.
   const plain = cards.filter((card) => card !== "table");

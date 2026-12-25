@@ -27,6 +27,8 @@ import { TodoStrip } from "./tile";
 import { TableCard, TacticsCard } from "./table-cards";
 import { CalendarStrip } from "./calendar-strip";
 import { RoleSwitch } from "./role-switch";
+import { AwayCard, NextOpponentCard } from "./coach-cards";
+import { loadCoachHome } from "@/lib/home/coach-data";
 import { buildCalendar, calendarDates, type CalendarShow } from "@/lib/home/calendar";
 import { loadCalendarRows } from "@/lib/home/calendar-data";
 import { loadFinanceHome, loadMarketingHome, loadMedicalHome, loadRecruitmentHome } from "@/lib/home/role-data";
@@ -97,9 +99,10 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
   const anyOf = (...names: string[]) => names.some((n) => cards.has(n as (typeof slots)[number]["card"]));
 
   // Only what the member's cards need; the database decides what they may read.
+  const coachCards = cards.has("away") || cards.has("nextOpponent");
   const [overview, matches, training, scouted, idea, profile, staff, calendar, shape, board, stripRows, tactic, tables, finance, marketing, medical, recruitment] = await Promise.all([
     (cards.has("squad") || cards.has("pitch")) && team && season ? loadOverview({ ...context, team, season }) : null,
-    cards.has("match") && season ? loadMatchesWithReports(supabase, season.id) : null,
+    (cards.has("match") || coachCards) && season ? loadMatchesWithReports(supabase, season.id) : null,
     cards.has("training") && team ? loadTraining(context.supabase, team.id, season) : null,
     cards.has("scouting") && team
       ? supabase
@@ -150,6 +153,9 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
         cards.has("finance") ? loadBudget(supabase, clubId, thisYear, today, boardYear?.startMonth) : null,
       ])
     : [null, null];
+  // The coach's Hem (TJ, 2026-12-25): who is away, and the scouts' report on the next opponent.
+  const coach = coachCards && team ? await loadCoachHome(supabase, team.id, season, matches, today) : null;
+  const marks = coach ? new Map([...coach.away.map((p) => [p.id, "unavailable"] as const), ...coach.doubtful.map((p) => [p.id, "limited"] as const)]) : undefined;
   const stripDays = buildCalendar({ today, show, season: calendar, ...stripRows });
   // Where in the season we are and this month's training days, on one line under the heading.
   const boardCard = board && cards.has("board") ? boardSummary(board, context.userId, today) : null;
@@ -245,7 +251,9 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
                     tall={slot.size === "tall"}
                   />
                 )}
-                {slot.card === "tactics" && <TacticsCard base={base} tactic={tactic} />}
+                {slot.card === "tactics" && <TacticsCard base={base} tactic={tactic} marks={marks} />}
+                {coach && slot.card === "away" && <AwayCard base={base} data={coach} today={today} />}
+                {coach && slot.card === "nextOpponent" && <NextOpponentCard base={base} data={coach} today={today} />}
                 {finance && slot.card === "cash" && <CashCard clubId={clubId} data={finance} today={today} />}
                 {finance && slot.card === "toBook" && <ToBookCard clubId={clubId} data={finance} today={today} />}
                 {finance && slot.card === "deviations" && <DeviationsCard clubId={clubId} data={finance} />}
@@ -353,7 +361,7 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
 }
 
 /** Cards that show a team's data; the board's cards don't need a team. */
-const NEEDS_TEAM = new Set(["squad", "pitch", "tactics", "match", "training", "scouting", "table", "club", "availability", "matchday", "returning", "load", "followed", "needs", "opponent", "scoutReports"]);
+const NEEDS_TEAM = new Set(["away", "nextOpponent", "squad", "pitch", "tactics", "match", "training", "scouting", "table", "club", "availability", "matchday", "returning", "load", "followed", "needs", "opponent", "scoutReports"]);
 
 /** A wide card takes two places side by side, a tall one two on top of each other Not on a tablet's one column, and not on a phone, where every card is a small tile; only Närmaste, the fifth of the board's, fills the last row there. */
 const SIZE_CLASS: Record<HomeSize, string> = {

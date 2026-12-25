@@ -52,11 +52,15 @@ describe("homeLayout", () => {
   describe("with Tabell on (TJ, 2026-12-24)", () => {
     const cards = (slots: ReturnType<typeof homeLayout>) => slots.map((s) => `${s.card}${s.size === "tall" ? "↕" : ""}`);
 
-    it("gives coaches Taktik and Tabell standing, Match over Träning between them", () => {
+    it("gives coaches Borta over Tabell, Nästa motståndare and Taktik standing (TJ, 2026-12-25)", () => {
       const menu = ["home", "notices", "squad", "datahub", "tactics", "scouting", "training", "match", "table", "playingIdea", "season"] as const;
-      expect(cards(homeLayout(menu, "coaching"))).toEqual(["tactics↕", "match", "table↕", "training"]);
+      expect(cards(homeLayout(menu, "coaching"))).toEqual(["away", "nextOpponent↕", "tactics↕", "table"]);
       // Taktik turned off: the pitch stands there instead.
-      expect(cards(homeLayout(menu.filter((m) => m !== "tactics"), "coaching"))).toEqual(["pitch↕", "match", "table↕", "training"]);
+      expect(cards(homeLayout(menu.filter((m) => m !== "tactics"), "coaching"))).toEqual(["away", "nextOpponent↕", "pitch↕", "table"]);
+      // Without Tabell, Borta stands over both rows.
+      expect(cards(homeLayout(menu.filter((m) => m !== "table"), "coaching"))).toEqual(["away↕", "nextOpponent↕", "tactics↕"]);
+      // Without Match, Träning takes the middle.
+      expect(cards(homeLayout(menu.filter((m) => m !== "match"), "coaching"))).toEqual(["away", "training↕", "tactics↕", "table"]);
     });
 
     it("gives the sporting director Scouting over Trupp, Datahub, Tabell over Match", () => {
@@ -119,7 +123,7 @@ describe("homeLayout", () => {
   });
 
   it("keeps the menu's cards for other roles", () => {
-    expect(homeLayout(["home", "squad", "match"], "coaching")).toEqual([
+    expect(homeLayout(["home", "squad", "match"], "other")).toEqual([
       { card: "squad", size: "small" },
       { card: "pitch", size: "small" },
       { card: "match", size: "small" },
