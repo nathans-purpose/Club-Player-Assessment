@@ -30,7 +30,7 @@ const gone = person({ userId: "g", name: "Gone", endedOn: "2026-01-01" });
 describe("buildOrgTree", () => {
   const units = [
     { id: "top", parentId: null, name: "Styrelse", sortOrder: 0 },
-    { id: "sport", parentId: "top", name: "Sportsligt", sortOrder: 1 },
+    { id: "sport", parentId: "top", parentMemberId: "1", name: "Sportsligt", sortOrder: 1 },
     { id: "team", parentId: "sport", name: "A-laget", sortOrder: 2 },
   ];
   const members = [
@@ -51,6 +51,11 @@ describe("buildOrgTree", () => {
     expect(sport.total).toBe(2);
     expect(roots[0].total).toBe(3);
     expect(sport.children[0].members.map((m) => m.title)).toEqual(["Tränare"]);
+  });
+
+  it("shows the person a group hangs under", () => {
+    expect(roots[0].children[0].responsible?.name).toBe("Anna");
+    expect(roots[0].children[0].children[0].responsible).toBeNull();
   });
 
   it("leaves out people who have left", () => {

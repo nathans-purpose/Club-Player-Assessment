@@ -10,7 +10,8 @@
 -- This is the base for TJ's next step: letting people in certain groups or
 -- roles do certain things. Nothing here grants any right yet.
 --
---   club_org_units    the groups, a tree (parent_id) within one club.
+--   club_org_units    the groups, a tree (parent_id) within one club, each
+--                     optionally under one person of the group above.
 --   club_org_members  who sits in which group, and who leads it.
 --
 -- Read like Personal (the board and the roles the club lets read Styrelse);
@@ -52,6 +53,12 @@ create index club_org_members_staff_idx on public.club_org_members (staff_id);
 -- One leader per group.
 create unique index club_org_members_one_lead on public.club_org_members (unit_id) where is_lead;
 
+-- A group can hang under one person in the group above, e.g. Ekonomi under the
+-- board's CFO, so that person shows as responsible for that whole branch.
+alter table public.club_org_units
+  add column parent_member_id uuid references public.club_org_members (id) on delete set null;
+create index club_org_units_parent_member_idx on public.club_org_units (parent_member_id);
+
 -- A parent is in the same club, and a group is never placed under itself.
 create or replace function public.validate_club_org_unit()
 returns trigger
@@ -74,6 +81,10 @@ begin
     ) then
       raise exception 'A group cannot be placed under itself';
     end if;
+  end if;
+  if new.parent_member_id is not null
+     and not exists (select 1 from public.club_org_members m where m.id = new.parent_member_id and m.unit_id = new.parent_id) then
+    raise exception 'Responsible person is not in the group above';
   end if;
   return new;
 end;

@@ -95,6 +95,15 @@ describe("club org chart", () => {
     });
   });
 
+  it("a group can hang under one person in the group above, and only someone in that group", async () => {
+    await asUser(db, u.board, async (q) => {
+      const chair = (await q<{ id: string }>("select id from club_org_members where unit_id = $1 and is_lead", [top])).rows[0].id;
+      await q("update club_org_units set parent_member_id = $1 where id = $2", [chair, sporting]);
+      const coach = (await q<{ id: string }>("select id from club_org_members where unit_id = $1 and user_id = $2", [sporting, u.coach])).rows[0].id;
+      await expect(q("update club_org_units set parent_member_id = $1 where id = $2", [coach, sporting])).rejects.toThrow(/not in the group above/);
+    });
+  });
+
   it("only readers of Styrelse see it, and only the board writes", async () => {
     for (const user of [u.admin, u.coach, u.sporting, u.outsider]) {
       await asUser(db, user, async (q) => {

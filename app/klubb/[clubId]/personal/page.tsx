@@ -68,8 +68,10 @@ async function Staff({ params, searchParams }: Props) {
   const base = `/klubb/${clubId}/personal`;
   const asked = typeof query.person === "string" ? query.person : null;
   const editing = access.board ? (asked === "ny" ? "new" : (people.find((p) => keyOf(p) === asked) ?? null)) : null;
-  const orgView = query.vy === "organisation";
-  const orgHref = `${base}?vy=organisation`;
+  // Organisation is what Personal opens on (TJ, 2026-12-25); Lista is one tab away.
+  const orgView = query.vy !== "lista" && !asked;
+  const orgHref = base;
+  const listHref = `${base}?vy=lista`;
 
   if (orgView) {
     const { units, members } = await loadOrg(supabase, clubId);
@@ -90,7 +92,7 @@ async function Staff({ params, searchParams }: Props) {
             <ViewTabs base={base} org />
           </div>
           {access.board && !editOrg && roots.length > 0 && (
-            <Link href={`${orgHref}&redigera=1`} className={buttonPrimary}>
+            <Link href={`${orgHref}?redigera=1`} className={buttonPrimary}>
               {t("staff.org.edit", "Redigera schema")}
             </Link>
           )}
@@ -111,7 +113,7 @@ async function Staff({ params, searchParams }: Props) {
                 <form action={startOrgChart.bind(null, clubId)}>
                   <button className={buttonPrimary}>{t("staff.org.start", "Börja med ett förslag")}</button>
                 </form>
-                <Link href={`${orgHref}&redigera=1`} className={buttonQuiet}>
+                <Link href={`${orgHref}?redigera=1`} className={buttonQuiet}>
                   {t("staff.org.startEmpty", "Börja tomt")}
                 </Link>
               </div>
@@ -143,7 +145,7 @@ async function Staff({ params, searchParams }: Props) {
       </div>
 
       {editing ? (
-        <EditForm clubId={clubId} person={editing === "new" ? null : editing} roles={roles} cancel={base} />
+        <EditForm clubId={clubId} person={editing === "new" ? null : editing} roles={roles} cancel={listHref} />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-[1fr_1fr_1fr_1.6fr]">
@@ -213,8 +215,8 @@ async function Staff({ params, searchParams }: Props) {
 /** Lista or Organisation: the same people, as a list or as the club's chart. */
 function ViewTabs({ base, org }: { base: string; org: boolean }) {
   const tabs = [
-    { href: base, label: t("staff.view.list", "Lista"), current: !org },
-    { href: `${base}?vy=organisation`, label: t("staff.view.org", "Organisation"), current: org },
+    { href: base, label: t("staff.view.org", "Organisation"), current: org },
+    { href: `${base}?vy=lista`, label: t("staff.view.list", "Lista"), current: !org },
   ];
   return (
     <nav aria-label={t("staff.view", "Visa")} className="flex rounded-full bg-surface-muted p-1">

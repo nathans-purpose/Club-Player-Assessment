@@ -5,7 +5,14 @@
 
 import { groupOf, hasLeft, type StaffGroup, type StaffPerson } from "./model";
 
-export type OrgUnitRow = { id: string; parentId: string | null; name: string; sortOrder: number };
+export type OrgUnitRow = {
+  id: string;
+  parentId: string | null;
+  /** A person in the group above who is responsible for this group and everything under it. */
+  parentMemberId?: string | null;
+  name: string;
+  sortOrder: number;
+};
 export type OrgMemberRow = {
   id: string;
   unitId: string;
@@ -23,6 +30,8 @@ export type OrgNode = {
   parentId: string | null;
   name: string;
   depth: number;
+  /** The person in the group above that this group hangs under, if chosen. */
+  responsible: OrgPerson | null;
   lead: OrgPerson | null;
   members: OrgPerson[];
   children: OrgNode[];
@@ -38,7 +47,7 @@ export function buildOrgTree(units: readonly OrgUnitRow[], members: readonly Org
   const byKey = new Map(people.filter((p) => !hasLeft(p, today)).map((p) => [personKey(p), p]));
   const sorted = [...units].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "sv"));
   const ids = new Set(units.map((u) => u.id));
-  const make = (u: OrgUnitRow, depth: number, seen: Set<string>): OrgNode => {
+  const make = (u: OrgUnitRow, depth: number, seen: Set<string>, above: OrgPerson[]): OrgNode => {
     const placed = members
       .filter((m) => m.unitId === u.id && byKey.has(m.personKey))
       .sort((a, b) => a.sortOrder - b.sortOrder || byKey.get(a.personKey)!.name.localeCompare(byKey.get(b.personKey)!.name, "sv"))
@@ -47,12 +56,14 @@ export function buildOrgTree(units: readonly OrgUnitRow[], members: readonly Org
         return { row: m, person: { memberId: m.id, key: m.personKey, name: p.name, roleName: p.roleName, title: m.title ?? p.title } };
       });
     const next = new Set(seen).add(u.id);
-    const children = sorted.filter((c) => c.parentId === u.id && !next.has(c.id)).map((c) => make(c, depth + 1, next));
+    const here = placed.map((x) => x.person);
+    const children = sorted.filter((c) => c.parentId === u.id && !next.has(c.id)).map((c) => make(c, depth + 1, next, here));
     const node: OrgNode = {
       id: u.id,
       parentId: u.parentId,
       name: u.name,
       depth,
+      responsible: (u.parentMemberId && above.find((p) => p.memberId === u.parentMemberId)) || null,
       lead: placed.find((x) => x.row.isLead)?.person ?? null,
       members: placed.filter((x) => !x.row.isLead).map((x) => x.person),
       children,
@@ -62,7 +73,7 @@ export function buildOrgTree(units: readonly OrgUnitRow[], members: readonly Org
     return node;
   };
   // Groups whose parent is gone are shown at the top rather than lost.
-  return sorted.filter((u) => !u.parentId || !ids.has(u.parentId)).map((u) => make(u, 0, new Set()));
+  return sorted.filter((u) => !u.parentId || !ids.has(u.parentId)).map((u) => make(u, 0, new Set(), []));
 }
 
 /** Every different person in a group and the groups under it. */
@@ -110,4 +121,9 @@ export function starterGroupOf(p: Pick<StaffPerson, "area">): OrgDraft["group"] 
   if (p.area === "sporting") return null; // the sporting director leads Sportsligt
   const g = groupOf(p.area);
   return g === "other" ? null : g;
+}
+
+/** Members of a group who are shown above one of its groups instead of in the group's own list. */
+export function responsibleIds(node: OrgNode): Set<string> {
+  return new Set(node.children.flatMap((c) => (c.responsible ? [c.responsible.memberId] : [])));
 }

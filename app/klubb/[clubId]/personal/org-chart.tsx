@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import type { OrgNode, OrgPerson } from "@/lib/personnel/org";
+import { type OrgNode, type OrgPerson, responsibleIds } from "@/lib/personnel/org";
 import { Initials } from "../styrelse/ui";
 
 // Organisation chart in Personal (TJ, 2026-12-25, after TJ's example picture):
@@ -21,8 +21,9 @@ const tone = (depth: number) =>
 const dotted = "border-dotted border-[color-mix(in_srgb,var(--muted)_70%,transparent)]";
 
 export function OrgChart({ roots }: { roots: OrgNode[] }) {
+  // A tall tree scrolls down inside its own area on the computer, never sideways (TJ, 2026-12-25).
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 lg:max-h-[calc(100dvh-8.5rem)] lg:overflow-x-hidden lg:overflow-y-auto lg:pb-2">
       {roots.map((root) => (
         <div key={root.id}>
           <div className="max-lg:hidden">
@@ -50,16 +51,20 @@ const spread = (node: OrgNode): number =>
 function WideTree({ node }: { node: OrgNode }) {
   // A group at the second level, or one with nothing under it, ends in a tile.
   if (node.depth >= 2 || (node.depth > 0 && node.children.length === 0)) return <Tile node={node} />;
+  // People responsible for a group below are drawn above that group, not here.
+  const away = responsibleIds(node);
+  const chips = node.members.filter((m) => !away.has(m.memberId));
   return (
     <section aria-label={node.name} className="flex w-full flex-col items-center">
-      {node.lead && <LeadCard person={node.lead} depth={node.depth} />}
-      {node.lead && <Stem />}
+      <Responsible node={node} />
       <GroupPill node={node} />
-      {node.members.length > 0 && (
+      {node.lead && <Stem />}
+      {node.lead && <LeadCard person={node.lead} depth={node.depth} />}
+      {chips.length > 0 && (
         <>
           <Stem short />
           <ul className="flex max-w-3xl flex-wrap justify-center gap-2">
-            {node.members.map((m) => (
+            {chips.map((m) => (
               <li key={m.memberId}>
                 <MemberChip person={m} />
               </li>
@@ -95,9 +100,10 @@ function Tile({ node }: { node: OrgNode }) {
   const hasBody = node.members.length > 0 || node.children.length > 0;
   return (
     <section aria-label={node.name} className="flex w-full max-w-[20rem] flex-1 flex-col items-center">
-      {node.lead && <LeadCard person={node.lead} depth={node.depth} />}
-      {node.lead && <Stem />}
+      <Responsible node={node} />
       <GroupPill node={node} />
+      {node.lead && <Stem />}
+      {node.lead && <LeadCard person={node.lead} depth={node.depth} />}
       <Stem short />
       <div className="card flex w-full flex-1 flex-col gap-3 p-3">
         {node.members.length > 0 && <MemberList people={node.members} />}
@@ -118,6 +124,11 @@ function Branch({ node }: { node: OrgNode }) {
         <h3 className="min-w-0 truncate text-sm font-semibold">{node.name}</h3>
         <Count n={node.total} depth={node.depth} />
       </div>
+      {node.responsible && (
+        <p className="-mt-1 mb-1 text-xs text-muted">
+          {t("staff.org.under", "Under")} {node.responsible.name}
+        </p>
+      )}
       {node.lead && <MemberRow person={node.lead} lead />}
       {node.members.length > 0 && <MemberList people={node.members} />}
       {node.children.length > 0 && (
@@ -135,10 +146,16 @@ function Branch({ node }: { node: OrgNode }) {
 function Stacked({ node }: { node: OrgNode }) {
   return (
     <section aria-label={node.name} className="flex flex-col gap-2">
-      {node.lead && <LeadCard person={node.lead} depth={node.depth} />}
+      {node.responsible && (
+        <p className="text-xs text-muted">
+          {t("staff.org.under", "Under")} <span className="font-semibold text-foreground">{node.responsible.name}</span>
+          {node.responsible.title ? ` · ${node.responsible.title}` : ""}
+        </p>
+      )}
       <div className="flex items-center gap-2">
         <GroupPill node={node} inline />
       </div>
+      {node.lead && <LeadCard person={node.lead} depth={node.depth} />}
       {node.members.length > 0 && (
         <div className="card p-3">
           <MemberList people={node.members} />
@@ -152,6 +169,17 @@ function Stacked({ node }: { node: OrgNode }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** The person in the group above who this group hangs under, e.g. the board's CFO above Ekonomi. */
+function Responsible({ node }: { node: OrgNode }) {
+  if (!node.responsible) return null;
+  return (
+    <>
+      <LeadCard person={node.responsible} depth={Math.max(node.depth - 1, 0)} />
+      <Stem />
+    </>
   );
 }
 

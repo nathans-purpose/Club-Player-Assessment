@@ -97,13 +97,14 @@ export async function loadStaff(supabase: Supabase, clubId: string, { withPay }:
 /** The organisation chart's groups and who sits in them. */
 export async function loadOrg(supabase: Supabase, clubId: string): Promise<{ units: OrgUnitRow[]; members: OrgMemberRow[] }> {
   const [{ data: units }, { data: members }] = await Promise.all([
-    supabase.from("club_org_units").select("id, parent_id, name, sort_order").eq("club_id", clubId),
+    supabase.from("club_org_units").select("id, parent_id, parent_member_id, name, sort_order").eq("club_id", clubId),
     supabase.from("club_org_members").select("id, unit_id, user_id, staff_id, is_lead, title, sort_order").eq("club_id", clubId),
   ]);
   return {
     units: (units ?? []).map((u) => ({
       id: u.id as string,
       parentId: (u.parent_id as string | null) ?? null,
+      parentMemberId: (u.parent_member_id as string | null) ?? null,
       name: u.name as string,
       sortOrder: Number(u.sort_order ?? 0),
     })),

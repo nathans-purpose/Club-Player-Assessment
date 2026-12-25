@@ -60,20 +60,33 @@ export function OrgEditor({
   );
 }
 
+/**
+ * Where a group sits: right under a group, or under one person in that group
+ * (e.g. Ekonomi under the board's CFO), who then shows as responsible for it.
+ */
 function ParentSelect({ groups, node }: { groups: OrgNode[]; node?: OrgNode }) {
   // A group cannot go under itself or under a group below it.
   const below = new Set(node ? flatten([node]).map((n) => n.id) : []);
+  const current = node?.parentId ? (node.responsible ? `${node.parentId}:${node.responsible.memberId}` : node.parentId) : "";
   return (
-    <select name="parent_id" defaultValue={node?.parentId ?? ""} className={field}>
+    <select name="parent" defaultValue={current} className={field}>
       <option value="">{t("staff.org.top", "Högst upp")}</option>
       {groups
         .filter((g) => !below.has(g.id))
-        .map((g) => (
-          <option key={g.id} value={g.id}>
-            {"– ".repeat(g.depth)}
-            {g.name}
-          </option>
-        ))}
+        .map((g) => {
+          const people = [...(g.lead ? [g.lead] : []), ...g.members];
+          return (
+            <optgroup key={g.id} label={`${"– ".repeat(g.depth)}${g.name}`}>
+              <option value={g.id}>{g.name}</option>
+              {people.map((p) => (
+                <option key={p.memberId} value={`${g.id}:${p.memberId}`}>
+                  {g.name} › {p.name}
+                  {p.title ? ` (${p.title})` : ""}
+                </option>
+              ))}
+            </optgroup>
+          );
+        })}
     </select>
   );
 }
