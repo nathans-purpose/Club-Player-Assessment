@@ -27,6 +27,27 @@ import { TableCard, TacticsCard } from "./table-cards";
 import { CalendarStrip } from "./calendar-strip";
 import { buildCalendar, calendarDates, type CalendarShow } from "@/lib/home/calendar";
 import { loadCalendarRows } from "@/lib/home/calendar-data";
+import { loadFinanceHome, loadMarketingHome, loadMedicalHome, loadRecruitmentHome } from "@/lib/home/role-data";
+import { staffAccess } from "@/lib/staff-tabs/access";
+import {
+  AvailabilityCard,
+  CashCard,
+  CommentsCard,
+  DeviationsCard,
+  EntriesCard,
+  FollowedCard,
+  LoadCard,
+  MatchdayCard,
+  NeedsCard,
+  OpponentCard,
+  PostsCard,
+  ReturningCard,
+  ScoutReportsCard,
+  SponsorNamesCard,
+  SponsorsCard,
+  StatsCard,
+  ToBookCard,
+} from "./role-cards";
 
 export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 
@@ -65,9 +86,11 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     seasonPage: menu.includes("season"),
   };
   const stripDates = calendarDates(today);
+  const now = new Date();
+  const anyOf = (...names: string[]) => names.some((n) => cards.has(n as (typeof slots)[number]["card"]));
 
   // Only what the member's cards need; the database decides what they may read.
-  const [overview, matches, training, scouted, idea, profile, staff, calendar, shape, board, stripRows, tactic, tables] = await Promise.all([
+  const [overview, matches, training, scouted, idea, profile, staff, calendar, shape, board, stripRows, tactic, tables, finance, marketing, medical, recruitment] = await Promise.all([
     (cards.has("squad") || cards.has("pitch")) && team && season ? loadOverview({ ...context, team, season }) : null,
     cards.has("match") && season ? loadMatchesWithReports(supabase, season.id) : null,
     cards.has("training") && team ? loadTraining(context.supabase, team.id, season) : null,
@@ -103,6 +126,13 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
     }),
     cards.has("tactics") && team ? loadHomeTactic(supabase, team.id) : null,
     cards.has("table") && team ? loadShownTables(context, team.id) : null,
+    // The roles' own Hem (TJ, 2026-12-25).
+    anyOf("cash", "toBook", "deviations", "sponsors", "entries") ? loadFinanceHome(supabase, clubId, today) : null,
+    anyOf("posts", "comments", "stats", "sponsorNames") ? loadMarketingHome(supabase, clubId, now) : null,
+    anyOf("availability", "matchday", "returning", "load") && team ? loadMedicalHome(supabase, team.id, season) : null,
+    anyOf("followed", "needs", "opponent", "scoutReports") && team
+      ? loadRecruitmentHome(supabase, clubId, team, season, today)
+      : null,
   ]);
   // The board's own cards: the year wheel with the season's dates (like Årshjul), and this year's budget.
   const boardYear = boardTiles ? await loadBoardYear(clubId) : null;
@@ -177,8 +207,13 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
         <div className="home-grid grid grid-flow-row-dense grid-cols-2 gap-2 max-sm:flex-1 max-sm:auto-rows-fr xl:flex-1 xl:auto-rows-fr sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
           {slots
             .filter((slot) => team || !NEEDS_TEAM.has(slot.card))
-            .map((slot) => (
-              <div key={slot.card} className={`flex min-w-0 *:flex-1 home-tile ${SIZE_CLASS[slot.size]} ${slot.card === "upcoming" ? "max-sm:order-last max-sm:col-span-2" : ""}`}>
+            .map((slot, i, shown) => (
+              <div
+                key={slot.card}
+                className={`flex min-w-0 *:flex-1 home-tile ${SIZE_CLASS[slot.size]} ${
+                  slot.card === "upcoming" ? "max-sm:order-last max-sm:col-span-2" : FILL_LAST(shown, i) ? "max-sm:col-span-2" : ""
+                }`}
+              >
                 {slot.card === "board" && boardCard && <BoardCard base={base} {...boardCard} />}
                 {slot.card === "meetings" && board && <MeetingsCard base={base} today={today} {...meetingLists(board[0], today)} />}
                 {slot.card === "table" && (
@@ -192,6 +227,25 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
                   />
                 )}
                 {slot.card === "tactics" && <TacticsCard base={base} tactic={tactic} />}
+                {finance && slot.card === "cash" && <CashCard clubId={clubId} data={finance} today={today} />}
+                {finance && slot.card === "toBook" && <ToBookCard clubId={clubId} data={finance} today={today} />}
+                {finance && slot.card === "deviations" && <DeviationsCard clubId={clubId} data={finance} />}
+                {finance && slot.card === "sponsors" && <SponsorsCard clubId={clubId} data={finance} today={today} />}
+                {finance && slot.card === "entries" && <EntriesCard clubId={clubId} data={finance} today={today} />}
+                {marketing && slot.card === "posts" && <PostsCard base={base} data={marketing} now={now} />}
+                {marketing && slot.card === "comments" && <CommentsCard base={base} data={marketing} now={now} />}
+                {marketing && slot.card === "stats" && <StatsCard base={base} data={marketing} wide={slot.size === "wide"} />}
+                {marketing && slot.card === "sponsorNames" && <SponsorNamesCard base={base} data={marketing} today={today} />}
+                {medical && slot.card === "availability" && (
+                  <AvailabilityCard base={base} clubId={clubId} data={medical} canEdit={staffAccess(nav?.areas ?? [], nav?.isAdmin ?? false).writeAvailability} />
+                )}
+                {medical && slot.card === "matchday" && <MatchdayCard base={base} data={medical} />}
+                {medical && slot.card === "returning" && <ReturningCard base={base} data={medical} today={today} />}
+                {medical && slot.card === "load" && <LoadCard base={base} data={medical} wide={slot.size === "wide"} />}
+                {recruitment && slot.card === "followed" && <FollowedCard base={base} data={recruitment} />}
+                {recruitment && slot.card === "needs" && <NeedsCard base={base} data={recruitment} />}
+                {recruitment && slot.card === "opponent" && <OpponentCard base={base} data={recruitment} today={today} />}
+                {recruitment && slot.card === "scoutReports" && <ScoutReportsCard base={base} data={recruitment} today={today} wide={slot.size === "wide"} />}
                 {slot.card === "decisions" && board && (
                   <DecisionsCard
                     base={base}
@@ -280,7 +334,7 @@ async function Home({ params }: Pick<PageProps<"/klubb/[clubId]/hem">, "params">
 }
 
 /** Cards that show a team's data; the board's cards don't need a team. */
-const NEEDS_TEAM = new Set(["squad", "pitch", "tactics", "match", "training", "scouting", "table", "club"]);
+const NEEDS_TEAM = new Set(["squad", "pitch", "tactics", "match", "training", "scouting", "table", "club", "availability", "matchday", "returning", "load", "followed", "needs", "opponent", "scoutReports"]);
 
 /** A wide card takes two places side by side, a tall one two on top of each other Not on a tablet's one column, and not on a phone, where every card is a small tile; only Närmaste, the fifth of the board's, fills the last row there. */
 const SIZE_CLASS: Record<HomeSize, string> = {
@@ -288,6 +342,15 @@ const SIZE_CLASS: Record<HomeSize, string> = {
   wide: "md:col-span-2",
   tall: "md:row-span-2",
 };
+
+/**
+ * On a phone the tiles go two by two; with an odd number the last one fills
+ * its row, so no gap is left (TJ: tiles side by side look even). The board's
+ * Närmaste does this on its own.
+ */
+function FILL_LAST(shown: readonly { card: string }[], i: number): boolean {
+  return i === shown.length - 1 && shown.length % 2 === 1 && !shown.some((s) => s.card === "upcoming");
+}
 
 /** Möten on Hem: the coming meetings, nearest first, and the latest one held. */
 function meetingLists(meetings: Awaited<ReturnType<typeof loadMeetings>>, today: string) {

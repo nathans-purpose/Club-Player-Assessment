@@ -46,9 +46,39 @@ export function homeCards(menu: readonly MenuItem[]): HomeCard[] {
 export const BOARD_CARDS = ["meetings", "decisions", "wheel", "finance", "upcoming"] as const;
 export type BoardHomeCard = (typeof BOARD_CARDS)[number];
 
+/**
+ * The own cards of the roles that got their Hem on 2026-12-25 (TJ): the
+ * Ekonom, the Marknadsansvarig, the Medicinskt ansvarig and the recruitment
+ * team. Each is a small version of a page the role works with.
+ */
+export const ROLE_CARDS = [
+  // Ekonom: "Hur ligger vi till, och vad ska betalas?"
+  "cash",
+  "toBook",
+  "deviations",
+  "sponsors",
+  "entries",
+  // Marknadsansvarig: "Vad ska ut, och hur går det?"
+  "posts",
+  "comments",
+  "stats",
+  "sponsorNames",
+  // Medicinskt ansvarig: "Vilka kan spela?"
+  "availability",
+  "matchday",
+  "returning",
+  "load",
+  // Rekryteringsteamet: "Vem ska vi titta på härnäst?"
+  "followed",
+  "needs",
+  "opponent",
+  "scoutReports",
+] as const;
+export type RoleHomeCard = (typeof ROLE_CARDS)[number];
+
 /** How big a card is on Hem: one place, two places side by side (wide) or two on top of each other (tall). */
 export type HomeSize = "small" | "wide" | "tall";
-export type HomeSlot = { card: HomeCard | BoardHomeCard; size: HomeSize };
+export type HomeSlot = { card: HomeCard | BoardHomeCard | RoleHomeCard; size: HomeSize };
 
 /**
  * The cards on Hem and their sizes, by the member's role (TJ, 2026-12-24).
@@ -70,8 +100,11 @@ export type HomeSlot = { card: HomeCard | BoardHomeCard; size: HomeSize };
  */
 export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): HomeSlot[] {
   const table = menu.includes("table");
-  const small = (card: HomeCard | BoardHomeCard): HomeSlot => ({ card, size: "small" });
-  const tall = (card: HomeCard | BoardHomeCard): HomeSlot => ({ card, size: "tall" });
+  const small = (card: HomeSlot["card"]): HomeSlot => ({ card, size: "small" });
+  const tall = (card: HomeSlot["card"]): HomeSlot => ({ card, size: "tall" });
+  const wide = (card: HomeSlot["card"]): HomeSlot => ({ card, size: "wide" });
+  const own = roleLayout(menu, area, { small, tall, wide });
+  if (own) return own;
   if (area === "board" && menu.includes("board")) {
     const finance = menu.includes("finance");
     if (table) {
@@ -84,7 +117,7 @@ export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): H
   }
   const cards = homeCards(menu);
   const has = (card: HomeCard) => cards.includes(card);
-  if (area === "sporting" || (area === "scouting" && table)) {
+  if (area === "sporting") {
     if (table) {
       // Row by row: Scouting, Datahub (tall), Tabell / Trupp, Match.
       return [
@@ -113,6 +146,49 @@ export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): H
   const plain = cards.filter((card) => card !== "table");
   if (has("table")) return [...(plain.length >= 6 ? plain.filter((c) => c !== "club") : plain).slice(0, 5), "table" as const].map(small);
   return plain.map(small);
+}
+
+/**
+ * Hem for the Ekonom, the Marknadsansvarig, the Medicinskt ansvarig and the
+ * recruitment team (TJ, 2026-12-25). The same three by two grid as the other
+ * roles, so every place is filled and the cards line up:
+ * - Ekonom: Kassan wide, Att bokföra / Budget mot utfall, Sponsorer, Senaste poster.
+ * - Marknadsansvarig: the week's posts wide, Kommentarer / Match, Statistik,
+ *   Sponsorer (names only). Without Match, Statistik is wide.
+ * - Medicinskt ansvarig: the squad's availability standing on the left, Nästa
+ *   match and Förväntas tillbaka / Belastning and Tabell. Without Tabell,
+ *   Belastning is wide.
+ * - Rekryteringsteamet: the players we follow standing on the left, Behov and
+ *   Nästa motståndare / Senaste scoutrapporter and Tabell. Without Tabell, the
+ *   reports are wide.
+ * Null when the role has no own Hem, or lacks the page it is built on (the
+ * cards then follow the menu as before).
+ */
+function roleLayout(
+  menu: readonly MenuItem[],
+  area: StaffArea | null,
+  { small, tall, wide }: Record<HomeSize, (card: HomeSlot["card"]) => HomeSlot>,
+): HomeSlot[] | null {
+  const has = (item: MenuItem) => menu.includes(item);
+  const table = has("table");
+  switch (area) {
+    case "finance":
+      if (!has("finance")) return null;
+      return [wide("cash"), small("toBook"), small("deviations"), small("sponsors"), small("entries")];
+    case "marketing":
+      if (!has("marketing")) return null;
+      return has("match")
+        ? [wide("posts"), small("comments"), small("match"), small("stats"), small("sponsorNames")]
+        : [wide("posts"), small("comments"), wide("stats"), small("sponsorNames")];
+    case "medical":
+      if (!has("training")) return null;
+      return [tall("availability"), small("matchday"), small("returning"), ...(table ? [small("load"), small("table")] : [wide("load")])];
+    case "scouting":
+      if (!has("scouting")) return null;
+      return [tall("followed"), small("needs"), small("opponent"), ...(table ? [small("scoutReports"), small("table")] : [wide("scoutReports")])];
+    default:
+      return null;
+  }
 }
 
 // ---------------------------------------------------------------------------

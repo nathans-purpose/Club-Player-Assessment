@@ -59,10 +59,9 @@ describe("homeLayout", () => {
       expect(cards(homeLayout(menu.filter((m) => m !== "tactics"), "coaching"))).toEqual(["pitch↕", "match", "table↕", "training"]);
     });
 
-    it("gives the sporting director and the recruitment team Scouting over Trupp, Datahub, Tabell over Match", () => {
+    it("gives the sporting director Scouting over Trupp, Datahub, Tabell over Match", () => {
       const menu = ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea"] as const;
       expect(cards(homeLayout(menu, "sporting"))).toEqual(["scouting", "pitch↕", "table", "squad", "match"]);
-      expect(cards(homeLayout(menu, "scouting"))).toEqual(["scouting", "pitch↕", "table", "squad", "match"]);
     });
 
     it("gives the board Möten and Beslut together, Årshjul over Närmaste and Tabell over Match", () => {
@@ -74,6 +73,48 @@ describe("homeLayout", () => {
       const all = ["home", "squad", "datahub", "scouting", "training", "match", "playingIdea"] as const;
       expect(cards(homeLayout(all, null))).not.toContain("table");
       expect(cards(homeLayout([...all, "table"], null))).toEqual(["squad", "pitch", "match", "training", "scouting", "table"]);
+    });
+  });
+
+  describe("the roles' own Hem (TJ, 2026-12-25)", () => {
+    const cards = (slots: ReturnType<typeof homeLayout>) =>
+      slots.map((s) => `${s.card}${s.size === "tall" ? "↕" : s.size === "wide" ? "↔" : ""}`);
+    // Places a layout takes: a tall or wide card takes two of the grid's six.
+    const places = (slots: ReturnType<typeof homeLayout>) => slots.reduce((n, s) => n + (s.size === "small" ? 1 : 2), 0);
+
+    it("gives the Ekonom Kassan wide, then what to book, the budget, sponsors and entries", () => {
+      const slots = homeLayout(["home", "notices", "finance", "table", "playingIdea"], "finance");
+      expect(cards(slots)).toEqual(["cash↔", "toBook", "deviations", "sponsors", "entries"]);
+      expect(places(slots)).toBe(6);
+    });
+
+    it("gives the Marknadsansvarig the week's posts wide, with or without Match", () => {
+      const menu = ["home", "notices", "marketing", "match", "table", "playingIdea"] as const;
+      expect(cards(homeLayout(menu, "marketing"))).toEqual(["posts↔", "comments", "match", "stats", "sponsorNames"]);
+      const noMatch = homeLayout(["home", "marketing"], "marketing");
+      expect(cards(noMatch)).toEqual(["posts↔", "comments", "stats↔", "sponsorNames"]);
+      expect(places(noMatch)).toBe(6);
+    });
+
+    it("gives the Medicinskt ansvarig the squad standing, and fills six places with or without Tabell", () => {
+      const withTable = homeLayout(["home", "notices", "training", "table"], "medical");
+      expect(cards(withTable)).toEqual(["availability↕", "matchday", "returning", "load", "table"]);
+      const without = homeLayout(["home", "notices", "training"], "medical");
+      expect(cards(without)).toEqual(["availability↕", "matchday", "returning", "load↔"]);
+      expect([places(withTable), places(without)]).toEqual([6, 6]);
+    });
+
+    it("gives the recruitment team its own Hem: followed players standing, needs, opponent, reports", () => {
+      const menu = ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea"] as const;
+      expect(cards(homeLayout(menu, "scouting"))).toEqual(["followed↕", "needs", "opponent", "scoutReports", "table"]);
+      const without = homeLayout(menu.filter((m) => m !== "table"), "scouting");
+      expect(cards(without)).toEqual(["followed↕", "needs", "opponent", "scoutReports↔"]);
+      expect(places(without)).toBe(6);
+    });
+
+    it("falls back on the menu's cards when the role's page is off", () => {
+      expect(cards(homeLayout(["home", "notices", "table"], "finance"))).toEqual(["table"]);
+      expect(cards(homeLayout(["home", "squad", "match"], "scouting"))).toEqual(["squad", "pitch", "match"]);
     });
   });
 
