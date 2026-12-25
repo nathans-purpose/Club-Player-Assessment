@@ -71,8 +71,10 @@ export function RolesSettings({
                     {m.isAdmin && <span className="ml-2 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold">Admin</span>}
                   </span>
                   <label className="flex items-center gap-2 text-sm">
-                    <span className="text-muted">Huvudroll</span>
-                    <span className="sr-only">för {m.name}</span>
+                    <span className="text-muted" aria-hidden="true">
+                      Huvudroll
+                    </span>
+                    <span className="sr-only">Roll för {m.name}</span>
                     <select
                       value={m.roleId ?? ""}
                       disabled={pending}
