@@ -88,8 +88,13 @@ export function RolesSettings({
           Vem ser vad i identiteten
         </h2>
         <p className="mt-1 max-w-prose text-sm text-muted">
-          Bocka i vilka roller som får läsa varje del. Den som fyller i en del ser den alltid. Längst till höger väljer du om den
-          som fyller i får dölja enskilda svar för lägre nivåer. Spärren gäller i databasen, inte bara på skärmen.
+          Bocka i vilka roller som får läsa varje del av identiteten. Den som fyller i en del ser den alltid (grå bock).
+        </p>
+        <p className="mt-2 max-w-prose text-sm text-muted">
+          <span className="font-medium text-foreground">Får gömma enskilda svar:</span> med en bock här kan den som fyller i delen
+          välja att ett visst svar bara syns för roller på samma nivå eller högre, även om fler roller är ibockade här. Nivåerna är
+          styrelsen högst, sedan sportchef och rekryteringsteam, sedan övriga. Bara de två översta nivåerna kan gömma svar. Till exempel kan styrelsen skriva ett mål om ekonomin som tränarna inte ser. Övriga svar
+          syns som vanligt. Spärren gäller i databasen, inte bara på skärmen.
         </p>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full border-collapse text-sm sm:table-fixed">
@@ -104,7 +109,7 @@ export function RolesSettings({
                   </th>
                 ))}
                 <th scope="col" className="p-1 text-center align-bottom text-xs leading-tight hyphens-auto">
-                  Får döljas mer
+                  Får gömma enskilda svar
                 </th>
               </tr>
             </thead>
@@ -136,7 +141,7 @@ export function RolesSettings({
                       type="checkbox"
                       checked={staff.mayRestrict[part]}
                       disabled={pending}
-                      aria-label={`${PART_LABELS[part]} får döljas mer`}
+                      aria-label={`${PART_LABELS[part]}: får gömma enskilda svar`}
                       onChange={(e) => run(() => setMayRestrict(clubId, part, e.target.checked))}
                       className="h-5 w-5 accent-[var(--primary)]"
                     />
