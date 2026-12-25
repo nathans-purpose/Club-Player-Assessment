@@ -28,6 +28,8 @@ export type MyStaffRoles = {
   /** Every role the member holds, the main role first (TJ, 2026-12-25: one person can be several roles). */
   names: string[];
   areas: StaffArea[];
+  /** Each role with its area, the main role first. */
+  roles: { name: string; area: StaffArea }[];
 };
 
 /**
@@ -49,7 +51,7 @@ export const loadMyStaffRole = cache(async (context: Pick<ClubContext, "supabase
   roles.sort((a, b) => Number(b.id === mainId) - Number(a.id === mainId));
   const main = roles[0];
   if (!main) return null;
-  return { name: main.name, area: main.area, names: roles.map((r) => r.name), areas: [...new Set(roles.map((r) => r.area))] };
+  return { name: main.name, area: main.area, names: roles.map((r) => r.name), areas: [...new Set(roles.map((r) => r.area))], roles: roles.map(({ name, area }) => ({ name, area })) };
 });
 
 /** For the staff tabs' pages: members only, and the club must have a team. */

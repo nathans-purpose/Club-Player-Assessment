@@ -76,6 +76,9 @@ export const ROLE_CARDS = [
 ] as const;
 export type RoleHomeCard = (typeof ROLE_CARDS)[number];
 
+/** The cookie (per club: `hem-roll-<clubId>`) that keeps whose Hem a member with several roles saw last. */
+export const ROLE_COOKIE = "hem-roll";
+
 /** How big a card is on Hem: one place, two places side by side (wide) or two on top of each other (tall). */
 export type HomeSize = "small" | "wide" | "tall";
 export type HomeSlot = { card: HomeCard | BoardHomeCard | RoleHomeCard; size: HomeSize };
