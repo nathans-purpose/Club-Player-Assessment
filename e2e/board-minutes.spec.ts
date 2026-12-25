@@ -60,7 +60,7 @@ test("a board meeting starts from a template and its minutes hold up", async ({ 
   await expect(minutes.getByText("Vid protokollet")).toBeVisible();
   await expect(minutes.getByText("Lisa Holm", { exact: true })).toBeVisible();
   await expect(minutes.getByText("Justerare", { exact: true })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("luckor");
+  await expect(page.getByRole("status").filter({ hasText: "luckor" })).toBeVisible();
 
   // An annual meeting follows RF's stadgemall.
   await page.goto(`/klubb/${clubId}/styrelse?nytt=1&typ=annual`);
@@ -122,10 +122,56 @@ test("the minutes are written during the meeting and decisions land in Beslut", 
 
   // The overview shows it read-only, with both decisions.
   await expect(page.getByText("Protokollet är sparat. Besluten från mötet finns under Beslut.")).toBeVisible();
-  await expect(page.getByText(/Finskrivet: kassören visade läget/)).toBeVisible();
+  await expect(page).toHaveURL(/sparat=1/);
+  await expect(page.getByRole("region", { name: /^Styrelsemöte/ }).getByText(/Finskrivet: kassören visade läget/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Ändra" })).toHaveCount(0);
   await page.goto(`/klubb/${clubId}/styrelse/beslut`);
   const row = page.getByRole("row", { name: /Köpa nya matchställ till A-laget/ });
   await expect(row.getByRole("link", { name: /Från Styrelsemöte/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Hålla ett extra möte om anläggningen/ })).toBeVisible();
+});
+
+// Påminnelse före mötet (TJ, 2026-12-25): chosen when the meeting is made, it
+// pops up on every page; the board starts the meeting from it or closes it.
+test("a reminder pops up before the meeting, anywhere in the app", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.goto("/kom-igang");
+  await signInHere(page, uniqueEmail("paminn", testInfo.project.name));
+  await page.getByLabel("Klubbens namn").fill(`Påminnelseklubben ${testInfo.project.name} ${Date.now()}`);
+  await page.getByLabel("Lagets namn").fill("Herr A");
+  await page.getByRole("group", { name: "Är några spelare under 18 år?" }).getByText("Nej", { exact: true }).click();
+  await page.getByRole("button", { name: "Skapa klubben" }).click();
+  await skipPlayingIdea(page);
+  const clubId = page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1];
+  await page.goto(`/klubb/${clubId}/installningar/roller`);
+  await page.getByRole("combobox", { name: /^Roll för/ }).first().selectOption({ label: "Styrelse / ägare" });
+  await page.waitForLoadState("networkidle");
+
+  // A meeting that starts in 10 minutes, in the browser's own time.
+  const start = await page.evaluate(() => {
+    const d = new Date(Date.now() + 10 * 60_000);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+  });
+  await page.goto(`/klubb/${clubId}/styrelse?nytt=1&typ=board`);
+  await page.getByLabel("Datum").fill(start.date);
+  await page.getByLabel("Tid").fill(start.time);
+  await expect(page.getByLabel("Påminnelse")).toHaveValue("15");
+  await page.getByRole("button", { name: "Skapa mötet" }).click();
+
+  await page.goto(`/klubb/${clubId}/trupp`);
+  const reminder = page.getByRole("alertdialog");
+  await expect(reminder).toContainText(/Styrelsemöte börjar om (9|10) minuter/);
+  await reminder.getByRole("button", { name: "Stäng", exact: true }).click();
+  await expect(reminder).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
+  // Closed on this device; started from the box on a fresh one.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(`/klubb/${clubId}/hem`);
+  await page.getByRole("alertdialog").getByRole("link", { name: "Starta mötet" }).click();
+  await expect(page.getByText("Mötet pågår")).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { APP_NAME } from "@/lib/config";
 import { loadAgenda, loadBoardYear, loadDecisions, loadMeetings, loadMemberNames, requireBoard } from "@/lib/board/data";
 import { boardYearLabel, boardYearRange } from "@/lib/board/year";
-import { type AgendaItem, type Decision, type Meeting, longDate, MONTHS_SHORT, names, splitMeetings } from "@/lib/board/model";
+import { type AgendaItem, type Decision, type Meeting, longDate, MONTHS_SHORT, names, REMINDER_CHOICES, splitMeetings } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
 import {
   deleteAgendaItem,
@@ -613,6 +613,19 @@ function MeetingForm({ clubId, meeting, kind, earlier }: { clubId: string; meeti
           {t("board.meetings.adjusters", "Justeras av")}
           <input name="adjusters" maxLength={160} defaultValue={meeting?.adjusters ?? ""} className={field} />
         </label>
+      </div>
+      <div className={label}>
+        <label htmlFor="remind_minutes">{t("board.meetings.reminder", "Påminnelse")}</label>
+        <select id="remind_minutes" name="remind_minutes" aria-describedby="remind_hint" defaultValue={meeting ? (meeting.remindMinutes ?? "") : 15} className={`${field} sm:max-w-xs`}>
+          {REMINDER_CHOICES.map((c) => (
+            <option key={c.label} value={c.minutes ?? ""}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <p id="remind_hint" className="font-normal">
+          {t("board.meetings.reminderHint", "En ruta dyker upp var man än är på sidan, för alla som ser mötet. Den som skriver protokollet kan starta mötet direkt därifrån. Kräver att mötet har en tid.")}
+        </p>
       </div>
       {!meeting && kind === "other" && earlier.length > 0 && (
         <label className={label}>

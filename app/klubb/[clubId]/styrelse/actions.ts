@@ -60,6 +60,12 @@ const amount = (form: FormData, key: string) => {
   return Number.isFinite(n) && n >= 0 && n <= 1_000_000_000 ? n : null;
 };
 
+/** Minutes before the meeting for its pop-up; empty means no reminder. */
+const reminder = (form: FormData) => {
+  const n = Number(String(form.get("remind_minutes") ?? ""));
+  return String(form.get("remind_minutes") ?? "") !== "" && Number.isInteger(n) && n >= 0 && n <= 1440 ? n : null;
+};
+
 const base = (clubId: string) => `/klubb/${clubId}/styrelse`;
 
 // ---------------------------------------------------------------------------
@@ -84,6 +90,7 @@ export async function saveMeeting(clubId: string, form: FormData) {
     adjusters: text(form, "adjusters", 160),
     chair: text(form, "chair", 80),
     secretary: text(form, "secretary", 80),
+    remind_minutes: reminder(form),
   };
   if (meetingId) {
     const { data: before } = await supabase

@@ -21,6 +21,8 @@ import { SeasonPicker } from "./season-picker";
 import { viewSeason } from "./season-actions";
 import { canCreateClub } from "@/lib/platform";
 import { TeamSwitcher } from "./team-switcher";
+import { loadBoardAccess } from "@/lib/board/data";
+import { MeetingReminder, type ReminderMeeting } from "./meeting-reminder";
 
 export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[clubId]">) {
   return (
@@ -83,9 +85,42 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
             {children}
           </div>
         </div>
+        <Suspense fallback={null}>
+          <Reminder params={params} />
+        </Suspense>
       </div>
     </TextEditProvider>
   );
+}
+
+/** The board's coming meetings with a reminder, for the pop-up before they start. */
+async function Reminder({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
+  const { clubId } = await params;
+  const context = await loadClubContext(clubId);
+  if (!context) return null;
+  const access = await loadBoardAccess(clubId);
+  if (!access.read) return null;
+  const today = new Date();
+  const iso = (days: number) => new Date(today.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  const { data } = await context.supabase
+    .from("board_meetings")
+    .select("id, title, held_on, starts_at, place, remind_minutes")
+    .eq("club_id", clubId)
+    .eq("minutes_done", false)
+    .not("starts_at", "is", null)
+    .not("remind_minutes", "is", null)
+    .gte("held_on", iso(-1))
+    .lte("held_on", iso(2));
+  const meetings: ReminderMeeting[] = (data ?? []).map((m) => ({
+    id: m.id as string,
+    title: m.title as string,
+    heldOn: m.held_on as string,
+    startsAt: (m.starts_at as string).slice(0, 5),
+    place: (m.place as string | null) ?? null,
+    remindMinutes: m.remind_minutes as number,
+  }));
+  if (!meetings.length) return null;
+  return <MeetingReminder clubId={clubId} meetings={meetings} canWrite={access.board} />;
 }
 
 async function ClubTheme({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {

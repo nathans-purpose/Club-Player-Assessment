@@ -53,6 +53,8 @@ export type Meeting = {
   /** How the minutes are written: point by point, or as one free text (freeNotes). */
   minutesMode: "points" | "free";
   freeNotes: string | null;
+  /** Minutes before the start that the reminder pops up; null for none. */
+  remindMinutes: number | null;
 };
 
 export type AgendaItem = {
@@ -535,4 +537,29 @@ export function kronor(n: number, { sign = false } = {}): string {
   const abs = Math.abs(Math.round(n)).toLocaleString("sv-SE").replace(/\u00a0/g, "\u202f");
   const prefix = n < 0 ? "−" : sign && n > 0 ? "+" : "";
   return `${prefix}${abs} kr`;
+}
+
+/** Choices for the reminder before a meeting, in minutes (null = none). */
+export const REMINDER_CHOICES: readonly { minutes: number | null; label: string }[] = [
+  { minutes: null, label: "Ingen påminnelse" },
+  { minutes: 5, label: "5 minuter före" },
+  { minutes: 15, label: "15 minuter före" },
+  { minutes: 30, label: "30 minuter före" },
+  { minutes: 60, label: "1 timme före" },
+  { minutes: 120, label: "2 timmar före" },
+  { minutes: 1440, label: "1 dag före" },
+];
+
+/**
+ * When a meeting's reminder shows and stops showing, in the viewer's local
+ * time: from the chosen minutes before the start until two hours after it.
+ * Null when it has no start time or no reminder.
+ */
+export function reminderWindow(heldOn: string, startsAt: string | null, remindMinutes: number | null): { from: Date; to: Date; start: Date } | null {
+  if (!startsAt || remindMinutes === null) return null;
+  const [y, mo, d] = heldOn.split("-").map(Number);
+  const [h, mi] = startsAt.split(":").map(Number);
+  const start = new Date(y, mo - 1, d, h, mi);
+  if (Number.isNaN(start.getTime())) return null;
+  return { start, from: new Date(start.getTime() - remindMinutes * 60_000), to: new Date(start.getTime() + 120 * 60_000) };
 }
