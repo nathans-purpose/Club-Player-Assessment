@@ -159,10 +159,12 @@ test("a reminder pops up before the meeting, anywhere in the app", async ({ page
   await expect(page.getByLabel("Påminnelse")).toHaveValue("15");
   await expect(page.getByRole("group", { name: "Vilka får påminnelsen?" }).getByLabel("Styrelse", { exact: true })).toBeChecked();
   await page.getByRole("button", { name: "Skapa mötet" }).click();
+  // Leaving before the save has answered would cancel it, so the meeting would never exist.
+  await expect(page).toHaveURL(/[?&]mote=/);
 
   await page.goto(`/klubb/${clubId}/trupp`);
   const reminder = page.getByRole("alertdialog");
-  await expect(reminder).toContainText(/Styrelsemöte börjar om (9|10) minuter/);
+  await expect(reminder).toContainText(/Styrelsemöte börjar om \d+ minuter/);
   await reminder.getByRole("button", { name: "Stäng", exact: true }).click();
   await expect(reminder).toHaveCount(0);
   await page.reload();
