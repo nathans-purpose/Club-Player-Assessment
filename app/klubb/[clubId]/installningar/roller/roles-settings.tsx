@@ -13,7 +13,7 @@ import {
   STAFF_ROLE_DESCRIPTIONS,
   type StaffRole,
 } from "@/lib/playing-idea/staff";
-import { deleteRole, saveRole, setMayRestrict, setMemberRole, setPermission, setRule } from "./actions";
+import { deleteRole, saveRole, setMayRestrict, setMemberExtraRole, setMemberRole, setPermission, setRule } from "./actions";
 
 const card = "card p-4";
 const input =
@@ -55,31 +55,83 @@ export function RolesSettings({
         <h2 id="people" className="text-lg font-semibold">
           Klubbens personer
         </h2>
+        <p className="mt-1 max-w-prose text-sm text-muted">
+          En person kan ha flera roller, till exempel huvudtränare och styrelseledamot. Huvudrollen styr hur Hem ser ut. Med fler roller får
+          personen allt som varje roll får göra och se, och menyn visar sidorna för alla rollerna.
+        </p>
         <ul className="mt-2 flex flex-col divide-y divide-border">
-          {staff.members.map((m) => (
-            <li key={m.userId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span>
-                <span className="font-medium">{m.name}</span>
-                {m.isAdmin && <span className="ml-2 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold">Admin</span>}
-              </span>
-              <label className="flex items-center gap-2 text-sm">
-                <span className="sr-only">Roll för {m.name}</span>
-                <select
-                  value={m.roleId ?? ""}
-                  disabled={pending}
-                  onChange={(e) => run(() => setMemberRole(clubId, m.userId, e.target.value || null))}
-                  className={input}
-                >
-                  <option value="">Ingen roll</option>
-                  {staff.roles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </li>
-          ))}
+          {staff.members.map((m) => {
+            const extras = staff.roles.filter((r) => m.extraRoleIds.includes(r.id));
+            const addable = staff.roles.filter((r) => r.id !== m.roleId && !m.extraRoleIds.includes(r.id));
+            return (
+              <li key={m.userId} className="flex flex-col gap-2 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <span className="font-medium">{m.name}</span>
+                    {m.isAdmin && <span className="ml-2 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold">Admin</span>}
+                  </span>
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="text-muted" aria-hidden="true">
+                      Huvudroll
+                    </span>
+                    <label className="sr-only" htmlFor={`main-role-${m.userId}`}>
+                      Roll för {m.name}
+                    </label>
+                    <select
+                      id={`main-role-${m.userId}`}
+                      value={m.roleId ?? ""}
+                      disabled={pending}
+                      onChange={(e) => run(() => setMemberRole(clubId, m.userId, e.target.value || null))}
+                      className={input}
+                    >
+                      <option value="">Ingen roll</option>
+                      {staff.roles.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {(m.roleId || extras.length > 0) && (
+                  <div className="flex flex-wrap items-center justify-end gap-2 text-sm">
+                    {extras.map((r) => (
+                      <span key={r.id} className="inline-flex items-center gap-1 rounded-full bg-surface-muted py-0.5 pl-3 text-sm">
+                        {r.name}
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => run(() => setMemberExtraRole(clubId, m.userId, r.id, false))}
+                          className="inline-flex size-11 items-center justify-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
+                          aria-label={`Ta bort rollen ${r.name} för ${m.name}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                    {addable.length > 0 && (
+                      <label className="flex items-center gap-2">
+                        <span className="sr-only">Lägg till en roll för {m.name}</span>
+                        <select
+                          value=""
+                          disabled={pending}
+                          onChange={(e) => e.target.value && run(() => setMemberExtraRole(clubId, m.userId, e.target.value, true))}
+                          className={`${input} text-muted`}
+                        >
+                          <option value="">+ Lägg till roll</option>
+                          {addable.map((r) => (
+                            <option key={r.id} value={r.id}>
+                              {r.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
 

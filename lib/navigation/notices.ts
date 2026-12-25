@@ -17,6 +17,8 @@ export type Notice = {
 export type NoticeFacts = {
   clubId: string;
   area: StaffArea | null;
+  /** Every area of every role the member holds; a notice for any of them shows. Defaults to the main area. */
+  areas?: readonly StaffArea[];
   isAdmin: boolean;
   access: StaffAccess;
   /** Players this member has neither sent in nor skipped this season; null without a season. */
@@ -54,6 +56,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 export function buildNotices(f: NoticeFacts): Notice[] {
   const club = `/klubb/${f.clubId}`;
+  // Someone with several roles gets the notices of each of them.
+  const areas: (StaffArea | null)[] = f.areas?.length ? [...f.areas] : [f.area];
   const notices: Notice[] = [];
   if (f.seasonToStart) {
     const { current, next } = f.seasonToStart;
@@ -108,7 +112,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
       action: "Fyll i säsongen",
     });
   }
-  if (ASSESSES(f.area) && f.playersLeft) {
+  if (areas.some(ASSESSES) && f.playersLeft) {
     notices.push({
       key: "assess",
       kind: "todo",
@@ -129,7 +133,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     });
   }
   // The coaches write the kravprofil; an admin in another role is told about it.
-  if ((f.area === "coaching" || (f.isAdmin && f.area === null)) && !f.hasProfile) {
+  if ((areas.includes("coaching") || (f.isAdmin && f.area === null)) && !f.hasProfile) {
     notices.push({
       key: "profile",
       kind: "todo",
@@ -155,7 +159,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
       action: "Visa texten",
     });
   }
-  if (CARES_ABOUT_AVAILABILITY(f.area) && (f.unavailable || f.limited)) {
+  if (areas.some(CARES_ABOUT_AVAILABILITY) && (f.unavailable || f.limited)) {
     const parts = [
       f.unavailable ? `${plural(f.unavailable, "spelare är", "spelare är")} inte spelbara` : null,
       f.limited ? `${plural(f.limited, "spelare är", "spelare är")} begränsade` : null,

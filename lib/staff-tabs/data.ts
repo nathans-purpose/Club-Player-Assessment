@@ -21,16 +21,35 @@ export type StaffTabContext = ClubContext & {
   trackContracts: boolean;
 };
 
-/** The signed-in member's staff role in a club, for the nav and the pages. */
-export const loadMyStaffRole = cache(async (context: Pick<ClubContext, "supabase" | "userId" | "club">) => {
-  const { data } = await context.supabase
-    .from("club_members")
-    .select("staff_roles(name, area)")
-    .eq("club_id", context.club.id)
-    .eq("user_id", context.userId)
-    .maybeSingle();
-  const role = (data?.staff_roles ?? null) as { name: string; area: string } | null;
-  return role && isStaffArea(role.area) ? { name: role.name, area: role.area } : null;
+export type MyStaffRoles = {
+  /** The main role: Hem is laid out by it, and it is named first. */
+  name: string;
+  area: StaffArea;
+  /** Every role the member holds, the main role first (TJ, 2026-12-25: one person can be several roles). */
+  names: string[];
+  areas: StaffArea[];
+};
+
+/**
+ * The signed-in member's staff roles in a club, for the nav and the pages:
+ * the main role (club_members.staff_role_id) and any further roles
+ * (club_member_roles). Rights are the sum of all of them. Null when none.
+ */
+export const loadMyStaffRole = cache(async (context: Pick<ClubContext, "supabase" | "userId" | "club">): Promise<MyStaffRoles | null> => {
+  const [{ data: member }, { data: extra }] = await Promise.all([
+    context.supabase.from("club_members").select("staff_role_id").eq("club_id", context.club.id).eq("user_id", context.userId).maybeSingle(),
+    context.supabase.from("club_member_roles").select("staff_role_id").eq("club_id", context.club.id).eq("user_id", context.userId),
+  ]);
+  const mainId = (member?.staff_role_id as string | null | undefined) ?? null;
+  const ids = [...new Set([mainId, ...(extra ?? []).map((r) => r.staff_role_id as string)].filter((id): id is string => Boolean(id)))];
+  if (!ids.length) return null;
+  const { data: roleRows } = await context.supabase.from("staff_roles").select("id, name, area, sort_order").in("id", ids).order("sort_order");
+  const roles = (roleRows ?? []).flatMap((r) => (isStaffArea(r.area) ? [{ id: r.id as string, name: r.name as string, area: r.area }] : []));
+  // The main role first; without one, the first further role stands in as main.
+  roles.sort((a, b) => Number(b.id === mainId) - Number(a.id === mainId));
+  const main = roles[0];
+  if (!main) return null;
+  return { name: main.name, area: main.area, names: roles.map((r) => r.name), areas: [...new Set(roles.map((r) => r.area))] };
 });
 
 /** For the staff tabs' pages: members only, and the club must have a team. */
@@ -46,7 +65,7 @@ export async function requireStaffTab(clubId: string): Promise<StaffTabContext |
     team: context.team,
     area: role?.area ?? null,
     roleName: role?.name ?? null,
-    access: staffAccess(role?.area ?? null, context.role === "admin"),
+    access: staffAccess(role?.areas ?? null, context.role === "admin"),
     trackContracts: Boolean(club?.track_contracts),
   };
 }

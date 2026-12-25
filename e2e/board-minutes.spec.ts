@@ -16,7 +16,7 @@ test("a board meeting starts from a template and its minutes hold up", async ({ 
   await skipPlayingIdea(page);
   const clubId = page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1];
   await page.goto(`/klubb/${clubId}/installningar/roller`);
-  await page.getByRole("combobox", { name: /^Roll för/ }).first().selectOption({ label: "Styrelse / ägare" });
+  await page.getByRole("combobox", { name: /^Roll för/ }).first().selectOption({ label: "Styrelse" });
   await page.waitForLoadState("networkidle");
 
   await page.goto(`/klubb/${clubId}/styrelse`);
@@ -85,7 +85,7 @@ test("the minutes are written during the meeting and decisions land in Beslut", 
   await skipPlayingIdea(page);
   const clubId = page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1];
   await page.goto(`/klubb/${clubId}/installningar/roller`);
-  await page.getByRole("combobox", { name: /^Roll för/ }).first().selectOption({ label: "Styrelse / ägare" });
+  await page.getByRole("combobox", { name: /^Roll för/ }).first().selectOption({ label: "Styrelse" });
   await page.waitForLoadState("networkidle");
 
   await page.goto(`/klubb/${clubId}/styrelse?nytt=1&typ=board`);
@@ -144,7 +144,7 @@ test("a reminder pops up before the meeting, anywhere in the app", async ({ page
   await skipPlayingIdea(page);
   const clubId = page.url().match(/\/kom-igang\/([0-9a-f-]+)\//)![1];
   await page.goto(`/klubb/${clubId}/installningar/roller`);
-  await page.getByRole("combobox", { name: /^Roll för/ }).first().selectOption({ label: "Styrelse / ägare" });
+  await page.getByRole("combobox", { name: /^Roll för/ }).first().selectOption({ label: "Styrelse" });
   await page.waitForLoadState("networkidle");
 
   // A meeting that starts in 10 minutes, in the browser's own time.
@@ -157,7 +157,7 @@ test("a reminder pops up before the meeting, anywhere in the app", async ({ page
   await page.getByLabel("Datum").fill(start.date);
   await page.getByLabel("Tid").fill(start.time);
   await expect(page.getByLabel("Påminnelse")).toHaveValue("15");
-  await expect(page.getByRole("group", { name: "Vilka får påminnelsen?" }).getByLabel("Styrelse / ägare")).toBeChecked();
+  await expect(page.getByRole("group", { name: "Vilka får påminnelsen?" }).getByLabel("Styrelse", { exact: true })).toBeChecked();
   await page.getByRole("button", { name: "Skapa mötet" }).click();
 
   await page.goto(`/klubb/${clubId}/trupp`);
