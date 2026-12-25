@@ -3,7 +3,7 @@
 // the list shows; the data comes from lib/squad/list-data.ts.
 
 import type { AssessmentStatus } from "@/lib/calc";
-import type { SquadGroup } from "@/lib/players/squad-groups";
+import { POSITION_SQUAD_GROUP, type SquadGroup } from "@/lib/players/squad-groups";
 import { POSITION_CODES, type PositionCode, type PositionLevel } from "@/lib/positions";
 import { attendancePercent } from "@/lib/staff-tabs/fitness";
 
@@ -153,21 +153,7 @@ export const EMPTY_FILTER: SquadFilter = {
 };
 
 // Which line each position belongs to.
-const CODE_LINE: Record<PositionCode, SquadGroup> = {
-  MV: "MV",
-  VB: "FÖ",
-  VMB: "FÖ",
-  HMB: "FÖ",
-  HB: "FÖ",
-  DM: "MF",
-  VM: "MF",
-  CM: "MF",
-  HM: "MF",
-  OM: "MF",
-  VY: "AN",
-  HY: "AN",
-  A: "AN",
-};
+const CODE_LINE = POSITION_SQUAD_GROUP;
 
 /** How many parts of the filter are in use, for the badge on the filter icon. */
 export function activeFilterCount(f: SquadFilter): number {

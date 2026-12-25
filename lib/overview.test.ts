@@ -165,7 +165,9 @@ describe("buildOverview", () => {
   });
 
   it("lists facts", () => {
-    expect(overview.facts.groupCounts).toEqual({ MV: 1, FÖ: 1, MF: 0, AN: 1 });
+    // back only "kan spela" A, so they have no natural position.
+    expect(overview.facts.naturalCounts).toEqual({ MV: 1, FÖ: 0, MF: 0, AN: 1 });
+    expect(overview.facts.withoutNatural).toBe(1);
     expect(overview.facts.thinPositions).toEqual([{ code: "A", strongCount: 1, target: 2 }]);
     expect(overview.facts.fewAssessments).toBe(3);
     expect(overview.facts.mostDisputedCategory).toEqual({ id: "tek", players: 1 });
