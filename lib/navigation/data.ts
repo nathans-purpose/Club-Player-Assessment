@@ -105,7 +105,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
 
   // Scouting assignments: the head scout passes new ones on, scouts do theirs,
   // and the sender hears when they come back done.
-  let scoutAssignments: { toDistribute: number; mine: number; free: number; doneForMe: number; unreadReports?: number } | null = null;
+  let scoutAssignments: { toDistribute: number; mine: number; free: number; doneForMe: number; unreadReports?: number; unreadReplies?: number } | null = null;
   if (team && access.scouting && !isMenuItemOff("scouting", context.club.features)) {
     const [{ data: rows }, { data: head }, { data: direct }] = await Promise.all([
       supabase
@@ -117,10 +117,29 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
       supabase.rpc("can_direct_scouting", { p_club_id: clubId }),
     ]);
     // Reports the recruitment team has sent the sporting director, not read yet.
-    const { count: unreadReports } =
+    // (Never their own.) And answers from the sporting director this member
+    // has not read: to a report they sent, or to the whole recruitment team.
+    const isScoutMember = areas.includes("scouting") || head === userId;
+    const [{ count: unreadReports }, { data: replyRows }] = await Promise.all([
       direct === true
-        ? await supabase.from("scout_submissions").select("id", { count: "exact", head: true }).eq("team_id", team.id).is("read_at", null)
-        : { count: 0 };
+        ? supabase
+            .from("scout_submissions")
+            .select("id", { count: "exact", head: true })
+            .eq("team_id", team.id)
+            .is("read_at", null)
+            .or(`sent_by.is.null,sent_by.neq.${userId}`)
+        : Promise.resolve({ count: 0 }),
+      supabase
+        .from("scout_submission_replies")
+        .select("audience, sent_by, scout_submissions(sent_by), scout_submission_reply_reads(user_id)")
+        .eq("team_id", team.id)
+        .limit(500),
+    ]);
+    const unreadReplies = (replyRows ?? []).filter((r) => {
+      const sub = r.scout_submissions as unknown as { sent_by: string | null } | null;
+      const read = ((r.scout_submission_reply_reads ?? []) as unknown[]).length > 0;
+      return !read && r.sent_by !== userId && (sub?.sent_by === userId || (r.audience === "team" && isScoutMember));
+    }).length;
     const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
     const people = (r: NonNullable<typeof rows>[number]) => (r.scout_assignment_people ?? []) as { user_id: string; done_at: string | null }[];
     const isScout = areas.includes("scouting") || head === userId;
@@ -130,6 +149,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
       free: isScout ? (rows ?? []).filter((r) => r.status === "active" && r.receiver === "team" && people(r).length === 0).length : 0,
       doneForMe: (rows ?? []).filter((r) => r.status === "done" && r.created_by === userId && (r.done_at as string) > weekAgo).length,
       unreadReports: unreadReports ?? 0,
+      unreadReplies,
     };
   }
 

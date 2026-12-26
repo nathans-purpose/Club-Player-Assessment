@@ -133,3 +133,80 @@ describe("reading", () => {
     await expect(asUser(db, u.scout, (q) => q("select set_scout_submission_read($1, null, true)", [teamId]), { commit: true })).rejects.toThrow(/Not allowed/);
   });
 });
+
+describe("replies", () => {
+  const REPLY = "select reply_scout_submission($1, $2, $3, $4) as id";
+  const reply = (userId: string, submissionId: string, audience: string, message = "Tack, bra jobbat") =>
+    asUser(db, userId, async (q) => (await q<{ id: string }>(REPLY, [teamId, submissionId, audience, message])).rows[0].id, { commit: true });
+  // Replies a person sees, with whether that person has read them.
+  const inbox = (userId: string) =>
+    asUser(
+      db,
+      userId,
+      async (q) =>
+        (
+          await q<{ id: string; audience: string; read: boolean }>(
+            `select r.id, r.audience, exists (select 1 from scout_submission_reply_reads x where x.reply_id = r.id and x.user_id = auth.uid()) as read
+             from scout_submission_replies r order by r.created_at`,
+          )
+        ).rows,
+    );
+  let fromScout: string;
+  let fromScout2: string;
+
+  beforeAll(async () => {
+    const rows = await asUser(db, u.sporting, async (q) => (await q<{ id: string; sent_by: string }>("select id, sent_by from scout_submissions order by created_at")).rows);
+    fromScout = rows.find((r) => r.sent_by === u.scout)!.id;
+    fromScout2 = rows.find((r) => r.sent_by === u.scout2)!.id;
+  });
+
+  it("a reply to the sender reaches only the sender; one to the team reaches the whole recruitment team", async () => {
+    const toSender = await reply(u.sporting, fromScout, "sender");
+    const toTeam = await reply(u.sporting, fromScout2, "team", "Alla: titta på kanterna");
+    expect((await inbox(u.scout)).map((r) => r.id)).toEqual([toSender, toTeam]);
+    expect((await inbox(u.scout2)).map((r) => r.id)).toEqual([toTeam]);
+    expect(await inbox(u.coach)).toHaveLength(0);
+    expect(await inbox(u.outsider)).toHaveLength(0);
+    // The team now sees the report the team reply is about, not the others.
+    expect((await visible(u.scout)).map((r) => r.id)).toContain(fromScout2);
+    expect((await visible(u.scout2)).map((r) => r.id)).not.toContain(fromScout);
+    expect(await visible(u.coach)).toHaveLength(0);
+    // The sporting director sees every reply, and has read their own.
+    expect((await inbox(u.sporting)).every((r) => r.read)).toBe(true);
+    // Answering marks the report read.
+    expect((await visible(u.scout)).find((r) => r.id === fromScout)?.read_at).toBeTruthy();
+  });
+
+  it("every receiver has a read mark of their own", async () => {
+    const team = (await inbox(u.scout2))[0];
+    expect(team.read).toBe(false);
+    await asUser(db, u.scout2, (q) => q("select set_scout_reply_read($1, $2, true)", [teamId, team.id]), { commit: true });
+    expect((await inbox(u.scout2))[0].read).toBe(true);
+    expect((await inbox(u.scout)).find((r) => r.id === team.id)?.read).toBe(false);
+    await asUser(db, u.scout, (q) => q("select set_scout_reply_read($1, null, true)", [teamId]), { commit: true });
+    expect((await inbox(u.scout)).every((r) => r.read)).toBe(true);
+    await asUser(db, u.scout, (q) => q("select set_scout_reply_read($1, $2, false)", [teamId, team.id]), { commit: true });
+    expect((await inbox(u.scout)).find((r) => r.id === team.id)?.read).toBe(false);
+    expect((await inbox(u.scout2))[0].read).toBe(true);
+  });
+
+  it("only those who direct scouting reply, and only those who receive mark read", async () => {
+    await expect(reply(u.scout, fromScout, "team")).rejects.toThrow(/Not allowed/);
+    await expect(reply(u.coach, fromScout, "team")).rejects.toThrow(/Not allowed/);
+    await expect(reply(u.sporting, fromScout, "everyone")).rejects.toThrow(/Unknown receiver/);
+    await expect(reply(u.sporting, fromScout, "team", "  ")).rejects.toThrow(/Write a reply/);
+    const toSender = (await inbox(u.scout))[0].id;
+    await expect(asUser(db, u.scout2, (q) => q("select set_scout_reply_read($1, $2, true)", [teamId, toSender]), { commit: true })).rejects.toThrow(/Not allowed/);
+    await expect(
+      asUser(db, u.scout, (q) => q("insert into scout_submission_replies (submission_id, team_id, audience, message) values ($1, $2, 'team', 'x')", [fromScout, teamId])),
+    ).rejects.toThrow();
+  });
+
+  it("an admin who sends a report gets the reply too", async () => {
+    const own = await send(u.admin, "analysis", { message: "Från admin" });
+    const id = await reply(u.sporting, own, "sender");
+    const mine = (await inbox(u.admin)).find((r) => r.id === id);
+    expect(mine?.read).toBe(false);
+    expect((await inbox(u.scout)).some((r) => r.id === id)).toBe(false);
+  });
+});

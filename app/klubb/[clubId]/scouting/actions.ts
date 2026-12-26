@@ -411,3 +411,52 @@ export async function setSubmissionRead(clubId: string, id: string | null, read:
   if (!context) return SIGNED_OUT;
   return rpc(clubId, "set_scout_submission_read", { p_team_id: context.team.id, p_id: id, p_read: read });
 }
+
+const replySchema = z.object({
+  submissionId: z.string().refine(isUuid),
+  audience: z.enum(["sender", "team"]),
+  message: z.string().trim().min(1).max(2000),
+});
+
+/** The sporting director answers a report: to the one who sent it, or to the whole recruitment team. */
+export async function replySubmission(clubId: string, input: z.infer<typeof replySchema>): Promise<ActionResult> {
+  const parsed = replySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Skriv ett svar på högst 2 000 tecken." };
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  return rpc(clubId, "reply_scout_submission", {
+    p_team_id: context.team.id,
+    p_submission_id: parsed.data.submissionId,
+    p_audience: parsed.data.audience,
+    p_message: parsed.data.message,
+  });
+}
+
+/** Mark one reply (or, with id null, every one you have received) read or unread, for yourself. */
+export async function setReplyRead(clubId: string, id: string | null, read: boolean): Promise<ActionResult> {
+  if (id !== null && !isUuid(id)) return FAILED;
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  return rpc(clubId, "set_scout_reply_read", { p_team_id: context.team.id, p_id: id, p_read: read });
+}
+
+/**
+ * Önskelista (TJ, 2026-12-26): the sporting director puts a player everyone
+ * agrees on there, or takes them off again. The list is the players marked
+ * "Aktuell för värvning", so it is the same step as on the player board.
+ */
+export async function setOnWishlist(clubId: string, playerId: string, on: boolean): Promise<ActionResult> {
+  if (!isUuid(playerId)) return FAILED;
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  const { data: direct } = await context.supabase.rpc("can_direct_scouting", { p_club_id: clubId });
+  if (direct !== true) return NOT_ALLOWED;
+  const { error } = await context.supabase
+    .from("scouted_players")
+    .update({ status: on ? "target" : "watching", closed_reason: null, closed_at: null })
+    .eq("id", playerId)
+    .eq("team_id", context.team.id);
+  if (error) return failed(error.message);
+  revalidatePath(`/klubb/${clubId}/scouting`, "layout");
+  return { ok: true };
+}

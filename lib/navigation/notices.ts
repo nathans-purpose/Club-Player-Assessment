@@ -43,7 +43,7 @@ export type NoticeFacts = {
   /** For the board: a board year to go through, from a month before it begins (lib/board/year.ts). */
   boardYearToReview?: { label: string; started: boolean } | null;
   /** Scouting assignments (Scouting › Uppdrag) for this member: to pass on as head scout, own open parts, free ones for the team, and ones this member sent that came back done in the last week. */
-  scoutAssignments?: { toDistribute: number; mine: number; free: number; doneForMe: number; unreadReports?: number } | null;
+  scoutAssignments?: { toDistribute: number; mine: number; free: number; doneForMe: number; unreadReports?: number; unreadReplies?: number } | null;
   /** Board decisions this member is responsible for and that are not done. */
   boardDecisions?: { open: number; late: number } | null;
 };
@@ -175,7 +175,16 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     });
   }
   if (f.scoutAssignments) {
-    const { toDistribute, mine, free, doneForMe, unreadReports = 0 } = f.scoutAssignments;
+    const { toDistribute, mine, free, doneForMe, unreadReports = 0, unreadReplies = 0 } = f.scoutAssignments;
+    if (unreadReplies) {
+      notices.push({
+        key: "scout-replies",
+        kind: "todo",
+        text: `${plural(unreadReplies, "nytt svar", "nya svar")} från sportchefen på era rapporter.`,
+        href: `${club}/scouting/rapporter`,
+        action: "Läs",
+      });
+    }
     if (unreadReports) {
       notices.push({
         key: "scout-reports",

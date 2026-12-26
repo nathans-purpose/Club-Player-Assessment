@@ -154,7 +154,7 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
       ])
     : [null, null];
   // Rapporter (TJ, 2026-12-26): what the recruitment team sent the sporting director.
-  const inbox = anyOf("reports") && team ? await loadInbox(supabase, team.id, today) : null;
+  const inbox = anyOf("reports") && team ? await loadInbox(supabase, team.id, today, context.userId) : null;
   // The coach's Hem (TJ, 2026-12-25): who is away, and the scouts' report on the next opponent.
   const coach = coachCards && team ? await loadCoachHome(supabase, team.id, season, matches, today) : null;
   const marks = coach ? new Map([...coach.away.map((p) => [p.id, "unavailable"] as const), ...coach.doubtful.map((p) => [p.id, "limited"] as const)]) : undefined;
@@ -432,13 +432,21 @@ async function loadTraining(
 }
 
 /** Rapporter on the sporting director's Hem: the unread count and the latest reports, unread first. */
-async function loadInbox(supabase: Awaited<ReturnType<typeof requireClubMember>>["supabase"], teamId: string, today: string): Promise<ReportInbox> {
+async function loadInbox(
+  supabase: Awaited<ReturnType<typeof requireClubMember>>["supabase"],
+  teamId: string,
+  today: string,
+  userId: string,
+): Promise<ReportInbox> {
+  // Never the reports you sent yourself.
+  const notMine = `sent_by.is.null,sent_by.neq.${userId}`;
   const [{ count }, { data }] = await Promise.all([
-    supabase.from("scout_submissions").select("id", { count: "exact", head: true }).eq("team_id", teamId).is("read_at", null),
+    supabase.from("scout_submissions").select("id", { count: "exact", head: true }).eq("team_id", teamId).is("read_at", null).or(notMine),
     supabase
       .from("scout_submissions")
       .select("id, kind, title, sent_by, created_at, read_at")
       .eq("team_id", teamId)
+      .or(notMine)
       .order("created_at", { ascending: false })
       .limit(12),
   ]);

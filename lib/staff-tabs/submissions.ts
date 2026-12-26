@@ -32,4 +32,36 @@ export type Submission = {
   createdAt: string;
   readAt: string | null;
   readByName: string | null;
+  /** The sporting director's replies, oldest first. */
+  replies: SubmissionReply[];
 };
+
+/** Who a reply from the sporting director goes to. */
+export type ReplyAudience = "sender" | "team";
+
+export type SubmissionReply = {
+  id: string;
+  submissionId: string;
+  audience: ReplyAudience;
+  message: string;
+  sentBy: string | null;
+  sentByName: string;
+  createdAt: string;
+  /** Whether the signed-in person has read it. */
+  read: boolean;
+};
+
+/**
+ * The replies that reach a person: those to a report they sent, and those to
+ * the whole team when they are in the recruitment team. Their own replies
+ * never land in their own inbox.
+ */
+export function incomingReplies(submissions: Submission[], userId: string, isScout: boolean) {
+  return submissions
+    .flatMap((s) =>
+      s.replies
+        .filter((r) => r.sentBy !== userId && (s.sentBy === userId || (r.audience === "team" && isScout)))
+        .map((r) => ({ ...r, submission: s, toMe: s.sentBy === userId && r.audience === "sender" })),
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
