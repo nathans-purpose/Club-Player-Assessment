@@ -7,16 +7,22 @@ import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
 import { shortDay } from "@/lib/staff-tabs/assignments";
-import { loadScouted, loadSendRights, loadSubmissions, requireStaffTab } from "@/lib/staff-tabs/data";
-import { isSubmissionKind, SUBMISSION_KIND_LABELS, type Submission } from "@/lib/staff-tabs/submissions";
+import { loadScouted, loadSubmissions, requireStaffTab } from "@/lib/staff-tabs/data";
+import { loadReportSide } from "@/lib/staff-tabs/report-view";
+import { incomingReplies, isSubmissionKind, SUBMISSION_KIND_LABELS, type Submission, type SubmissionReply } from "@/lib/staff-tabs/submissions";
 import { ReadButton } from "./read-button";
+import { ReplyForm } from "./reply-form";
+import { SideSwitch } from "./side-switch";
+import { WishlistButton } from "./wishlist-button";
 import { SendForm } from "./send-form";
 
 export const metadata: Metadata = { title: `Rapporter – ${APP_NAME}` };
 
 // Scouting › Rapporter (TJ, 2026-12-25): the recruitment team sends scout
-// reports and analyses to the sporting director, who reads them here. The
-// way back from Uppdrag.
+// reports and analyses to the sporting director, who reads and answers them
+// here. Two sides behind one tab (TJ, 2026-12-26): the sporting director's
+// (read, answer) and the recruitment team's (send, see your own, get the
+// answers). See lib/staff-tabs/report-view.
 export default function ReportsPage({ params, searchParams }: PageProps<"/klubb/[clubId]/scouting/rapporter">) {
   return (
     <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
@@ -28,8 +34,6 @@ export default function ReportsPage({ params, searchParams }: PageProps<"/klubb/
 const card = "card flex min-w-0 flex-col gap-3 p-4";
 const chip = "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold";
 const link = "inline-flex min-h-9 items-center text-sm font-medium text-primary-ink underline";
-const primary =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
 
 async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/scouting/rapporter">, "params" | "searchParams">) {
   const { clubId } = await params;
@@ -37,15 +41,15 @@ async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
   const context = await requireStaffTab(clubId);
   if (!context?.access.scouting) notFound();
   const { supabase, team, userId } = context;
-  const [rights, submissions, scouted, { data: opponentRows }] = await Promise.all([
-    loadSendRights(supabase, clubId, userId, context.role === "admin"),
+  const [view, submissions, scouted, { data: opponentRows }] = await Promise.all([
+    loadReportSide(supabase, clubId, userId),
     loadSubmissions(supabase, team.id),
     loadScouted(supabase, team.id),
     supabase.from("opponent_reports").select("id, opponent, against, played_on").eq("team_id", team.id).order("played_on", { ascending: false }).limit(30),
   ]);
   const base = `/klubb/${clubId}`;
-  const director = rights.canDirect;
-  const canSend = rights.canSend;
+  const director = view.side === "director";
+  const wished = new Set(scouted.filter((p) => p.status === "target").map((p) => p.id));
 
   // A link from a player or a live report opens the form ready filled.
   const pick = (v: string | string[] | undefined) => (typeof v === "string" && isUuid(v) ? v : "");
@@ -73,9 +77,43 @@ async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
     label: [o.opponent as string, o.against ? `mot ${o.against as string}` : null, o.played_on as string].filter(Boolean).join(" · "),
   }));
 
-  const unread = submissions.filter((s) => !s.readAt);
-  const read = submissions.filter((s) => s.readAt);
+  // The sporting director's inbox never holds what they sent themselves.
+  const inbox = submissions.filter((s) => s.sentBy !== userId);
+  const unread = inbox.filter((s) => !s.readAt);
+  const read = inbox.filter((s) => s.readAt);
   const mine = submissions.filter((s) => s.sentBy === userId);
+  const answers = incomingReplies(submissions, userId, view.isScout);
+  const newAnswers = answers.filter((r) => !r.read);
+  const oldAnswers = answers.filter((r) => r.read);
+
+  function replyLine(r: SubmissionReply, s: Submission) {
+    const to = r.audience === "team" ? "hela rekryteringsteamet" : s.sentBy === userId ? "dig" : s.sentByName;
+    return (
+      <li key={r.id} className="flex flex-col gap-0.5 border-s-2 border-primary/50 ps-3">
+        <span className="text-xs text-muted">
+          {r.sentBy === userId ? "Ditt svar" : `Svar från ${r.sentByName}`} till {to} · {shortDay(r.createdAt)}
+        </span>
+        <p className="max-w-prose whitespace-pre-line text-sm [overflow-wrap:anywhere]">{r.message}</p>
+      </li>
+    );
+  }
+
+  function links(s: Submission) {
+    return (
+      <>
+        {s.player && (
+          <Link href={`${base}/scouting/${s.player.id}`} className={link}>
+            {s.report ? "Läs rapporten" : "Öppna spelaren"}
+          </Link>
+        )}
+        {s.opponent && (
+          <Link href={`${base}/matcher/motstandare/${s.opponent.id}`} className={link}>
+            Öppna liverapporten
+          </Link>
+        )}
+      </>
+    );
+  }
 
   function item(s: Submission, { forDirector }: { forDirector: boolean }) {
     return (
@@ -88,6 +126,7 @@ async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
             {forDirector ? `${s.sentByName} · ` : ""}
             {shortDay(s.createdAt)}
           </span>
+          {forDirector && s.player && wished.has(s.player.id) && <span className={`${chip} bg-scale-high/25 text-primary-ink`}>På önskelistan</span>}
           {!forDirector && (
             <span className={`${chip} ms-auto ${s.readAt ? "bg-scale-high/25 text-primary-ink" : "bg-surface-muted text-muted"}`}>
               {s.readAt ? `Läst av ${s.readByName}` : "Inte läst än"}
@@ -96,18 +135,32 @@ async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
         </div>
         {s.message && <p className="max-w-prose whitespace-pre-line text-sm [overflow-wrap:anywhere]">{s.message}</p>}
         {s.report?.summary && !s.message && <p className="max-w-prose text-sm text-muted">”{s.report.summary}”</p>}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {s.player && (
-            <Link href={`${base}/scouting/${s.player.id}`} className={link}>
-              {s.report ? "Läs rapporten" : "Öppna spelaren"}
-            </Link>
-          )}
-          {s.opponent && (
-            <Link href={`${base}/matcher/motstandare/${s.opponent.id}`} className={link}>
-              Öppna liverapporten
-            </Link>
-          )}
+        {s.replies.length > 0 && <ul className="flex flex-col gap-2 py-1">{s.replies.map((r) => replyLine(r, s))}</ul>}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {links(s)}
+          {forDirector && <ReplyForm clubId={clubId} submissionId={s.id} senderName={s.sentByName} />}
+          {forDirector && s.player && !wished.has(s.player.id) && <WishlistButton clubId={clubId} playerId={s.player.id} />}
           {forDirector && <ReadButton clubId={clubId} id={s.id} read={!s.readAt} label={s.readAt ? "Markera oläst" : "Markera läst"} />}
+        </div>
+      </li>
+    );
+  }
+
+  function answer(r: (typeof answers)[number]) {
+    return (
+      <li key={r.id} className="flex flex-col gap-1.5 border-b border-border py-3 last:border-b-0">
+        <div className="flex flex-wrap items-center gap-2">
+          {!r.read && <span className="size-2 shrink-0 rounded-full bg-danger" aria-label="Oläst" />}
+          <span className={`${chip} ${r.toMe ? "bg-primary/15 text-primary-ink" : "bg-surface-muted"}`}>{r.toMe ? "Till dig" : "Till hela teamet"}</span>
+          <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">Svar på: {r.submission.title}</span>
+          <span className="text-xs text-muted">
+            {r.sentByName} · {shortDay(r.createdAt)}
+          </span>
+        </div>
+        <p className="max-w-prose whitespace-pre-line text-sm [overflow-wrap:anywhere]">{r.message}</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {links(r.submission)}
+          <ReadButton clubId={clubId} id={r.id} reply read={!r.read} label={r.read ? "Markera oläst" : "Markera läst"} />
         </div>
       </li>
     );
@@ -140,6 +193,33 @@ async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
       </section>
     </div>
   );
+  const answersGrid = (
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <section aria-labelledby="answers-new" className={card}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="answers-new" className="text-lg font-semibold">
+            {t("scouting.reports.answersNew", "Nya svar från sportchefen")} ({newAnswers.length})
+          </h2>
+          {newAnswers.length > 1 && <ReadButton clubId={clubId} id={null} reply read label="Markera alla som lästa" />}
+        </div>
+        {newAnswers.length === 0 ? (
+          <p className="text-sm text-muted">{t("scouting.reports.noAnswers", "Inga nya svar. När sportchefen svarar på en rapport hamnar svaret här.")}</p>
+        ) : (
+          <ul>{newAnswers.map(answer)}</ul>
+        )}
+      </section>
+      <section aria-labelledby="answers-read" className={card}>
+        <h2 id="answers-read" className="text-lg font-semibold">
+          {t("scouting.reports.answersRead", "Lästa svar")} ({oldAnswers.length})
+        </h2>
+        {oldAnswers.length === 0 ? (
+          <p className="text-sm text-muted">{t("scouting.reports.noneRead", "Inget läst än.")}</p>
+        ) : (
+          <ul>{oldAnswers.slice(0, 30).map(answer)}</ul>
+        )}
+      </section>
+    </div>
+  );
   const sendGrid = (
     <div id="skicka" className="grid scroll-mt-4 items-start gap-4 lg:grid-cols-[1.2fr_1fr]">
       <section aria-labelledby="send" className={card}>
@@ -160,9 +240,7 @@ async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
       </section>
     </div>
   );
-  // Someone who both reads and sends (an admin, or a sporting director who is
-  // also in the recruitment team) gets the form first when they came to send
-  // something, otherwise the inbox first.
+  // Coming from a player or a live report means coming to send something.
   const cameToSend = Boolean(playerId || opponentId || kindParam);
 
   return (
@@ -172,33 +250,31 @@ async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
           <h1 className="text-2xl font-semibold">{t("scouting.reports.title", "Rapporter")}</h1>
           <p className="max-w-prose text-muted">
             {director
-              ? t("scouting.reports.leadDirector", "Scoutrapporter och analyser som rekryteringsteamet har skickat till dig.")
-              : t("scouting.reports.leadScout", "Skicka en scoutrapport eller en analys till sportchefen när du är klar.")}
+              ? t("scouting.reports.leadDirector", "Scoutrapporter och analyser som rekryteringsteamet har skickat till dig. Svara den som skickade, eller hela teamet.")
+              : t("scouting.reports.leadScout", "Skicka en scoutrapport eller en analys till sportchefen när du är klar. Svaren hamnar här.")}
           </p>
         </div>
-        {director && canSend && !cameToSend && (
-          <a href="#skicka" className={primary}>
-            {t("scouting.reports.sendButton", "Skicka en rapport")}
-          </a>
+        {view.switchTo && (
+          <SideSwitch
+            clubId={clubId}
+            to={view.switchTo.side}
+            area={view.switchTo.area}
+            label={view.switchTo.side === "team" ? t("scouting.reports.toTeam", "Visa rekryteringsteamets vy") : t("scouting.reports.toDirector", "Visa sportchefens vy")}
+          />
         )}
       </div>
-
-      {director && canSend ? (
-        cameToSend ? (
-          <>
-            {sendGrid}
-            {inboxGrid}
-          </>
-        ) : (
-          <>
-            {inboxGrid}
-            {sendGrid}
-          </>
-        )
-      ) : director ? (
+      {director ? (
         inboxGrid
+      ) : cameToSend ? (
+        <>
+          {sendGrid}
+          {answersGrid}
+        </>
       ) : (
-        sendGrid
+        <>
+          {answersGrid}
+          {sendGrid}
+        </>
       )}
     </div>
   );

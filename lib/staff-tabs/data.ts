@@ -3,7 +3,7 @@ import { cache } from "react";
 import { loadPlayers, requireClubMember, type ClubContext, type Player } from "@/lib/assessment/data";
 import { isAttributeKey, isPositionGroup, POSITION_GROUPS, type PositionGroup } from "@/lib/playing-idea/attributes";
 import { loadStoredProfile, type StoredProfile } from "@/lib/playing-idea/data";
-import { isSubmissionKind, type Submission } from "./submissions";
+import { isSubmissionKind, type Submission, type SubmissionReply } from "./submissions";
 import { defaultProfile } from "@/lib/playing-idea/profile";
 import { isStaffArea, type StaffArea } from "@/lib/playing-idea/staff";
 import { isPositionCode, type PositionCode } from "@/lib/positions";
@@ -13,7 +13,7 @@ import { isAvailability, isQuality, type Availability, type Quality } from "./fi
 import { isAspect, type Aspect, type Opponent } from "./matches";
 import { isFoot, isScoutStatus, playerGroup, type Foot, type Ratings, type ScoutStatus } from "./scouting";
 
-type Supabase = ClubContext["supabase"];
+export type Supabase = ClubContext["supabase"];
 
 export type StaffTabContext = ClubContext & {
   team: NonNullable<ClubContext["team"]>;
@@ -485,23 +485,6 @@ export async function loadAssignmentRights(supabase: Supabase, clubId: string, u
   return { canDirect, headScoutId, isHeadScout: headScoutId === userId, canLead: canDirect || headScoutId === userId };
 }
 
-/**
- * Who may send a report to the sporting director (Scouting › Rapporter) and
- * should see the form and the "Skicka till sportchefen" buttons: everyone in
- * the recruitment team, and admins, even when they also lead scouting
- * (TJ, 2026-12-26: an admin who is also a scout found no button). A
- * sporting director or board member who isn't a scout only reads.
- */
-export async function loadSendRights(supabase: Supabase, clubId: string, userId: string, isAdmin: boolean) {
-  const [direct, scout] = await Promise.all([
-    supabase.rpc("can_direct_scouting", { p_club_id: clubId }),
-    supabase.rpc("is_scout_member", { p_club_id: clubId, p_user_id: userId }),
-  ]);
-  const canDirect = direct.data === true;
-  const isScout = scout.data === true;
-  return { canDirect, isScout, canSend: isScout || isAdmin || !canDirect };
-}
-
 /** The team's assignments, newest first, with who has them and what came back. */
 export async function loadAssignments(supabase: Supabase, teamId: string): Promise<Assignment[]> {
   const { data } = await supabase
@@ -588,22 +571,47 @@ export async function loadAssignments(supabase: Supabase, teamId: string): Promi
  * scout only their own.
  */
 export async function loadSubmissions(supabase: Supabase, teamId: string): Promise<Submission[]> {
-  const { data } = await supabase
-    .from("scout_submissions")
-    .select(
-      "id, kind, title, message, sent_by, created_at, read_at, read_by, scouted_players(id, full_name), scout_reports(id, summary, watched_on), opponent_reports(id, opponent, played_on)",
-    )
-    .eq("team_id", teamId)
-    .order("created_at", { ascending: false })
-    .limit(200);
+  const [{ data }, { data: replyRows }] = await Promise.all([
+    supabase
+      .from("scout_submissions")
+      .select(
+        "id, kind, title, message, sent_by, created_at, read_at, read_by, scouted_players(id, full_name), scout_reports(id, summary, watched_on), opponent_reports(id, opponent, played_on)",
+      )
+      .eq("team_id", teamId)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    // Read marks are only ever the signed-in person's own (RLS).
+    supabase
+      .from("scout_submission_replies")
+      .select("id, submission_id, audience, message, sent_by, created_at, scout_submission_reply_reads(user_id)")
+      .eq("team_id", teamId)
+      .order("created_at", { ascending: true })
+      .limit(500),
+  ]);
   const rows = data ?? [];
   const ids = new Set<string>();
   for (const r of rows) {
     if (r.sent_by) ids.add(r.sent_by as string);
     if (r.read_by) ids.add(r.read_by as string);
   }
+  for (const r of replyRows ?? []) if (r.sent_by) ids.add(r.sent_by as string);
   const { data: profiles } = ids.size ? await supabase.from("profiles").select("id, full_name").in("id", [...ids]) : { data: [] };
   const names = new Map((profiles ?? []).map((p) => [p.id as string, (p.full_name as string | null)?.trim() || "Ledare"]));
+  const replies = new Map<string, SubmissionReply[]>();
+  for (const r of replyRows ?? []) {
+    const list = replies.get(r.submission_id as string) ?? [];
+    list.push({
+      id: r.id as string,
+      submissionId: r.submission_id as string,
+      audience: r.audience === "team" ? "team" : "sender",
+      message: r.message as string,
+      sentBy: (r.sent_by as string | null) ?? null,
+      sentByName: r.sent_by ? (names.get(r.sent_by as string) ?? "Ledare") : "Ledare",
+      createdAt: r.created_at as string,
+      read: ((r.scout_submission_reply_reads ?? []) as unknown[]).length > 0,
+    });
+    replies.set(r.submission_id as string, list);
+  }
   return rows.flatMap((r): Submission[] => {
     if (!isSubmissionKind(r.kind)) return [];
     const sp = r.scouted_players as unknown as { id: string; full_name: string } | null;
@@ -623,6 +631,7 @@ export async function loadSubmissions(supabase: Supabase, teamId: string): Promi
         createdAt: r.created_at as string,
         readAt: (r.read_at as string | null) ?? null,
         readByName: r.read_by ? (names.get(r.read_by as string) ?? "Ledare") : null,
+        replies: replies.get(r.id as string) ?? [],
       },
     ];
   });

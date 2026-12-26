@@ -207,10 +207,15 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     "insert into opponent_reports (id, team_id, opponent) values (gen_random_uuid(), $1, 'Påhittad IK') returning id",
     [teamId],
   );
-  await db.query("insert into scout_submissions (team_id, kind, title, message, sent_by) values ($1, 'analysis', 'Analys', 'Påhittad text', $2)", [
-    teamId,
-    adminId,
-  ]);
+  const submission = await db.query<{ id: string }>(
+    "insert into scout_submissions (team_id, kind, title, message, sent_by) values ($1, 'analysis', 'Analys', 'Påhittad text', $2) returning id",
+    [teamId, adminId],
+  );
+  const reply = await db.query<{ id: string }>(
+    "insert into scout_submission_replies (submission_id, team_id, audience, message, sent_by) values ($1, $2, 'team', 'Tack', $3) returning id",
+    [submission.rows[0].id, teamId, adminId],
+  );
+  await db.query("insert into scout_submission_reply_reads (reply_id, user_id) values ($1, $2)", [reply.rows[0].id, adminId]);
   await db.query(
     "insert into opponent_report_events (id, report_id, half, second, kind, tag, label) values (gen_random_uuid(), $1, 1, 60, 'team', 'long_balls', 'Långbollar')",
     [opponentReportId],
@@ -414,6 +419,11 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   ],
   club_scout_areas: (c) => ["select count(*) from club_scout_areas where club_id = $1", [c.clubId]],
   scout_submissions: (c) => ["select count(*) from scout_submissions where team_id = $1", [c.teamId]],
+  scout_submission_replies: (c) => ["select count(*) from scout_submission_replies where team_id = $1", [c.teamId]],
+  scout_submission_reply_reads: (c) => [
+    "select count(*) from scout_submission_reply_reads where reply_id in (select id from scout_submission_replies where team_id = $1)",
+    [c.teamId],
+  ],
   club_member_roles: (c) => ["select count(*) from club_member_roles where club_id = $1", [c.clubId]],
   season_rosters: (c) => ["select count(*) from season_rosters where season_id = $1", [c.seasonId]],
   fogis_links: (c) => ["select count(*) from fogis_links where club_id = $1", [c.clubId]],

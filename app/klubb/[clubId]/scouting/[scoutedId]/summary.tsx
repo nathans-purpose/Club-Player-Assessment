@@ -30,7 +30,7 @@ export function ScoutedSummary({
   averages: Ratings;
   fit: number | null;
   userId: string;
-  /** "Skicka till sportchefen" for those who may send (the recruitment team and admins). */
+  /** "Skicka till sportchefen" on the recruitment team's side of Rapporter (lib/staff-tabs/report-view). */
   canSend?: boolean;
 }) {
   const own = player.reports.find((r) => r.authorId === userId);
