@@ -1,4 +1,4 @@
-import { goalDifference, signed, tableWindow, zoneOf, type CupGame, type LeagueTable, type TableRow } from "@/lib/table/model";
+import { goalDifference, signed, zoneOf, type CupGame, type LeagueTable, type TableRow } from "@/lib/table/model";
 
 // One league or cup table, as on Tabell and (with fewer columns) on Hem. The
 // club's own team is marked; the places that go up and down at the end of the
@@ -30,19 +30,19 @@ export function LeagueTableGrid({
   table,
   copy,
   compact = false,
-  maxRows,
+  stickyHead = false,
   caption,
 }: {
   table: Pick<LeagueTable, "rows" | "promoted" | "relegated">;
   copy: LeagueTableCopy;
   /** Hem: position, team, matches, goal difference and points only. */
   compact?: boolean;
-  /** A small card on Hem: only this many rows, around the own team. */
-  maxRows?: number;
+  /** Hem: the heading stays on top while the rows scroll under it. */
+  stickyHead?: boolean;
   caption: string;
 }) {
   const count = table.rows.length;
-  const rows = maxRows ? tableWindow(table.rows, maxRows) : table.rows;
+  const rows = table.rows;
   const head = (short: string, long: string, className = "") => (
     <th scope="col" className={`w-10 px-1.5 py-1 text-right text-[11px] font-medium text-muted ${className}`}>
       <abbr title={long} className="no-underline">
@@ -53,7 +53,7 @@ export function LeagueTableGrid({
   return (
     <table className="league-table w-full border-collapse text-sm tabular-nums">
       <caption className="sr-only">{caption}</caption>
-      <thead>
+      <thead className={stickyHead ? "sticky top-0 z-[1] bg-[color-mix(in_srgb,var(--surface)_88%,transparent)] backdrop-blur-sm" : undefined}>
         <tr className="border-b border-border">
           <th scope="col" className="w-9 px-1.5 py-1 text-left text-[11px] font-medium text-muted">
             <span className="sr-only">#</span>
