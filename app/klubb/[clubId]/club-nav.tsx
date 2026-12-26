@@ -276,11 +276,14 @@ export function MobileMenu({
   copy,
   header,
   footer,
+  pastSeason,
 }: {
   groups: NavGroups;
   copy: NavCopy;
   header?: ReactNode;
   footer?: ReactNode;
+  /** While a closed season is open: its year, shown on the button. */
+  pastSeason?: { label: string; spoken: string };
 }) {
   // The Meny button first opens a narrow bar of symbols for moving quickly
   // between the pages; its arrow opens the whole menu with settings and the
@@ -353,6 +356,15 @@ export function MobileMenu({
           <span className="absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-danger px-1 text-center text-xs font-bold text-white">
             {badge}
             <span className="sr-only"> {copy.badge}</span>
+          </span>
+        )}
+        {pastSeason && (
+          <span
+            data-testid="menu-past-season"
+            className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-300 bg-amber-100 px-1.5 text-[0.6875rem] leading-4 font-bold text-amber-900 dark:border-amber-500/40 dark:bg-amber-950 dark:text-amber-200"
+          >
+            <span aria-hidden="true">{pastSeason.label}</span>
+            <span className="sr-only">{pastSeason.spoken}</span>
           </span>
         )}
       </button>

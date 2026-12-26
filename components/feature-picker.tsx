@@ -149,7 +149,6 @@ function HomePreview({ chosen, copy }: { chosen: readonly ClubFeature[]; copy: F
       aria-label={`${copy.preview}: ${[...main, ...club].join(", ")}`}
       className="overflow-hidden rounded-xl border border-border bg-background shadow-sm"
     >
-      <div className="h-1 bg-brand-stripe" />
       <div className="flex">
         <div className="w-24 shrink-0 border-r border-border bg-surface p-2 text-[10px] leading-tight sm:w-28">
           <ul className="flex flex-col gap-0.5">

@@ -973,7 +973,7 @@ function Preview({
         style={{ ...style, fontFamily: "var(--font-body)", fontStretch: "var(--body-stretch)" }}
         className="overflow-hidden rounded-lg border border-border bg-background"
       >
-        <div className="flex items-center gap-3 border-t-4 border-b border-t-brand-stripe border-b-border bg-surface px-4 py-2">
+        <div className="flex items-center gap-3 border-b border-b-border bg-surface px-4 py-2">
           {logo && (
             // eslint-disable-next-line @next/next/no-img-element -- a local or Storage image of any size
             <img src={logo.url} alt="" className="h-9 w-auto max-w-32 object-contain" />
