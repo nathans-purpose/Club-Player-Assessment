@@ -125,7 +125,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
                   {m.role === "admin" && (
                     <>
                       <Link
-                        href={`/kom-igang/${m.clubs!.id}/spelare`}
+                        href={`/klubb/${m.clubs!.id}/trupp/lagg-till`}
                         className="inline-flex min-h-11 items-center underline"
                       >
                         {t("home.clubs.players", "Lägg till spelare")}

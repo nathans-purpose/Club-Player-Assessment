@@ -97,7 +97,7 @@ async function Players({ params }: Pick<PageProps<"/klubb/[clubId]/spelare">, "p
           />
           {role === "admin" ? (
             <Link
-              href={`/kom-igang/${clubId}/spelare`}
+              href={`/klubb/${clubId}/trupp/lagg-till`}
               className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:opacity-90"
             >
               {t("players.empty.add", "Lägg till spelare")}
