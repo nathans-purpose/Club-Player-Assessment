@@ -272,3 +272,35 @@ describe("sending internally", () => {
     expect(seen.sort()).toEqual([toCoach, toSporting].sort());
   });
 });
+
+describe("one person with several roles", () => {
+  it("a report sent as a scout to the sporting director reaches the same person as sporting director, and the answer comes back as new", async () => {
+    const both = await createUser(db, "both@example.test");
+    await db.query("insert into club_members (club_id, user_id, role) values ($1, $2, 'leader')", [clubId, both]);
+    await setRole(both, "recruitment");
+    await db.query(
+      "insert into club_member_roles (club_id, user_id, staff_role_id) select $1, $2, id from staff_roles where club_id = $1 and key = 'sporting_director'",
+      [clubId, both],
+    );
+    const sporting = (await db.query<{ id: string }>("select id from staff_roles where club_id = $1 and key = 'sporting_director'", [clubId])).rows[0].id;
+    const id = await asUser(
+      db,
+      both,
+      async (q) =>
+        (
+          await q<{ id: string }>(
+            "select send_scout_submission(p_team_id => $1, p_kind => 'analysis', p_title => 'Själv', p_message => 'Påhittad text', p_recipient_role_ids => $2::uuid[]) as id",
+            [teamId, [sporting]],
+          )
+        ).rows[0].id,
+      { commit: true },
+    );
+    const inbox = await asUser(db, both, async (q) => (await q<{ submission_id: string; read: boolean }>("select * from my_scout_inbox($1)", [teamId])).rows);
+    expect(inbox.find((r) => r.submission_id === id)?.read).toBe(false);
+    const reply = await asUser(db, both, async (q) => (await q<{ id: string }>("select reply_scout_submission($1, $2, 'sender', 'Svar till mig själv') as id", [teamId, id])).rows[0].id, {
+      commit: true,
+    });
+    const read = await asUser(db, both, async (q) => (await q("select 1 from scout_submission_reply_reads where reply_id = $1 and user_id = auth.uid()", [reply])).rowCount);
+    expect(read).toBe(0);
+  });
+});

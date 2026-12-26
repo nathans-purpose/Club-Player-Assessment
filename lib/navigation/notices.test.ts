@@ -44,7 +44,7 @@ describe("buildNotices", () => {
 
   it("tells the recruitment team about unread answers from the sporting director", () => {
     const notices = buildNotices(facts({ area: "scouting", scoutAssignments: { toDistribute: 0, mine: 0, free: 0, doneForMe: 0, unreadReplies: 1 } }));
-    expect(notices.map((n) => [n.key, n.text, n.href])).toEqual([["scout-replies", "1 nytt svar från sportchefen på era rapporter.", "/klubb/c1/scouting/rapporter"]]);
+    expect(notices.map((n) => [n.key, n.text, n.href])).toEqual([["scout-replies", "1 nytt svar på era rapporter.", "/klubb/c1/scouting/rapporter"]]);
   });
 
   it("is empty when nothing is waiting", () => {

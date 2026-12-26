@@ -83,7 +83,7 @@ async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
     label: [o.opponent as string, o.against ? `mot ${o.against as string}` : null, o.played_on as string].filter(Boolean).join(" · "),
   }));
 
-  // Your inbox: what was sent to you (never what you sent yourself).
+  // Your inbox: what was sent to your roles, also by yourself in another role.
   const inbox = submissions.filter((s) => s.toMe);
   const unread = inbox.filter((s) => !s.readByMe);
   const read = inbox.filter((s) => s.readByMe);

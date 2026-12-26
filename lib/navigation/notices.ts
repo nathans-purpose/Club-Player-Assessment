@@ -180,7 +180,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
       notices.push({
         key: "scout-replies",
         kind: "todo",
-        text: `${plural(unreadReplies, "nytt svar", "nya svar")} från sportchefen på era rapporter.`,
+        text: `${plural(unreadReplies, "nytt svar", "nya svar")} på era rapporter.`,
         href: `${club}/scouting/rapporter`,
         action: "Läs",
       });

@@ -437,7 +437,7 @@ async function loadInbox(
   teamId: string,
   today: string,
 ): Promise<ReportInbox> {
-  // What was sent to you, never what you sent yourself.
+  // What was sent to your roles, also by yourself in another role.
   const { data: inboxRows } = await supabase.rpc("my_scout_inbox", { p_team_id: teamId });
   const mine = new Map(((inboxRows ?? []) as { submission_id: string; read: boolean }[]).map((r) => [r.submission_id, r.read]));
   const count = [...mine.values()].filter((r) => !r).length;
