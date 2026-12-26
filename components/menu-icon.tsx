@@ -21,6 +21,17 @@ const ICONS: Record<MenuItem, ReactNode> = {
       <path d="M10 20a2 2 0 004 0" />
     </>
   ),
+  // A month page: the top band filled, two rings, a few days marked.
+  calendar: (
+    <>
+      <rect x="4" y="5.5" width="16" height="15" rx="2.5" />
+      <path d="M4 7.5a2 2 0 012-2h12a2 2 0 012 2V10H4z" {...soft} stroke="none" />
+      <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+      <circle cx="9" cy="14" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="14" r="1" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="17" r="1" fill="currentColor" stroke="none" />
+    </>
+  ),
   squad: (
     <>
       <circle cx="9" cy="8" r="3" {...soft} />

@@ -11,7 +11,7 @@ import { addDays, DATE_LABELS, dateOf, periodForMonth, monthOf, type SeasonCalen
 export const DAYS_BEFORE = 2;
 export const DAYS_AFTER = 13;
 
-export type CalendarEventKind = "match" | "training" | "meeting" | "board" | "season";
+export type CalendarEventKind = "match" | "training" | "meeting" | "board" | "season" | "own";
 
 /** One colour per kind, the same in the strip and its legend. */
 export const EVENT_COLORS: Record<CalendarEventKind, string> = {
@@ -20,7 +20,55 @@ export const EVENT_COLORS: Record<CalendarEventKind, string> = {
   meeting: "var(--accent)",
   board: "var(--scale-mid)",
   season: "#2f8f88",
+  own: "var(--muted)",
 };
+
+/** The kinds of match a club plays (Kalender, TJ 2026-12-26). */
+export type MatchKind = "league" | "cup" | "friendly";
+export const MATCH_KIND_LABELS: Record<MatchKind, string> = { league: "Seriematch", cup: "Cupmatch", friendly: "Träningsmatch" };
+
+export type EntryKind = "training" | "reminder" | "note" | "other";
+export type EntryAudience = "me" | "team" | "board";
+export const ENTRY_KIND_LABELS: Record<EntryKind, string> = { training: "Träning", reminder: "Påminnelse", note: "Anteckning", other: "Händelse" };
+export const AUDIENCE_LABELS: Record<EntryAudience, string> = { me: "Bara jag", team: "Lagets ledare", board: "Styrelsen" };
+
+/**
+ * What the calendar may change about an event, when it is pressed (Kalender).
+ * Recorded training, the year wheel and the season's dates are changed on
+ * their own pages and have none.
+ */
+export type CalendarEdit =
+  | {
+      type: "match";
+      id: string;
+      date: string | null;
+      time: string | null;
+      place: string | null;
+      note: string | null;
+      matchKind: MatchKind;
+      opponent: string;
+      venue: "home" | "away" | null;
+      movedFrom: string | null;
+      played: boolean;
+    }
+  | { type: "meeting"; id: string; date: string; time: string | null; place: string | null }
+  | {
+      type: "entry";
+      id: string;
+      entryKind: EntryKind;
+      title: string;
+      date: string;
+      time: string | null;
+      endTime: string | null;
+      place: string | null;
+      note: string | null;
+      audience: EntryAudience;
+      mine: boolean;
+      /** The planned training day this entry stands in for. */
+      plannedOn: string | null;
+    }
+  | { type: "planned"; date: string; period: string | null }
+  | { type: "decision"; id: string; date: string; text: string };
 
 export type CalendarEvent = {
   key: string;
@@ -35,6 +83,12 @@ export type CalendarEvent = {
   path: string | null;
   /** Planned from the training schedule rather than recorded. */
   planned?: boolean;
+  /** A cancelled training, shown struck through. */
+  cancelled?: boolean;
+  /** Where it is, shown in Kalender. */
+  place?: string | null;
+  /** What Kalender lets the member change. */
+  edit?: CalendarEdit;
 };
 
 export type CalendarDay = {
@@ -60,6 +114,8 @@ export type CalendarShow = {
 export type CalendarInput = {
   today: string;
   show: CalendarShow;
+  /** The dates to build; Hem's strip by default, a month's weeks in Kalender. */
+  dates?: readonly string[];
   matches?: readonly {
     id: string;
     playedOn: string | null;
@@ -67,6 +123,26 @@ export type CalendarInput = {
     venue: "home" | "away" | null;
     goalsFor: number | null;
     goalsAgainst: number | null;
+    kind?: MatchKind;
+    startsAt?: string | null;
+    place?: string | null;
+    comment?: string | null;
+    movedFrom?: string | null;
+  }[];
+  /** Kalender's own entries the member may read (the database decides). */
+  entries?: readonly {
+    id: string;
+    kind: EntryKind;
+    title: string;
+    onDate: string;
+    startsAt: string | null;
+    endsAt: string | null;
+    place: string | null;
+    note: string | null;
+    audience: EntryAudience;
+    mine: boolean;
+    plannedOn: string | null;
+    cancelled: boolean;
   }[];
   /** Recorded sessions (Träning › Närvaro). */
   sessions?: readonly { id: string; heldOn: string; kind: "training" | "gym" }[];
@@ -89,7 +165,7 @@ export function calendarDates(today: string, before = DAYS_BEFORE, after = DAYS_
   return Array.from({ length: before + 1 + after }, (_, i) => addDays(today, i - before));
 }
 
-const ORDER: Record<CalendarEventKind, number> = { match: 0, meeting: 1, season: 2, training: 3, board: 4 };
+const ORDER: Record<CalendarEventKind, number> = { match: 0, meeting: 1, season: 2, training: 3, board: 4, own: 5 };
 
 function shorten(text: string, max = 40): string {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
@@ -97,7 +173,7 @@ function shorten(text: string, max = 40): string {
 
 export function buildCalendar(input: CalendarInput): CalendarDay[] {
   const { today, show } = input;
-  const dates = calendarDates(today);
+  const dates = input.dates ? [...input.dates] : calendarDates(today);
   const first = dates[0];
   const last = dates[dates.length - 1];
   const inWindow = (d: string | null | undefined): d is string => Boolean(d) && d! >= first && d! <= last;
@@ -110,13 +186,30 @@ export function buildCalendar(input: CalendarInput): CalendarDay[] {
       const where = m.venue === "home" ? "H" : m.venue === "away" ? "B" : null;
       const played = m.goalsFor !== null && m.goalsAgainst !== null;
       const result = played ? ` ${m.goalsFor}–${m.goalsAgainst}` : "";
+      const kind = m.kind ?? "league";
+      const time = m.startsAt ? m.startsAt.slice(0, 5) : null;
+      const friendly = kind === "friendly" ? `${MATCH_KIND_LABELS.friendly}: ` : kind === "cup" ? "Cup: " : "";
       add(m.playedOn, {
         key: `match-${m.id}`,
         kind: "match",
         title: `${m.opponent}${where ? ` (${where})` : ""}${result}`,
-        detail: `${m.venue === "home" ? "Hemma mot" : m.venue === "away" ? "Borta mot" : "Match mot"} ${m.opponent}${played ? `, ${m.goalsFor}–${m.goalsAgainst}` : ""}`,
-        time: null,
+        detail: `${friendly}${m.venue === "home" ? "Hemma mot" : m.venue === "away" ? "Borta mot" : "Match mot"} ${m.opponent}${played ? `, ${m.goalsFor}–${m.goalsAgainst}` : ""}${m.movedFrom ? ` (flyttad från ${m.movedFrom})` : ""}`,
+        time,
         path: `matcher/${m.id}`,
+        place: m.place ?? null,
+        edit: {
+          type: "match",
+          id: m.id,
+          date: m.playedOn,
+          time,
+          place: m.place ?? null,
+          note: m.comment ?? null,
+          matchKind: kind,
+          opponent: m.opponent,
+          venue: m.venue,
+          movedFrom: m.movedFrom ?? null,
+          played,
+        },
       });
     }
   }
@@ -136,11 +229,19 @@ export function buildCalendar(input: CalendarInput): CalendarDay[] {
         path: `fys/narvaro?pass=${s.id}`,
       });
     }
+    // Training added or changed in Kalender. One that stands in for a planned day hides that day's planned training.
+    const replaced = new Set<string>();
+    for (const e of input.entries ?? []) {
+      if (e.kind !== "training") continue;
+      if (e.plannedOn) replaced.add(e.plannedOn);
+      if (!inWindow(e.onDate) || recorded.has(e.onDate)) continue;
+      add(e.onDate, entryEvent(e));
+    }
     // Coming training from the schedule (Säsong › Träningsdagar), not on match days.
     const periods = input.season?.periods ?? [];
     const preseason = input.season ? dateOf(input.season, "preseason_start") : null;
     for (const date of dates) {
-      if (date < today || recorded.has(date)) continue;
+      if (date < today || recorded.has(date) || replaced.has(date)) continue;
       if (preseason?.exact && date < preseason.date) continue;
       const matchDay = (byDate.get(date) ?? []).some((e) => e.kind === "match");
       if (matchDay) continue;
@@ -154,6 +255,7 @@ export function buildCalendar(input: CalendarInput): CalendarDay[] {
         time: null,
         path: "fys",
         planned: true,
+        edit: { type: "planned", date, period: period.name ?? null },
       });
     }
   }
@@ -195,6 +297,8 @@ export function buildCalendar(input: CalendarInput): CalendarDay[] {
         detail: [m.title, m.startsAt, m.place].filter(Boolean).join(", "),
         time: m.startsAt,
         path: `styrelse/moten/${m.id}`,
+        place: m.place,
+        edit: { type: "meeting", id: m.id, date: m.heldOn, time: m.startsAt, place: m.place },
       });
     }
     for (const item of input.wheelItems ?? []) {
@@ -220,8 +324,15 @@ export function buildCalendar(input: CalendarInput): CalendarDay[] {
         detail: `Beslut ska vara klart: ${d.text}`,
         time: null,
         path: "styrelse/beslut",
+        edit: { type: "decision", id: d.id, date: d.dueOn, text: d.text },
       });
     }
+  }
+
+  // Reminders, notes and other own entries: shown to whoever may read them, whatever the role.
+  for (const e of input.entries ?? []) {
+    if (e.kind === "training" || !inWindow(e.onDate)) continue;
+    add(e.onDate, entryEvent(e));
   }
 
   return dates.map((date) => ({
@@ -233,4 +344,40 @@ export function buildCalendar(input: CalendarInput): CalendarDay[] {
       (a, b) => ORDER[a.kind] - ORDER[b.kind] || (a.time ?? "99").localeCompare(b.time ?? "99") || a.title.localeCompare(b.title, "sv"),
     ),
   }));
+}
+
+type Entry = NonNullable<CalendarInput["entries"]>[number];
+
+function entryEvent(e: Entry): CalendarEvent {
+  const time = e.startsAt ? e.startsAt.slice(0, 5) : null;
+  const endTime = e.endsAt ? e.endsAt.slice(0, 5) : null;
+  const training = e.kind === "training";
+  const label = ENTRY_KIND_LABELS[e.kind];
+  const title = e.cancelled ? `Inställd: ${e.title}` : e.title;
+  return {
+    key: `entry-${e.id}`,
+    kind: training ? "training" : e.kind === "other" && e.audience === "board" ? "board" : "own",
+    title,
+    detail: [e.title === label ? label : `${label}: ${e.title}`, e.cancelled ? "inställd" : null, time && (endTime ? `${time}–${endTime}` : time), e.place, e.note]
+      .filter(Boolean)
+      .join(", "),
+    time,
+    path: null,
+    place: e.place,
+    cancelled: e.cancelled,
+    edit: {
+      type: "entry",
+      id: e.id,
+      entryKind: e.kind,
+      title: e.title,
+      date: e.onDate,
+      time,
+      endTime,
+      place: e.place,
+      note: e.note,
+      audience: e.audience,
+      mine: e.mine,
+      plannedOn: e.plannedOn,
+    },
+  };
 }

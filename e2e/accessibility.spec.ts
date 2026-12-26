@@ -123,6 +123,7 @@ test("club pages for an admin", async ({ page }, testInfo) => {
     ["/datahub", "Datahub"],
     ["/datahub?flik=data", "Data"],
     ["/notiser", "Notiser"],
+    ["/kalender", "Kalender"],
     ["/spelide", "Identitet"],
     ["/spelide/din-del", "Identitet, din del"],
     ["/installningar", "Inställningar"],

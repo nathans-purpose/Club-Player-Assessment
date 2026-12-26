@@ -67,6 +67,7 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
       from: stripDates[0],
       to: stripDates[stripDates.length - 1],
       show,
+      userId: context.userId,
     }),
     loadSeasonCalendar(supabase, season?.id),
   ]);

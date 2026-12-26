@@ -49,11 +49,12 @@ describe("several roles", () => {
     expect(clubMenu({ ...base, areas: ["medical", "finance"], canSeeFinance: true }).main).toEqual([
       "home",
       "notices",
+      "calendar",
       "finance",
       "training",
       "playingIdea",
     ]);
-    expect(clubMenu({ ...base, area: "medical", areas: [] }).main).toEqual(["home", "notices", "training"]);
+    expect(clubMenu({ ...base, area: "medical", areas: [] }).main).toEqual(["home", "notices", "calendar", "training"]);
   });
 
   it("notices follow every role", () => {

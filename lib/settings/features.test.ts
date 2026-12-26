@@ -29,6 +29,7 @@ describe("clubMenu with the club's parts", () => {
     expect(clubMenu({ ...base, area: null, features: ALL_FEATURES }).main).toEqual([
       "home",
       "notices",
+      "calendar",
       "squad",
       "datahub",
       "tactics",
@@ -41,7 +42,7 @@ describe("clubMenu with the club's parts", () => {
   });
   it("hides parts that are off, also from an admin's Fler sidor", () => {
     const menu = clubMenu({ ...base, area: "board", features: ["season"] });
-    expect(menu.main).toEqual(["home", "notices", "datahub", "playingIdea", "season"]);
+    expect(menu.main).toEqual(["home", "notices", "calendar", "datahub", "playingIdea", "season"]);
     expect(menu.more).toEqual(["squad"]);
   });
 });
