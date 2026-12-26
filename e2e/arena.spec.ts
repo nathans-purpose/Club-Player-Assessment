@@ -3,6 +3,9 @@ import { expect, test } from "./test";
 // The 3D arena page beside the start page (TJ, 2026-12-26). Headless browsers
 // may have no WebGL; the places and their cards work either way.
 test("the arena page shows what each role sees, and the start page is unchanged", async ({ page }) => {
+  // Reduced motion: no flights and the 3D is drawn only after a change, so
+  // a CI browser without a graphics card stays responsive.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/arena");
   await expect(page.getByRole("heading", { level: 1, name: "Samma lag. Olika platser." })).toBeVisible();
   // The buttons work once the page is live (the first dev build can take a while).
