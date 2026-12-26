@@ -787,7 +787,7 @@ export function PrioritiesCard({ base, data }: { base: string; data: Recruitment
         .map((g) => ({ ...g, level: null }));
   return (
     <Card
-      title={t("home.priorities.title", "Prioriteringar {year}").replace("{year}", String(data.year))}
+      title={t("home.priorities.title", "Prioriteringar")}
       shortTitle={t("home.priorities.short", "Prioriteringar")}
       href={list ? `${base}/scouting/uppdrag` : `${base}/scouting/planering`}
       linkLabel={list ? t("home.assignments.link", "Uppdrag") : t("home.needs.link", "Kommande säsonger")}

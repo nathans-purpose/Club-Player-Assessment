@@ -836,12 +836,9 @@ export function ScoutingCard({
   summary,
   players = [],
   tall = false,
-  inbox = null,
 }: {
   base: string;
   summary: ScoutingSummary;
-  /** The sporting director's unread reports from the recruitment team (TJ, 2026-12-25). */
-  inbox?: { count: number; items: { id: string; kind: string; title: string }[] } | null;
   /** Over two rows: the latest players on the board are listed under the steps. */
   tall?: boolean;
   /** The players on the board, for the list under each step. */
@@ -873,11 +870,7 @@ export function ScoutingCard({
       }
     >
       {total === 0 ? (
-        inbox && inbox.count > 0 ? (
-          <ScoutInbox base={base} inbox={inbox} />
-        ) : (
-          <Empty>{t("home.scouting.empty", "Inga spelare scoutade än.")}</Empty>
-        )
+        <Empty>{t("home.scouting.empty", "Inga spelare scoutade än.")}</Empty>
       ) : (
         <>
           <Big value={total} label={t("home.scouting.total", "spelare på tavlan")} />
@@ -925,7 +918,6 @@ export function ScoutingCard({
               );
             })}
           </ul>
-          {inbox && inbox.count > 0 && <ScoutInbox base={base} inbox={inbox} />}
           {tall && (
             <div className="flex min-h-0 flex-col">
               <p className="mb-1 text-xs font-medium text-muted">{t("home.scouting.latest", "Senast på tavlan")}</p>
@@ -955,29 +947,57 @@ export function ScoutingCard({
   );
 }
 
-/** "Nya rapporter": what the recruitment team has sent the sporting director and nobody has read yet. */
-function ScoutInbox({ base, inbox }: { base: string; inbox: { count: number; items: { id: string; kind: string; title: string }[] } }) {
+export type ReportInbox = {
+  unread: number;
+  items: { id: string; kind: string; title: string; from: string; sentOn: string; read: boolean }[];
+};
+
+/**
+ * Rapporter (TJ, 2026-12-26): the sporting director's own card, what the
+ * recruitment team has sent, unread first. It shows even when nothing has
+ * come in, so the way there is never hidden.
+ */
+export function ReportsCard({ base, inbox }: { base: string; inbox: ReportInbox | null }) {
   const kinds: Record<string, string> = { player: "Scoutrapport", opponent: "Motståndaranalys", analysis: "Analys" };
+  const href = `${base}/scouting/rapporter`;
+  const items = inbox?.items ?? [];
+  const unread = inbox?.unread ?? 0;
   return (
-    <div className="flex min-h-0 flex-col">
-      <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted">
-        <span className="size-2 rounded-full bg-danger" aria-hidden="true" />
-        {t("home.scouting.inbox", "Nya rapporter till dig")} ({inbox.count})
-      </p>
-      <ul className="flex flex-col">
-        {inbox.items.map((r) => (
-          <li key={r.id}>
-            <Link
-              href={`${base}/scouting/rapporter`}
-              className="-mx-1.5 flex min-h-8 items-center gap-2 rounded-lg px-1.5 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
-            >
-              <span className="min-w-0 flex-1 truncate">{r.title}</span>
-              <span className="shrink-0 text-xs text-muted">{kinds[r.kind] ?? ""}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <Card
+      title={t("home.reports.title", "Rapporter")}
+      href={href}
+      linkLabel={t("home.reports.link", "Alla rapporter")}
+      icon="scouting"
+      compact={
+        unread ? (
+          <TileValue value={unread} label={unread === 1 ? t("home.reports.tileOne", "ny") : t("home.reports.tile", "nya")} />
+        ) : (
+          <TileEmpty>{t("home.reports.tileNone", "Inga nya")}</TileEmpty>
+        )
+      }
+    >
+      <Big value={unread} label={unread === 1 ? t("home.reports.newOne", "ny rapport från rekryteringsteamet") : t("home.reports.new", "nya rapporter från rekryteringsteamet")} />
+      {items.length === 0 ? (
+        <Empty>{t("home.reports.none", "Inga rapporter än. Rekryteringsteamet skickar scoutrapporter och analyser hit från Scouting › Rapporter.")}</Empty>
+      ) : (
+        <ul className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin]">
+          {items.map((r) => (
+            <li key={r.id}>
+              <Link
+                href={href}
+                className="-mx-1.5 flex min-h-9 items-center gap-2 rounded-lg px-1.5 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+              >
+                <span className={`size-2 shrink-0 rounded-full ${r.read ? "bg-transparent" : "bg-danger"}`} aria-label={r.read ? undefined : "Oläst"} />
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate ${r.read ? "" : "font-semibold"}`}>{r.title}</span>
+                  <span className="block truncate text-xs text-muted">{[kinds[r.kind], r.from, r.sentOn].filter(Boolean).join(" · ")}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

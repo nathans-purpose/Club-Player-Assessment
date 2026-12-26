@@ -387,7 +387,7 @@ async function Assignments({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/
       <div className="grid items-stretch gap-3 lg:grid-cols-[1fr_1.25fr_1.25fr]">
         <section aria-labelledby="col-priority" className={column} data-testid="priorities">
           <h2 id="col-priority" className="font-semibold">
-            {t("assign.priorities", "Prioriteringar inför {year}").replace("{year}", String(year))}
+            {t("assign.priorities", "Prioriteringar")}
           </h2>
           {priorityList ? (
             <>

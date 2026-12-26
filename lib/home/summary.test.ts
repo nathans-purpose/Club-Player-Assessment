@@ -37,16 +37,17 @@ describe("homeLayout", () => {
     expect(homeLayout(["home", "board"], "board").map((s) => s.card)).not.toContain("finance");
   });
 
-  it("gives the sporting director a tall Scouting and a tall Datahub", () => {
+  it("gives the sporting director Rapporter over Scouting, Datahub over Trupp and Match standing (TJ, 2026-12-26)", () => {
     const menu = ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "playingIdea", "season"] as const;
     expect(homeLayout(menu, "sporting")).toEqual([
-      { card: "scouting", size: "tall" },
-      { card: "pitch", size: "tall" },
+      { card: "reports", size: "small" },
+      { card: "pitch", size: "small" },
+      { card: "match", size: "tall" },
+      { card: "scouting", size: "small" },
       { card: "squad", size: "small" },
-      { card: "match", size: "small" },
     ]);
-    // Reading Styrelse adds no fifth card: its meetings are in the calendar strip.
-    expect(homeLayout([...menu, "board"], "sporting").map((s) => s.card)).toEqual(["scouting", "pitch", "squad", "match"]);
+    // Reading Styrelse adds no card: its meetings are in the calendar strip.
+    expect(homeLayout([...menu, "board"], "sporting").map((s) => s.card)).toEqual(["reports", "pitch", "match", "scouting", "squad"]);
   });
 
   describe("with Tabell on (TJ, 2026-12-24)", () => {
@@ -63,9 +64,9 @@ describe("homeLayout", () => {
       expect(cards(homeLayout(menu.filter((m) => m !== "match"), "coaching"))).toEqual(["away", "training↕", "tactics↕", "table"]);
     });
 
-    it("gives the sporting director Scouting over Trupp, Datahub, Tabell over Match", () => {
+    it("gives the sporting director Rapporter over Scouting, Datahub over Trupp, Tabell over Match", () => {
       const menu = ["home", "notices", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea"] as const;
-      expect(cards(homeLayout(menu, "sporting"))).toEqual(["scouting", "pitch↕", "table", "squad", "match"]);
+      expect(cards(homeLayout(menu, "sporting"))).toEqual(["reports", "pitch", "table", "scouting", "squad", "match"]);
     });
 
     it("gives the board Möten and Beslut together, Årshjul over Närmaste and Tabell over Match", () => {
