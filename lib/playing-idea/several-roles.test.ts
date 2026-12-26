@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { clubMenu } from "@/lib/navigation/menu";
 import { buildNotices } from "@/lib/navigation/notices";
 import { staffAccess } from "@/lib/staff-tabs/access";
-import { canReadPart, ownParts, topLevel, writableParts, type Part, type StaffRole } from "./staff";
+import { actingRoles, canReadPart, ownParts, roleChoices, topLevel, writableParts, type Part, type StaffRole } from "./staff";
 
 // One person can hold several roles (TJ, 2026-12-25): they may do and see
 // what each of their roles may, and the menu holds every role's pages.
@@ -21,6 +21,21 @@ describe("several roles", () => {
     expect(canReadPart([MARKETING, BOARD], "goals", noRules)).toBe(true);
     expect(topLevel([HEAD, BOARD])).toBe(1);
     expect(topLevel([])).toBeNull();
+  });
+
+  it("Identitet fills in one role's part at a time, the one chosen, else the main role's (TJ, 2026-12-26)", () => {
+    const ASSISTANT = role("coaching", "assistant_coach", 3);
+    expect(actingRoles([HEAD, BOARD], null)).toEqual([HEAD]);
+    expect(actingRoles([HEAD, BOARD], "board")).toEqual([BOARD]);
+    expect(actingRoles([HEAD, BOARD], "medical")).toEqual([HEAD]);
+    expect(actingRoles([HEAD, ASSISTANT, BOARD], "coaching")).toEqual([HEAD, ASSISTANT]);
+    expect(actingRoles([], "board")).toEqual([]);
+    expect(writableParts({ myRole: actingRoles([HEAD, BOARD], null), isAdmin: true, heldRoles: [HEAD, BOARD] })).toEqual(["squad", "game", "physical"]);
+    expect(writableParts({ myRole: actingRoles([HEAD, BOARD], "board"), isAdmin: true, heldRoles: [HEAD, BOARD] })).toEqual(["club_line", "goals"]);
+    expect(roleChoices([HEAD, ASSISTANT, BOARD])).toEqual([
+      { area: "coaching", name: "head_coach" },
+      { area: "board", name: "board" },
+    ]);
   });
 
   it("the rights in Scouting, Match and Träning add up", () => {

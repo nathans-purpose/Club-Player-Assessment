@@ -1,8 +1,10 @@
 import "server-only";
+import { cookies } from "next/headers";
+import { ROLE_COOKIE } from "@/lib/home/summary";
 import type { ClubContext } from "@/lib/assessment/data";
 import { isAttributeKey, isPositionGroup, type AttributeKey, type Importance, type PositionGroup } from "./attributes";
 import type { Answers } from "./questions";
-import { isPart, writableParts, isStaffArea, isStaffLevel, type MaxLevel, type Part, type StaffRole } from "./staff";
+import { actingRoles, isPart, ownParts, roleChoices, writableParts, isStaffArea, isStaffLevel, type MaxLevel, type Part, type StaffArea, type StaffRole } from "./staff";
 
 type Supabase = ClubContext["supabase"];
 
@@ -15,6 +17,10 @@ export type Staff = {
   me: StaffRole | null;
   /** Every role the signed-in member holds, the main role first (TJ, 2026-12-25: one person can be several roles). */
   mine: StaffRole[];
+  /** The roles Identitet lets them fill in as now: one area's at a time, see actingRoles(). */
+  acting: StaffRole[];
+  /** The areas they can switch between in Identitet; more than one only with roles in several areas. */
+  choices: { area: StaffArea; name: string }[];
   members: {
     userId: string;
     name: string;
@@ -69,8 +75,12 @@ export async function loadStaff(context: Pick<ClubContext, "supabase" | "userId"
     ...roles.filter((r) => r.id === myRoleId),
     ...roles.filter((r) => r.id !== myRoleId && (extras.get(userId) ?? []).includes(r.id)),
   ];
+  // The same choice as "Byt roll" on Hem, so Hem and Identitet agree.
+  const chosenArea = (await cookies()).get(`${ROLE_COOKIE}-${club.id}`)?.value;
   return {
     roles,
+    acting: actingRoles(mine, chosenArea),
+    choices: roleChoices(mine),
     // Without a main role, the first further role stands in as main.
     me: mine[0] ?? null,
     mine,
@@ -135,7 +145,24 @@ export function heldRoles(staff: Staff): StaffRole[] {
 
 /** The parts the signed-in member fills in (see writableParts). */
 export function myWritableParts(context: Pick<ClubContext, "role">, staff: Staff): Part[] {
-  return writableParts({ myRole: staff.mine, isAdmin: context.role === "admin", heldRoles: heldRoles(staff) });
+  return writableParts({ myRole: staff.acting, isAdmin: context.role === "admin", heldRoles: heldRoles(staff) });
+}
+
+/**
+ * "Fyller i som" in Identitet's heading: the person's roles that fill in a
+ * part, one per area, and the one in use. Null with fewer than two.
+ */
+export function identityRoleSwitch(clubId: string, staff: Staff) {
+  const current = staff.acting[0]?.area;
+  if (!current) return null;
+  const choices = staff.choices.filter((c) => c.area === current || ownParts(staff.mine.filter((r) => r.area === c.area)).length > 0);
+  return choices.length > 1 ? { clubId, current, choices } : null;
+}
+
+/** The person's other role that fills in a part they only read in the role in use, for "Fyll i som …". */
+export function otherRoleFor(staff: Staff, part: Part): { area: StaffArea; name: string } | null {
+  const role = staff.mine.find((r) => !staff.acting.includes(r) && ownParts(r).includes(part));
+  return role ? { area: role.area, name: role.name } : null;
 }
 
 /** Display names of the people who wrote answers, for "Ifyllt av". */

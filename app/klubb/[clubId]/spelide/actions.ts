@@ -48,7 +48,7 @@ export async function saveAnswer(
   } else {
     if (!validateAnswer(questionKey, value)) return { ok: false, message: "Svaret kunde inte läsas. Försök igen." };
     const level = cleanMaxLevel(maxLevel);
-    if (!isPart(part) || (level !== null && (!topLevel(w.staff.mine) || !w.staff.mayRestrict[part] || !maxLevelChoices(topLevel(w.staff.mine)!).includes(level)))) {
+    if (!isPart(part) || (level !== null && (!topLevel(w.staff.acting) || !w.staff.mayRestrict[part] || !maxLevelChoices(topLevel(w.staff.acting)!).includes(level)))) {
       return { ok: false, message: "Det svaret kan inte döljas mer." };
     }
     const { error } = await supabase
@@ -84,7 +84,7 @@ export async function addNote(clubId: string, part: string, body: string, maxLev
   if (!text) return { ok: false, message: "Skriv något först." };
   if (text.length > 500) return { ok: false, message: "Högst 500 tecken." };
   const level = cleanMaxLevel(maxLevel);
-  if (level !== null && (!topLevel(w.staff.mine) || !w.staff.mayRestrict[part] || !maxLevelChoices(topLevel(w.staff.mine)!).includes(level))) {
+  if (level !== null && (!topLevel(w.staff.acting) || !w.staff.mayRestrict[part] || !maxLevelChoices(topLevel(w.staff.acting)!).includes(level))) {
     return { ok: false, message: "Den raden kan inte döljas mer." };
   }
   const { error } = await w.context.supabase
@@ -99,7 +99,7 @@ export async function setNoteVisibility(clubId: string, noteId: string, maxLevel
   const w = await writer(clubId);
   if (!w || !w.staff.me) return { ok: false, message: FAILED };
   const level = cleanMaxLevel(maxLevel);
-  if (level !== null && !maxLevelChoices(topLevel(w.staff.mine)!).includes(level)) return { ok: false, message: FAILED };
+  if (level !== null && !maxLevelChoices(topLevel(w.staff.acting)!).includes(level)) return { ok: false, message: FAILED };
   const { error, count } = await w.context.supabase
     .from("playing_idea_notes")
     .update({ max_level: level }, { count: "exact" })

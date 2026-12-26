@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { t } from "@/lib/i18n";
-import type { Staff } from "@/lib/playing-idea/data";
-import { PART_WRITERS, type Part } from "@/lib/playing-idea/staff";
+import { heldRoles, otherRoleFor, type Staff } from "@/lib/playing-idea/data";
+import { PART_WRITERS, roleWritesPart, type Part } from "@/lib/playing-idea/staff";
+import { FillInAs } from "./role-switch";
 
 /**
  * Who fills in the page's part. The role comes from the account, never picked
@@ -26,17 +27,31 @@ export function RoleBanner({
 }) {
   const box = "flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-4 py-2.5 text-sm";
   if (!canWrite) {
+    // Another of the person's roles fills it in: one press switches to it.
+    const other = otherRoleFor(staff, part);
+    // An admin who has a role of their own no longer stands in (TJ, 2026-12-26): the role goes to someone.
+    const unheld = isAdmin && !heldRoles(staff).some((r) => roleWritesPart(r, part));
     return (
       <p className={`${box} bg-surface-muted`}>
         <LockIcon />
         <span>
           {t("idea.role.readerOf", "{owner} fyller i den här delen. Du kan läsa den.").replace("{owner}", owner)}
         </span>
+        {other ? (
+          <FillInAs clubId={clubId} area={other.area} name={other.name} />
+        ) : unheld ? (
+          <>
+            <span className="text-muted">{t("idea.role.unheld", "Ingen i klubben har rollen ännu.")}</span>
+            <Link href={`/klubb/${clubId}/installningar/roller`} className="text-muted underline">
+              {t("idea.role.giveRole", "Ge rollen till någon")}
+            </Link>
+          </>
+        ) : null}
       </p>
     );
   }
   // With several roles, the one that fills in this part is named.
-  const own = staff.mine.find((r) => PART_WRITERS[part].includes(r.area)) ?? null;
+  const own = staff.acting.find((r) => PART_WRITERS[part].includes(r.area)) ?? null;
   return (
     <p className={`${box} bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]`}>
       {own ? (
