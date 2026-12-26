@@ -85,13 +85,13 @@ export type SubmissionReply = {
 /**
  * The replies that reach a person: those to a report they sent, and those to
  * the whole team when they are in the recruitment team. Their own replies
- * never land in their own inbox.
+ * land there only when they answered, in another role, a report they sent.
  */
 export function incomingReplies(submissions: Submission[], userId: string, isScout: boolean) {
   return submissions
     .flatMap((s) =>
       s.replies
-        .filter((r) => r.sentBy !== userId && (s.sentBy === userId || (r.audience === "team" && isScout)))
+        .filter((r) => s.sentBy === userId || (r.sentBy !== userId && r.audience === "team" && isScout))
         .map((r) => ({ ...r, submission: s, toMe: s.sentBy === userId && r.audience === "sender" })),
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));

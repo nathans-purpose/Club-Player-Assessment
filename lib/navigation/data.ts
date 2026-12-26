@@ -131,7 +131,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     const unreadReplies = (replyRows ?? []).filter((r) => {
       const sub = r.scout_submissions as unknown as { sent_by: string | null } | null;
       const read = ((r.scout_submission_reply_reads ?? []) as unknown[]).length > 0;
-      return !read && r.sent_by !== userId && (sub?.sent_by === userId || (r.audience === "team" && isScoutMember));
+      return !read && (sub?.sent_by === userId || (r.sent_by !== userId && r.audience === "team" && isScoutMember));
     }).length;
     const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
     const people = (r: NonNullable<typeof rows>[number]) => (r.scout_assignment_people ?? []) as { user_id: string; done_at: string | null }[];
