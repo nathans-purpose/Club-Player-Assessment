@@ -12,7 +12,6 @@ import { loadOverview } from "@/lib/overview-data";
 import { loadPlayingIdea, loadStaff, loadStoredProfile } from "@/lib/playing-idea/data";
 import { partProgress } from "@/lib/playing-idea/questions";
 import { canReadPart, IDEA_PARTS, PART_LABELS, PART_SLUGS } from "@/lib/playing-idea/staff";
-import { monthOf, periodForMonth, seasonStatusLine, weekLabel } from "@/lib/season/calendar";
 import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { daysAgo } from "@/lib/staff-tabs/fitness";
 import { loadAvailability, loadMatchesWithReports, loadSessions, seasonWindow } from "@/lib/staff-tabs/data";
@@ -60,7 +59,7 @@ export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 // with the details. The cards follow the member's role, like the menu.
 export default function HomePage({ params, searchParams }: PageProps<"/klubb/[clubId]/hem">) {
   return (
-    <main className="home-page mx-auto flex w-full flex-col gap-3 lg:flex-1 px-3 py-3 max-sm:min-h-[calc(100dvh-4px)] sm:gap-4 sm:px-4 sm:py-4">
+    <main className="home-page mx-auto flex w-full flex-col gap-(--home-gap) p-(--home-gap) lg:flex-1 max-sm:min-h-[calc(100dvh-4px)]">
       <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Home params={params} searchParams={searchParams} />
       </Suspense>
@@ -159,43 +158,26 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
   const coach = coachCards && team ? await loadCoachHome(supabase, team.id, season, matches, today) : null;
   const marks = coach ? new Map([...coach.away.map((p) => [p.id, "unavailable"] as const), ...coach.doubtful.map((p) => [p.id, "limited"] as const)]) : undefined;
   const stripDays = buildCalendar({ today, show, season: calendar, ...stripRows });
-  // Where in the season we are and this month's training days, on one line under the heading.
   const boardCard = board && cards.has("board") ? boardSummary(board, context.userId, today) : null;
   const wheel = board && boardTiles ? wheelEntries({ items: board[2], meetings: board[0], seasonDates: seasonWheelDates(wheelCalendar) }, today) : [];
-  const period = calendar ? periodForMonth(calendar.periods, monthOf(today)) : null;
-  const seasonLine = [
-    calendar ? seasonStatusLine(calendar, today) : null,
-    period && (period.weekdays.length || period.perWeek) ? `${t("home.training", "Träning")}: ${weekLabel(period)}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <EditableText as="h1" className="text-xl font-semibold" {...te("home.title", "Hem")} />
-        {homeRole && (
+      {/*
+        No "Hem" heading, season line or "Alla notiser" on a computer (TJ,
+        2026-12-26): the menu shows where you are and the bell the notices, so
+        the cards move up. A phone keeps the heading row, since the menu
+        button sits there; the role switch shows for members with several roles.
+      */}
+      <div className={`flex items-center gap-x-3 ${roles.length > 1 ? "" : "sm:sr-only"}`}>
+        <EditableText as="h1" className="text-xl font-semibold sm:sr-only" {...te("home.title", "Hem")} />
+        {homeRole && roles.length > 1 && (
           <RoleSwitch
             clubId={clubId}
             current={homeRole.area}
             roles={roles.map(({ area, name }) => ({ area, name }))}
             labels={{ button: t("home.role.switch", "Byt roll"), heading: t("home.role.heading", "Visa Hem för") }}
           />
-        )}
-        <span className="flex-1" />
-        {seasonLine && (
-          <p className="order-last w-full rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium sm:order-none sm:w-auto sm:px-3 sm:py-1 sm:text-sm" data-testid="season-line">
-            {seasonLine}
-          </p>
-        )}
-        {(nav?.notices.length ?? 0) > 0 && (
-          // With the role switch beside Hem there is no room on a phone; Notiser is in the menu there.
-          <Link
-            href={`${base}/notiser`}
-            className={`-my-2 ml-auto inline-flex min-h-11 items-center text-[13px] font-medium text-primary-ink hover:underline sm:my-0 sm:ml-0 ${homeRole ? "max-sm:hidden" : ""}`}
-          >
-            {t("home.allNotices", "Alla notiser")}
-          </Link>
         )}
       </div>
 
@@ -210,7 +192,7 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
               : t("home.todoMany", "{n} saker väntar på dig")
             ).replace("{n}", String(Math.min(todos.length, 3)))}
           >
-          <ul className="grid gap-2 md:grid-cols-3">
+          <ul className="grid gap-(--home-gap) md:grid-cols-3">
             {todos.slice(0, 3).map((n) => (
               <li key={n.key}>
                 <Link
@@ -231,7 +213,7 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
       {slots.length === 0 || (!team && !slots.some((slot) => !NEEDS_TEAM.has(slot.card))) ? (
         <EditableText as="p" className="card p-4" {...te("settings.noTeam", "Klubben har inget lag ännu.")} />
       ) : (
-        <div className="home-grid grid grid-flow-row-dense grid-cols-2 gap-2 max-sm:flex-1 max-sm:auto-rows-fr xl:flex-1 xl:auto-rows-fr sm:grid-cols-1 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="home-grid grid grid-flow-row-dense grid-cols-2 gap-(--home-gap) max-sm:flex-1 max-sm:auto-rows-fr xl:flex-1 xl:auto-rows-fr sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
           {slots
             .filter((slot) => team || !NEEDS_TEAM.has(slot.card))
             .map((slot, i, shown) => (

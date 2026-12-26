@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { switchTeam } from "./team-actions";
 
 export type SwitcherTeam = { id: string; name: string; viewOnly: boolean };
@@ -30,9 +30,10 @@ export function SwitchIcon({ className = "size-5" }: { className?: string }) {
 }
 
 /**
- * The switch button beside the club and team in the top bar. Opens a panel
- * with two tabs: Lag (the club's teams this member may open, in the club's
- * order) and Förening (the member's clubs).
+ * The club's name (or its logo) in the top bar is the switch button (TJ,
+ * 2026-12-26): it opens a panel with two tabs, Lag (the club's teams this
+ * member may open, in the club's order) and Förening (the member's clubs).
+ * The team itself is not shown in the bar; the panel marks it.
  */
 export function TeamSwitcher({
   clubId,
@@ -41,6 +42,9 @@ export function TeamSwitcher({
   clubs,
   isAdmin,
   canCreateClub = false,
+  label,
+  homeHref,
+  align = "right",
   copy,
 }: {
   clubId: string;
@@ -50,6 +54,12 @@ export function TeamSwitcher({
   isAdmin: boolean;
   /** Clubs come in by invitation for now (lib/platform). */
   canCreateClub?: boolean;
+  /** What the button shows: the club's name, or its logo. */
+  label: ReactNode;
+  /** Where the name leads when there is nothing to switch to. */
+  homeHref: string;
+  /** Which edge of the button the panel lines up with. */
+  align?: "left" | "right";
   copy: TeamSwitcherCopy;
 }) {
   const [open, setOpen] = useState(false);
@@ -85,7 +95,15 @@ export function TeamSwitcher({
 
   // With one team and one club there is nothing to switch to; admins still
   // get the button so they find where to add teams.
-  if (teams.length < 2 && clubs.length < 2 && !isAdmin) return null;
+  const nameClass =
+    "inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl px-2.5 text-[15px] font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink aria-expanded:bg-surface-muted";
+  if (teams.length < 2 && clubs.length < 2 && !isAdmin) {
+    return (
+      <Link href={homeHref} className={nameClass}>
+        {label}
+      </Link>
+    );
+  }
 
   const row =
     "flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm hover:bg-surface-muted aria-[current=true]:bg-primary/10 aria-[current=true]:font-semibold focus-visible:outline-2 focus-visible:outline-primary-ink";
@@ -93,24 +111,28 @@ export function TeamSwitcher({
     "min-h-10 flex-1 rounded-lg px-3 text-sm font-medium text-muted aria-selected:bg-surface aria-selected:text-foreground aria-selected:shadow-sm focus-visible:outline-2 focus-visible:outline-primary-ink";
 
   return (
-    <div ref={wrap} className="relative">
+    <div ref={wrap} className="relative min-w-0">
       <button
         ref={button}
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={copy.button}
+        aria-haspopup="true"
         title={copy.button}
         onClick={() => setOpen((o) => !o)}
         data-testid="team-switcher"
-        className="inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink aria-expanded:bg-surface-muted aria-expanded:text-foreground"
+        className={`group ${nameClass} max-w-full`}
       >
-        <SwitchIcon />
+        {label}
+        <span className="sr-only">, {copy.button}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 shrink-0 text-muted transition-transform group-aria-expanded:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </button>
       <div
         id={panelId}
         hidden={!open}
-        className="absolute left-0 top-full z-50 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-surface p-1.5 shadow-xl"
+        className={`absolute top-full z-50 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-surface p-1.5 shadow-xl ${align === "right" ? "right-0" : "left-0"}`}
       >
         <div role="tablist" aria-label={copy.button} className="glass glass-tabs mb-1.5 flex gap-1 rounded-full p-1">
           <button type="button" role="tab" aria-selected={tab === "teams"} onClick={() => setTab("teams")} className={tabClass}>

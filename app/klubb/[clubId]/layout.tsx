@@ -23,6 +23,7 @@ import { canCreateClub } from "@/lib/platform";
 import { TeamSwitcher } from "./team-switcher";
 import { loadBoardAccess } from "@/lib/board/data";
 import { MeetingReminder, type ReminderMeeting } from "./meeting-reminder";
+import { ScrollMark } from "./scroll-mark";
 
 export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[clubId]">) {
   return (
@@ -40,9 +41,15 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
           button left of the page's heading. Club, season and settings are in
           the menu there.
         */}
-        <header className="sticky top-0 z-40 border-t-4 border-b border-t-brand-stripe border-b-[var(--glass-edge)] bg-surface/95 max-sm:static max-sm:border-b-0 max-sm:bg-transparent">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-4 py-2 max-sm:block max-sm:h-0 max-sm:p-0">
-            <div className="flex min-w-0 items-center gap-3">
+        {/*
+          The top bar has no background of its own (TJ, 2026-12-26): it looks
+          like the rest of the page, and gets the glass only once the page has
+          scrolled under it. The logo sits right above the folded side menu;
+          the club's name, the year and the gear are on the right.
+        */}
+        <header className="club-topbar sticky top-0 z-40 border-t-4 border-t-brand-stripe max-sm:static">
+          <div className="flex items-center justify-between gap-x-3 py-2 pr-4 pl-4 lg:pl-3 max-sm:block max-sm:h-0 max-sm:p-0">
+            <div className="flex min-w-0 items-center gap-3 lg:w-[4.25rem] lg:justify-center">
               {/* Reads the URL and the user's role, so it streams in after the static shell. */}
               <Suspense fallback={null}>
                 <div className="lg:hidden max-sm:absolute max-sm:top-2.5 max-sm:left-3 max-sm:z-30">
@@ -53,19 +60,20 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
                 <MetalSymbol className="h-8 w-[2.1rem]" scale={1} speed={0.5} intro={false} />
               </Link>
             </div>
-            <Suspense fallback={null}>
-              <div className="max-sm:hidden">
-                <ClubBadge params={params} />
-              </div>
-            </Suspense>
             {/* On a phone only the Spara / Ångra bar (fixed at the bottom) shows from here. */}
-            <div className="flex items-center justify-end gap-1">
+            <div className="flex min-w-0 items-center justify-end gap-1">
+              <Suspense fallback={null}>
+                <div className="min-w-0 max-sm:hidden">
+                  <ClubBadge params={params} />
+                </div>
+              </Suspense>
               <Suspense fallback={null}>
                 <TopLinks params={params} />
               </Suspense>
             </div>
           </div>
         </header>
+        <ScrollMark />
         <div className="flex flex-1">
           <SideRail
             copy={{ pin: t("nav.pin", "Håll menyn öppen"), unpin: t("nav.unpin", "Minimera menyn") }}
@@ -123,11 +131,11 @@ async function ClubTheme({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
 }
 
 /**
- * Which club, team and season the person is in, centred in the top bar: the
- * club's main logo (or its crest from Kom igång), the club's name, the team
- * (its level, e.g. Herr A) and the season.
+ * Which club and season the person is in: the club's name, or its logo once
+ * it has one, opens the switch panel (Lag, Förening); the year beside it is
+ * the season picker. The team (Herr A, U19 …) is not shown (TJ, 2026-12-26).
  */
-async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
+async function ClubBadge({ params, align = "right" }: Pick<LayoutProps<"/klubb/[clubId]">, "params"> & { align?: "left" | "right" }) {
   const { clubId } = await params;
   const context = await loadClubContext(clubId);
   if (!context) return null;
@@ -144,9 +152,17 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
   const clubs = (memberships ?? [])
     .flatMap((m) => (m.clubs ? [m.clubs] : []))
     .sort((a, b) => a.name.localeCompare(b.name, "sv"));
+  const label = src ? (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a club's own file from Storage, any size */}
+      <img src={src} alt="" className="h-8 w-auto max-w-28 shrink-0 object-contain" />
+      <span className="sr-only">{context.club.name}</span>
+    </>
+  ) : (
+    <span className="min-w-0 truncate">{context.club.name}</span>
+  );
   return (
-    <div className="flex min-w-0 items-center justify-center gap-1" data-testid="club-badge">
-      {/* Switch team (Herr A, U19 …) or club: left of the name, away from the year. */}
+    <div className="flex min-w-0 items-center gap-1" data-testid="club-badge">
       <TeamSwitcher
         clubId={clubId}
         teamId={context.team?.id ?? null}
@@ -154,6 +170,9 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
         clubs={clubs}
         isAdmin={context.role === "admin"}
         canCreateClub={mayCreateClub}
+        label={label}
+        homeHref={`/klubb/${clubId}/hem`}
+        align={align}
         copy={{
           button: t("switcher.button", "Byt lag eller förening"),
           teams: t("switcher.teams", "Lag"),
@@ -165,24 +184,6 @@ async function ClubBadge({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "param
           noOtherTeams: t("switcher.noOtherTeams", "Föreningen har bara ett lag än."),
         }}
       />
-      <Link
-        href={`/klubb/${clubId}/hem`}
-        className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
-      >
-        {src && (
-          // eslint-disable-next-line @next/next/no-img-element -- a club's own file from Storage, any size
-          <img src={src} alt="" className="h-8 w-auto max-w-24 shrink-0 object-contain" />
-        )}
-        {/* On a phone the team is what changes, so it takes the club name's place. */}
-        <span className={`min-w-0 truncate text-[15px] font-semibold ${context.team?.name ? "hidden md:inline" : ""}`}>
-          {context.club.name}
-        </span>
-        {context.team?.name && (
-          <span className="min-w-0 truncate text-[15px] font-semibold md:shrink-0 md:text-sm md:font-normal md:text-muted">
-            {context.team.name}
-          </span>
-        )}
-      </Link>
       {/* The year, with a calendar, is the season picker: says which season is on screen and opens earlier ones. */}
       {context.season && (
         <SeasonPicker
@@ -409,7 +410,7 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
     <MobileMenu
       groups={groups}
       copy={copy}
-      header={<ClubBadge params={params} />}
+      header={<ClubBadge params={params} align="left" />}
       footer={<PhoneMenuFooter clubId={clubId} />}
     />
   );
