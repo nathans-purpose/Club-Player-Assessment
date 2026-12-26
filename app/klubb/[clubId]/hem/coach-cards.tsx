@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { shortDate } from "@/lib/board/model";
 import type { CoachHome } from "@/lib/home/coach-data";
+import { InfoLine } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { dayLabel } from "@/lib/marketing/model";
 import { Card, Empty, TileEmpty } from "./cards";
@@ -121,10 +122,11 @@ export function NextOpponentCard({ base, data, today }: { base: string; data: Co
           </div>
           {!report ? (
             <div className="flex flex-1 flex-col justify-center gap-2 rounded-xl border border-dashed border-border p-3 text-sm" data-testid="opponent-empty">
-              <p className="font-medium">{t("home.nextOpponent.noReport", "Ingen rapport om {team} än.").replace("{team}", next.opponentName)}</p>
-              <p className="text-muted">
-                {t("home.nextOpponent.noReportHint", "När en scout eller analytiker har sett dem syns nyckelorden och bedömningen här.")}
-              </p>
+              <InfoLine
+                className="font-medium"
+                text={t("home.nextOpponent.noReport", "Ingen rapport om {team} än.").replace("{team}", next.opponentName)}
+                info={t("home.nextOpponent.noReportHint", "När en scout eller analytiker har sett dem syns nyckelorden och bedömningen här.")}
+              />
             </div>
           ) : (
             <div

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
 import { loadBoardAccess, loadBudget } from "@/lib/board/data";
 import { APP_NAME } from "@/lib/config";
+import { InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { loadPlayingIdea, loadStaff, identityRoleSwitch, loadStoredProfile, myWritableParts } from "@/lib/playing-idea/data";
 import { partProgress } from "@/lib/playing-idea/questions";
@@ -121,16 +122,18 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
       <IdentityHeader kicker={[club.name, team.name].join(" · ")} showMine roleSwitch={identityRoleSwitch(clubId, staff)} />
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         <section className="card card-glow flex flex-col gap-3 p-4 lg:col-span-4">
-          <h2 className="text-sm font-semibold">{t("idea.mine.title", "Din del")}</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold">{t("idea.mine.title", "Din del")}</h2>
+            <InfoTip label={t("common.explain", "Förklaring")}>
+              {t("idea.mine.body", "Här finns bara det din roll fyller i. Resten fyller de andra rollerna i, och allt syns under Översikt.")}
+            </InfoTip>
+          </div>
           <p className="text-sm">
             {me ? (
               <>
                 {t("idea.mine.role", "Du fyller i som")} <strong>{staff.acting.map((r) => r.name).join(" och ")}</strong>.{" "}
               </>
             ) : null}
-            <span className="text-muted">
-              {t("idea.mine.body", "Här finns bara det din roll fyller i. Resten fyller de andra rollerna i, och allt syns under Översikt.")}
-            </span>
           </p>
           <Meter done={all.filter((s) => s.status === "done").length} total={all.length} />
           {!gameStarted && writable.includes("game") ? (

@@ -268,15 +268,17 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
 
       {profile && ideaGroup && ideaFit && (
         <section aria-labelledby="idea-heading" className="flex flex-col gap-3">
-          <h2 id="idea-heading" className="text-lg font-semibold">
-            {t("combined.idea", "Passar identiteten")}
-          </h2>
-          <p className="text-sm text-muted">
-            {t(
-              "combined.ideaHint",
-              "Snittet av ledarnas betyg på det identiteten kräver av en {group}. Viktiga egenskaper väger dubbelt.",
-            ).replace("{group}", t(`positionGroup.${ideaGroup}`, POSITION_GROUP_LABELS[ideaGroup]).toLowerCase())}
-          </p>
+          <div className="flex items-center gap-2">
+            <h2 id="idea-heading" className="text-lg font-semibold">
+              {t("combined.idea", "Passar identiteten")}
+            </h2>
+            <InfoTip label={t("common.explain", "Förklaring")}>
+              {t(
+                "combined.ideaHint",
+                "Snittet av ledarnas betyg på det identiteten kräver av en {group}. Viktiga egenskaper väger dubbelt.",
+              ).replace("{group}", t(`positionGroup.${ideaGroup}`, POSITION_GROUP_LABELS[ideaGroup]).toLowerCase())}
+            </InfoTip>
+          </div>
           <Tile label={t("combined.ideaFit", "Passar identiteten")}>
             <ScoreValue value={ideaFit.score} large />
             <span className="mt-1 block text-sm text-muted">

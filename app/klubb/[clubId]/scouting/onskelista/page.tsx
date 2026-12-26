@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { APP_NAME } from "@/lib/config";
-import { InfoTip } from "@/components/info-tip";
+import { InfoLine, InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
 import { shortDay } from "@/lib/staff-tabs/assignments";
@@ -57,11 +57,15 @@ async function Wishlist({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/ons
       </div>
       {groups.length === 0 ? (
         <section className={card}>
-          <p className="text-sm text-muted">
-            {view.side === "director"
-              ? t("scouting.wishlist.emptyDirector", "Inga spelare än. Tryck på Lägg på önskelistan vid en scoutrapport under Rapporter när alla är överens.")
-              : t("scouting.wishlist.empty", "Inga spelare än. Sportchefen lägger spelare här när alla är överens.")}
-          </p>
+          <InfoLine
+            className="text-sm text-muted"
+            text={t("scouting.wishlist.empty.short", "Inga spelare än.")}
+            info={
+              view.side === "director"
+                ? t("scouting.wishlist.emptyDirector.info", "Tryck på Lägg på önskelistan vid en scoutrapport under Rapporter när alla är överens.")
+                : t("scouting.wishlist.empty.info", "Sportchefen lägger spelare här när alla är överens.")
+            }
+          />
         </section>
       ) : (
         <div className="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">

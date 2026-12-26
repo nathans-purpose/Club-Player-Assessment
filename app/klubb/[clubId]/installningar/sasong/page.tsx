@@ -5,6 +5,7 @@ import { EditableText } from "@/components/text-edit";
 import { SeasonCalendarForm } from "@/components/season-calendar-form";
 import { requireClubAdmin } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
+import { InfoLine } from "@/components/info-tip";
 import { t, te } from "@/lib/i18n";
 import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { SeasonFormatForm } from "./season-format-form";
@@ -36,15 +37,14 @@ async function SeasonSettings({ params }: Pick<PageProps<"/klubb/[clubId]/instal
       </div>
       {context.activeSeason && (
         <div className="card flex flex-wrap items-center gap-3 p-4">
-          <p className="flex-1 text-sm">
-            {t("chapter.settings.now", "Säsong {label} pågår.").replace("{label}", context.activeSeason.label)}{" "}
-            <span className="text-muted">
-              {t(
-                "chapter.settings.about",
-                "När den är slut startar ni nästa som ett nytt kapitel. Gör ingen det, startar appen den själv när den nya säsongen börjar.",
-              )}
-            </span>
-          </p>
+          <InfoLine
+            className="flex-1 text-sm"
+            text={t("chapter.settings.now", "Säsong {label} pågår.").replace("{label}", context.activeSeason.label)}
+            info={t(
+              "chapter.settings.about",
+              "När den är slut startar ni nästa som ett nytt kapitel. Gör ingen det, startar appen den själv när den nya säsongen börjar.",
+            )}
+          />
           <Link
             href={`/klubb/${clubId}/ny-sasong`}
             className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 font-semibold text-primary-ink hover:bg-surface-muted"

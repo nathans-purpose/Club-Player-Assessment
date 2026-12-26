@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
-import { InfoTip } from "@/components/info-tip";
+import { InfoLine, InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { OPPONENTS_DENIED, requireOpponentScouting } from "@/lib/opponent-scouting/context";
@@ -37,6 +37,9 @@ async function Opponents({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/mot
               "Scouta kommande motståndare direkt från läktaren. Starta klockan vid avspark och tryck på färdiga knappar, så får varje notering rätt matchminut. Efteråt blir det en kort rapport som tränarna kan läsa.",
             )}
           />
+          <p className="mt-2">
+            {t("opponents.privacy", "Spelare noteras med tröjnummer, inte namn. Rapporterna tas bort automatiskt 12 månader efter matchen.")}
+          </p>
         </InfoTip>
       </div>
     </div>
@@ -66,7 +69,11 @@ async function Opponents({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/mot
       </div>
 
       {reports.length === 0 ? (
-        <p className={`${card} text-muted`}>{t("opponents.empty", "Inga rapporter än. Starta en livrapport när du ser en kommande motståndare spela.")}</p>
+        <InfoLine
+          className={`${card} text-muted`}
+          text={t("opponents.empty.short", "Inga rapporter än.")}
+          info={t("opponents.empty.info", "Starta en livrapport när du ser en kommande motståndare spela.")}
+        />
       ) : (
         <section aria-labelledby="opponent-reports" className={card}>
           <h2 id="opponent-reports" className="mb-2 text-lg font-semibold">
@@ -106,9 +113,6 @@ async function Opponents({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/mot
           </ul>
         </section>
       )}
-      <p className="text-sm text-muted">
-        {t("opponents.privacy", "Spelare noteras med tröjnummer, inte namn. Rapporterna tas bort automatiskt 12 månader efter matchen.")}
-      </p>
     </>
   );
 }
