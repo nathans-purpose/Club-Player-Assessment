@@ -128,6 +128,7 @@ test("club pages for an admin", async ({ page }, testInfo) => {
     ["/spelide/din-del", "Identitet, din del"],
     ["/installningar", "Inställningar"],
     ["/installningar/hem", "Anpassa Hem"],
+    ["/installningar/meny", "Anpassa menyn"],
     ["/installningar/kategorier", "Bedömningskategorier"],
     ["/installningar/positioner", "Positioner på planen"],
     ["/installningar/sa-raknas-det", "Så räknas det"],

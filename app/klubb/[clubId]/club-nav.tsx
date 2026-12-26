@@ -18,7 +18,9 @@ export type NavLink = {
   /** The item's own pages (Möten, Beslut, Årshjul under Styrelse): shown under it in the menu. */
   subs?: NavSubLink[];
 };
-export type NavGroups = { main: NavLink[]; club: NavLink[]; more: NavLink[] };
+/** The menu's parts in the member's order (Anpassa menyn); an empty name has no heading. */
+export type NavSection = { name: string; links: NavLink[] };
+export type NavGroups = { sections: NavSection[]; more: NavLink[] };
 export type NavCopy = {
   label: string;
   club: string;
@@ -217,13 +219,12 @@ export function SideMenu({
           className="pointer-events-none absolute top-0 left-0 z-0 rounded-2xl border border-[var(--glass-edge)] bg-[linear-gradient(100deg,color-mix(in_srgb,var(--primary)_16%,var(--surface)),color-mix(in_srgb,var(--accent)_7%,var(--surface)))]"
         />
       )}
-      <ul className={list}>{groups.main.map(link)}</ul>
-      {groups.club.length > 0 && (
-        <>
-          {heading(copy.club)}
-          <ul className={list}>{groups.club.map(link)}</ul>
-        </>
-      )}
+      {groups.sections.map((section, i) => (
+        <div key={`${i}-${section.name}`} className="contents">
+          {section.name ? heading(section.name) : i > 0 ? <div aria-hidden="true" className={tiles ? "mt-3" : "mt-5"} /> : null}
+          <ul className={list}>{section.links.map(link)}</ul>
+        </div>
+      ))}
       {groups.more.length > 0 && (
         <details open={moreOpen} className={`${tiles ? "mt-2" : "mt-5"} [&_summary::-webkit-details-marker]:hidden`}>
           <summary className="relative flex min-h-11 cursor-pointer list-none items-center justify-between overflow-hidden rounded-lg px-3 text-xs font-medium whitespace-nowrap text-muted hover:bg-surface-muted">
@@ -295,7 +296,8 @@ export function MobileMenu({
   const pathname = usePathname();
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const badge = groups.main.reduce((sum, l) => sum + (l.badge ?? 0), 0);
+  const all = groups.sections.flatMap((section) => section.links);
+  const badge = all.reduce((sum, l) => sum + (l.badge ?? 0), 0);
   const current = useCurrent();
 
   // Close after following a link.
@@ -387,7 +389,7 @@ export function MobileMenu({
           >
             <MetalSymbol className="mb-3 ml-[0.4rem] h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
             <nav aria-label={copy.quick} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
-              {[...groups.main, ...groups.club].map((l) => (
+              {all.map((l) => (
                 <QuickLink key={l.item} link={l} copy={copy} nav={current} />
               ))}
             </nav>

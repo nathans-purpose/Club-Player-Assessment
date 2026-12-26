@@ -11,6 +11,7 @@ import { confirmWindow, dateOf, formatSeasonDate } from "@/lib/season/calendar";
 import { canConfirmSquad, loadSeasonCalendar, loadSquadDecisions } from "@/lib/season/calendar-data";
 import { nextSeason, startState } from "@/lib/season/chapter";
 import type { StaffArea } from "@/lib/playing-idea/staff";
+import { cleanSections, type MenuSection } from "./layout";
 import { clubMenu, type Menu } from "./menu";
 import { buildNotices, type Notice } from "./notices";
 
@@ -25,6 +26,8 @@ export type ClubNavData = {
   /** The signed-in person's name (or e-mail), shown with the role at the bottom of the menu. */
   personName: string | null;
   menu: Menu;
+  /** The member's own order and headings for the menu (Anpassa menyn), or null for the standard menu. */
+  menuLayout: MenuSection[] | null;
   /**
    * The menu of the main role alone: Hem lays its cards out by it, so a head
    * coach who also sits on the board keeps the coach's even Hem. The further
@@ -63,7 +66,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   const canMarket = (await supabase.rpc("can_manage_marketing", { p_club_id: clubId })).data === true;
   const players = team ? await loadPlayers(supabase, team.id) : [];
   const playerIds = players.map((p) => p.id);
-  const [me, mine, availability, matches, targets, profile, invites, calendar, myDecisions] = await Promise.all([
+  const [me, mine, availability, matches, targets, profile, invites, calendar, myDecisions, ownMenu] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     season
       ? supabase.from("assessments").select("player_id, status").eq("season_id", season.id).eq("leader_id", userId)
@@ -101,6 +104,8 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
           .neq("status", "done")
           .is("dropped_on", null)
       : Promise.resolve({ data: null }),
+    // The member's own order and headings in the side menu (Anpassa menyn).
+    supabase.from("menu_layouts").select("sections").eq("club_id", clubId).eq("user_id", userId).maybeSingle(),
   ]);
 
   // Scouting assignments: the head scout passes new ones on, scouts do theirs,
@@ -264,6 +269,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     roleName: role ? role.names.join(" · ") : null,
     personName: (me.data?.full_name as string | null) || null,
     menu: clubMenu({ ...menuInput, areas }),
+    menuLayout: ownMenu.data ? cleanSections(ownMenu.data.sections) : null,
     homeMenu: areas.length > 1 && area ? clubMenu({ ...menuInput, areas: [area], ...mainOnly }).main : clubMenu({ ...menuInput, areas }).main,
     homeRoles,
     // Someone who may only look at this team has nothing to do here.
