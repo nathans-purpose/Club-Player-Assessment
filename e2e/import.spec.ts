@@ -64,4 +64,27 @@ test("an admin imports the squad from a file, reviews it and saves", async ({ pa
   await page.screenshot({ path: testInfo.outputPath("import.png"), fullPage: true });
   await page.getByRole("button", { name: "Spara 4 spelare" }).click();
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/ledare$/);
+
+  // Later, Trupp adds players on its own page, with the same upload and
+  // review but no Kom igång steps, and goes back to the squad list.
+  const clubId = page.url().match(/kom-igang\/([0-9a-f-]+)\//)![1];
+  await page.goto(`/klubb/${clubId}/trupp/lagg-till`);
+  await expect(page.getByRole("heading", { name: "Lägg till spelare", level: 1 })).toBeVisible();
+  await expect(page.getByText("4 spelare finns redan i truppen.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Kom igång", { exact: false })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Avbryt" })).toHaveAttribute("href", `/klubb/${clubId}/trupp`);
+  await page.getByLabel("Välj fil").setInputFiles(path.join(__dirname, "fixtures/trupp.csv"));
+  await expect(page.getByText("5 spelare hittades i trupp.csv.")).toBeVisible({ timeout: 30_000 });
+  // Everyone already saved shows up as a duplicate.
+  await expect(rows.nth(0)).toContainText("Dubblett");
+  await expectNoHorizontalScroll(page);
+  await page.screenshot({ path: testInfo.outputPath("trupp-lagg-till.png"), fullPage: true });
+  for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Ta bort spelare 1" }).click();
+  await page.getByRole("button", { name: "+ Lägg till spelare" }).click();
+  await page.getByLabel("Nr, Spelare 1").fill("99");
+  await page.getByLabel("Namn, Spelare 1").fill("Ny Spelaresson");
+  await page.getByLabel("Lagdel, Spelare 1").selectOption("AN");
+  await page.getByRole("button", { name: "Spara 1 spelare" }).click();
+  await expect(page).toHaveURL(new RegExp(`/klubb/${clubId}/trupp$`));
+  await expect(page.getByRole("row", { name: /Ny Spelaresson/ })).toBeVisible();
 });

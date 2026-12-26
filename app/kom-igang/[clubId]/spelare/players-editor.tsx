@@ -6,7 +6,7 @@ import type { ImportedRow, UncertainField } from "@/lib/players/import/schema";
 import { parsePlayerLines } from "@/lib/players/parse";
 import { needsCheck, reviewStatuses, type ReviewRow, type ReviewStatus } from "@/lib/players/review";
 import { SQUAD_GROUPS, type SquadGroup } from "@/lib/players/squad-groups";
-import { savePlayers, type SavePlayersState } from "./actions";
+import type { SavePlayersState } from "./actions";
 import { FileImport, type FileImportCopy } from "./file-import";
 
 type Copy = Record<
@@ -75,11 +75,15 @@ const emptyRow = (): Row => ({ key: nextKey++, shirtNumber: "", fullName: "", sq
 export function PlayersEditor({
   clubId,
   existing,
+  save,
   skipHref,
   copy,
 }: {
   clubId: string;
   existing: { shirtNumber: string | null; fullName: string }[];
+  /** Server action that saves the rows: Kom igång's or Trupp's own. */
+  save: (prev: SavePlayersState, formData: FormData) => Promise<SavePlayersState>;
+  /** Where "Hoppa över" (Kom igång) or "Avbryt" (Trupp) goes. */
   skipHref: string;
   copy: Copy;
 }) {
@@ -90,7 +94,7 @@ export function PlayersEditor({
   const [removed, setRemoved] = useState<{ row: Row; index: number } | null>(null);
   const [hasImported, setHasImported] = useState(false);
   const [clientError, setClientError] = useState("");
-  const [state, formAction, pending] = useActionState<SavePlayersState, FormData>(savePlayers.bind(null, clubId), {
+  const [state, formAction, pending] = useActionState<SavePlayersState, FormData>(save, {
     status: "idle",
   });
   const focusKey = useRef<number | null>(null);
