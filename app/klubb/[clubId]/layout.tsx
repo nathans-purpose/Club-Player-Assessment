@@ -36,17 +36,17 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
           <ClubTheme params={params} />
         </Suspense>
         {/*
-          On a phone there is no bar: only the club's stripe, and the menu
-          button left of the page's heading. Club, season and settings are in
-          the menu there.
+          On a phone there is no bar: only the menu button left of the page's
+          heading. Club, season and settings are in the menu there.
         */}
         {/*
           The top bar has no background of its own (TJ, 2026-12-26): it looks
           like the rest of the page, and gets the glass only once the page has
-          scrolled under it. The logo sits right above the folded side menu;
-          the club's name, the year and the gear are on the right.
+          scrolled under it, and no coloured stripe above it (TJ, 2026-12-26).
+          The logo sits right above the folded side menu; the club's name, the
+          year and the gear are on the right.
         */}
-        <header className="club-topbar sticky top-0 z-40 border-t-4 border-t-brand-stripe max-sm:static">
+        <header className="club-topbar sticky top-0 z-40 max-sm:static">
           <div className="flex items-center justify-between gap-x-3 py-2 pr-4 pl-4 lg:pl-3 max-sm:block max-sm:h-0 max-sm:p-0">
             <div className="flex min-w-0 items-center gap-3 lg:w-[4.25rem] lg:justify-center">
               {/* Reads the URL and the user's role, so it streams in after the static shell. */}
