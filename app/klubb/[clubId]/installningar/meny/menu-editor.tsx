@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useState, useTransition, type DragEvent } from "react";
 import { MenuIcon as Icon } from "@/components/menu-icon";
-import { MAX_SECTION_NAME, MAX_SECTIONS, sameSections, type MenuSection } from "@/lib/navigation/layout";
+import {
+  MAX_SECTION_NAME,
+  MAX_SECTIONS,
+  sameSections,
+  type MenuSection,
+} from "@/lib/navigation/layout";
 import type { MenuItem } from "@/lib/navigation/menu";
 import { resetMenuLayout, saveMenuLayout } from "./actions";
 
@@ -30,7 +35,10 @@ export function MenuEditor({
   moreCount: number;
 }) {
   const [sections, setSections] = useState<MenuSection[]>(initial);
-  const [status, setStatus] = useState<{ kind: "idle" | "saved" | "error"; text?: string }>({ kind: "idle" });
+  const [status, setStatus] = useState<{
+    kind: "idle" | "saved" | "error";
+    text?: string;
+  }>({ kind: "idle" });
   const [pending, startTransition] = useTransition();
   const [dragging, setDragging] = useState<Drag>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -43,7 +51,11 @@ export function MenuEditor({
     setStatus({ kind: "idle" });
     startTransition(async () => {
       const result = await saveMenuLayout(clubId, next);
-      setStatus(result.ok ? { kind: "saved", text: "Sparat. Menyn ser ut så här nu." } : { kind: "error", text: result.message });
+      setStatus(
+        result.ok
+          ? { kind: "saved", text: "Sparat. Menyn ser ut så här nu." }
+          : { kind: "error", text: result.message },
+      );
     });
   }
 
@@ -57,7 +69,10 @@ export function MenuEditor({
 
   /** Puts an item in a part, before another item or last. */
   const put = (item: MenuItem, s: number, before: MenuItem | null) => {
-    const next = sections.map((x) => ({ ...x, items: x.items.filter((i) => i !== item) }));
+    const next = sections.map((x) => ({
+      ...x,
+      items: x.items.filter((i) => i !== item),
+    }));
     const items = next[s].items;
     const at = before ? items.indexOf(before) : -1;
     items.splice(at < 0 ? items.length : at, 0, item);
@@ -117,14 +132,19 @@ export function MenuEditor({
     commit(sections.map((x, i) => (i === s ? { ...x, name: clean } : x)));
   };
 
-  const allTogether = () => commit([{ name: "", items: sections.flatMap((s) => s.items) }]);
+  const allTogether = () =>
+    commit([{ name: "", items: sections.flatMap((s) => s.items) }]);
 
   const reset = () => {
     setSections(standard);
     setStatus({ kind: "idle" });
     startTransition(async () => {
       const result = await resetMenuLayout(clubId);
-      setStatus(result.ok ? { kind: "saved", text: "Menyn är som från början igen." } : { kind: "error", text: result.message });
+      setStatus(
+        result.ok
+          ? { kind: "saved", text: "Menyn är som från början igen." }
+          : { kind: "error", text: result.message },
+      );
     });
   };
 
@@ -146,14 +166,26 @@ export function MenuEditor({
   });
 
   const total = sections.reduce((n, s) => n + s.items.length, 0);
-  const sectionTitle = (s: MenuSection, i: number) => s.name || (i === 0 ? "Överst" : "Utan rubrik");
+  const sectionTitle = (s: MenuSection, i: number) =>
+    s.name || (i === 0 ? "Överst" : "Utan rubrik");
 
   return (
     <div className="menu-editor flex flex-col gap-4">
       <div className="card flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
         <h1 className="text-lg font-semibold">Anpassa menyn</h1>
-        <p className="text-sm text-muted" role="status" aria-live="polite" data-testid="menu-editor-status">
-          {pending ? "Sparar …" : status.kind === "error" ? <span className="text-danger">{status.text}</span> : status.text}
+        <p
+          className="text-sm text-muted"
+          role="status"
+          aria-live="polite"
+          data-testid="menu-editor-status"
+        >
+          {pending ? (
+            "Sparar …"
+          ) : status.kind === "error" ? (
+            <span className="text-danger">{status.text}</span>
+          ) : (
+            status.text
+          )}
         </p>
         <div className="ml-auto flex flex-wrap gap-2">
           <button
@@ -164,7 +196,10 @@ export function MenuEditor({
           >
             ↺ Återställ menyn
           </button>
-          <Link href={`/klubb/${clubId}/hem`} className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-medium text-on-primary">
+          <Link
+            href={`/klubb/${clubId}/hem`}
+            className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-medium text-on-primary"
+          >
             Klar
           </Link>
         </div>
@@ -172,7 +207,8 @@ export function MenuEditor({
 
       <div className="card flex flex-col gap-3 p-4">
         <p className="text-sm text-muted">
-          Dra sidorna i den ordning du vill ha dem, eller använd pilarna. Lägg dem under egna rubriker, eller ha allt tillsammans. Menyn till vänster
+          Dra sidorna i den ordning du vill ha dem, eller använd pilarna. Lägg
+          dem under egna rubriker, eller ha allt tillsammans. Menyn till vänster
           ändras direkt. Det gäller bara dig.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -194,12 +230,15 @@ export function MenuEditor({
           </button>
         </div>
 
-        <ol className="grid gap-3 lg:grid-cols-2" data-testid="menu-editor">
+        <ol
+          className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2"
+          data-testid="menu-editor"
+        >
           {sections.map((section, s) => (
             <li
               key={s}
               {...dropZone(`end-${s}`, s, null)}
-              className={`flex flex-col gap-1.5 rounded-2xl border-2 border-dashed p-2.5 ${over === `end-${s}` ? "border-primary bg-primary/5" : "border-border"}`}
+              className={`flex min-w-0 flex-col gap-1.5 rounded-2xl border-2 border-dashed p-2.5 ${over === `end-${s}` ? "border-primary bg-primary/5" : "border-border"}`}
               data-testid={`menu-section-${s}`}
             >
               <div className="flex flex-wrap items-center gap-1.5">
@@ -209,7 +248,9 @@ export function MenuEditor({
                     key={`${s}-${section.name}`}
                     defaultValue={section.name}
                     maxLength={MAX_SECTION_NAME}
-                    placeholder={s === 0 ? "Ingen rubrik (överst)" : "Ingen rubrik"}
+                    placeholder={
+                      s === 0 ? "Ingen rubrik (överst)" : "Ingen rubrik"
+                    }
                     autoFocus={focusName === s}
                     onFocus={(e) => {
                       if (focusName === s) {
@@ -256,7 +297,8 @@ export function MenuEditor({
               <ul className="flex flex-col gap-1">
                 {section.items.map((item, i) => {
                   const first = s === 0 && i === 0;
-                  const last = s === sections.length - 1 && i === section.items.length - 1;
+                  const last =
+                    s === sections.length - 1 && i === section.items.length - 1;
                   return (
                     <li
                       key={item}
@@ -271,63 +313,83 @@ export function MenuEditor({
                         setOver(null);
                       }}
                       {...dropZone(`before-${item}`, s, item)}
-                      className={`flex cursor-grab items-center gap-2 rounded-xl bg-surface-muted py-0.5 pr-1 pl-2 ${
-                        over === `before-${item}` ? "shadow-[inset_0_3px_0_var(--primary)]" : ""
+                      className={`flex cursor-grab flex-wrap items-center gap-x-2 rounded-xl bg-surface-muted py-0.5 pr-1 pl-2 ${
+                        over === `before-${item}`
+                          ? "shadow-[inset_0_3px_0_var(--primary)]"
+                          : ""
                       } ${dragging?.item === item ? "opacity-40" : ""}`}
                       data-testid={`menu-item-${item}`}
                     >
-                      <span aria-hidden="true" className="text-muted select-none">
+                      <span
+                        aria-hidden="true"
+                        className="text-muted select-none"
+                      >
                         ⠿
                       </span>
                       <span className="icon-tile size-8">
                         <Icon item={item} />
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium">{labels[item] ?? item}</span>
-                      <label className="shrink-0">
-                        <span className="sr-only">Flytta {labels[item]} till</span>
-                        <select
-                          value={s}
-                          onChange={(e) => put(item, Number(e.target.value), null)}
-                          className="min-h-11 w-24 rounded-lg border border-border bg-surface px-1.5 text-xs sm:w-36"
+                      <span className="min-w-20 flex-1 truncate text-sm font-medium">
+                        {labels[item] ?? item}
+                      </span>
+                      <span className="ml-auto flex shrink-0 items-center gap-1">
+                        <label className="shrink-0">
+                          <span className="sr-only">
+                            Flytta {labels[item]} till
+                          </span>
+                          <select
+                            value={s}
+                            onChange={(e) =>
+                              put(item, Number(e.target.value), null)
+                            }
+                            className="min-h-11 w-24 rounded-lg border border-border bg-surface px-1.5 text-xs sm:w-36"
+                          >
+                            {sections.map((x, k) => (
+                              <option key={k} value={k}>
+                                {sectionTitle(x, k)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => step(item, -1)}
+                          disabled={first}
+                          aria-label={`Flytta ${labels[item]} uppåt`}
+                          className="grid size-11 place-items-center rounded-full hover:bg-surface disabled:opacity-30"
                         >
-                          {sections.map((x, k) => (
-                            <option key={k} value={k}>
-                              {sectionTitle(x, k)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => step(item, -1)}
-                        disabled={first}
-                        aria-label={`Flytta ${labels[item]} uppåt`}
-                        className="grid size-11 place-items-center rounded-full hover:bg-surface disabled:opacity-30"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => step(item, 1)}
-                        disabled={last}
-                        aria-label={`Flytta ${labels[item]} nedåt`}
-                        className="grid size-11 place-items-center rounded-full hover:bg-surface disabled:opacity-30"
-                      >
-                        ↓
-                      </button>
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => step(item, 1)}
+                          disabled={last}
+                          aria-label={`Flytta ${labels[item]} nedåt`}
+                          className="grid size-11 place-items-center rounded-full hover:bg-surface disabled:opacity-30"
+                        >
+                          ↓
+                        </button>
+                      </span>
                     </li>
                   );
                 })}
                 {section.items.length === 0 && (
-                  <li className="grid min-h-11 place-items-center rounded-xl text-sm text-muted">{dragging ? "Släpp här" : "Dra hit sidor, eller använd pilarna"}</li>
+                  <li className="grid min-h-11 place-items-center rounded-xl text-sm text-muted">
+                    {dragging
+                      ? "Släpp här"
+                      : "Dra hit sidor, eller använd pilarna"}
+                  </li>
                 )}
               </ul>
             </li>
           ))}
         </ol>
         <p className="text-xs text-muted">
-          {total} sidor i din meny. 🔒 Här finns bara sidor din roll redan har; vilka sidor du får se ändras inte.
-          {moreCount > 0 && ` ${moreCount} sidor ligger kvar under Fler sidor längst ner.`} En tom rubrik syns inte i menyn.
+          {total} sidor i din meny. 🔒 Här finns bara sidor din roll redan har;
+          vilka sidor du får se ändras inte.
+          {moreCount > 0 &&
+            ` ${moreCount} sidor ligger kvar under Fler sidor längst ner.`}{" "}
+          En tom rubrik syns inte i menyn.
         </p>
       </div>
     </div>
