@@ -1,13 +1,23 @@
 import { InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { SectionTabs } from "../section-tabs";
+import { IdentityRoleSwitch } from "./role-switch";
 
 /**
  * Identitet's heading with its two tabs: Översikt, what has been chosen in
  * every part the member may see, and Din del, only the parts their role fills
  * in. A member who fills in nothing gets the overview alone.
  */
-export function IdentityHeader({ kicker, showMine }: { kicker: string; showMine: boolean }) {
+export function IdentityHeader({
+  kicker,
+  showMine,
+  roleSwitch,
+}: {
+  kicker: string;
+  showMine: boolean;
+  /** For someone with roles in several areas: which role they fill in as now. */
+  roleSwitch?: { clubId: string; current: string; choices: { area: string; name: string }[] } | null;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
       <div className="flex items-center gap-1.5">
@@ -28,6 +38,9 @@ export function IdentityHeader({ kicker, showMine }: { kicker: string; showMine:
             { path: "din-del", label: t("idea.tab.mine", "Din del") },
           ]}
         />
+      )}
+      {roleSwitch && roleSwitch.choices.length > 1 && (
+        <IdentityRoleSwitch {...roleSwitch} label={t("idea.role.switch", "Fyller i som")} />
       )}
       <p className="text-sm text-muted sm:ml-auto">{kicker}</p>
     </div>

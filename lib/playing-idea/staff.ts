@@ -142,20 +142,43 @@ export const PART_OWNERS: Record<Part, string> = {
 };
 
 /**
- * The parts a member fills in, like the database's can_write_part(): their
- * role's own parts, and for an admin also every part nobody in the club holds
- * a role for (is_part_stand_in), so a small club can still fill in all of it.
+ * The parts a member fills in: their role's own parts and nothing else (TJ,
+ * 2026-12-26: a head coach fills in the head coach's part, the board the
+ * board's, so it is clear who decides what). An admin with no role of their
+ * own stands in for every part nobody in the club holds a role for
+ * (is_part_stand_in), so a club that has just started can still fill it in.
+ * An admin who has a role gives the other roles to someone (or to themselves)
+ * under Roller.
  */
 export function writableParts(input: {
   myRole: Roles<Pick<StaffRole, "area" | "key">>;
   isAdmin: boolean;
   heldRoles: readonly Pick<StaffRole, "area" | "key">[];
 }): Part[] {
+  const standIn = input.isAdmin && list(input.myRole).length === 0;
   return IDEA_PARTS.filter(
     (part) =>
       roleWritesPart(input.myRole, part) ||
-      (input.isAdmin && !input.heldRoles.some((role) => roleWritesPart(role, part))),
+      (standIn && !input.heldRoles.some((role) => roleWritesPart(role, part))),
   );
+}
+
+/**
+ * The roles a person fills in Identitet as: with roles in several areas (say
+ * head coach and board), only the roles of one area at a time, the one chosen
+ * with "Byt roll" (kept like Hem's choice), else the main role's (TJ,
+ * 2026-12-26). Two roles in one area (head and assistant coach) act together.
+ */
+export function actingRoles<R extends Pick<StaffRole, "area">>(mine: readonly R[], chosenArea: string | null | undefined): R[] {
+  if (mine.length === 0) return [];
+  const area = mine.some((r) => r.area === chosenArea) ? chosenArea : mine[0].area;
+  return mine.filter((r) => r.area === area);
+}
+
+/** One entry per area a person holds a role in, named after its first role: what "Byt roll" offers. */
+export function roleChoices<R extends Pick<StaffRole, "area" | "name">>(mine: readonly R[]): { area: StaffArea; name: string }[] {
+  const seen = new Set<string>();
+  return mine.flatMap((r) => (seen.has(r.area) ? [] : (seen.add(r.area), [{ area: r.area as StaffArea, name: r.name }])));
 }
 
 /** The parts a role fills in itself, in order: the thread "Spara och fortsätt" follows, never further. */

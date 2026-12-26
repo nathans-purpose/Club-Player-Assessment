@@ -70,15 +70,16 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/ledare$/);
 
   // Spelet: the ready-made style answered the basic question and its details.
-  // The overview shows what has been chosen; Din del holds only the admin's own
-  // parts, and the parts nobody in the new club has a role for yet.
+  // The overview shows what has been chosen; Din del holds only the head coach's
+  // parts, even for an admin while nobody holds the board's role (TJ, 2026-12-26).
   await page.goto(`/klubb/${clubId}/spelide`);
   await expect(page.getByRole("heading", { name: "Spelet", exact: true })).toBeVisible();
   await expect(page.getByText("4-4-2").first()).toBeVisible();
   await expectNoHorizontalScroll(page);
   await page.getByRole("navigation", { name: "Identitetens vyer" }).getByRole("link", { name: "Din del" }).click();
   await expect(page.getByText(/Du fyller i som/)).toContainText("Huvudtränare");
-  await expect(page.getByRole("heading", { name: "Om du vill: delar där ingen har rollen ännu" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Om du vill: delar där ingen har rollen ännu" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Fylls i av andra" })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await page.getByRole("link", { name: /^Spelet Med och utan boll/ }).click();
   await pressed(page, "Hur tar ni er framåt?", "Långt mot en target");
@@ -167,8 +168,11 @@ test("a club describes its playing idea and writes a board-only line", async ({ 
   // head coaches do not see a board-only line is covered in tests/db/playing-idea.test.ts.
   await setMyRole(page, clubId, "Huvudtränare");
   await page.goto(`/klubb/${clubId}/spelide/klubbens-linje`);
-  // Nobody holds the board's role now, so the admin stands in for it.
-  await expect(page.getByText("Ingen i klubben har rollen ännu, så du fyller i som admin.")).toBeVisible();
+  // An admin who is head coach fills in only the head coach's part (TJ, 2026-12-26),
+  // also while nobody holds the board's role: the page says so and is read-only.
+  await expect(page.getByText("Styrelsen fyller i den här delen. Du kan läsa den.")).toBeVisible();
+  await expect(page.getByText("Ingen i klubben har rollen ännu.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lägg till" })).toHaveCount(0);
   await expect(page.getByText("Ungt lag", { exact: true })).toBeVisible();
   await expect(page.getByText("Byta tränare om vi inte är topp 5 i juli", { exact: true })).toBeVisible();
 
