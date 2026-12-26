@@ -254,7 +254,7 @@ async function ViewOnlyBanner({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "
 const topLink =
   "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink";
 
-/** Admins get Inställningar; leaders only Så räknas det, the one settings page open to them. */
+/** Admins get Inställningar; leaders the settings pages open to them: Anpassa Hem (TJ, 2026-12-26) and Så räknas det. */
 function SettingsLink({
   clubId,
   isAdmin,
@@ -269,9 +269,14 @@ function SettingsLink({
       {t("nav.settings", "Inställningar")}
     </Link>
   ) : (
-    <Link href={`/klubb/${clubId}/installningar/sa-raknas-det`} className={className}>
-      {t("nav.howItWorks", "Så räknas det")}
-    </Link>
+    <>
+      <Link href={`/klubb/${clubId}/installningar/hem`} className={className}>
+        {t("nav.customizeHome", "Anpassa Hem")}
+      </Link>
+      <Link href={`/klubb/${clubId}/installningar/sa-raknas-det`} className={className}>
+        {t("nav.howItWorks", "Så räknas det")}
+      </Link>
+    </>
   );
 }
 
