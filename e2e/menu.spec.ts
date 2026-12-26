@@ -49,13 +49,27 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
     await expect(sheet).toBeHidden();
   }
 
+  // Each day in the strip opens that day in Kalender (TJ, 2026-12-26), where a match can be added by hand.
+  await calendar.locator('li[aria-current="date"] a').click();
+  await expect(page).toHaveURL(/\/kalender\?dag=\d{4}-\d{2}-\d{2}$/);
+  const day = page.getByTestId("calendar-dialog");
+  await expect(day.getByRole("heading", { name: "Den här dagen" })).toBeVisible();
+  await day.getByRole("button", { name: /^Träningsmatch/ }).click();
+  await day.getByLabel("Motståndare").fill("Testmotståndet IF");
+  await day.getByLabel("Avspark").fill("18:00");
+  await day.getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(day).toBeHidden();
+  await page.locator('[role="gridcell"][aria-current="date"] > button').click();
+  await expect(day.getByRole("button", { name: /18:00\s*Testmotståndet IF/ })).toBeVisible();
+  await day.getByRole("button", { name: "Stäng" }).click();
+
   await openClubMenu(page);
   const nav = page.getByRole("navigation", { name: "Klubbens sidor" });
   // The person's name and role sit at the bottom of the menu.
   await expect(nav.getByText("Huvudtränare", { exact: true })).toBeVisible();
   const links = nav.getByRole("link");
   await expect(links.first()).toHaveText("Hem");
-  for (const name of ["Notiser", "Trupp", "Datahub", "Scouting", "Träning", "Match", "Identitet", "Säsong"]) {
+  for (const name of ["Notiser", "Kalender", "Trupp", "Datahub", "Scouting", "Träning", "Match", "Identitet", "Säsong"]) {
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
   }
   await expect(nav.getByText("Fler sidor")).toHaveCount(0);

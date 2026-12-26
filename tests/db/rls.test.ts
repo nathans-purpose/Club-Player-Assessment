@@ -274,6 +274,10 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
   const unitId = (await db.query<{ id: string }>("insert into club_org_units (club_id, name) values ($1, 'Styrelse') returning id", [clubId])).rows[0].id;
   await db.query("insert into club_org_members (club_id, unit_id, staff_id) values ($1, $2, $3)", [clubId, unitId, staffId]);
   await db.query("insert into fogis_links (club_id, fogis_club_name) values ($1, 'Exempel IF')", [clubId]);
+  await db.query(
+    "insert into calendar_entries (club_id, team_id, kind, title, on_date, audience, created_by) values ($1, $2, 'note', 'Materialdag', '2027-04-10', 'team', $3)",
+    [clubId, teamId, adminId],
+  );
   await db.query("insert into home_layouts (user_id, club_id, area, slots) values ($1, $2, 'coaching', '[{\"card\":\"tactics\",\"size\":\"tall\"}]')", [
     leaderIds[0],
     clubId,
@@ -445,6 +449,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   season_rosters: (c) => ["select count(*) from season_rosters where season_id = $1", [c.seasonId]],
   fogis_links: (c) => ["select count(*) from fogis_links where club_id = $1", [c.clubId]],
   home_layouts: (c) => ["select count(*) from home_layouts where club_id = $1", [c.clubId]],
+  calendar_entries: (c) => ["select count(*) from calendar_entries where club_id = $1", [c.clubId]],
   league_tables: (c) => ["select count(*) from league_tables where season_id = $1", [c.seasonId]],
   marketing_accounts: (c) => ["select count(*) from marketing_accounts where club_id = $1", [c.clubId]],
   marketing_posts: (c) => ["select count(*) from marketing_posts where club_id = $1", [c.clubId]],

@@ -8,7 +8,8 @@ const SHOWN = 2;
 
 // The calendar strip at the bottom of Hem: two days back, today, and the
 // coming two weeks, from the left edge to the right. A phone shows about
-// five days and slides sideways for the rest.
+// five days and slides sideways for the rest. Each day opens that day in
+// Kalender (TJ, 2026-12-26), where things are added and changed.
 export function CalendarStrip({ base, days }: { base: string; days: CalendarDay[] }) {
   const empty = days.every((d) => d.events.length === 0);
   return (
@@ -37,10 +38,12 @@ function Day({ base, day, first }: { base: string; day: CalendarDay; first: bool
   const month = dayNum === 1 || first ? MONTHS_SHORT[Number(day.date.slice(5, 7)) - 1] : null;
   const label = `${WEEKDAY_SHORT[day.weekday]} ${dayNum}${month ? ` ${month}` : ""}`;
   return (
-    <li
-      className={`relative flex min-w-0 snap-start flex-col gap-0.5 rounded-xl px-1 py-0.5 ${day.isToday ? "bg-surface-muted ring-1 ring-primary" : ""} ${day.weekday === 1 && !day.isToday ? "border-l border-border" : ""}`}
-      aria-current={day.isToday ? "date" : undefined}
-    >
+    <li className={`relative flex min-w-0 snap-start ${day.weekday === 1 && !day.isToday ? "border-l border-border" : ""}`} aria-current={day.isToday ? "date" : undefined}>
+      <Link
+        href={`${base}/kalender?dag=${day.date}`}
+        className={`home-calendar-day flex min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-1 py-0.5 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink ${day.isToday ? "bg-surface-muted ring-1 ring-primary" : ""}`}
+        aria-label={`${label}${day.events.length ? `: ${day.events.map((e) => e.detail).join(", ")}` : ""}. Öppna i kalendern.`}
+      >
       <div className={`flex items-baseline gap-1 overflow-hidden whitespace-nowrap px-0.5 text-[11px] leading-tight ${day.isToday ? "font-semibold text-primary-ink" : "text-muted"}`}>
         {day.isToday ? (
           <>
@@ -54,18 +57,18 @@ function Day({ base, day, first }: { base: string; day: CalendarDay; first: bool
             {month && <span> {month}</span>}
           </span>
         )}
-        <span className="sr-only">{label}</span>
       </div>
       <ul className="flex min-h-[2.375rem] flex-col gap-0.5">
         {day.events.slice(0, SHOWN).map((event, i) => (
           // A finger gets one 44 px event a day, a mouse two of 24 px (see globals.css).
           <li key={event.key} className={i > 0 ? "home-calendar-second" : undefined}>
-            <EventChip base={base} event={event} twoLines={day.events.length === 1} />
+            <EventChip event={event} twoLines={day.events.length === 1} />
           </li>
         ))}
         <MoreLine events={day.events} from={SHOWN} className="home-calendar-more-mouse" />
         <MoreLine events={day.events} from={1} className="home-calendar-more-touch" />
       </ul>
+      </Link>
     </li>
   );
 }
@@ -81,34 +84,21 @@ function MoreLine({ events, from, className }: { events: CalendarEvent[]; from: 
   );
 }
 
-/** A day with one event lets its text run over two lines; with more, each gets one. */
-function EventChip({ base, event, twoLines }: { base: string; event: CalendarEvent; twoLines: boolean }) {
+/** A day with one event lets its text run over two lines; with more, each gets one. The whole day is the link. */
+function EventChip({ event, twoLines }: { event: CalendarEvent; twoLines: boolean }) {
   const color = EVENT_COLORS[event.kind];
   const style = {
     borderLeftColor: color,
     background: event.planned ? "transparent" : `color-mix(in srgb, ${color} 14%, transparent)`,
   };
-  const className = `block ${twoLines ? "" : "truncate"} rounded-md border-l-[3px] px-1 py-0.5 text-[11px] font-medium leading-tight ${event.planned ? "border border-dashed border-border" : ""}`;
+  const className = `grid w-full min-h-[24px] content-center ${twoLines ? "" : "truncate"} rounded-md border-l-[3px] px-1 py-0.5 text-[11px] font-medium leading-tight ${event.planned ? "border border-dashed border-border" : ""} ${event.cancelled ? "line-through opacity-70" : ""}`;
   // The two-line clamp sits on an inner span, so a third line can't show in the chip's padding.
-  const text = (
-    <span className={twoLines ? "line-clamp-2 break-words" : undefined}>
-      {event.time && <span className="num mr-1 text-muted">{event.time}</span>}
-      {event.title}
-    </span>
-  );
-  return event.path ? (
-    <Link
-      href={`${base}/${event.path}`}
-      className={`peek grid content-center ${className} min-h-[24px]`}
-      style={style}
-      title={event.detail}
-      aria-label={event.detail}
-    >
-      {text}
-    </Link>
-  ) : (
+  return (
     <span className={className} style={style} title={event.detail}>
-      {text}
+      <span className={twoLines ? "line-clamp-2 break-words" : undefined}>
+        {event.time && <span className="num mr-1 text-muted">{event.time}</span>}
+        {event.title}
+      </span>
     </span>
   );
 }
