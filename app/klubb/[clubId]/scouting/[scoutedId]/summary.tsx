@@ -30,7 +30,7 @@ export function ScoutedSummary({
   averages: Ratings;
   fit: number | null;
   userId: string;
-  /** "Skicka till sportchefen" on the recruitment team's side of Rapporter (lib/staff-tabs/report-view). */
+  /** "Skicka internt" on the recruitment team's side of Rapporter (lib/staff-tabs/report-view). */
   canSend?: boolean;
 }) {
   const own = player.reports.find((r) => r.authorId === userId);
@@ -77,7 +77,7 @@ export function ScoutedSummary({
               href={`/klubb/${clubId}/scouting/rapporter?typ=player&spelare=${player.id}${own ? `&rapport=${own.id}` : ""}`}
               className={`${buttonSecondary} max-sm:flex-1`}
             >
-              {t("scouting.sendToDirector", "Skicka till sportchefen")}
+              {t("scouting.sendToDirector", "Skicka internt")}
             </Link>
           )}
         </div>

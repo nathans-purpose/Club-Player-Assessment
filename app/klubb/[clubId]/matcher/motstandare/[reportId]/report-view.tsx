@@ -19,7 +19,7 @@ export function ReportView({
   events: ScoutEvent[];
   /** Our own coming match against them, when the report is linked to one. */
   linked: { id: string; round: number | null } | null;
-  /** "Skicka till sportchefen" for the recruitment team. */
+  /** "Skicka internt" for the recruitment team. */
   sendHref?: string | null;
 }) {
   const s = summarize(events, head.halfMinutes);
@@ -61,7 +61,7 @@ export function ReportView({
         )}
         {head.status === "done" && sendHref && (
           <Link href={sendHref} className={`${buttonSecondary} mt-3`}>
-            {t("opponents.sendToDirector", "Skicka till sportchefen")}
+            {t("opponents.sendToDirector", "Skicka internt")}
           </Link>
         )}
       </div>

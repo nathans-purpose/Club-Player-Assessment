@@ -367,6 +367,7 @@ const submissionSchema = z.object({
   scoutedPlayerId: z.string().refine(isUuid).nullable(),
   scoutReportId: z.string().refine(isUuid).nullable(),
   opponentReportId: z.string().refine(isUuid).nullable(),
+  recipientRoleIds: z.array(z.string().refine(isUuid)).max(20),
 });
 
 export async function sendSubmission(clubId: string, input: z.infer<typeof submissionSchema>): Promise<ActionResult> {
@@ -378,6 +379,7 @@ export async function sendSubmission(clubId: string, input: z.infer<typeof submi
   if (s.kind === "player" && !s.scoutedPlayerId) return { ok: false, message: "Välj en spelare från tavlan." };
   if (s.kind === "opponent" && !s.opponentReportId && !s.message) return { ok: false, message: "Välj en liverapport eller skriv analysen." };
   if (s.kind === "analysis" && !s.message) return { ok: false, message: "Skriv vad du vill berätta." };
+  if (s.recipientRoleIds.length === 0) return { ok: false, message: "Välj vem som ska få det." };
 
   let title = s.title;
   if (!title && s.kind === "player") {
@@ -398,6 +400,7 @@ export async function sendSubmission(clubId: string, input: z.infer<typeof submi
     p_scouted_player_id: s.kind === "player" ? s.scoutedPlayerId : null,
     p_scout_report_id: s.kind === "player" ? s.scoutReportId : null,
     p_opponent_report_id: s.kind === "opponent" ? s.opponentReportId : null,
+    p_recipient_role_ids: [...new Set(s.recipientRoleIds)],
   });
   if (error) return DENIED(error.message);
   revalidatePath(`/klubb/${clubId}`, "layout");
@@ -459,4 +462,13 @@ export async function setOnWishlist(clubId: string, playerId: string, on: boolea
   if (error) return failed(error.message);
   revalidatePath(`/klubb/${clubId}/scouting`, "layout");
   return { ok: true };
+}
+
+/** A receiver passes a report on, for example the sporting director to the head coach. */
+export async function forwardSubmission(clubId: string, id: string, roleIds: string[]): Promise<ActionResult> {
+  if (!isUuid(id) || !roleIds.every(isUuid)) return FAILED;
+  if (roleIds.length === 0) return { ok: false, message: "Välj vem som ska få den." };
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  return rpc(clubId, "forward_scout_submission", { p_team_id: context.team.id, p_submission_id: id, p_recipient_role_ids: [...new Set(roleIds)] });
 }

@@ -154,7 +154,7 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
       ])
     : [null, null];
   // Rapporter (TJ, 2026-12-26): what the recruitment team sent the sporting director.
-  const inbox = anyOf("reports") && team ? await loadInbox(supabase, team.id, today, context.userId) : null;
+  const inbox = anyOf("reports") && team ? await loadInbox(supabase, team.id, today) : null;
   // The coach's Hem (TJ, 2026-12-25): who is away, and the scouts' report on the next opponent.
   const coach = coachCards && team ? await loadCoachHome(supabase, team.id, season, matches, today) : null;
   const marks = coach ? new Map([...coach.away.map((p) => [p.id, "unavailable"] as const), ...coach.doubtful.map((p) => [p.id, "limited"] as const)]) : undefined;
@@ -436,21 +436,21 @@ async function loadInbox(
   supabase: Awaited<ReturnType<typeof requireClubMember>>["supabase"],
   teamId: string,
   today: string,
-  userId: string,
 ): Promise<ReportInbox> {
-  // Never the reports you sent yourself.
-  const notMine = `sent_by.is.null,sent_by.neq.${userId}`;
-  const [{ count }, { data }] = await Promise.all([
-    supabase.from("scout_submissions").select("id", { count: "exact", head: true }).eq("team_id", teamId).is("read_at", null).or(notMine),
-    supabase
-      .from("scout_submissions")
-      .select("id, kind, title, sent_by, created_at, read_at")
-      .eq("team_id", teamId)
-      .or(notMine)
-      .order("created_at", { ascending: false })
-      .limit(12),
-  ]);
-  const rows = (data ?? []).sort((a, b) => Number(Boolean(a.read_at)) - Number(Boolean(b.read_at)));
+  // What was sent to you, never what you sent yourself.
+  const { data: inboxRows } = await supabase.rpc("my_scout_inbox", { p_team_id: teamId });
+  const mine = new Map(((inboxRows ?? []) as { submission_id: string; read: boolean }[]).map((r) => [r.submission_id, r.read]));
+  const count = [...mine.values()].filter((r) => !r).length;
+  const { data } = mine.size
+    ? await supabase
+        .from("scout_submissions")
+        .select("id, kind, title, sent_by, created_at")
+        .in("id", [...mine.keys()])
+        .order("created_at", { ascending: false })
+        .limit(12)
+    : { data: [] };
+  const isRead = (id: string) => mine.get(id) === true;
+  const rows = (data ?? []).sort((a, b) => Number(isRead(a.id as string)) - Number(isRead(b.id as string)));
   const ids = [...new Set(rows.map((r) => r.sent_by as string | null).filter((x): x is string => Boolean(x)))];
   const { data: people } = ids.length ? await supabase.from("profiles").select("id, full_name").in("id", ids) : { data: [] };
   const names = new Map((people ?? []).map((p) => [p.id as string, (p.full_name as string | null)?.trim() || "Ledare"]));
@@ -462,7 +462,7 @@ async function loadInbox(
       title: r.title as string,
       from: names.get(r.sent_by as string) ?? "",
       sentOn: shortDate((r.created_at as string).slice(0, 10), today),
-      read: Boolean(r.read_at),
+      read: isRead(r.id as string),
     })),
   };
 }

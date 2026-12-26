@@ -2,7 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { SUBMISSION_KIND_HINTS, SUBMISSION_KIND_LABELS, SUBMISSION_KINDS, type SubmissionKind } from "@/lib/staff-tabs/submissions";
+import {
+  SUBMISSION_KIND_HINTS,
+  SUBMISSION_KIND_LABELS,
+  SUBMISSION_KINDS,
+  type RecipientOption,
+  type SubmissionKind,
+} from "@/lib/staff-tabs/submissions";
 import { sendSubmission } from "../actions";
 
 const field = "min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary-ink";
@@ -13,16 +19,18 @@ const primary =
 export type SendPlayer = { id: string; label: string; reports: { id: string; label: string }[] };
 export type SendOpponent = { id: string; label: string };
 
-/** "Skicka till sportchefen": a scout report, an opponent analysis or an analysis of your own. */
+/** "Skicka internt": a scout report, an opponent analysis or an analysis of your own, to the people the sender picks. */
 export function SendForm({
   clubId,
   players,
   opponents,
+  recipients,
   initial,
 }: {
   clubId: string;
   players: SendPlayer[];
   opponents: SendOpponent[];
+  recipients: RecipientOption[];
   initial: { kind: SubmissionKind; playerId: string; reportId: string; opponentId: string };
 }) {
   const router = useRouter();
@@ -34,13 +42,21 @@ export function SendForm({
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  // The sporting director is picked to begin with, as before.
+  const firstPick = recipients.find((r) => r.key === "sporting") ?? recipients[0];
+  const [to, setTo] = useState<string[]>(firstPick ? [firstPick.key] : []);
   const player = players.find((p) => p.id === playerId) ?? null;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setSent(false);
+    setSent(null);
+    const picked = recipients.filter((r) => to.includes(r.key));
+    if (picked.length === 0) {
+      setError("Välj vem som ska få det.");
+      return;
+    }
     start(async () => {
       const result = await sendSubmission(clubId, {
         kind,
@@ -49,6 +65,7 @@ export function SendForm({
         scoutedPlayerId: kind === "player" ? playerId || null : null,
         scoutReportId: kind === "player" ? reportId || null : null,
         opponentReportId: kind === "opponent" ? opponentId || null : null,
+        recipientRoleIds: picked.flatMap((r) => r.roleIds),
       });
       if (!result.ok) {
         setError(result.message);
@@ -60,7 +77,7 @@ export function SendForm({
       setPlayerId("");
       setReportId("");
       setOpponentId("");
-      setSent(true);
+      setSent(picked.map((r) => r.label).join(", "));
       router.refresh();
     });
   }
@@ -134,6 +151,34 @@ export function SendForm({
         </label>
       )}
 
+      <fieldset>
+        <legend className="mb-1 text-sm text-muted">Till vem?</legend>
+        {recipients.length === 0 ? (
+          <p className="text-sm text-muted">Klubben har ingen sportchef, styrelse eller tränare med konto än.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {recipients.map((r) => {
+              const on = to.includes(r.key);
+              return (
+                <label
+                  key={r.key}
+                  className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm focus-within:outline-2 focus-within:outline-primary-ink ${
+                    on ? "border-primary bg-primary/10 font-semibold" : "border-border"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={() => setTo((list) => (on ? list.filter((k) => k !== r.key) : [...list, r.key]))}
+                  />
+                  {r.label}
+                </label>
+              );
+            })}
+          </div>
+        )}
+      </fieldset>
+
       <label className={label}>
         {kind === "analysis" ? "Rubrik" : "Rubrik (valfri)"}
         <input
@@ -146,7 +191,7 @@ export function SendForm({
         />
       </label>
       <label className={label}>
-        {kind === "analysis" ? "Analysen" : "Det viktigaste för sportchefen"}
+        {kind === "analysis" ? "Analysen" : "Det viktigaste i några rader"}
         <textarea
           className={`${field} min-h-28 py-2`}
           value={message}
@@ -159,11 +204,11 @@ export function SendForm({
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className={primary} disabled={pending}>
-          {pending ? "Skickar …" : "Skicka till sportchefen"}
+          {pending ? "Skickar …" : "Skicka"}
         </button>
         {sent && (
           <p role="status" className="text-sm font-medium text-primary-ink">
-            Skickat. Sportchefen ser det under Rapporter och på Hem.
+            Skickat till {sent}. De ser det under Rapporter och i Notiser.
           </p>
         )}
         {error && (

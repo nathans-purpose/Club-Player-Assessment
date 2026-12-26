@@ -107,34 +107,27 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   // and the sender hears when they come back done.
   let scoutAssignments: { toDistribute: number; mine: number; free: number; doneForMe: number; unreadReports?: number; unreadReplies?: number } | null = null;
   if (team && access.scouting && !isMenuItemOff("scouting", context.club.features)) {
-    const [{ data: rows }, { data: head }, { data: direct }] = await Promise.all([
+    const [{ data: rows }, { data: head }] = await Promise.all([
       supabase
         .from("scout_assignments")
         .select("status, receiver, created_by, done_at, scout_assignment_people(user_id, done_at)")
         .eq("team_id", team.id)
         .in("status", ["new", "active", "done"]),
       supabase.rpc("head_scout_id", { p_club_id: clubId }),
-      supabase.rpc("can_direct_scouting", { p_club_id: clubId }),
     ]);
-    // Reports the recruitment team has sent the sporting director, not read yet.
-    // (Never their own.) And answers from the sporting director this member
-    // has not read: to a report they sent, or to the whole recruitment team.
+    // Reports sent to this member, not read yet (never their own). And
+    // answers this member has not read: to a report they sent, or to the
+    // whole recruitment team.
     const isScoutMember = areas.includes("scouting") || head === userId;
-    const [{ count: unreadReports }, { data: replyRows }] = await Promise.all([
-      direct === true
-        ? supabase
-            .from("scout_submissions")
-            .select("id", { count: "exact", head: true })
-            .eq("team_id", team.id)
-            .is("read_at", null)
-            .or(`sent_by.is.null,sent_by.neq.${userId}`)
-        : Promise.resolve({ count: 0 }),
+    const [{ data: inboxRows }, { data: replyRows }] = await Promise.all([
+      supabase.rpc("my_scout_inbox", { p_team_id: team.id }),
       supabase
         .from("scout_submission_replies")
         .select("audience, sent_by, scout_submissions(sent_by), scout_submission_reply_reads(user_id)")
         .eq("team_id", team.id)
         .limit(500),
     ]);
+    const unreadReports = ((inboxRows ?? []) as { read: boolean }[]).filter((r) => !r.read).length;
     const unreadReplies = (replyRows ?? []).filter((r) => {
       const sub = r.scout_submissions as unknown as { sent_by: string | null } | null;
       const read = ((r.scout_submission_reply_reads ?? []) as unknown[]).length > 0;
@@ -148,9 +141,14 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
       mine: (rows ?? []).filter((r) => r.status === "active" && people(r).some((p) => p.user_id === userId && !p.done_at)).length,
       free: isScout ? (rows ?? []).filter((r) => r.status === "active" && r.receiver === "team" && people(r).length === 0).length : 0,
       doneForMe: (rows ?? []).filter((r) => r.status === "done" && r.created_by === userId && (r.done_at as string) > weekAgo).length,
-      unreadReports: unreadReports ?? 0,
+      unreadReports,
       unreadReplies,
     };
+  } else if (team && !isMenuItemOff("scouting", context.club.features)) {
+    // Someone without Scouting who has been sent a report still hears about it.
+    const { data: inboxRows } = await supabase.rpc("my_scout_inbox", { p_team_id: team.id });
+    const unreadReports = ((inboxRows ?? []) as { read: boolean }[]).filter((r) => !r.read).length;
+    if (unreadReports) scoutAssignments = { toDistribute: 0, mine: 0, free: 0, doneForMe: 0, unreadReports };
   }
 
   // The squad is confirmed from a few weeks before the league starts.

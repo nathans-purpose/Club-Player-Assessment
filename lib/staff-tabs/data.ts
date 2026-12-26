@@ -3,7 +3,7 @@ import { cache } from "react";
 import { loadPlayers, requireClubMember, type ClubContext, type Player } from "@/lib/assessment/data";
 import { isAttributeKey, isPositionGroup, POSITION_GROUPS, type PositionGroup } from "@/lib/playing-idea/attributes";
 import { loadStoredProfile, type StoredProfile } from "@/lib/playing-idea/data";
-import { isSubmissionKind, type Submission, type SubmissionReply } from "./submissions";
+import { isSubmissionKind, recipientOptions, type RecipientOption, type Submission, type SubmissionReply } from "./submissions";
 import { defaultProfile } from "@/lib/playing-idea/profile";
 import { isStaffArea, type StaffArea } from "@/lib/playing-idea/staff";
 import { isPositionCode, type PositionCode } from "@/lib/positions";
@@ -570,12 +570,27 @@ export async function loadAssignments(supabase: Supabase, teamId: string): Promi
  * who sees what: the sporting director, the board and admins see all, a
  * scout only their own.
  */
+/** How a recipient role reads in a list: "Sportchefen", "Styrelsen", the coaching team, or the role's own name. */
+function recipientLabel(role: { key: string | null; name: string; area: string } | null) {
+  if (!role) return "Ledare";
+  if (role.key === "board") return "Styrelsen";
+  if (role.key === "sporting_director") return "Sportchefen";
+  if (role.key === "head_coach") return "Huvudtränaren";
+  return role.name;
+}
+
+/** The roles a report can go to (Skicka internt), as choices. */
+export async function loadRecipientOptions(supabase: Supabase, clubId: string): Promise<RecipientOption[]> {
+  const { data } = await supabase.rpc("scout_recipient_options", { p_club_id: clubId });
+  return recipientOptions((data ?? []) as { id: string; key: string | null; name: string; area: string; members: number }[]);
+}
+
 export async function loadSubmissions(supabase: Supabase, teamId: string): Promise<Submission[]> {
-  const [{ data }, { data: replyRows }] = await Promise.all([
+  const [{ data }, { data: replyRows }, { data: inboxRows }] = await Promise.all([
     supabase
       .from("scout_submissions")
       .select(
-        "id, kind, title, message, sent_by, created_at, read_at, read_by, scouted_players(id, full_name), scout_reports(id, summary, watched_on), opponent_reports(id, opponent, played_on)",
+        "id, kind, title, message, sent_by, created_at, read_at, read_by, scouted_players(id, full_name), scout_reports(id, summary, watched_on), opponent_reports(id, opponent, played_on), scout_submission_recipients(staff_role_id, added_by, created_at, staff_roles(key, name, area)), scout_submission_reads(user_id)",
       )
       .eq("team_id", teamId)
       .order("created_at", { ascending: false })
@@ -587,12 +602,17 @@ export async function loadSubmissions(supabase: Supabase, teamId: string): Promi
       .eq("team_id", teamId)
       .order("created_at", { ascending: true })
       .limit(500),
+    supabase.rpc("my_scout_inbox", { p_team_id: teamId }),
   ]);
+  const inbox = new Map(((inboxRows ?? []) as { submission_id: string; read: boolean }[]).map((r) => [r.submission_id, r.read]));
+  type RecipientRow = { staff_role_id: string; added_by: string | null; created_at: string; staff_roles: { key: string | null; name: string; area: string } | null };
   const rows = data ?? [];
   const ids = new Set<string>();
   for (const r of rows) {
     if (r.sent_by) ids.add(r.sent_by as string);
     if (r.read_by) ids.add(r.read_by as string);
+    for (const x of (r.scout_submission_recipients ?? []) as unknown as RecipientRow[]) if (x.added_by) ids.add(x.added_by);
+    for (const x of (r.scout_submission_reads ?? []) as { user_id: string }[]) ids.add(x.user_id);
   }
   for (const r of replyRows ?? []) if (r.sent_by) ids.add(r.sent_by as string);
   const { data: profiles } = ids.size ? await supabase.from("profiles").select("id, full_name").in("id", [...ids]) : { data: [] };
@@ -632,6 +652,19 @@ export async function loadSubmissions(supabase: Supabase, teamId: string): Promi
         readAt: (r.read_at as string | null) ?? null,
         readByName: r.read_by ? (names.get(r.read_by as string) ?? "Ledare") : null,
         replies: replies.get(r.id as string) ?? [],
+        recipients: ((r.scout_submission_recipients ?? []) as unknown as RecipientRow[])
+          .sort((a, b) => a.created_at.localeCompare(b.created_at))
+          .map((x) => ({
+            roleId: x.staff_role_id,
+            label: recipientLabel(x.staff_roles),
+            addedBy: x.added_by,
+            addedByName: x.added_by ? (names.get(x.added_by) ?? "Ledare") : "Ledare",
+          })),
+        toMe: inbox.has(r.id as string),
+        readByMe: inbox.get(r.id as string) === true,
+        readers: ((r.scout_submission_reads ?? []) as { user_id: string }[])
+          .filter((x) => x.user_id !== r.sent_by)
+          .map((x) => names.get(x.user_id) ?? "Ledare"),
       },
     ];
   });

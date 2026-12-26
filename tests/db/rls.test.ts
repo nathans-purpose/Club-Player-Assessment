@@ -217,6 +217,11 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
   );
   await db.query("insert into scout_submission_reply_reads (reply_id, user_id) values ($1, $2)", [reply.rows[0].id, adminId]);
   await db.query(
+    "insert into scout_submission_recipients (submission_id, staff_role_id, added_by) select $1, id, $2 from staff_roles where club_id = (select club_id from teams where id = $3) and area = 'sporting'",
+    [submission.rows[0].id, adminId, teamId],
+  );
+  await db.query("insert into scout_submission_reads (submission_id, user_id) values ($1, $2)", [submission.rows[0].id, adminId]);
+  await db.query(
     "insert into opponent_report_events (id, report_id, half, second, kind, tag, label) values (gen_random_uuid(), $1, 1, 60, 'team', 'long_balls', 'Långbollar')",
     [opponentReportId],
   );
@@ -419,6 +424,14 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   ],
   club_scout_areas: (c) => ["select count(*) from club_scout_areas where club_id = $1", [c.clubId]],
   scout_submissions: (c) => ["select count(*) from scout_submissions where team_id = $1", [c.teamId]],
+  scout_submission_recipients: (c) => [
+    "select count(*) from scout_submission_recipients where submission_id in (select id from scout_submissions where team_id = $1)",
+    [c.teamId],
+  ],
+  scout_submission_reads: (c) => [
+    "select count(*) from scout_submission_reads where submission_id in (select id from scout_submissions where team_id = $1)",
+    [c.teamId],
+  ],
   scout_submission_replies: (c) => ["select count(*) from scout_submission_replies where team_id = $1", [c.teamId]],
   scout_submission_reply_reads: (c) => [
     "select count(*) from scout_submission_reply_reads where reply_id in (select id from scout_submission_replies where team_id = $1)",
