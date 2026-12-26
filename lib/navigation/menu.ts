@@ -131,6 +131,7 @@ export const MENU_SUBPAGES: Partial<Record<MenuItem, readonly MenuSubPage[]>> = 
   ],
   training: [
     { path: "fys", key: "fitness.tab.overview", label: "Översikt" },
+    { path: "fys/plan", key: "fitness.tab.plan", label: "Träningsplan" },
     { path: "fys/narvaro", key: "fitness.tab.attendance", label: "Närvaro" },
     { path: "fys/fystest", key: "fitness.tab.tests", label: "Fystest" },
     { path: "fys/tillganglighet", key: "fitness.tab.availability", label: "Tillgänglighet" },

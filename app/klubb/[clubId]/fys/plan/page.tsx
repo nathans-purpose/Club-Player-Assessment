@@ -1,0 +1,96 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { APP_NAME } from "@/lib/config";
+import { t } from "@/lib/i18n";
+import { loadPlayingIdea } from "@/lib/playing-idea/data";
+import {
+  loadPlayerAvailability,
+  loadSquad,
+  requireStaffTab,
+} from "@/lib/staff-tabs/data";
+import { loadPlans, pickPlan } from "@/lib/training-plan/data";
+import { todayIso } from "@/lib/training-plan/model";
+import { lineOfGroup, shortName } from "@/lib/training-plan/teams";
+import { PlanEditor, type EditorPlayer } from "./plan-editor";
+
+export const metadata: Metadata = { title: `Träningsplan – ${APP_NAME}` };
+
+// Träningsplan (TJ, 2026-12-26): the coach plans a session on the pitch:
+// parts in order with their minutes, an area per exercise, suggestions from
+// what is trained and the club's identity, the players who came placed on
+// the dots, then shown on the phone at the pitch or printed as a PDF.
+export default function TrainingPlanPage({
+  params,
+  searchParams,
+}: PageProps<"/klubb/[clubId]/fys/plan">) {
+  return (
+    <Suspense
+      fallback={
+        <p className="loading-note text-muted">
+          {t("common.loading", "Laddar …")}
+        </p>
+      }
+    >
+      <TrainingPlan params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TrainingPlan({
+  params,
+  searchParams,
+}: Pick<PageProps<"/klubb/[clubId]/fys/plan">, "params" | "searchParams">) {
+  const { clubId } = await params;
+  const { pass } = await searchParams;
+  const context = await requireStaffTab(clubId);
+  if (!context) notFound();
+  const today = todayIso();
+  const [plans, squad, idea] = await Promise.all([
+    loadPlans(context.supabase, context.team.id),
+    loadSquad(context.supabase, context.team.id, context.season?.id ?? null),
+    loadPlayingIdea(context.supabase, context.team.id),
+  ]);
+  const plan =
+    (typeof pass === "string" ? plans.find((p) => p.id === pass) : undefined) ??
+    pickPlan(plans, today);
+  // Availability on the session's day: injuries plus holiday, studies etc.
+  const availability = new Map(
+    (
+      await loadPlayerAvailability(
+        context.supabase,
+        squad.map((p) => ({ id: p.id, name: p.fullName })),
+        plan?.heldOn ?? today,
+      )
+    ).map((a) => [a.id, a.status]),
+  );
+  const players: EditorPlayer[] = squad.map((p) => ({
+    id: p.id,
+    name: p.fullName,
+    short: shortName(p.fullName),
+    shirtNumber: p.shirtNumber,
+    line: lineOfGroup(p.group),
+    unavailable: (availability.get(p.id) ?? "available") === "unavailable",
+  }));
+
+  return (
+    <>
+      <h1 className="sr-only">Träningsplan</h1>
+      <PlanEditor
+        key={plan?.id ?? "none"}
+        clubId={clubId}
+        plans={plans.map((p) => ({
+          id: p.id,
+          heldOn: p.heldOn,
+          startsAt: p.startsAt,
+          title: p.title,
+        }))}
+        initial={plan}
+        players={players}
+        answers={idea.answers}
+        canWrite={context.access.writeFitness}
+        today={today}
+      />
+    </>
+  );
+}
