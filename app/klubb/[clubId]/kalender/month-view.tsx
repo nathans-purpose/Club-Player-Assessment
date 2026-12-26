@@ -77,7 +77,6 @@ export function MonthView({
   openDay,
   weeks,
   rights,
-  readOnlySeason,
   kinds,
 }: {
   clubId: string;
@@ -87,7 +86,6 @@ export function MonthView({
   openDay: string | null;
   weeks: Week[];
   rights: CalendarRights;
-  readOnlySeason: boolean;
   /** The colours the member's role can meet, for the legend. */
   kinds: CalendarEventKind[];
 }) {
@@ -134,9 +132,6 @@ export function MonthView({
           <span className="max-sm:sr-only">Lägg till</span>
         </button>
       </div>
-      {readOnlySeason && (
-        <p className="text-sm text-muted">Du tittar på en avslutad säsong. Byt till den pågående säsongen för att lägga till matcher och träningar.</p>
-      )}
 
       <div
         className="calendar-grid card grid min-h-0 grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] gap-1 overflow-hidden rounded-2xl p-1 sm:grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] lg:flex-1"

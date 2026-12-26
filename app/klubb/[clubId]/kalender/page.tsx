@@ -67,6 +67,7 @@ async function Calendar({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
 
   const access = staffAccess(role?.areas ?? null, context.role === "admin");
   const current = Boolean(season && activeSeason && season.id === activeSeason.id);
+  // An old season is read-only (no line about it, TJ 2026-12-26: the year shows at the top): adding matches and training needs the current one.
   const rights: CalendarRights = {
     matches: show.matches && access.writeMatches && context.canEditTeam && current,
     training: show.training && access.writeFitness && context.canEditTeam && current,
@@ -84,7 +85,6 @@ async function Calendar({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
       openDay={openDay && dates.includes(openDay) ? openDay : null}
       weeks={weeks.map((w, i) => ({ number: w.number, days: days.slice(i * 7, i * 7 + 7) }))}
       rights={rights}
-      readOnlySeason={!current && Boolean(season)}
       kinds={[
         ...(show.matches ? (["match"] as const) : []),
         ...(show.training ? (["training"] as const) : []),
