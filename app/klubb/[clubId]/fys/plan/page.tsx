@@ -9,10 +9,11 @@ import {
   loadSquad,
   requireStaffTab,
 } from "@/lib/staff-tabs/data";
-import { loadPlans, pickPlan } from "@/lib/training-plan/data";
+import { loadPlans } from "@/lib/training-plan/data";
 import { todayIso } from "@/lib/training-plan/model";
 import { lineOfGroup, shortName } from "@/lib/training-plan/teams";
 import { PlanEditor, type EditorPlayer } from "./plan-editor";
+import { PlanOverview } from "./plan-overview";
 
 export const metadata: Metadata = { title: `Träningsplan – ${APP_NAME}` };
 
@@ -52,15 +53,27 @@ async function TrainingPlan({
     loadPlayingIdea(context.supabase, context.team.id),
   ]);
   const plan =
-    (typeof pass === "string" ? plans.find((p) => p.id === pass) : undefined) ??
-    pickPlan(plans, today);
+    typeof pass === "string" ? plans.find((p) => p.id === pass) : undefined;
+  // The tab opens on the plans made; a plan opens from there (TJ, 2026-12-26).
+  if (!plan)
+    return (
+      <>
+        <h1 className="sr-only">Träningsplan</h1>
+        <PlanOverview
+          clubId={clubId}
+          plans={plans}
+          today={today}
+          canWrite={context.access.writeFitness}
+        />
+      </>
+    );
   // Availability on the session's day: injuries plus holiday, studies etc.
   const availability = new Map(
     (
       await loadPlayerAvailability(
         context.supabase,
         squad.map((p) => ({ id: p.id, name: p.fullName })),
-        plan?.heldOn ?? today,
+        plan.heldOn,
       )
     ).map((a) => [a.id, a.status]),
   );
@@ -77,7 +90,7 @@ async function TrainingPlan({
     <>
       <h1 className="sr-only">Träningsplan</h1>
       <PlanEditor
-        key={plan?.id ?? "none"}
+        key={plan.id}
         clubId={clubId}
         plans={plans.map((p) => ({
           id: p.id,

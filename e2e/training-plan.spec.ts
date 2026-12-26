@@ -38,7 +38,12 @@ test("a coach plans a session and shows it at the pitch", async ({
   await expect(page).not.toHaveURL(/\/spelare$/);
 
   await page.goto(`/klubb/${clubId}/fys/plan`);
+  // The tab opens on the plans made; Nytt pass opens the calendar.
+  await expect(page.getByTestId("plan-overview")).toBeVisible();
   await page.getByRole("button", { name: "＋ Nytt pass" }).click();
+  const calendar = page.getByTestId("plan-calendar");
+  await expect(calendar.locator("[aria-current=date]")).toBeVisible();
+  await calendar.getByRole("button", { name: "＋ Skapa pass" }).click();
   await expect(page).toHaveURL(/pass=/);
 
   if (desktop) {
@@ -63,6 +68,13 @@ test("a coach plans a session and shows it at the pitch", async ({
     const dialog = page.getByTestId("attendance-dialog");
     await dialog.getByRole("checkbox").nth(3).uncheck();
     await dialog.getByRole("checkbox").nth(4).uncheck();
+    // Search and filter in Närvaro.
+    await dialog.getByRole("button", { name: /^Borta/ }).click();
+    await expect(dialog.getByRole("checkbox")).toHaveCount(2);
+    await dialog.getByRole("button", { name: /^Alla \d/ }).click();
+    await dialog.getByPlaceholder("Sök namn eller nummer").fill("målvakt");
+    await expect(dialog.getByRole("checkbox")).toHaveCount(1);
+    await dialog.getByPlaceholder("Sök namn eller nummer").fill("");
     await dialog.getByRole("button", { name: "Klar" }).click();
     await expect(plan.getByTestId("attendance-button")).toContainText("3/5");
     await plan.getByRole("button", { name: "Fördela spelare" }).click();
@@ -78,6 +90,16 @@ test("a coach plans a session and shows it at the pitch", async ({
     await expect(
       page.getByTestId("plan-desktop").getByLabel("Passets tema"),
     ).toHaveValue("Uppspel");
+
+    // Back to all plans: the plan is listed and opens again.
+    await page
+      .getByTestId("plan-desktop")
+      .getByRole("link", { name: "Alla pass" })
+      .click();
+    await page
+      .getByTestId("plan-overview")
+      .getByRole("link", { name: /Uppspel/ })
+      .click();
 
     await page
       .getByTestId("plan-desktop")
