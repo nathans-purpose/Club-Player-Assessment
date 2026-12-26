@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { loadAccount, loadComments, loadPublished, loadUnanswered, requireMarketing } from "@/lib/marketing/data";
 import { whenLabel } from "@/lib/marketing/model";
@@ -40,10 +41,12 @@ async function Comments({ params, searchParams }: Props) {
   if (!chosen)
     return (
       <section className="card flex flex-col items-start gap-2 p-5">
-        <h2 className="font-semibold">{t("marketing.comments.none", "Inga publicerade inlägg än")}</h2>
-        <p className="text-sm text-muted">
-          {t("marketing.comments.noneBody", "När ett inlägg är publicerat syns kommentarerna på det här, och du kan svara direkt från datorn.")}
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="font-semibold">{t("marketing.comments.none", "Inga publicerade inlägg än")}</h2>
+          <InfoTip label={t("common.explain", "Förklaring")}>
+            {t("marketing.comments.noneBody", "När ett inlägg är publicerat syns kommentarerna på det här, och du kan svara direkt från datorn.")}
+          </InfoTip>
+        </div>
         <Link href={base} className="font-semibold text-primary-ink underline-offset-2 hover:underline">
           {t("marketing.tab.new", "Nytt inlägg")}
         </Link>

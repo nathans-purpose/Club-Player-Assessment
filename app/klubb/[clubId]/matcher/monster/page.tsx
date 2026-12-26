@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
-import { InfoTip } from "@/components/info-tip";
+import { InfoLine, InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { loadMatchesWithReports, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
@@ -268,7 +268,11 @@ async function Patterns({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/mons
                 {t("matches.patterns.haves", "Vad vi har")}
               </h2>
               {patterns.haves.length === 0 ? (
-                <p className="text-sm text-muted">{t("matches.patterns.noHaves", "Inga tydliga styrkor än. Fler utvärderade matcher ger en säkrare bild.")}</p>
+                <InfoLine
+                  className="text-sm text-muted"
+                  text={t("matches.patterns.noHaves.short", "Inga tydliga styrkor än.")}
+                  info={t("matches.patterns.noHaves.info", "Fler utvärderade matcher ger en säkrare bild.")}
+                />
               ) : (
                 <ul className="divide-y divide-border">
                   {patterns.haves.map((f, i) => (

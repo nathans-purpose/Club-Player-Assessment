@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { isUuid } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
-import { InfoTip } from "@/components/info-tip";
+import { InfoLine, InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
 import { shortDay } from "@/lib/staff-tabs/assignments";
@@ -209,7 +209,11 @@ async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
           {unread.length > 1 && <ReadButton clubId={clubId} id={null} read label="Markera alla som lästa" />}
         </div>
         {unread.length === 0 ? (
-          <p className="text-sm text-muted">{t("scouting.reports.noneUnread", "Inget nytt. Rapporter som skickas till dig hamnar här.")}</p>
+          <InfoLine
+            className="text-sm text-muted"
+            text={t("scouting.reports.noneUnread.short", "Inget nytt.")}
+            info={t("scouting.reports.noneUnread.info", "Rapporter som skickas till dig hamnar här.")}
+          />
         ) : (
           <ul>{unread.map((s) => item(s, { forDirector: true }))}</ul>
         )}
@@ -236,7 +240,11 @@ async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
           {newAnswers.length > 1 && <ReadButton clubId={clubId} id={null} reply read label="Markera alla som lästa" />}
         </div>
         {newAnswers.length === 0 ? (
-          <p className="text-sm text-muted">{t("scouting.reports.noAnswers", "Inga nya svar. När någon svarar på en rapport du har skickat hamnar svaret här.")}</p>
+          <InfoLine
+            className="text-sm text-muted"
+            text={t("scouting.reports.noAnswers.short", "Inga nya svar.")}
+            info={t("scouting.reports.noAnswers.info", "När någon svarar på en rapport du har skickat hamnar svaret här.")}
+          />
         ) : (
           <ul>{newAnswers.map(answer)}</ul>
         )}

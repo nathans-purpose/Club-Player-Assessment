@@ -82,15 +82,17 @@ async function TableSettings({ params }: Pick<PageProps<"/klubb/[clubId]/install
       </section>
 
       <section className={box} aria-labelledby="key-heading">
-        <h2 id="key-heading" className="font-semibold">
-          {t("table.settings.keyTitle", "1. Föreningens nyckel")}
-        </h2>
-        <p className="text-sm text-muted">
-          {t(
-            "table.settings.keyBody",
-            "Nyckeln är gratis för föreningar i Svenska Fotbollförbundet. Den som företräder föreningen ansöker, och förbundet godkänner ansökan för hand inom några dagar.",
-          )}
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 id="key-heading" className="font-semibold">
+            {t("table.settings.keyTitle", "1. Föreningens nyckel")}
+          </h2>
+          <InfoTip label={t("common.explain", "Förklaring")}>
+            {t(
+              "table.settings.keyBody",
+              "Nyckeln är gratis för föreningar i Svenska Fotbollförbundet. Den som företräder föreningen ansöker, och förbundet godkänner ansökan för hand inom några dagar.",
+            )}
+          </InfoTip>
+        </div>
         <ol className="grid gap-2 text-sm sm:grid-cols-3">
           <li className="rounded-xl bg-surface-muted p-3">
             <span className="block text-xs font-semibold text-primary-ink">{t("table.settings.step1", "Steg 1")}</span>
@@ -158,12 +160,14 @@ async function TableSettings({ params }: Pick<PageProps<"/klubb/[clubId]/install
 
       {tables.length > 0 && (
         <section className={box} aria-labelledby="shown-heading">
-          <h2 id="shown-heading" className="font-semibold">
-            {t("table.settings.shownTitle", "3. Vad som visas för {season}").replace("{season}", season?.label ?? "")}
-          </h2>
-          <p className="text-sm text-muted">
-            {t("table.settings.shownBody", "En tabell fyller hela sidan. Väljer ni två visas de sida vid sida.")}
-          </p>
+          <div className="flex items-center gap-2">
+            <h2 id="shown-heading" className="font-semibold">
+              {t("table.settings.shownTitle", "3. Vad som visas för {season}").replace("{season}", season?.label ?? "")}
+            </h2>
+            <InfoTip label={t("common.explain", "Förklaring")}>
+              {t("table.settings.shownBody", "En tabell fyller hela sidan. Väljer ni två visas de sida vid sida.")}
+            </InfoTip>
+          </div>
           <ShownTablesForm
             clubId={clubId}
             tables={tables.map((x) => ({

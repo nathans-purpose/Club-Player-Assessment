@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { InfoLine } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { loadPublishedSince, refreshStats, requireMarketing } from "@/lib/marketing/data";
 import { POST_KIND_COPY, whenLabel } from "@/lib/marketing/model";
@@ -75,9 +76,11 @@ async function Stats({ params, searchParams }: Props) {
       </ul>
 
       {posts.length === 0 ? (
-        <p className="text-sm text-muted">
-          {t("marketing.stats.none", "Inga publicerade inlägg under perioden. Siffrorna kommer när något är publicerat.")}
-        </p>
+        <InfoLine
+          className="text-sm text-muted"
+          text={t("marketing.stats.none.short", "Inga publicerade inlägg under perioden.")}
+          info={t("marketing.stats.none.info", "Siffrorna kommer när något är publicerat.")}
+        />
       ) : (
         <div className="min-h-0 flex-1">
           <table className="w-full table-fixed border-separate border-spacing-y-1 text-sm">

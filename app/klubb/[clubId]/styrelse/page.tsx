@@ -5,6 +5,7 @@ import { APP_NAME } from "@/lib/config";
 import { loadAgenda, loadBoardYear, loadDecisions, loadMeetings, loadMemberNames, requireBoard } from "@/lib/board/data";
 import { boardYearLabel, boardYearRange } from "@/lib/board/year";
 import { type AgendaItem, type Decision, type Meeting, longDate, MONTHS_SHORT, names, REMINDER_CHOICES, splitMeetings } from "@/lib/board/model";
+import { InfoTip, InfoLine } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import {
   deleteAgendaItem,
@@ -76,11 +77,15 @@ async function Meetings({ params, searchParams }: Props) {
           )}
         </div>
         {meetings.length === 0 && (
-          <p className="mt-3 text-sm text-muted">
-            {access.board
-              ? t("board.meetings.empty", "Inga möten ännu. Lägg in nästa styrelsemöte, så får det en dagordning att fylla i.")
-              : t("board.meetings.emptyReader", "Styrelsen har inte lagt in några möten ännu.")}
-          </p>
+          access.board ? (
+            <InfoLine
+              className="mt-3 text-sm text-muted"
+              text={t("board.meetings.empty.short", "Inga möten ännu.")}
+              info={t("board.meetings.empty.info", "Lägg in nästa styrelsemöte, så får det en dagordning att fylla i.")}
+            />
+          ) : (
+            <p className="mt-3 text-sm text-muted">{t("board.meetings.emptyReader", "Styrelsen har inte lagt in några möten ännu.")}</p>
+          )
         )}
         <MeetingGroup title={t("board.meetings.upcoming", "Kommande")} meetings={upcoming} chosen={chosen?.id} base={base} counts={counts} />
         <MeetingGroup
@@ -528,13 +533,15 @@ function AgendaForm({ clubId, meetingId, item, cancel }: { clubId: string; meeti
 function KindChooser({ base }: { base: string }) {
   return (
     <div className="flex max-w-3xl flex-col gap-3">
-      <h2 className="text-lg font-semibold">{t("board.meetings.whichKind", "Vad är det för möte?")}</h2>
-      <p className="text-sm text-muted">
-        {t(
-          "board.meetings.whichKindHint",
-          "Välj typ, så får mötet en färdig dagordning med det protokollet brukar säga. Allt går att ändra, ta bort eller lägga till efteråt.",
-        )}
-      </p>
+      <div className="flex items-center gap-2">
+        <h2 className="text-lg font-semibold">{t("board.meetings.whichKind", "Vad är det för möte?")}</h2>
+        <InfoTip label={t("common.explain", "Förklaring")}>
+          {t(
+            "board.meetings.whichKindHint",
+            "Välj typ, så får mötet en färdig dagordning med det protokollet brukar säga. Allt går att ändra, ta bort eller lägga till efteråt.",
+          )}
+        </InfoTip>
+      </div>
       <ul className="grid gap-2 sm:grid-cols-2">
         {MEETING_KINDS.map((kind) => {
           const type = MEETING_TYPES[kind];

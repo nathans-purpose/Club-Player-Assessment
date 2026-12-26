@@ -132,3 +132,26 @@ export function InfoTip({
     </div>
   );
 }
+
+/**
+ * A short line with the explanation behind a faded "i", e.g. "Inga poster
+ * ännu." with how to add them in the pop-up.
+ */
+export function InfoLine({
+  text,
+  info,
+  label = "Förklaring",
+  className = "",
+}: {
+  text: ReactNode;
+  info: ReactNode;
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <div className={`flex items-center gap-2 ${className}`}>
+      <p>{text}</p>
+      <InfoTip label={label}>{info}</InfoTip>
+    </div>
+  );
+}

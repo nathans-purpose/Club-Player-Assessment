@@ -111,6 +111,7 @@ export const MENU_SUBPAGES: Partial<Record<MenuItem, readonly MenuSubPage[]>> = 
     { path: "trupp", key: "squad.tab.list", label: "Truppen" },
     { path: "spelare", key: "squad.tab.assess", label: "Bedöm spelare" },
     { path: "faststall", key: "squad.tab.confirm", label: "Fastställ truppen" },
+    { path: "trupp/franvaro", key: "squad.tab.absence", label: "Frånvaro" },
     { path: "alder", key: "squad.tab.details", label: "Ålder och kontrakt" },
   ],
   datahub: [

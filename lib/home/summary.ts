@@ -63,7 +63,7 @@ export const ROLE_CARDS = [
   "comments",
   "stats",
   "sponsorNames",
-  // Medicinskt ansvarig: "Vilka kan spela?"
+  // Medicinskt ansvarig: Tillgänglighet (per lagdel)
   "availability",
   "matchday",
   "returning",
@@ -149,8 +149,8 @@ export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): H
   }
   if (area === "coaching") {
     // The coach prepares the next match (TJ, 2026-12-25), read left to right:
-    // Borta over a small Tabell, Nästa motståndare standing in the middle and
-    // Taktik standing on the right. Without Tabell, Borta stands alone.
+    // Tillgänglighet over a small Tabell, Nästa motståndare standing in the middle and
+    // Taktik standing on the right. Without Tabell, Tillgänglighet stands alone.
     // Without Match the middle is Träning; without Taktik the pitch stands there.
     const middle: HomeSlot["card"] | null = has("match") ? "nextOpponent" : has("training") ? "training" : null;
     const right: HomeSlot["card"] | null = menu.includes("tactics") ? "tactics" : has("pitch") ? "pitch" : null;

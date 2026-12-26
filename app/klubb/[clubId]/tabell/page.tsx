@@ -5,6 +5,7 @@ import { CupGames, LeagueTableGrid } from "@/components/league-table";
 import { EditableText } from "@/components/text-edit";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
+import { InfoTip } from "@/components/info-tip";
 import { t, te } from "@/lib/i18n";
 import { leagueTableCopy } from "@/lib/table/copy";
 import { isStale, loadFogisLink, loadShownTables, syncTeamTables } from "@/lib/table/data";
@@ -90,15 +91,17 @@ async function Tables({ params }: Pick<PageProps<"/klubb/[clubId]/tabell">, "par
 
       {tables.length === 0 ? (
         <div className="card flex max-w-prose flex-col gap-2 p-5">
-          <EditableText as="p" className="font-semibold" {...te("table.empty.title", "Ingen tabell ännu")} />
-          <p className="text-sm text-muted">
-            {isAdmin
-              ? t(
-                  "table.empty.admin",
-                  "Lägg in föreningens nyckel från Svenska Fotbollförbundet under Inställningar › Tabell, så hämtas serien och cuperna automatiskt.",
-                )
-              : t("table.empty.leader", "Tabellen visas här när klubbens admin har kopplat laget till Svenska Fotbollförbundet.")}
-          </p>
+          <div className="flex items-center gap-2">
+            <EditableText as="p" className="font-semibold" {...te("table.empty.title", "Ingen tabell ännu")} />
+            <InfoTip label={t("common.explain", "Förklaring")}>
+              {isAdmin
+                ? t(
+                    "table.empty.admin",
+                    "Lägg in föreningens nyckel från Svenska Fotbollförbundet under Inställningar › Tabell, så hämtas serien och cuperna automatiskt.",
+                  )
+                : t("table.empty.leader", "Tabellen visas här när klubbens admin har kopplat laget till Svenska Fotbollförbundet.")}
+            </InfoTip>
+          </div>
           {isAdmin && (
             <Link
               href={`/klubb/${clubId}/installningar/tabell`}

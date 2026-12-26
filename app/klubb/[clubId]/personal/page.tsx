@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { InfoTip } from "@/components/info-tip";
+import { InfoLine, InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { kronor } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
@@ -107,11 +107,15 @@ async function Staff({ params, searchParams }: Props) {
           <OrgChart roots={roots} />
         ) : (
           <div className="card flex flex-col items-start gap-3 p-5 text-sm">
-            <p className="text-muted">
-              {access.board
-                ? t("staff.org.emptyBoard", "Inget schema ännu. Börja med ett förslag byggt på rollerna i Personal, eller börja tomt.")
-                : t("staff.org.emptyRead", "Styrelsen har inte lagt upp något schema ännu.")}
-            </p>
+            {access.board ? (
+              <InfoLine
+                className="text-muted"
+                text={t("staff.org.emptyBoard.short", "Inget schema ännu.")}
+                info={t("staff.org.emptyBoard.info", "Börja med ett förslag byggt på rollerna i Personal, eller börja tomt.")}
+              />
+            ) : (
+              <p className="text-muted">{t("staff.org.emptyRead", "Styrelsen har inte lagt upp något schema ännu.")}</p>
+            )}
             {access.board && (
               <div className="flex flex-wrap gap-2">
                 <form action={startOrgChart.bind(null, clubId)}>
@@ -175,7 +179,11 @@ async function Staff({ params, searchParams }: Props) {
           </div>
 
           {groups.length === 0 ? (
-            <p className="card p-5 text-sm text-muted">{t("staff.empty", "Ingen personal ännu. Lägg till de som arbetar för klubben.")}</p>
+            <InfoLine
+              className="card p-5 text-sm text-muted"
+              text={t("staff.empty.short", "Ingen personal ännu.")}
+              info={t("staff.empty.info", "Lägg till de som arbetar för klubben.")}
+            />
           ) : (
             <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
               {groups.map((g) => (

@@ -4,6 +4,7 @@ import { APP_NAME } from "@/lib/config";
 import { loadSponsors } from "@/lib/board/data";
 import { sponsorYear, type SponsorStatus } from "@/lib/board/finance";
 import { kronor, shortDate } from "@/lib/board/model";
+import { InfoLine } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { NewEntry } from "../entry-form";
 import { SponsorButton } from "../finance-forms";
@@ -86,12 +87,11 @@ async function Sponsors({ params, searchParams }: Props) {
       </dl>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl bg-surface-muted p-4 text-sm text-muted">
-          {t(
-            "board.finance.noSponsors",
-            "Inga sponsorer ännu. Lägg till föreningens sponsoravtal med belopp per år och hur länge de gäller. Betalningar läggs sedan in som poster, så syns vad som är betalt och vad som är kvar.",
-          )}
-        </p>
+        <InfoLine
+          className="rounded-xl bg-surface-muted p-4 text-sm text-muted"
+          text={t("board.finance.noSponsors.short", "Inga sponsorer ännu.")}
+          info={t("board.finance.noSponsors.info", "Lägg till föreningens sponsoravtal med belopp per år och hur länge de gäller. Betalningar läggs sedan in som poster, så syns vad som är betalt och vad som är kvar.")}
+        />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <table className="w-full border-collapse text-sm">

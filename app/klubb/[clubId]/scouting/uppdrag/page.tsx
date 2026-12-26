@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
-import { InfoTip } from "@/components/info-tip";
+import { InfoLine, InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { ATTRIBUTES, POSITION_GROUP_LABELS, POSITION_GROUPS, type AttributeKey, type PositionGroup } from "@/lib/playing-idea/attributes";
@@ -349,9 +349,11 @@ async function Assignments({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/
               {rights.isHeadScout ? t("assign.myScouts", "Mina scouter") : t("assign.scouts", "Scouterna")}
             </h2>
             {scouts.length === 0 && (
-              <p className="text-sm text-muted">
-                {t("assign.noScouts", "Ingen har rollen Rekryteringsteam än. Ge rollen under Inställningar › Roller.")}
-              </p>
+              <InfoLine
+                className="text-sm text-muted"
+                text={t("assign.noScouts.short", "Ingen har rollen Rekryteringsteam än.")}
+                info={t("assign.noScouts.info", "Ge rollen under Inställningar › Roller.")}
+              />
             )}
             <ul>
               {scouts.map((s) => (
@@ -380,12 +382,16 @@ async function Assignments({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/
       )}
 
       {!headScout && rights.canDirect && (
-        <p className="card p-3 text-sm text-muted" data-testid="no-head-scout">
-          {t(
-            "assign.noHeadScout",
-            "Ingen huvudscout än. Huvudscout är ledaren för gruppen Rekrytering i Personal › Organisation. Tills dess går uppdragen till hela rekryteringsteamet eller till en viss scout.",
-          )}
-        </p>
+        <div data-testid="no-head-scout">
+          <InfoLine
+            className="card p-3 text-sm text-muted"
+            text={t("assign.noHeadScout.short", "Ingen huvudscout än.")}
+            info={t(
+              "assign.noHeadScout.info",
+              "Huvudscout är ledaren för gruppen Rekrytering i Personal › Organisation. Tills dess går uppdragen till hela rekryteringsteamet eller till en viss scout.",
+            )}
+          />
+        </div>
       )}
 
       <div className="grid items-stretch gap-3 lg:grid-cols-[1fr_1.25fr_1.25fr]">
@@ -425,11 +431,15 @@ async function Assignments({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/
               )}
             </>
           ) : (
-            <p className="text-sm text-muted">
-              {rights.canDirect
-                ? t("assign.noPrioritiesDirector", "Ingen prioritering än. Välj Nytt uppdrag › Prioritering, så föreslås ordningen från Kommande säsonger.")
-                : t("assign.noPriorities", "Sportchefen har inte satt någon prioritering än.")}
-            </p>
+            rights.canDirect ? (
+              <InfoLine
+                className="text-sm text-muted"
+                text={t("assign.noPrioritiesDirector.short", "Ingen prioritering än.")}
+                info={t("assign.noPrioritiesDirector.info", "Välj Nytt uppdrag › Prioritering, så föreslås ordningen från Kommande säsonger.")}
+              />
+            ) : (
+              <p className="text-sm text-muted">{t("assign.noPriorities", "Sportchefen har inte satt någon prioritering än.")}</p>
+            )
           )}
           <p className="mt-auto pt-2 text-xs text-muted">
             {t("assign.prioritiesHint", "Behoven hämtas från Kommande säsonger, ordningen sätter sportchefen.")}

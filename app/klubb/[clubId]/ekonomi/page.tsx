@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { InfoTip } from "@/components/info-tip";
+import { InfoLine, InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { loadBoardYear, loadBudget, loadMemberNames, loadPlans, loadSponsors, requireFinance } from "@/lib/board/data";
 import { boardYearLabel, boardYearRange } from "@/lib/board/year";
@@ -395,9 +395,11 @@ function LineDetail({ line, entries, clubId, href, today }: { line: BudgetLine; 
         </div>
       </dl>
       {entries.length === 0 ? (
-        <p className="text-muted">
-          {t("board.finance.noLineEntries", "Inga poster på raden ännu. Lägg till dem med Ny post, så syns här vad summan består av.")}
-        </p>
+        <InfoLine
+          className="text-muted"
+          text={t("board.finance.noLineEntries.short", "Inga poster på raden ännu.")}
+          info={t("board.finance.noLineEntries.info", "Lägg till dem med Ny post, så syns här vad summan består av.")}
+        />
       ) : (
         <ul className="flex max-h-[45dvh] flex-col overflow-y-auto">
           {entries.map((e) => (
@@ -477,9 +479,11 @@ function RecentEntries({
         )}
       </div>
       {entries.length === 0 ? (
-        <p className="px-2 py-2 text-sm text-muted">
-          {t("board.finance.noEntries", "Inga poster ännu. Tryck på Ny post när en sponsor betalar eller ni köper något, och lägg till kvittot.")}
-        </p>
+        <InfoLine
+          className="px-2 py-2 text-sm text-muted"
+          text={t("board.finance.noEntries.short", "Inga poster ännu.")}
+          info={t("board.finance.noEntries.info", "Tryck på Ny post när en sponsor betalar eller ni köper något, och lägg till kvittot.")}
+        />
       ) : (
         <FitList className="flex flex-1 flex-col text-sm">
           {entries.map((e) => {
@@ -712,9 +716,11 @@ function EntryList({
         </div>
       )}
       {entries.length === 0 ? (
-        <p className="rounded-xl bg-surface-muted p-4 text-sm text-muted">
-          {t("board.finance.noEntries", "Inga poster ännu. Tryck på Ny post när en sponsor betalar eller ni köper något, och lägg till kvittot.")}
-        </p>
+        <InfoLine
+          className="rounded-xl bg-surface-muted p-4 text-sm text-muted"
+          text={t("board.finance.noEntries.short", "Inga poster ännu.")}
+          info={t("board.finance.noEntries.info", "Tryck på Ny post när en sponsor betalar eller ni köper något, och lägg till kvittot.")}
+        />
       ) : (
         <>
           {/* Phone: one entry per line, the amount at the right. */}

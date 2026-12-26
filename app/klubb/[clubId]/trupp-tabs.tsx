@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { t } from "@/lib/i18n";
 import { SectionTabs } from "./section-tabs";
 
-/** Trupp's pages as compact icon tabs: the squad list first, assessing players, confirming the squad before the league starts, and ages and contracts. */
+/** Trupp's pages as compact icon tabs: the squad list first, assessing players, confirming the squad before the league starts, absences (holiday, studies) and ages and contracts. */
 export function TruppTabs() {
   return (
     // Reads the URL, so it streams in after the static shell.
@@ -42,6 +42,17 @@ export function TruppTabs() {
             icon: (
               <>
                 <path d="M4 6.5l1.5 1.5L8 5.5M4 12.5l1.5 1.5L8 11.5M4.5 17.5l3 3M7.5 17.5l-3 3M11 7h9M11 13h9M11 19h9" />
+              </>
+            ),
+          },
+          {
+            path: "trupp/franvaro",
+            label: t("squad.tab.absence", "Frånvaro"),
+            // A calendar with a cross.
+            icon: (
+              <>
+                <rect x="4" y="5" width="16" height="15" rx="2" />
+                <path d="M4 9.5h16M8.5 3.5v3M15.5 3.5v3M10 13l4 4M14 13l-4 4" />
               </>
             ),
           },
