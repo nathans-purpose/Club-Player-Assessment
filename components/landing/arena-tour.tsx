@@ -81,6 +81,8 @@ export function ArenaTour({ stops, overviewLabel, fallbackText }: { stops: Arena
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
+    // Marks that the page is live (the buttons work), for tests too.
+    stage.dataset.ready = "true";
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -118,7 +120,7 @@ export function ArenaTour({ stops, overviewLabel, fallbackText }: { stops: Arena
             tabIndex={-1}
             aria-hidden="true"
           >
-            {s.label}
+            <span>{s.label}</span>
           </button>
         ))}
 
@@ -187,8 +189,14 @@ function buildScene(
   const isDark = () => document.documentElement.dataset.theme === "dark";
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
+  // Without a graphics card (software rendering) every frame is slow: no
+  // shadows, one pixel per pixel and few frames, so the page stays responsive.
+  const gl = renderer.getContext();
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+  const software = /swiftshader|llvmpipe|software|basic render/i.test(gpu);
+  renderer.setPixelRatio(software ? 1 : Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute("aria-hidden", "true");
   stage.appendChild(renderer.domElement);
@@ -490,6 +498,8 @@ function buildScene(
       flight = null;
     } else flight = { p: camPos.clone(), l: camLook.clone(), tp, tl, t0: performance.now() };
   };
+  const startAt = window.location.hash.slice(1);
+  if (PLACES[startAt]) goRef.current(startAt);
   const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
   // Drag turns the arena in the overview and looks around at a place; the wheel zooms.
@@ -559,9 +569,29 @@ function buildScene(
 
   const tmp = new THREE.Vector3();
   let raf = 0;
+  let last = 0, slow = 0, frames = 0;
+  const minGap = software ? 250 : 0;
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
-    if (!visible || document.hidden) return;
+    if (!visible || document.hidden || now - last < minGap) return;
+    // A slow device (frames over 45 ms on average) drops shadows and sharpness.
+    if (last && !software && renderer.shadowMap.enabled) {
+      slow += now - last;
+      if (++frames === 40) {
+        if (slow / frames > 45) {
+          renderer.shadowMap.enabled = false;
+          renderer.setPixelRatio(1);
+          resize();
+          scene.traverse((o) => {
+            const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+            if (m) m.needsUpdate = true;
+          });
+        }
+        frames = 0;
+        slow = 0;
+      }
+    }
+    last = now;
     const t = now / 1000;
     for (const p of players) p.g.position.set(p.bx + Math.sin(t * 0.45 + p.ph) * 4, 0, p.bz + Math.cos(t * 0.37 + p.ph * 1.3) * 3);
     ball.position.set(Math.sin(t * 0.5) * 18, 0.3, Math.sin(t * 0.8) * 9);

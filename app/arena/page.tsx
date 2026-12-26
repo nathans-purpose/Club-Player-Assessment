@@ -78,7 +78,7 @@ const STOPS: ArenaStop[] = [
 
 export default function ArenaPage() {
   return (
-    <div className="relative flex flex-1 flex-col overflow-x-clip">
+    <main className="relative flex flex-1 flex-col overflow-x-clip">
       <section aria-labelledby="arena-heading" className="relative h-[100svh] min-h-[560px] w-full">
         <ArenaTour
           stops={STOPS}
@@ -117,6 +117,6 @@ export default function ArenaPage() {
           </Link>
         </div>
       </section>
-    </div>
+    </main>
   );
 }
