@@ -485,6 +485,23 @@ export async function loadAssignmentRights(supabase: Supabase, clubId: string, u
   return { canDirect, headScoutId, isHeadScout: headScoutId === userId, canLead: canDirect || headScoutId === userId };
 }
 
+/**
+ * Who may send a report to the sporting director (Scouting › Rapporter) and
+ * should see the form and the "Skicka till sportchefen" buttons: everyone in
+ * the recruitment team, and admins, even when they also lead scouting
+ * (TJ, 2026-12-26: an admin who is also a scout found no button). A
+ * sporting director or board member who isn't a scout only reads.
+ */
+export async function loadSendRights(supabase: Supabase, clubId: string, userId: string, isAdmin: boolean) {
+  const [direct, scout] = await Promise.all([
+    supabase.rpc("can_direct_scouting", { p_club_id: clubId }),
+    supabase.rpc("is_scout_member", { p_club_id: clubId, p_user_id: userId }),
+  ]);
+  const canDirect = direct.data === true;
+  const isScout = scout.data === true;
+  return { canDirect, isScout, canSend: isScout || isAdmin || !canDirect };
+}
+
 /** The team's assignments, newest first, with who has them and what came back. */
 export async function loadAssignments(supabase: Supabase, teamId: string): Promise<Assignment[]> {
   const { data } = await supabase
