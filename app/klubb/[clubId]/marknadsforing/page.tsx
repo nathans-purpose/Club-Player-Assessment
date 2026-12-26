@@ -11,7 +11,7 @@ type Props = PageProps<"/klubb/[clubId]/marknadsforing">;
 // out. ?id= opens a draft or a planned post to change it.
 export default function NewPostPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <NewPost params={params} searchParams={searchParams} />
     </Suspense>
   );

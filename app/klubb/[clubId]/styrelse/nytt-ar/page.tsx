@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: `Starta styrelseåret – ${APP_NAME}
 // meetings, the goals and the budget, then a summary. Nothing is deleted.
 export default function StartBoardYearPage({ params }: PageProps<"/klubb/[clubId]/styrelse/nytt-ar">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <StartBoardYear params={params} />
     </Suspense>
   );

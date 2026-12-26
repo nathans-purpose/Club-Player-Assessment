@@ -18,7 +18,7 @@ const OUTCOME_TONES: Record<GoalOutcome, string> = {
 // earlier one as it ended. A base for the annual report (verksamhetsberättelse).
 export default function YearSummaryPage({ params }: PageProps<"/klubb/[clubId]/styrelse/aret">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <YearSummary params={params} />
     </Suspense>
   );

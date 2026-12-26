@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: `Säsong och träning – ${APP_NAME}
 // Inställningar › Säsong och träning: the same as Kom igång's season step, any time later.
 export default function SeasonSettingsPage({ params }: PageProps<"/klubb/[clubId]/installningar/sasong">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <SeasonSettings params={params} />
     </Suspense>
   );

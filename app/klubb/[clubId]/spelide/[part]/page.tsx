@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: `Identitet – ${APP_NAME}` };
 
 export default function PartPage({ params, searchParams }: PageProps<"/klubb/[clubId]/spelide/[part]">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <PartEditor params={params} searchParams={searchParams} />
     </Suspense>
   );

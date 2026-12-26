@@ -20,7 +20,7 @@ const SLUG_OF: Record<DecisionFilter, string> = { open: "oppna", mine: "mina", l
 // Beslut: every decision with who does it, by when and how far it has come.
 export default function DecisionsPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Decisions params={params} searchParams={searchParams} />
     </Suspense>
   );

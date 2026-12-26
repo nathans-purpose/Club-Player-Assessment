@@ -40,7 +40,7 @@ export const metadata: Metadata = { title: `Uppdrag – ${APP_NAME}` };
 
 export default function AssignmentsPage({ params }: PageProps<"/klubb/[clubId]/scouting/uppdrag">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Assignments params={params} />
     </Suspense>
   );

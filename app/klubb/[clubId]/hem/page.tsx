@@ -61,7 +61,7 @@ export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 export default function HomePage({ params, searchParams }: PageProps<"/klubb/[clubId]/hem">) {
   return (
     <main className="home-page mx-auto flex w-full flex-col gap-3 lg:flex-1 px-3 py-3 max-sm:min-h-[calc(100dvh-4px)] sm:gap-4 sm:px-4 sm:py-4">
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Home params={params} searchParams={searchParams} />
       </Suspense>
     </main>

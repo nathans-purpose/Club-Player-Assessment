@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: `Min utvärdering – ${APP_NAME}` };
 // saved as they go and are private until submitted.
 export default function MyEvaluationPage({ params }: PageProps<"/klubb/[clubId]/sasong/[seasonId]/min-utvardering">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <MyEvaluation params={params} />
     </Suspense>
   );

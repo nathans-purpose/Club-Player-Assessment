@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: `Din del – Identitet – ${APP_NAME
 // roles' parts are not here; they are read on the overview.
 export default function MinePage({ params }: PageProps<"/klubb/[clubId]/spelide/din-del">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Mine params={params} />
     </Suspense>
   );

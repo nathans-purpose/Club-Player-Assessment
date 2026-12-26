@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: `Matcher – ${APP_NAME}` };
 
 export default function MatchesPage({ params }: PageProps<"/klubb/[clubId]/matcher">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Matches params={params} />
     </Suspense>
   );

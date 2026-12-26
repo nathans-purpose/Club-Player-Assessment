@@ -20,7 +20,7 @@ type Props = PageProps<"/klubb/[clubId]/ekonomi/prognos">;
 // beside it as the other view. Each row opens how its forecast is made.
 export default function ForecastPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Forecast params={params} searchParams={searchParams} />
     </Suspense>
   );

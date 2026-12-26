@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: `Identitet – ${APP_NAME}` };
 // gets its own parts.
 export default function PlayingIdeaPage({ params }: PageProps<"/klubb/[clubId]/spelide">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <PlayingIdea params={params} />
     </Suspense>
   );

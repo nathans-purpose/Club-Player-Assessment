@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: `Scoutad spelare – ${APP_NAME}` };
 
 export default function ScoutedPage({ params, searchParams }: PageProps<"/klubb/[clubId]/scouting/[scoutedId]">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Scouted params={params} searchParams={searchParams} />
     </Suspense>
   );

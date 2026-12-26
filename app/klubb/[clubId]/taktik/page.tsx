@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: `Taktik – ${APP_NAME}` };
 export default function TacticsPage({ params, searchParams }: PageProps<"/klubb/[clubId]/taktik">) {
   return (
     <main className="mx-auto flex w-full flex-col gap-3 px-4 py-3">
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <FeatureGate params={params} feature="tactics">
           <Tactics params={params} searchParams={searchParams} />
         </FeatureGate>

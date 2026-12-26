@@ -19,7 +19,7 @@ type Props = PageProps<"/klubb/[clubId]/styrelse/moten/[meetingId]/protokoll">;
 // the copy that is shared, unless the board asks for its own full copy.
 export default function MinutesPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Minutes params={params} searchParams={searchParams} />
     </Suspense>
   );

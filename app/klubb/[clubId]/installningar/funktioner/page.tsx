@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: `Funktioner – ${APP_NAME}` };
 // Inställningar › Funktioner: the same choice as in Kom igång, any time later.
 export default function FeaturesSettingsPage({ params }: PageProps<"/klubb/[clubId]/installningar/funktioner">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <FeaturesSettings params={params} />
     </Suspense>
   );

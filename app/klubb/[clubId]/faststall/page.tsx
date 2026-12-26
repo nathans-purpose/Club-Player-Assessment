@@ -23,7 +23,7 @@ export default function ConfirmSquadPage({ params }: PageProps<"/klubb/[clubId]/
   return (
     <main className="mx-auto flex w-full flex-col gap-4 px-4 py-4">
       <TruppTabs />
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <ConfirmSquad params={params} />
       </Suspense>
     </main>

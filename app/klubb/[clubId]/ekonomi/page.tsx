@@ -50,7 +50,7 @@ const KIND_LABELS: Record<BudgetKind, string> = {
 // bookkeeping. Only the board and the Ekonom see it.
 export default function FinancePage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Finance params={params} searchParams={searchParams} />
     </Suspense>
   );

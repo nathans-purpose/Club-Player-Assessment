@@ -41,7 +41,7 @@ type Props = PageProps<"/klubb/[clubId]/sasong/[seasonId]">;
 // after submitting their own.
 export default function SummaryPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Summary params={params} searchParams={searchParams} />
     </Suspense>
   );

@@ -33,7 +33,7 @@ export const metadata: Metadata = { title: `Fys – ${APP_NAME}` };
 
 export default function FitnessPage({ params, searchParams }: PageProps<"/klubb/[clubId]/fys">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Fitness params={params} searchParams={searchParams} />
     </Suspense>
   );

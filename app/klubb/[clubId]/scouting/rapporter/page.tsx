@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: `Rapporter – ${APP_NAME}` };
 // answers). See lib/staff-tabs/report-view.
 export default function ReportsPage({ params, searchParams }: PageProps<"/klubb/[clubId]/scouting/rapporter">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Reports params={params} searchParams={searchParams} />
     </Suspense>
   );

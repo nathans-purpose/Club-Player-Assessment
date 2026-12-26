@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: `Bedömningskategorier – ${APP_NAME
 // and deepen categories with subcategories.
 export default function CategoriesPage({ params }: PageProps<"/klubb/[clubId]/installningar/kategorier">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Categories params={params} />
     </Suspense>
   );

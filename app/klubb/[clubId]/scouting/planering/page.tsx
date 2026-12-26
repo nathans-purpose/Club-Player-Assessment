@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: `Kommande säsonger – ${APP_NAME}` 
 
 export default function PlanPage({ params }: PageProps<"/klubb/[clubId]/scouting/planering">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Plan params={params} />
     </Suspense>
   );

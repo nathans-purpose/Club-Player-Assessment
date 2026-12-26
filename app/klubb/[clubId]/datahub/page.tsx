@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: `Datahub – ${APP_NAME}` };
 export default function DatahubPage({ params, searchParams }: PageProps<"/klubb/[clubId]/datahub">) {
   return (
     <main className="mx-auto flex w-full flex-col gap-3 px-4 py-3">
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Overview params={params} searchParams={searchParams} />
       </Suspense>
     </main>

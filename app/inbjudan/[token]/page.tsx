@@ -20,7 +20,7 @@ export default function InvitePage({ params }: PageProps<"/inbjudan/[token]">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-12">
       <p className="text-sm font-medium text-muted">{APP_NAME}</p>
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <InviteContent params={params} />
       </Suspense>
     </main>

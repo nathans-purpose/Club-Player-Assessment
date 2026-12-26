@@ -27,7 +27,7 @@ const primaryButton =
 // A payment is an entry that names its sponsor.
 export default function SponsorsPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Sponsors params={params} searchParams={searchParams} />
     </Suspense>
   );

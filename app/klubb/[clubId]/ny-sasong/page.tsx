@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: `Starta ny säsong – ${APP_NAME}` }
 export default function StartSeasonPage({ params }: PageProps<"/klubb/[clubId]/ny-sasong">) {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <StartSeason params={params} />
       </Suspense>
     </main>

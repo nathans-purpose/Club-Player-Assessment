@@ -20,7 +20,7 @@ export default function LeadersStepPage({ params }: PageProps<"/kom-igang/[clubI
   return (
     <>
       <Stepper current={7} />
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <LeadersStep params={params} />
       </Suspense>
     </>

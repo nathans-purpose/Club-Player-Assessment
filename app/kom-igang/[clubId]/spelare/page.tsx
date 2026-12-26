@@ -19,7 +19,7 @@ export default function PlayersStepPage({ params, searchParams }: PageProps<"/ko
   return (
     <>
       <Stepper current={6} />
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <PlayersStep params={params} searchParams={searchParams} />
       </Suspense>
     </>

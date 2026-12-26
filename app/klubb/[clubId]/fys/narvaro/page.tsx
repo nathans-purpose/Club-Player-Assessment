@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: `Närvaro – ${APP_NAME}` };
 
 export default function AttendancePage({ params, searchParams }: PageProps<"/klubb/[clubId]/fys/narvaro">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Attendance params={params} searchParams={searchParams} />
     </Suspense>
   );
