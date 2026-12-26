@@ -16,7 +16,7 @@ test("a member arranges their own Hem and can go back to the role's", async ({ p
 
   // Hem itself has no Anpassa button: it starts clean, as the role's Hem.
   await page.goto(`/klubb/${clubId}/hem`);
-  await expect(page.getByRole("heading", { name: "Borta", level: 2, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tillgänglighet", level: 2, exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Anpassa Hem" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Matcher", level: 2, exact: true })).toHaveCount(0);
 
@@ -33,8 +33,8 @@ test("a member arranges their own Hem and can go back to the role's", async ({ p
   await expect(list.getByTestId("catalog-tactics")).toContainText("på Hem");
   await expect(list.getByTestId("catalog-cash")).toHaveCount(0);
 
-  // Take Borta away, and put Matcher in its place.
-  await grid.getByRole("button", { name: "Ta bort Borta" }).click();
+  // Take Tillgänglighet away, and put Matcher in its place.
+  await grid.getByRole("button", { name: "Ta bort Tillgänglighet" }).click();
   await expect(grid.getByTestId("editor-tile-away")).toHaveCount(0);
   await expect(page.getByTestId("home-editor-status")).toHaveText(/Sparat/);
   await list.getByRole("button", { name: "Lägg till Matcher, 1 ruta" }).click();
@@ -47,13 +47,13 @@ test("a member arranges their own Hem and can go back to the role's", async ({ p
   await page.getByRole("link", { name: "Klar" }).click();
   await expect(page).toHaveURL(/\/hem/);
   await expect(page.getByRole("heading", { name: "Matcher", level: 2, exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Borta", level: 2, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Tillgänglighet", level: 2, exact: true })).toHaveCount(0);
 
   // Återställ: the head coach's Hem again.
   await page.goto(`/klubb/${clubId}/installningar/hem`);
   await page.getByRole("button", { name: /Återställ/ }).click();
   await expect(page.getByTestId("home-editor-status")).toHaveText(/igen/);
   await page.goto(`/klubb/${clubId}/hem`);
-  await expect(page.getByRole("heading", { name: "Borta", level: 2, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tillgänglighet", level: 2, exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Matcher", level: 2, exact: true })).toHaveCount(0);
 });

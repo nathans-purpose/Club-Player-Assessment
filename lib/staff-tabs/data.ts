@@ -7,6 +7,7 @@ import { isSubmissionKind, recipientOptions, type RecipientOption, type Submissi
 import { defaultProfile } from "@/lib/playing-idea/profile";
 import { isStaffArea, type StaffArea } from "@/lib/playing-idea/staff";
 import { isPositionCode, type PositionCode } from "@/lib/positions";
+import { isAbsenceReason, playerAvailability, type Absence, type PlayerAvailability } from "./absences";
 import { staffAccess, type StaffAccess } from "./access";
 import { isAssignmentStatus, isKind, isPriorityLevel, isReceiver, type Assignment } from "./assignments";
 import { isAvailability, isQuality, type Availability, type Quality } from "./fitness";
@@ -149,6 +150,44 @@ export async function loadExpectedBack(supabase: Supabase, playerIds: string[]):
     .in("player_id", playerIds)
     .not("expected_back", "is", null);
   return new Map((data ?? []).map((r) => [r.player_id as string, r.expected_back as string]));
+}
+
+/**
+ * Absences for other reasons than injury (holiday, studies, work, busy) that
+ * are still going on or to come. Every member reads them.
+ */
+export async function loadAbsences(supabase: Supabase, playerIds: string[], today: string): Promise<Absence[]> {
+  if (playerIds.length === 0) return [];
+  const { data } = await supabase
+    .from("player_absences")
+    .select("id, player_id, reason, from_on, until_on")
+    .in("player_id", playerIds)
+    .or(`until_on.is.null,until_on.gte.${today}`)
+    .order("from_on");
+  return (data ?? []).flatMap((r) =>
+    isAbsenceReason(r.reason)
+      ? [{ id: r.id as string, playerId: r.player_id as string, reason: r.reason, fromOn: r.from_on as string, untilOn: (r.until_on as string | null) ?? null }]
+      : [],
+  );
+}
+
+/**
+ * Each player's availability on a day, the one place to read it: the medical
+ * status (never the cause) plus absences for a holiday, studies and the like.
+ * Red ("unavailable") also while away for such a reason.
+ */
+export async function loadPlayerAvailability(
+  supabase: Supabase,
+  players: readonly { id: string; name: string }[],
+  today: string,
+): Promise<PlayerAvailability[]> {
+  const ids = players.map((p) => p.id);
+  const [status, back, absences] = await Promise.all([loadAvailability(supabase, ids), loadExpectedBack(supabase, ids), loadAbsences(supabase, ids, today)]);
+  return playerAvailability(
+    players.map((p) => ({ id: p.id, name: p.name, status: status.get(p.id) ?? "available", expectedBack: back.get(p.id) ?? null })),
+    absences,
+    today,
+  );
 }
 
 export type PlayerInjury = {

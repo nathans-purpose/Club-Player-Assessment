@@ -1,21 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { summarize } from "@/lib/opponent-scouting/summary";
 import type { ScoutEvent } from "@/lib/opponent-scouting/model";
-import { awayLists, opponentBrief } from "./coach";
-
-describe("awayLists", () => {
-  it("lists those away with a return date first, then the doubtful apart", () => {
-    const { away, doubtful } = awayLists([
-      { id: "1", name: "Bo", status: "unavailable", expectedBack: null },
-      { id: "2", name: "Ali", status: "unavailable", expectedBack: "2027-01-20" },
-      { id: "3", name: "Cia", status: "unavailable", expectedBack: "2027-01-08" },
-      { id: "4", name: "Dan", status: "limited", expectedBack: null },
-      { id: "5", name: "Eva", status: "available", expectedBack: null },
-    ]);
-    expect(away.map((p) => p.name)).toEqual(["Cia", "Ali", "Bo"]);
-    expect(doubtful.map((p) => p.name)).toEqual(["Dan"]);
-  });
-});
+import { opponentBrief } from "./coach";
 
 describe("opponentBrief", () => {
   let n = 0;

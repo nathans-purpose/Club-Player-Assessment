@@ -9,6 +9,8 @@ export type StaffAccess = {
   writeMatches: boolean;
   writeFitness: boolean;
   writeAvailability: boolean;
+  /** Record absences for other reasons than injury: can_write_absence() in 20270207000000_player_absences.sql. */
+  writeAbsence: boolean;
   /** Read and record injuries and illness (health data). Only the medical role, not admins: can_read_health() in 20270127000000_player_injuries.sql. */
   health: boolean;
   /** Read and write scouted players and reports. */
@@ -32,6 +34,7 @@ export function staffAccess(area: Areas, isAdmin: boolean): StaffAccess {
     writeMatches: isAdmin || has(area, ["scouting", "coaching"]),
     writeFitness: isAdmin || has(area, ["coaching"]),
     writeAvailability: isAdmin || has(area, ["medical"]),
+    writeAbsence: isAdmin || has(area, ["coaching", "medical"]),
     health: has(area, ["medical"]),
     scouting: isAdmin || has(area, ["scouting", "sporting", "board", "coaching"]),
     writeNeeds: isAdmin || has(area, ["sporting", "board", "coaching"]),
