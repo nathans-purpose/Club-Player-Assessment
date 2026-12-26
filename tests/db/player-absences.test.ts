@@ -1,0 +1,125 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Client } from "pg";
+import { asUser, createTestDatabase, createUser } from "./helpers";
+
+// Frånvaro av andra skäl än skada (TJ, 2026-12-26): every member reads it,
+// admins, coaching and medical staff write it, and old ones are deleted.
+
+let db: Client;
+let drop: () => Promise<void>;
+let clubId: string;
+let teamId: string;
+let playerId: string;
+let otherPlayerId: string;
+
+const u = {} as Record<"admin" | "coach" | "medical" | "scout" | "viewer" | "otherCoach", string>;
+
+async function setRole(club: string, userId: string, key: string) {
+  await db.query(
+    `update club_members set staff_role_id = (select id from staff_roles where club_id = $1 and key = $3)
+     where club_id = $1 and user_id = $2`,
+    [club, userId, key],
+  );
+}
+
+async function newClub(admin: string, slug: string) {
+  return asUser(
+    db,
+    admin,
+    async (q) =>
+      (await q<{ id: string }>("insert into clubs (name, slug, created_by) values ($1, $1, $2) returning id", [slug, admin])).rows[0].id,
+    { commit: true },
+  );
+}
+
+beforeAll(async () => {
+  ({ db, drop } = await createTestDatabase());
+  u.admin = await createUser(db, "admin@example.test");
+  u.coach = await createUser(db, "coach@example.test");
+  u.medical = await createUser(db, "med@example.test");
+  u.scout = await createUser(db, "scout@example.test");
+  u.viewer = await createUser(db, "viewer@example.test");
+  u.otherCoach = await createUser(db, "othercoach@example.test");
+
+  clubId = await newClub(u.admin, "testklubb");
+  for (const id of [u.coach, u.medical, u.scout, u.viewer]) {
+    await db.query("insert into club_members (club_id, user_id, role) values ($1, $2, 'leader')", [clubId, id]);
+  }
+  await setRole(clubId, u.coach, "head_coach");
+  await setRole(clubId, u.medical, "medical");
+  await setRole(clubId, u.scout, "scout");
+  await setRole(clubId, u.viewer, "head_coach");
+  teamId = (await db.query<{ id: string }>("insert into teams (club_id, name) values ($1, 'Herr') returning id", [clubId])).rows[0].id;
+  playerId = (await db.query<{ id: string }>("insert into players (team_id, full_name) values ($1, 'Spelare Ett') returning id", [teamId]))
+    .rows[0].id;
+  await db.query("update club_members set all_teams = false where club_id = $1 and user_id = $2", [clubId, u.viewer]);
+  await db.query("insert into team_access (club_id, team_id, user_id, level) values ($1, $2, $3, 'viewer')", [clubId, teamId, u.viewer]);
+
+  const otherAdmin = await createUser(db, "otheradmin@example.test");
+  const otherClub = await newClub(otherAdmin, "annan");
+  await db.query("insert into club_members (club_id, user_id, role) values ($1, $2, 'leader')", [otherClub, u.otherCoach]);
+  await setRole(otherClub, u.otherCoach, "head_coach");
+  const otherTeam = (await db.query<{ id: string }>("insert into teams (club_id, name) values ($1, 'Herr') returning id", [otherClub]))
+    .rows[0].id;
+  otherPlayerId = (
+    await db.query<{ id: string }>("insert into players (team_id, full_name) values ($1, 'Annan Spelare') returning id", [otherTeam])
+  ).rows[0].id;
+});
+
+afterAll(async () => {
+  await drop?.();
+});
+
+const addAbsence = (q: Client["query"], player = playerId, reason = "vacation") =>
+  q("insert into player_absences (player_id, reason, from_on, until_on) values ($1, $2, current_date, current_date + 7)", [player, reason]);
+
+describe("Frånvaro", () => {
+  it("coaches, medical staff and admins add an absence", async () => {
+    await asUser(db, u.coach, (q) => addAbsence(q), { commit: true });
+    await asUser(db, u.medical, (q) => addAbsence(q, playerId, "studies"), { commit: true });
+    await asUser(db, u.admin, (q) => addAbsence(q, playerId, "work"), { commit: true });
+    const { rows } = await asUser(db, u.coach, (q) => q("select reason from player_absences order by reason"));
+    expect(rows.map((r) => r.reason)).toEqual(["studies", "vacation", "work"]);
+  });
+
+  it("every member reads it, but a scout cannot write", async () => {
+    const read = await asUser(db, u.scout, (q) => q("select * from player_absences"));
+    expect(read.rows).toHaveLength(3);
+    await expect(asUser(db, u.scout, (q) => addAbsence(q))).rejects.toThrow();
+    const del = await asUser(db, u.scout, (q) => q("delete from player_absences"));
+    expect(del.rowCount).toBe(0);
+  });
+
+  it("another club sees nothing and cannot write here", async () => {
+    const read = await asUser(db, u.otherCoach, (q) => q("select * from player_absences"));
+    expect(read.rows).toHaveLength(0);
+    await expect(asUser(db, u.otherCoach, (q) => addAbsence(q))).rejects.toThrow();
+    await expect(asUser(db, u.coach, (q) => addAbsence(q, otherPlayerId))).rejects.toThrow();
+  });
+
+  it("a read-only member of the team cannot write", async () => {
+    await expect(asUser(db, u.viewer, (q) => addAbsence(q))).rejects.toThrow(/read-only/);
+  });
+
+  it("only the four reasons, and the last day not before the first", async () => {
+    await expect(asUser(db, u.coach, (q) => addAbsence(q, playerId, "knee"))).rejects.toThrow();
+    await expect(
+      asUser(db, u.coach, (q) =>
+        q("insert into player_absences (player_id, reason, from_on, until_on) values ($1, 'busy', current_date, current_date - 1)", [playerId]),
+      ),
+    ).rejects.toThrow();
+  });
+
+  it("absences that ended over 12 months ago are deleted", async () => {
+    await db.query(
+      "insert into player_absences (player_id, reason, from_on, until_on) values ($1, 'vacation', current_date - 500, current_date - 400)",
+      [playerId],
+    );
+    const purged = await asUser(db, u.scout, (q) => q<{ n: number }>("select public.purge_old_absences($1) as n", [teamId]));
+    expect(purged.rows[0].n).toBe(0);
+    const { rows } = await asUser(db, u.coach, (q) => q<{ n: number }>("select public.purge_old_absences($1) as n", [teamId]), { commit: true });
+    expect(rows[0].n).toBe(1);
+    const left = await db.query("select count(*)::int as n from player_absences");
+    expect(left.rows[0].n).toBe(3);
+  });
+});

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isUuid, loadClubContext } from "@/lib/assessment/data";
+import { ABSENCE_REASONS } from "@/lib/staff-tabs/absences";
 import { AVAILABILITY, QUALITIES } from "@/lib/staff-tabs/fitness";
 import { isInjuryTypeKey, OTHER_TYPE } from "@/lib/staff-tabs/injuries";
 
@@ -241,5 +242,42 @@ export async function deleteInjury(clubId: string, injuryId: string): Promise<Ac
   const { error } = await context.supabase.from("player_injuries").delete().eq("id", injuryId);
   if (error) return failed(error.message);
   revalidatePath(`/klubb/${clubId}/fys`, "layout");
+  return { ok: true };
+}
+
+// Frånvaro av andra skäl än skada (TJ, 2026-12-26). Every member reads it;
+// admins, coaching and medical staff write it (RLS).
+const absenceSchema = z
+  .object({
+    playerId: z.string().refine(isUuid),
+    reason: z.enum(ABSENCE_REASONS),
+    fromOn: z.iso.date(),
+    untilOn: z.iso.date().nullable(),
+  })
+  .refine((a) => a.untilOn === null || a.untilOn >= a.fromOn);
+
+export async function saveAbsence(clubId: string, input: z.infer<typeof absenceSchema>): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  const parsed = absenceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Välj spelare, skäl och datum. Sista dagen kan inte vara före den första." };
+  const a = parsed.data;
+  const { data, error } = await context.supabase
+    .from("player_absences")
+    .insert({ player_id: a.playerId, reason: a.reason, from_on: a.fromOn, until_on: a.untilOn })
+    .select("id")
+    .single();
+  if (error) return failed(error.message);
+  revalidatePath(`/klubb/${clubId}`, "layout");
+  return { ok: true, id: data.id as string };
+}
+
+export async function deleteAbsence(clubId: string, absenceId: string): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context || !isUuid(absenceId)) return SIGNED_OUT;
+  const { error, count } = await context.supabase.from("player_absences").delete({ count: "exact" }).eq("id", absenceId);
+  if (error) return failed(error.message);
+  if (!count) return NOT_ALLOWED;
+  revalidatePath(`/klubb/${clubId}`, "layout");
   return { ok: true };
 }

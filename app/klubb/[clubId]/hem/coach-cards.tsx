@@ -2,88 +2,115 @@ import Link from "next/link";
 import { shortDate } from "@/lib/board/model";
 import type { CoachHome } from "@/lib/home/coach-data";
 import { t } from "@/lib/i18n";
+import { ABSENCE_LABELS } from "@/lib/staff-tabs/absences";
+import { AVAILABILITY_DOT, AVAILABILITY_LABELS } from "@/lib/staff-tabs/fitness";
 import { dayLabel } from "@/lib/marketing/model";
 import { Card, Empty, TileEmpty } from "./cards";
 import { TileValue } from "./tile";
 
 // The head coach's own cards on Hem (TJ, 2026-12-25): what the medical staff
-// and the scouts have reported, gathered for the next match. Borta says who
-// is away and roughly when they are back, never why.
+// and the scouts have reported, gathered for the next match. Tillgänglighet
+// (TJ, 2026-12-26) names every player in green, yellow or red; a red name
+// says why only for a holiday, studies, work or the like, never an injury.
 
-const badge = "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold";
-const quiet = `${badge} bg-surface-muted text-muted`;
 const heading = "text-xs font-semibold uppercase tracking-wide text-muted";
 
 export function AwayCard({ base, data, today }: { base: string; data: CoachHome; today: string }) {
-  const { away, doubtful } = data;
-  const ready = data.total - away.length - doubtful.length;
+  const players = data.players;
+  const away = players.filter((p) => p.status === "unavailable");
+  const doubtful = players.filter((p) => p.status === "limited");
+  const ready = players.filter((p) => p.status === "available");
+  const date = (d: string) => shortDate(d, today);
+  // What a red or yellow name says: why (only for a holiday, studies and the
+  // like; an injury's cause stays with the medical staff) and until when.
+  const detail = (p: CoachHome["players"][number]) => {
+    if (p.reason) {
+      const label = ABSENCE_LABELS[p.reason];
+      return p.until ? t("home.availability.reasonUntil", "{reason} till {date}").replace("{reason}", label).replace("{date}", date(p.until)) : label;
+    }
+    if (p.until) return t("home.away.back", "tillbaka ca {date}").replace("{date}", date(p.until));
+    return p.status === "unavailable" ? t("home.away.unknown", "okänt datum") : null;
+  };
   return (
     <Card
-      title={t("home.away.title", "Borta")}
+      title={t("home.away.title", "Tillgänglighet")}
       href={`${base}/fys/tillganglighet`}
       linkLabel={t("home.away.link", "Tillgänglighet")}
       icon="training"
       compact={
-        away.length || doubtful.length ? (
-          <TileValue value={away.length} label={t("home.away.tile", "borta")}>
-            {doubtful.length > 0 && (
-              <span className="text-[11px] text-muted">{t("home.away.tileDoubtful", "{n} osäkra").replace("{n}", String(doubtful.length))}</span>
+        players.length ? (
+          <TileValue value={ready.length} label={t("home.away.tile", "spelbara")}>
+            {(away.length > 0 || doubtful.length > 0) && (
+              <span className="text-[11px] text-muted">
+                {[
+                  away.length ? t("home.away.tileAway", "{n} borta").replace("{n}", String(away.length)) : null,
+                  doubtful.length ? t("home.away.tileDoubtful", "{n} osäkra").replace("{n}", String(doubtful.length)) : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
             )}
           </TileValue>
         ) : (
-          <TileEmpty>{t("home.away.tileNone", "Alla spelbara")}</TileEmpty>
+          <TileEmpty>{t("home.away.tileEmpty", "Inga spelare")}</TileEmpty>
         )
       }
     >
-      <p className="text-[13px] text-muted">
-        {t("home.away.ready", "{n} av {total} spelbara").replace("{n}", String(Math.max(0, ready))).replace("{total}", String(data.total))}
+      <p className="flex flex-wrap gap-x-3 text-[13px] text-muted" aria-label={t("home.away.summary", "Sammanfattning")}>
+        <span>
+          <span className="mr-1 inline-block size-2 rounded-full bg-scale-high" aria-hidden="true" />
+          {t("home.away.ready", "{n} spelbara").replace("{n}", String(ready.length))}
+        </span>
+        <span>
+          <span className="mr-1 inline-block size-2 rounded-full bg-scale-mid" aria-hidden="true" />
+          {t("home.away.doubtfulCount", "{n} osäkra").replace("{n}", String(doubtful.length))}
+        </span>
+        <span>
+          <span className="mr-1 inline-block size-2 rounded-full bg-scale-low" aria-hidden="true" />
+          {t("home.away.awayCount", "{n} borta").replace("{n}", String(away.length))}
+        </span>
       </p>
-      {away.length === 0 && doubtful.length === 0 ? (
-        <Empty>{t("home.away.none", "Alla spelare är spelbara.")}</Empty>
+      {players.length === 0 ? (
+        <Empty>{t("home.away.empty", "Inga spelare i truppen än.")}</Empty>
       ) : (
         <div
-          className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-primary-ink"
+          className="-mx-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-primary-ink"
           tabIndex={0}
-          aria-label={t("home.away.title", "Borta")}
+          aria-label={t("home.away.title", "Tillgänglighet")}
         >
-          {away.length > 0 && (
-            <ul aria-label={t("home.away.title", "Borta")}>
-              {away.map((p) => (
-                <li key={p.id} className="flex min-h-8 items-center gap-2 border-b border-border py-1 text-sm last:border-b-0">
-                  <span className="size-2 shrink-0 rounded-full bg-scale-low" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                  <span className={p.expectedBack ? `${badge} bg-surface-muted` : quiet}>
-                    {p.expectedBack
-                      ? t("home.away.back", "tillbaka ca {date}").replace("{date}", shortDate(p.expectedBack, today))
-                      : t("home.away.unknown", "okänt datum")}
-                  </span>
+          <ul className="flex flex-wrap gap-1.5" aria-label={t("home.away.list", "Alla spelare")}>
+            {players.map((p) => {
+              const extra = detail(p);
+              const coming = p.coming
+                ? t("home.availability.coming", "{reason} från {date}").replace("{reason}", ABSENCE_LABELS[p.coming.reason].toLowerCase()).replace("{date}", date(p.coming.fromOn))
+                : null;
+              return (
+                <li
+                  key={p.id}
+                  className={`flex min-h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm ${TINT[p.status]}`}
+                  data-status={p.status}
+                >
+                  <span className={`size-2 shrink-0 rounded-full ${AVAILABILITY_DOT[p.status]}`} aria-hidden="true" />
+                  <span className="min-w-0 truncate font-medium">{p.name}</span>
+                  <span className="sr-only">, {AVAILABILITY_LABELS[p.status].toLowerCase()}</span>
+                  {extra && <span className="shrink-0 text-xs text-muted">· {extra}</span>}
+                  {coming && <span className="shrink-0 text-xs text-muted">· {coming}</span>}
                 </li>
-              ))}
-            </ul>
-          )}
-          {doubtful.length > 0 && (
-            <section aria-labelledby="home-away-doubtful">
-              <h3 id="home-away-doubtful" className={heading}>
-                {t("home.away.doubtful", "Osäkra")}
-              </h3>
-              <ul>
-                {doubtful.map((p) => (
-                  <li key={p.id} className="flex min-h-8 items-center gap-2 border-b border-border py-1 text-sm last:border-b-0">
-                    <span className="size-2 shrink-0 rounded-full bg-scale-mid" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                    {p.expectedBack && (
-                      <span className={quiet}>{t("home.away.back", "tillbaka ca {date}").replace("{date}", shortDate(p.expectedBack, today))}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+              );
+            })}
+          </ul>
         </div>
       )}
     </Card>
   );
 }
+
+/** A soft wash of the status colour behind each name. */
+const TINT = {
+  available: "bg-scale-high/15",
+  limited: "bg-scale-mid/25",
+  unavailable: "bg-scale-low/20",
+} as const;
 
 export function NextOpponentCard({ base, data, today }: { base: string; data: CoachHome; today: string }) {
   const next = data.next;

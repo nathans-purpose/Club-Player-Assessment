@@ -5,10 +5,12 @@ import { EditableText } from "@/components/text-edit";
 import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
-import { loadAvailability, loadExpectedBack, loadHealthRecords, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
+import { loadAbsences, loadAvailability, loadExpectedBack, loadHealthRecords, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
 import { AVAILABILITY_LABELS } from "@/lib/staff-tabs/fitness";
 import { card } from "../../spelide/ui";
+import { AbsencePanel } from "./absence-panel";
 import { AvailabilityList, type AvailabilityRow } from "./availability-list";
+import { todayIso } from "./dates";
 import { MedicalDesk } from "./medical-desk";
 
 export const metadata: Metadata = { title: `Tillgänglighet – ${APP_NAME}` };
@@ -27,9 +29,11 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
   if (!context) notFound();
   const squad = await loadSquad(context.supabase, context.team.id, null);
   const ids = squad.map((p) => p.id);
-  const [availability, expectedBack, health] = await Promise.all([
+  if (context.access.writeAbsence) await context.supabase.rpc("purge_old_absences", { p_team_id: context.team.id });
+  const [availability, expectedBack, absences, health] = await Promise.all([
     loadAvailability(context.supabase, ids),
     loadExpectedBack(context.supabase, ids),
+    loadAbsences(context.supabase, ids, todayIso()),
     context.access.health ? loadHealthRecords(context.supabase, context.team.id, ids) : null,
   ]);
   const rows: AvailabilityRow[] = squad.map((p) => ({
@@ -38,6 +42,14 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
     status: availability.get(p.id) ?? "available",
     expectedBack: expectedBack.get(p.id) ?? null,
   }));
+  const absencePanel = (
+    <AbsencePanel
+      clubId={clubId}
+      canEdit={context.access.writeAbsence}
+      players={squad.map((p) => ({ id: p.id, name: p.fullName }))}
+      absences={absences}
+    />
+  );
 
   if (health) {
     return (
@@ -66,6 +78,7 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
             injuries: health.injuries.filter((i) => i.playerId === p.id),
           }))}
         />
+        {absencePanel}
       </>
     );
   }
@@ -93,6 +106,7 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
           players={rows}
         />
         <div className="flex flex-col gap-4">
+          {absencePanel}
           <section aria-labelledby="meaning" className={card}>
             <h2 id="meaning" className="text-lg font-semibold">
               {t("fitness.availability.meaning", "Vad betyder statusen?")}

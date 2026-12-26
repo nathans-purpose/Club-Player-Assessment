@@ -27,8 +27,8 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await expect(page.getByRole("heading", { name: "Hem", level: 1 })).toBeVisible();
   // No to-dos on Hem (TJ, 2026-12-26): the red mark on Notiser in the menu shows them.
   await expect(page.getByRole("heading", { name: "Väntar på dig" })).toHaveCount(0);
-  // The head coach's Hem prepares the next match (TJ, 2026-12-25): who is away, the next opponent, the tactics board.
-  for (const card of ["Borta", "Nästa motståndare", "Taktik"]) {
+  // The head coach's Hem prepares the next match (TJ, 2026-12-25): every player's availability, the next opponent, the tactics board.
+  for (const card of ["Tillgänglighet", "Nästa motståndare", "Taktik"]) {
     await expect(page.getByRole("heading", { name: card, level: 2, exact: true })).toBeVisible();
   }
   // The calendar strip under the cards: two days back, today and the coming two weeks.
