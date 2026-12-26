@@ -55,6 +55,22 @@ describe("menu_layouts", () => {
     );
   });
 
+  it("keeps the hidden pages, an empty list by default", async () => {
+    const row = await asUser(db, LEADER_A1, async (q) => {
+      await q("update menu_layouts set hidden = '[\"datahub\"]'::jsonb where club_id = $1", [CLUB_A]);
+      return q("select hidden from menu_layouts where club_id = $1", [CLUB_A]);
+    });
+    expect(row.rows[0].hidden).toEqual(["datahub"]);
+    const fresh = await asUser(db, ADMIN_A, async (q) => {
+      await q("insert into menu_layouts (club_id, sections) values ($1, $2)", [CLUB_A, SECTIONS]);
+      return q("select hidden from menu_layouts where club_id = $1", [CLUB_A]);
+    });
+    expect(fresh.rows[0].hidden).toEqual([]);
+    await expect(
+      asUser(db, LEADER_A1, (q) => q("update menu_layouts set hidden = '{}'::jsonb where club_id = $1", [CLUB_A])),
+    ).rejects.toThrow(/check constraint/);
+  });
+
   it("checks the shape: a list of one to ten parts", async () => {
     await expect(asUser(db, ADMIN_A, (q) => q("insert into menu_layouts (club_id, sections) values ($1, '[]')", [CLUB_A]))).rejects.toThrow(
       /check constraint/,

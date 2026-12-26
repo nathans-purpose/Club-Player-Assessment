@@ -80,6 +80,22 @@ export function arrangeMenu(
   return sections.filter((s) => s.items.length > 0 || (keepEmpty && s.name));
 }
 
+/**
+ * The pages the member has hidden from their menu (TJ, 2026-12-26): hidden,
+ * not removed, so they can be shown again and are still reached from Hem and
+ * links. Hem itself can't be hidden: it is the way back.
+ */
+export function cleanHidden(raw: unknown): MenuItem[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((i): i is MenuItem => isMenuItem(i) && i !== "home"))];
+}
+
+/** The menu without the hidden pages; a heading left with nothing is not shown. */
+export function withoutHidden(sections: MenuSection[], hidden: readonly MenuItem[]): MenuSection[] {
+  const off = new Set(hidden);
+  return sections.map((s) => ({ ...s, items: s.items.filter((i) => !off.has(i)) })).filter((s) => s.items.length > 0);
+}
+
 /** Whether two layouts are the same, so "Återställ" can tell there is nothing to undo. */
 export function sameSections(a: readonly MenuSection[], b: readonly MenuSection[]): boolean {
   const strip = (x: readonly MenuSection[]) => x.filter((s) => s.items.length > 0 || s.name);

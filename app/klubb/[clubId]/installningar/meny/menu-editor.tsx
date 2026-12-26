@@ -24,17 +24,21 @@ export function MenuEditor({
   clubId,
   labels,
   initial,
+  initialHidden,
   standard,
   moreCount,
 }: {
   clubId: string;
   labels: Record<MenuItem, string>;
   initial: MenuSection[];
+  /** Pages hidden from the menu (TJ, 2026-12-26): still in the list here, to show again. */
+  initialHidden: MenuItem[];
   standard: MenuSection[];
   /** Pages an admin has under "Fler sidor": they stay there, last in the menu. */
   moreCount: number;
 }) {
   const [sections, setSections] = useState<MenuSection[]>(initial);
+  const [hidden, setHidden] = useState<MenuItem[]>(initialHidden);
   const [status, setStatus] = useState<{
     kind: "idle" | "saved" | "error";
     text?: string;
@@ -43,14 +47,15 @@ export function MenuEditor({
   const [dragging, setDragging] = useState<Drag>(null);
   const [over, setOver] = useState<string | null>(null);
   const [focusName, setFocusName] = useState<number | null>(null);
-  const isStandard = sameSections(sections, standard);
+  const isStandard = sameSections(sections, standard) && hidden.length === 0;
   const together = sections.length === 1 && !sections[0].name;
 
-  function commit(next: MenuSection[]) {
+  function commit(next: MenuSection[], nextHidden: MenuItem[] = hidden) {
     setSections(next);
+    setHidden(nextHidden);
     setStatus({ kind: "idle" });
     startTransition(async () => {
-      const result = await saveMenuLayout(clubId, next);
+      const result = await saveMenuLayout(clubId, next, nextHidden);
       setStatus(
         result.ok
           ? { kind: "saved", text: "Sparat. Menyn ser ut så här nu." }
@@ -135,8 +140,18 @@ export function MenuEditor({
   const allTogether = () =>
     commit([{ name: "", items: sections.flatMap((s) => s.items) }]);
 
+  /** Hidden, not removed: the page leaves the menu but can be shown again here. */
+  const toggleHidden = (item: MenuItem) =>
+    commit(
+      sections,
+      hidden.includes(item)
+        ? hidden.filter((i) => i !== item)
+        : [...hidden, item],
+    );
+
   const reset = () => {
     setSections(standard);
+    setHidden([]);
     setStatus({ kind: "idle" });
     startTransition(async () => {
       const result = await resetMenuLayout(clubId);
@@ -319,6 +334,7 @@ export function MenuEditor({
                           : ""
                       } ${dragging?.item === item ? "opacity-40" : ""}`}
                       data-testid={`menu-item-${item}`}
+                      data-hidden={hidden.includes(item) ? "" : undefined}
                     >
                       <span
                         aria-hidden="true"
@@ -326,13 +342,39 @@ export function MenuEditor({
                       >
                         ⠿
                       </span>
-                      <span className="icon-tile size-8">
+                      <span
+                        className={`icon-tile size-8 ${hidden.includes(item) ? "opacity-40" : ""}`}
+                      >
                         <Icon item={item} />
                       </span>
-                      <span className="min-w-20 flex-1 truncate text-sm font-medium">
+                      <span
+                        className={`min-w-20 flex-1 truncate text-sm font-medium ${hidden.includes(item) ? "text-muted" : ""}`}
+                      >
                         {labels[item] ?? item}
+                        {hidden.includes(item) && (
+                          <span className="ml-1.5 text-xs no-underline">
+                            {" "}
+                            · dold
+                          </span>
+                        )}
                       </span>
                       <span className="ml-auto flex shrink-0 items-center gap-1">
+                        {item !== "home" && (
+                          <button
+                            type="button"
+                            onClick={() => toggleHidden(item)}
+                            aria-pressed={hidden.includes(item)}
+                            aria-label={`Göm ${labels[item]} i menyn`}
+                            title={
+                              hidden.includes(item)
+                                ? "Visa i menyn igen"
+                                : "Göm i menyn"
+                            }
+                            className={`grid size-11 place-items-center rounded-full hover:bg-surface ${hidden.includes(item) ? "text-primary-ink" : "text-muted"}`}
+                          >
+                            <EyeIcon off={hidden.includes(item)} />
+                          </button>
+                        )}
                         <label className="shrink-0">
                           <span className="sr-only">
                             Flytta {labels[item]} till
@@ -385,13 +427,36 @@ export function MenuEditor({
           ))}
         </ol>
         <p className="text-xs text-muted">
-          {total} sidor i din meny. 🔒 Här finns bara sidor din roll redan har;
-          vilka sidor du får se ändras inte.
+          {total - hidden.length} sidor visas i din meny
+          {hidden.length > 0 && `, ${hidden.length} är dolda`}. Ögat gömmer en
+          sida utan att ta bort den; den nås fortfarande från Hem och länkar. 🔒
+          Här finns bara sidor din roll redan har; vilka sidor du får se ändras
+          inte.
           {moreCount > 0 &&
             ` ${moreCount} sidor ligger kvar under Fler sidor längst ner.`}{" "}
           En tom rubrik syns inte i menyn.
         </p>
       </div>
     </div>
+  );
+}
+
+/** An open eye, or one struck through while the page is hidden. */
+function EyeIcon({ off }: { off: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+      {off && <path d="M4 4l16 16" />}
+    </svg>
   );
 }

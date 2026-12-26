@@ -9,7 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
 import { MetalSymbol } from "@/components/metal-logo";
 import { loadAppliedTheme } from "@/lib/identity/data";
-import { arrangeMenu } from "@/lib/navigation/layout";
+import { arrangeMenu, withoutHidden } from "@/lib/navigation/layout";
 import { MENU_ALSO, MENU_LABELS, MENU_PATHS, MENU_SUBPAGES, type MenuItem } from "@/lib/navigation/menu";
 import { loadClubNav } from "@/lib/navigation/data";
 import { namePath } from "@/lib/profile";
@@ -364,9 +364,9 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
     badge: item === "notices" && todo ? todo : undefined,
     subs: MENU_SUBPAGES[item]?.map((sub) => ({ path: sub.path, label: t(sub.key, sub.label) })),
   });
-  // The member's own order and headings (Anpassa menyn), else the daily pages and then Klubben.
+  // The member's own order, headings and hidden pages (Anpassa menyn), else the daily pages and then Klubben.
   const groups: NavGroups = {
-    sections: arrangeMenu(nav.menu.main, nav.menuLayout, t("nav.clubGroup", "Klubben")).map((s) => ({
+    sections: withoutHidden(arrangeMenu(nav.menu.main, nav.menuLayout, t("nav.clubGroup", "Klubben")), nav.menuHidden).map((s) => ({
       name: s.name,
       links: s.items.map(toLink),
     })),

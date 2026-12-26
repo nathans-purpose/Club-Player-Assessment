@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrangeMenu, cleanSections, sameSections, standardSections } from "./layout";
+import { arrangeMenu, cleanHidden, cleanSections, sameSections, standardSections, withoutHidden } from "./layout";
 import type { MenuItem } from "./menu";
 
 const ITEMS: MenuItem[] = ["home", "notices", "squad", "tactics", "match", "playingIdea", "season"];
@@ -87,5 +87,19 @@ describe("sameSections", () => {
     const a = standardSections(ITEMS, "Klubben");
     expect(sameSections(a, [...a, { name: "", items: [] }])).toBe(true);
     expect(sameSections(a, [{ name: "", items: ITEMS }])).toBe(false);
+  });
+});
+
+describe("hidden pages", () => {
+  it("keeps known pages once, never Hem", () => {
+    expect(cleanHidden(["datahub", "home", "datahub", "nope", 3])).toEqual(["datahub"]);
+    expect(cleanHidden(null)).toEqual([]);
+  });
+
+  it("leaves hidden pages out of the menu, and a heading with nothing left", () => {
+    const sections = standardSections(ITEMS, "Klubben");
+    expect(withoutHidden(sections, ["notices", "playingIdea", "season"])).toEqual([
+      { name: "", items: ["home", "squad", "tactics", "match"] },
+    ]);
   });
 });

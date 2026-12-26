@@ -56,6 +56,16 @@ test("a member orders their own menu with their own headings and can go back", a
   await expect(menu.getByText("Matchdag", { exact: true })).toBeVisible();
   await expect(menu.getByRole("link", { name: "Taktik", exact: true })).toBeVisible();
 
+  // Hide Kalender: gone from the menu, still listed here to show again.
+  await page.goto(`/klubb/${clubId}/installningar/meny`);
+  await editor.getByRole("button", { name: "Göm Kalender i menyn" }).click();
+  await expect(status).toHaveText(/Sparat/);
+  await expect(editor.getByTestId("menu-item-calendar")).toHaveAttribute("data-hidden", "");
+  await page.reload();
+  await openClubMenu(page);
+  await expect(menu.getByRole("link", { name: "Kalender", exact: true })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: "Hem", exact: true })).toBeVisible();
+
   // Everything together: no headings at all.
   await page.goto(`/klubb/${clubId}/installningar/meny`);
   await page.getByRole("button", { name: "Allt tillsammans, utan rubriker" }).click();
@@ -67,4 +77,5 @@ test("a member orders their own menu with their own headings and can go back", a
   await expect(status).toHaveText(/igen/);
   await page.reload();
   await expect(editor.getByTestId("menu-section-1").getByRole("textbox")).toHaveValue("Klubben");
+  await expect(editor.getByTestId("menu-item-calendar")).not.toHaveAttribute("data-hidden");
 });

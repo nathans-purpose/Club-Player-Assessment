@@ -34,6 +34,7 @@ async function CustomizeMenu({ params }: Pick<PageProps<"/klubb/[clubId]/install
       labels={labels}
       initial={arrangeMenu(items, nav?.menuLayout ?? null, clubName, true)}
       standard={standardSections(items, clubName).filter((s) => s.items.length > 0)}
+      initialHidden={nav?.menuHidden ?? []}
       moreCount={nav?.menu.more.length ?? 0}
     />
   );
