@@ -2,9 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
+import { usePlayerSearch } from "@/components/player-search";
 import type { Session } from "@/lib/staff-tabs/data";
 import { Choice, Status } from "../../staff-ui";
-import { buttonDanger, buttonPrimary, buttonSecondary, card, input } from "../../spelide/ui";
+import {
+  buttonDanger,
+  buttonPrimary,
+  buttonSecondary,
+  card,
+  input,
+} from "../../spelide/ui";
 import { deleteSession, saveSession } from "../actions";
 
 type Row = { id: string; name: string; unavailable: boolean };
@@ -35,24 +42,49 @@ function rememberStart(start: Start) {
   startListeners.forEach((l) => l());
 }
 
-export function SessionForm({ clubId, session, players }: { clubId: string; session: Session | null; players: Row[] }) {
+export function SessionForm({
+  clubId,
+  session,
+  players,
+}: {
+  clubId: string;
+  session: Session | null;
+  players: Row[];
+}) {
   const router = useRouter();
-  const [heldOn, setHeldOn] = useState(session?.heldOn ?? new Date().toISOString().slice(0, 10));
-  const [kind, setKind] = useState<Session["kind"]>(session?.kind ?? "training");
+  const [heldOn, setHeldOn] = useState(
+    session?.heldOn ?? new Date().toISOString().slice(0, 10),
+  );
+  const [kind, setKind] = useState<Session["kind"]>(
+    session?.kind ?? "training",
+  );
   // The server draws "all"; the browser then reads the remembered choice.
-  const start = useSyncExternalStore(subscribeStart, readStart, () => "all" as Start);
+  const start = useSyncExternalStore(
+    subscribeStart,
+    readStart,
+    () => "all" as Start,
+  );
   // The players the leader has tapped (true = absent). Everyone else follows
   // the starting point, so switching it never undoes a tap. A saved session
   // starts with every player as it was saved.
   const [marks, setMarks] = useState<Map<string, boolean>>(
-    () => new Map(session ? players.map((p) => [p.id, session.absent.includes(p.id)]) : []),
+    () =>
+      new Map(
+        session
+          ? players.map((p) => [p.id, session.absent.includes(p.id)])
+          : [],
+      ),
   );
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">(
+    "idle",
+  );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const isAbsent = (p: Row) => marks.get(p.id) ?? (start === "none" || p.unavailable);
+  const isAbsent = (p: Row) =>
+    marks.get(p.id) ?? (start === "none" || p.unavailable);
   const absent = players.filter(isAbsent).map((p) => p.id);
+  const { shown, controls } = usePlayerSearch(players, isAbsent);
 
   function changeStart(next: Start) {
     rememberStart(next);
@@ -67,7 +99,12 @@ export function SessionForm({ clubId, session, players }: { clubId: string; sess
   function save() {
     setState("saving");
     startTransition(async () => {
-      const result = await saveSession(clubId, { id: session?.id ?? null, heldOn, kind, absent });
+      const result = await saveSession(clubId, {
+        id: session?.id ?? null,
+        heldOn,
+        kind,
+        absent,
+      });
       if (!result.ok) {
         setError(result.message);
         setState("error");
@@ -105,7 +142,12 @@ export function SessionForm({ clubId, session, players }: { clubId: string; sess
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-sm font-medium">
             Datum
-            <input type="date" className={input} value={heldOn} onChange={(e) => setHeldOn(e.target.value)} />
+            <input
+              type="date"
+              className={input}
+              value={heldOn}
+              onChange={(e) => setHeldOn(e.target.value)}
+            />
           </label>
           <Choice
             label="Typ av pass"
@@ -130,45 +172,71 @@ export function SessionForm({ clubId, session, players }: { clubId: string; sess
             onChange={changeStart}
           />
           <p className="text-sm text-muted">
-            {start === "all" ? "Tryck på dem som saknas." : "Tryck på dem som är här."}
+            {start === "all"
+              ? "Tryck på dem som saknas."
+              : "Tryck på dem som är här."}
           </p>
         </div>
       )}
       {players.length === 0 ? (
         <p>Laget har inga spelare än.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {players.map((p) => {
-            const out = isAbsent(p);
-            return (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  aria-pressed={!out}
-                  onClick={() => toggle(p)}
-                  className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-primary-ink ${
-                    out ? "border-scale-low bg-scale-low/15 font-semibold" : "border-border bg-surface"
-                  }`}
-                >
-                  <span>{p.name}</span>
-                  <span aria-hidden>{out ? "✕" : "✓"}</span>
-                  <span className="sr-only">{out ? "frånvarande" : "närvarande"}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <div className="mb-3">{controls}</div>
+          {shown.length === 0 && (
+            <p className="text-sm text-muted">Ingen spelare</p>
+          )}
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {shown.map((p) => {
+              const out = isAbsent(p);
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    aria-pressed={!out}
+                    onClick={() => toggle(p)}
+                    className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-primary-ink ${
+                      out
+                        ? "border-scale-low bg-scale-low/15 font-semibold"
+                        : "border-border bg-surface"
+                    }`}
+                  >
+                    <span>{p.name}</span>
+                    <span aria-hidden>{out ? "✕" : "✓"}</span>
+                    <span className="sr-only">
+                      {out ? "frånvarande" : "närvarande"}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" className={buttonPrimary} onClick={save} disabled={pending || players.length === 0}>
+        <button
+          type="button"
+          className={buttonPrimary}
+          onClick={save}
+          disabled={pending || players.length === 0}
+        >
           Spara passet
         </button>
         {session && (
           <>
-            <button type="button" className={buttonSecondary} onClick={() => router.push("?")}>
+            <button
+              type="button"
+              className={buttonSecondary}
+              onClick={() => router.push("?")}
+            >
               Nytt pass
             </button>
-            <button type="button" className={buttonDanger} onClick={remove} disabled={pending}>
+            <button
+              type="button"
+              className={buttonDanger}
+              onClick={remove}
+              disabled={pending}
+            >
               Ta bort passet
             </button>
           </>
