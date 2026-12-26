@@ -20,19 +20,28 @@ export function AvailabilityList({
   players,
   selectedId,
   onSelect,
+  away,
+  onAway,
 }: {
   clubId: string;
   readOnly: boolean;
   players: AvailabilityRow[];
-  /** Medical staff pick a player to see their injuries. */
+  /** Medical staff pick a player to see their injuries; others to add an absence. */
   selectedId?: string | null;
   onSelect?: (id: string) => void;
+  /** Players away today for a holiday, studies and the like, with what to show (e.g. "Semester till 3 jan"). */
+  away?: ReadonlyMap<string, string>;
+  /** Ej spelbar or Begränsad pressed: open the absence card for the player (TJ, 2026-12-26). */
+  onAway?: (id: string) => void;
 }) {
   const [status, setStatus] = useState(() => new Map(players.map((p) => [p.id, p.status])));
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
 
   function choose(p: AvailabilityRow, value: Availability) {
+    if (value !== "available") onAway?.(p.id);
+    // Without the right to set the medical status, the press only opens the absence card.
+    if (readOnly) return;
     const before = status.get(p.id)!;
     setStatus((cur) => new Map(cur).set(p.id, value));
     setError(null);
@@ -50,7 +59,6 @@ export function AvailabilityList({
       <h2 id="availability" className="sr-only">
         Spelarnas status
       </h2>
-      {readOnly && <p className="mb-2 text-sm text-muted">Medicinskt ansvarig och admins ändrar statusen.</p>}
       <p role="alert" className="text-sm text-danger">
         {error}
       </p>
@@ -60,7 +68,9 @@ export function AvailabilityList({
         <ul className="divide-y divide-border">
           {players.map((p) => {
             const current = status.get(p.id)!;
-            const back = current !== "available" && p.expectedBack ? `Tillbaka ca ${shortDate(p.expectedBack)}` : null;
+            const absent = away?.get(p.id) ?? null;
+            const shown: Availability = current === "available" && absent ? "unavailable" : current;
+            const back = current !== "available" && p.expectedBack ? `Tillbaka ca ${shortDate(p.expectedBack)}` : absent;
             return (
               <li
                 key={p.id}
@@ -90,8 +100,8 @@ export function AvailabilityList({
                     <button
                       key={a}
                       type="button"
-                      aria-pressed={current === a}
-                      disabled={readOnly}
+                      aria-pressed={shown === a}
+                      disabled={readOnly && !(onAway && a !== "available")}
                       onClick={() => choose(p, a)}
                       className={`${onSelect ? "min-h-9 px-1.5 text-xs" : "min-h-11 px-2 text-sm"} rounded-lg border border-border bg-surface aria-pressed:font-bold disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-primary-ink ${SELECTED[a]}`}
                     >
