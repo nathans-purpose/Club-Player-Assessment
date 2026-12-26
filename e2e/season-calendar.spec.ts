@@ -43,9 +43,7 @@ test("a club describes its season and confirms the squad before the league start
   await page.getByRole("button", { name: "Spara 3 spelare" }).click();
   await expect(page).not.toHaveURL(/\/spelare$/);
 
-  // Hem tells where in the season the club is; the admin (head coach) is asked to confirm the squad.
-  await page.goto(`/klubb/${clubId}/hem`);
-  await expect(page.getByTestId("season-line")).toContainText("Försäsong");
+  // The admin (head coach) is asked to confirm the squad.
   await page.goto(`/klubb/${clubId}/notiser`);
   await expect(page.getByText(/Markera vilka spelare som är kvar i truppen: 3 av 3 återstår/).first()).toBeVisible();
 

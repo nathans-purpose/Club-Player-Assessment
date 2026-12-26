@@ -6,7 +6,7 @@
 import { findTacticalRole, DEFAULT_ROLE, TACTICAL_ROLES, type Slot, type TacticalRole } from "@/lib/playing-idea/formations";
 import { fitScore } from "@/lib/playing-idea/fit";
 import type { AttributeKey } from "@/lib/playing-idea/attributes";
-import type { PositionCode, PositionLevel } from "@/lib/positions";
+import { POSITION_CODES, type PositionCode, type PositionLevel } from "@/lib/positions";
 import { formatOf, isTacticFormation, matchSlots, nearestKind, positionKind, slotsOf, type Format } from "./formations";
 
 export const MENTALITIES = ["cautious", "balanced", "attacking"] as const;
@@ -371,6 +371,25 @@ export function placeOf(tactic: Pick<Tactic, "lineup" | "bench">, playerId: stri
   if (slot) return { kind: "slot", key: slot };
   const index = tactic.bench.indexOf(playerId);
   return index >= 0 ? { kind: "bench", index } : { kind: "out" };
+}
+
+/** The player's main position: the highest level marked, the earliest (goalkeeper first) on a tie. */
+export function mainPosition(player: Pick<TacticPlayer, "positions">): PositionCode | null {
+  let best: { code: PositionCode; level: PositionLevel } | null = null;
+  for (const p of player.positions) {
+    if (!best || p.level > best.level || (p.level === best.level && POSITION_CODES.indexOf(p.code) < POSITION_CODES.indexOf(best.code))) best = p;
+  }
+  return best?.code ?? null;
+}
+
+/** Everyone not in the eleven or on the bench, goalkeepers first and forwards last, those without a position at the end. */
+export function notPicked<P extends Pick<TacticPlayer, "id" | "fullName" | "positions">>(tactic: Pick<Tactic, "lineup" | "bench">, players: P[]): P[] {
+  const picked = new Set([...Object.values(tactic.lineup), ...tactic.bench]);
+  const order = (p: P) => {
+    const code = mainPosition(p);
+    return code ? POSITION_CODES.indexOf(code) : POSITION_CODES.length;
+  };
+  return players.filter((p) => !picked.has(p.id)).sort((a, b) => order(a) - order(b) || a.fullName.localeCompare(b.fullName, "sv"));
 }
 
 export function movePlayer(tactic: Tactic, playerId: string, to: Place): Tactic {

@@ -7,7 +7,7 @@ import { budgetTotals } from "@/lib/board/model";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { findClashes } from "@/lib/playing-idea/clashes";
-import { loadPlayingIdea, loadStaff, loadStoredProfile, myWritableParts } from "@/lib/playing-idea/data";
+import { loadPlayingIdea, loadStaff, identityRoleSwitch, loadStoredProfile, myWritableParts } from "@/lib/playing-idea/data";
 import { buildProfile } from "@/lib/playing-idea/profile";
 import { canReadPart, PART_LABELS, PART_OWNERS, PART_SLUGS, type Part } from "@/lib/playing-idea/staff";
 import { IdentityHeader } from "./header";
@@ -155,7 +155,7 @@ async function PlayingIdea({ params }: Pick<PageProps<"/klubb/[clubId]/spelide">
 
   return (
     <>
-      <IdentityHeader kicker={[club.name, team.name].join(" · ")} showMine={writable.length > 0} />
+      <IdentityHeader kicker={[club.name, team.name].join(" · ")} showMine={writable.length > 0} roleSwitch={identityRoleSwitch(clubId, staff)} />
 
       {clashes.length > 0 && (
         <section

@@ -54,6 +54,7 @@ const DEFAULTS = {
   out: "Ej uttagna",
   outEmpty: "Alla är uttagna.",
   outDrop: "Hit för att ta ut ur laget",
+  dragOut: "Dra {name} till en plats i laget",
   emptySlot: "Välj",
   colPos: "Pos",
   colRole: "Roll",

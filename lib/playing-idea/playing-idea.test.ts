@@ -183,8 +183,10 @@ describe("writableParts", () => {
     expect(writableParts({ myRole: role("medical"), isAdmin: false, heldRoles: [] })).toEqual([]);
   });
 
-  it("an admin also fills in the parts nobody in the club holds a role for", () => {
-    expect(writableParts({ myRole: HEAD, isAdmin: true, heldRoles: [HEAD] })).toEqual(["club_line", "goals", "squad", "game", "physical"]);
+  it("an admin with no role fills in the parts nobody in the club holds a role for", () => {
+    // An admin who is head coach fills in the head coach's part only, also when nobody is on the board (TJ, 2026-12-26).
+    expect(writableParts({ myRole: HEAD, isAdmin: true, heldRoles: [HEAD] })).toEqual(["squad", "game", "physical"]);
+    expect(writableParts({ myRole: null, isAdmin: true, heldRoles: [HEAD] })).toEqual(["club_line", "goals"]);
     expect(writableParts({ myRole: null, isAdmin: true, heldRoles: [HEAD, BOARD] })).toEqual([]);
     // An assistant coach alone does not fill the squad, so the admin may.
     expect(writableParts({ myRole: null, isAdmin: true, heldRoles: [ASSISTANT, BOARD] })).toEqual(["squad"]);

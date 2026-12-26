@@ -15,6 +15,7 @@ import {
   emptyLayout,
   MAX_BENCH,
   movePlayer,
+  notPicked,
   moveSpot,
   nameSpot,
   outOfPossession,
@@ -95,8 +96,7 @@ export function LineupPanel({
   const slots = placedSlots(tactic);
   const outSlots = outOfPossession(tactic);
   const benchMax = Math.max(BENCH_SIZE[formatOf(tactic.formationIn)], tactic.bench.length);
-  const picked = new Set([...Object.values(tactic.lineup), ...tactic.bench]);
-  const out = players.filter((p) => !picked.has(p.id));
+  const out = notPicked(tactic, players);
   const selectedPlayer = selected ? playerById.get(selected) : undefined;
 
   function move(playerId: string, to: Place) {
@@ -150,15 +150,34 @@ export function LineupPanel({
             const start = { x: e.clientX, y: e.clientY };
             let active = false;
             let target: string | null = null;
+            let last = start;
+            // Near the top or bottom of the window the page scrolls by itself, so a
+            // player far down the list can be carried up to the eleven.
+            let frame = 0;
+            const locate = () => {
+              const under = document.elementFromPoint(last.x, last.y);
+              target = under?.closest<HTMLElement>("[data-drop]")?.dataset.drop ?? null;
+              setDrag({ item, x: last.x, y: last.y, target });
+            };
+            const scroll = () => {
+              const edge = 72;
+              const speed = last.y < edge ? -(edge - last.y) / 4 : last.y > window.innerHeight - edge ? (last.y - (window.innerHeight - edge)) / 4 : 0;
+              if (speed !== 0) {
+                window.scrollBy(0, speed);
+                locate();
+              }
+              frame = window.requestAnimationFrame(scroll);
+            };
             const onMove = (ev: PointerEvent) => {
               if (!active && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 6) return;
+              if (!active) frame = window.requestAnimationFrame(scroll);
               active = true;
               ev.preventDefault();
-              const under = document.elementFromPoint(ev.clientX, ev.clientY);
-              target = under?.closest<HTMLElement>("[data-drop]")?.dataset.drop ?? null;
-              setDrag({ item, x: ev.clientX, y: ev.clientY, target });
+              last = { x: ev.clientX, y: ev.clientY };
+              locate();
             };
             const onEnd = (ev: PointerEvent) => {
+              window.cancelAnimationFrame(frame);
               window.removeEventListener("pointermove", onMove);
               window.removeEventListener("pointerup", onEnd);
               window.removeEventListener("pointercancel", onEnd);
@@ -252,7 +271,7 @@ export function LineupPanel({
       className={`grid grid-cols-1 gap-3 ${compact ? "lg:grid-cols-[minmax(0,1fr)_280px]" : "lg:grid-cols-[296px_minmax(0,1fr)]"}`}
     >
       {/* The pitch, the bench and who is left out. */}
-      <section aria-label={copy.pitchLabel} className="flex flex-col gap-2 card p-2">
+      <section aria-label={copy.pitchLabel} className="flex flex-col gap-2 card p-2 lg:sticky lg:top-[5.25rem] lg:self-start">
         <div className="flex flex-wrap items-center gap-1">
           <PitchViewToggle value={view} onChange={setView} small label={copy.formation} />
           {canWrite && (
@@ -328,7 +347,9 @@ export function LineupPanel({
             ) : null;
           })}
         </ChipGroup>
+        {/* From a tablet up the table below lists them; the box stays for the phone, where the table starts closed. */}
         <ChipGroup
+          className="sm:hidden"
           title={copy.out}
           count={String(out.length)}
           drop={dropAt({ kind: "out" })}
@@ -485,6 +506,71 @@ export function LineupPanel({
                     </td>
                     <td className={`hidden px-1.5 py-0.5 sm:table-cell ${WIDE}`} />
                     <PlayerCells player={player} copy={copy} />
+                  </tr>
+                );
+              })}
+            </tbody>
+            {/* Everyone not picked, under the bench: drag or tap them into the eleven or onto the bench. */}
+            <tbody data-testid="lineup-out" {...dropAt({ kind: "out" })} className={isTarget({ kind: "out" }) ? "outline outline-2 -outline-offset-2 outline-primary-ink" : ""}>
+              <tr className="border-b border-border">
+                <th scope="colgroup" colSpan={8} className="px-1.5 pb-1 pt-3 text-left text-xs font-semibold">
+                  <button
+                    type="button"
+                    disabled={!canWrite || !selected || placeOf(tactic, selected).kind === "out"}
+                    onClick={() => selected && tapPlace({ kind: "out" }, undefined)}
+                    className="flex w-full items-baseline justify-between gap-2 text-left disabled:cursor-default"
+                  >
+                    <span>{copy.out}</span>
+                    <span className="font-normal text-muted">
+                      {selected && placeOf(tactic, selected).kind !== "out" ? copy.outDrop : out.length}
+                    </span>
+                  </button>
+                </th>
+              </tr>
+              {out.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="px-1.5 py-1 text-xs text-muted">{copy.outEmpty}</td>
+                </tr>
+              )}
+              {out.map((p) => {
+                const muted = p.availability === "unavailable";
+                return (
+                  <tr key={p.id} className={`border-b border-border/70 ${p.id === selected ? "bg-primary/10" : ""}`}>
+                    <td className="px-1.5 py-0.5">
+                      {/* Only a grip here: the positions are in their own column. */}
+                      {canWrite && (
+                        <span
+                          {...handle({ playerId: p.id, label: shortName(p.fullName) })}
+                          role="img"
+                          aria-label={copy.dragOut.replace("{name}", p.fullName)}
+                          title={copy.dragOut.replace("{name}", p.fullName)}
+                          className="inline-flex min-h-6 min-w-10 select-none items-center justify-center rounded text-muted hover:bg-surface-muted hover:text-foreground"
+                        >
+                          <svg viewBox="0 0 6 10" className="h-3.5 w-2" aria-hidden="true">
+                            {[1, 5].map((x) => [1, 5, 9].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1" fill="currentColor" />))}
+                          </svg>
+                        </span>
+                      )}
+                    </td>
+                    <td className={`hidden px-1.5 py-0.5 sm:table-cell ${WIDE}`} />
+                    <td className={`px-1.5 py-0.5 ${WIDE}`} />
+                    <td className="px-1.5 py-0.5">
+                      <button
+                        type="button"
+                        disabled={!canWrite}
+                        aria-pressed={p.id === selected}
+                        onClick={tap(() => tapPlace({ kind: "out" }, p.id))}
+                        {...handle({ playerId: p.id, label: shortName(p.fullName) })}
+                        className={`flex min-h-8 w-full select-none items-center gap-1.5 rounded-md px-1.5 text-left text-xs font-semibold hover:bg-surface-muted disabled:cursor-default disabled:hover:bg-transparent sm:w-40 lg:min-h-7 ${
+                          muted ? "text-muted line-through" : ""
+                        }`}
+                      >
+                        <span className="w-5 shrink-0 text-right tabular-nums text-muted">{p.shirtNumber ?? "–"}</span>
+                        <span className="truncate">{p.fullName}</span>
+                      </button>
+                    </td>
+                    <td className={`hidden px-1.5 py-0.5 sm:table-cell ${WIDE}`} />
+                    <PlayerCells player={p} copy={copy} />
                   </tr>
                 );
               })}
@@ -719,7 +805,9 @@ function ChipGroup({
   active,
   onTap,
   empty,
+  className = "",
 }: {
+  className?: string;
   title: string;
   count: string;
   children: ReactNode;
@@ -734,7 +822,7 @@ function ChipGroup({
       onClick={(e) => {
         if (e.target === e.currentTarget) onTap();
       }}
-      className={`flex flex-col gap-1 rounded-lg border border-dashed p-1.5 ${active ? "border-primary-ink bg-primary/10" : "border-border"}`}
+      className={`flex flex-col gap-1 rounded-lg border border-dashed p-1.5 ${className} ${active ? "border-primary-ink bg-primary/10" : "border-border"}`}
     >
       <p className="flex items-baseline justify-between text-xs font-semibold" onClick={onTap}>
         <span>{title}</span>

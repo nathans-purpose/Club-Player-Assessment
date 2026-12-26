@@ -38,6 +38,31 @@ test("a coach picks the lineup and draws a situation", async ({ page }, testInfo
   await openList();
   await expect(page.getByLabel("Roll för Målvakt").filter({ visible: true })).toHaveValue("sweeper_gk");
 
+  // Under the bench the list goes on with everyone not picked; a name there is
+  // dragged into the eleven (desktop) or tapped and then placed (phone).
+  await page.getByRole("button", { name: "Töm" }).click();
+  const outList = page.getByTestId("lineup-out");
+  await expect(outList.getByRole("button", { name: /Test Målvaktsson/ })).toBeVisible();
+  await expect(outList.getByRole("button", { name: /Test Anfallsson/ })).toBeVisible();
+  const keeperRow = page.getByLabel("Spelare för Målvakt").filter({ visible: true });
+  if (testInfo.project.name === "desktop") {
+    // The pitch stays in view while the list scrolls, so the name is dropped on the keeper's place there.
+    const name = outList.getByRole("button", { name: /Test Målvaktsson/ });
+    await name.scrollIntoViewIfNeeded();
+    const from = await name.boundingBox();
+    const to = await page.getByRole("button", { name: /^Målvakt:/ }).boundingBox();
+    await page.mouse.move(from!.x + 20, from!.y + from!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from!.x + 40, from!.y, { steps: 4 });
+    await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 10 });
+    await page.mouse.up();
+  } else {
+    await outList.getByRole("button", { name: /Test Målvaktsson/ }).click();
+    await page.getByRole("button", { name: /^Målvakt:/ }).click();
+  }
+  await expect(keeperRow.locator("option:checked")).toHaveText(/Test Målvaktsson/);
+  await expect(outList.getByRole("button", { name: /Test Målvaktsson/ })).toHaveCount(0);
+
   // The tactics board: a new step and its title are kept.
   await page.getByRole("tab", { name: "Taktiktavla" }).click();
   await page.getByRole("button", { name: "+ Nytt steg" }).click();

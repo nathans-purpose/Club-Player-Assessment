@@ -6,7 +6,7 @@ import { requireClubMember } from "@/lib/assessment/data";
 import { loadBoardAccess, loadBudget } from "@/lib/board/data";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
-import { loadPlayingIdea, loadStaff, loadStoredProfile, myWritableParts } from "@/lib/playing-idea/data";
+import { loadPlayingIdea, loadStaff, identityRoleSwitch, loadStoredProfile, myWritableParts } from "@/lib/playing-idea/data";
 import { partProgress } from "@/lib/playing-idea/questions";
 import { canReadPart, IDEA_PARTS, PART_LABELS, PART_OWNERS, PART_SLUGS, PART_WRITERS, type Part } from "@/lib/playing-idea/staff";
 import { IdentityHeader } from "../header";
@@ -54,7 +54,7 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
   const writable = myWritableParts(context, staff);
   if (writable.length === 0) redirect(base);
   const me = staff.me;
-  const own = writable.filter((p) => staff.mine.some((r) => PART_WRITERS[p].includes(r.area)));
+  const own = writable.filter((p) => staff.acting.some((r) => PART_WRITERS[p].includes(r.area)));
   const standIn = writable.filter((p) => !own.includes(p));
 
   const notes = (part: Part) => idea.notes.filter((n) => n.part === part).length;
@@ -118,14 +118,14 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
 
   return (
     <>
-      <IdentityHeader kicker={[club.name, team.name].join(" · ")} showMine />
+      <IdentityHeader kicker={[club.name, team.name].join(" · ")} showMine roleSwitch={identityRoleSwitch(clubId, staff)} />
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         <section className="card card-glow flex flex-col gap-3 p-4 lg:col-span-4">
           <h2 className="text-sm font-semibold">{t("idea.mine.title", "Din del")}</h2>
           <p className="text-sm">
             {me ? (
               <>
-                {t("idea.mine.role", "Du fyller i som")} <strong>{staff.mine.map((r) => r.name).join(" och ")}</strong>.{" "}
+                {t("idea.mine.role", "Du fyller i som")} <strong>{staff.acting.map((r) => r.name).join(" och ")}</strong>.{" "}
               </>
             ) : null}
             <span className="text-muted">
@@ -147,7 +147,7 @@ async function Mine({ params }: Pick<PageProps<"/klubb/[clubId]/spelide/din-del"
         </section>
 
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-8">
-          {ownSteps.length > 0 && <StepList title={staff.mine.map((r) => r.name).join(" och ") || "Din roll"} steps={ownSteps} start={1} />}
+          {ownSteps.length > 0 && <StepList title={staff.acting.map((r) => r.name).join(" och ") || "Din roll"} steps={ownSteps} start={1} />}
           {standInSteps.length > 0 && (
             <StepList
               title={t("idea.mine.standIn", "Om du vill: delar där ingen har rollen ännu")}
