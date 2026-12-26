@@ -122,15 +122,21 @@ describe("reading", () => {
     expect(await visible(u.outsider)).toHaveLength(0);
   });
 
-  it("the sporting director marks one or all read, and unread again; scouts cannot", async () => {
-    const [first] = await visible(u.sporting);
-    await asUser(db, u.sporting, (q) => q("select set_scout_submission_read($1, $2, true)", [teamId, first.id]), { commit: true });
-    expect((await visible(u.scout)).find((r) => r.id === first.id)?.read_at).toBeTruthy();
+  it("the sporting director marks one or all read, and unread again, for themselves; scouts cannot", async () => {
+    const inbox = (userId: string) =>
+      asUser(db, userId, async (q) => (await q<{ submission_id: string; read: boolean }>("select * from my_scout_inbox($1)", [teamId])).rows);
+    const [first] = await inbox(u.sporting);
+    await asUser(db, u.sporting, (q) => q("select set_scout_submission_read($1, $2, true)", [teamId, first.submission_id]), { commit: true });
+    // The sender sees that it has been read.
+    expect((await visible(u.scout)).find((r) => r.id === first.submission_id)?.read_at).toBeTruthy();
     await asUser(db, u.sporting, (q) => q("select set_scout_submission_read($1, null, true)", [teamId]), { commit: true });
-    expect((await visible(u.sporting)).every((r) => r.read_at)).toBe(true);
-    await asUser(db, u.sporting, (q) => q("select set_scout_submission_read($1, $2, false)", [teamId, first.id]), { commit: true });
-    expect((await visible(u.sporting)).find((r) => r.id === first.id)?.read_at).toBeNull();
-    await expect(asUser(db, u.scout, (q) => q("select set_scout_submission_read($1, null, true)", [teamId]), { commit: true })).rejects.toThrow(/Not allowed/);
+    expect((await inbox(u.sporting)).every((r) => r.read)).toBe(true);
+    await asUser(db, u.sporting, (q) => q("select set_scout_submission_read($1, $2, false)", [teamId, first.submission_id]), { commit: true });
+    expect((await inbox(u.sporting)).find((r) => r.submission_id === first.submission_id)?.read).toBe(false);
+    expect(await inbox(u.scout)).toEqual([]);
+    await expect(
+      asUser(db, u.scout, (q) => q("select set_scout_submission_read($1, $2, true)", [teamId, first.submission_id]), { commit: true }),
+    ).rejects.toThrow(/Not allowed/);
   });
 });
 
@@ -208,5 +214,61 @@ describe("replies", () => {
     const mine = (await inbox(u.admin)).find((r) => r.id === id);
     expect(mine?.read).toBe(false);
     expect((await inbox(u.scout)).some((r) => r.id === id)).toBe(false);
+  });
+});
+
+describe("sending internally", () => {
+  const role = async (key: string) => (await db.query<{ id: string }>("select id from staff_roles where club_id = $1 and key = $2", [clubId, key])).rows[0].id;
+  const sendTo = (userId: string, roles: string[]) =>
+    asUser(
+      db,
+      userId,
+      async (q) =>
+        (
+          await q<{ id: string }>(
+            "select send_scout_submission(p_team_id => $1, p_kind => 'analysis', p_title => 'Internt', p_message => 'Påhittad text', p_recipient_role_ids => $2::uuid[]) as id",
+            [teamId, roles],
+          )
+        ).rows[0].id,
+      { commit: true },
+    );
+  const inbox = (userId: string) =>
+    asUser(db, userId, async (q) => (await q<{ submission_id: string; read: boolean }>("select * from my_scout_inbox($1)", [teamId])).rows.map((r) => r.submission_id));
+
+  it("offers the board, the sporting director and the coaching team, never the recruitment team or level 3 outside coaching", async () => {
+    const options = await asUser(db, u.scout, async (q) => (await q<{ key: string }>("select key from scout_recipient_options($1)", [clubId])).rows.map((r) => r.key));
+    expect(options).toEqual(expect.arrayContaining(["board", "sporting_director", "head_coach", "assistant_coach"]));
+    expect(options).not.toContain("recruitment");
+    expect(options).not.toContain("medical");
+    await expect(sendTo(u.scout, [await role("medical")])).rejects.toThrow(/cannot go there/);
+    await expect(sendTo(u.scout, [await role("recruitment")])).rejects.toThrow(/cannot go there/);
+    await expect(sendTo(u.scout, [])).rejects.toThrow(/Pick who gets it/);
+  });
+
+  it("a report to the head coach reaches the coach, not the sporting director's inbox; the coach answers and the sporting director passes reports on", async () => {
+    const toCoach = await sendTo(u.scout, [await role("head_coach")]);
+    expect(await inbox(u.coach)).toContain(toCoach);
+    expect(await inbox(u.sporting)).not.toContain(toCoach);
+    expect(await inbox(u.medical)).toEqual([]);
+    const reply = await asUser(db, u.coach, async (q) => (await q<{ id: string }>("select reply_scout_submission($1, $2, 'sender', 'Tack') as id", [teamId, toCoach])).rows[0].id, {
+      commit: true,
+    });
+    expect(reply).toBeTruthy();
+    // The sporting director passes their own report on to the coach.
+    const toSporting = await sendTo(u.scout2, [await role("sporting_director")]);
+    const coachRole = await role("head_coach");
+    expect(await inbox(u.coach)).not.toContain(toSporting);
+    await expect(
+      asUser(db, u.coach, (q) => q("select forward_scout_submission($1, $2, $3::uuid[])", [teamId, toSporting, [coachRole]]), { commit: true }),
+    ).rejects.toThrow(/Not allowed/);
+    await asUser(db, u.sporting, (q) => q("select forward_scout_submission($1, $2, $3::uuid[])", [teamId, toSporting, [coachRole]]), { commit: true });
+    expect(await inbox(u.coach)).toContain(toSporting);
+    const forwarded = await asUser(db, u.coach, async (q) =>
+      (await q<{ added_by: string }>("select added_by from scout_submission_recipients where submission_id = $1 order by created_at", [toSporting])).rows.map((r) => r.added_by),
+    );
+    expect(forwarded).toEqual([u.scout2, u.sporting]);
+    // The coach sees only that report, not the others.
+    const seen = await asUser(db, u.coach, async (q) => (await q<{ id: string }>("select id from scout_submissions")).rows.map((r) => r.id));
+    expect(seen.sort()).toEqual([toCoach, toSporting].sort());
   });
 });
