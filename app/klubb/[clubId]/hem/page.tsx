@@ -21,7 +21,7 @@ import { leagueTableCopy } from "@/lib/table/copy";
 import { loadShownTables } from "@/lib/table/data";
 import { loadBoardYear, loadBudget, loadCalendarItems, loadDecisions, loadMeetings } from "@/lib/board/data";
 import { daysLabel, daysUntil, decisionCounts, filterDecisions, isLate, monthName, seasonWheelDates, shortDate, splitMeetings, wheelEntries } from "@/lib/board/model";
-import { BoardCard, ClubCard, MatchCard, PitchCard, ScoutingCard, SquadCard, TrainingCard } from "./cards";
+import { BoardCard, ClubCard, MatchCard, PitchCard, ReportsCard, ScoutingCard, SquadCard, TrainingCard, type ReportInbox } from "./cards";
 import { DecisionsCard, FinanceCard, MeetingsCard, UpcomingCard, WheelCard } from "./board-cards";
 import { TodoStrip } from "./tile";
 import { TableCard, TacticsCard } from "./table-cards";
@@ -153,8 +153,8 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
         cards.has("finance") ? loadBudget(supabase, clubId, thisYear, today, boardYear?.startMonth) : null,
       ])
     : [null, null];
-  // Reports the recruitment team sent the sporting director, not read yet (TJ, 2026-12-25): on the Scouting card.
-  const inbox = cards.has("scouting") && team ? await loadInbox(supabase, clubId, team.id) : null;
+  // Rapporter (TJ, 2026-12-26): what the recruitment team sent the sporting director.
+  const inbox = anyOf("reports") && team ? await loadInbox(supabase, team.id, today) : null;
   // The coach's Hem (TJ, 2026-12-25): who is away, and the scouts' report on the next opponent.
   const coach = coachCards && team ? await loadCoachHome(supabase, team.id, season, matches, today) : null;
   const marks = coach ? new Map([...coach.away.map((p) => [p.id, "unavailable"] as const), ...coach.doubtful.map((p) => [p.id, "limited"] as const)]) : undefined;
@@ -322,7 +322,10 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
                   />
                 )}
                 {slot.card === "training" && <TrainingCard base={base} summary={training?.summary ?? null} players={training?.players} />}
-                {slot.card === "pitch" && <PitchCard base={base} overview={overview} shape={shape} asDatahub={slot.size !== "small"} upright={slot.size === "tall"} />}
+                {slot.card === "pitch" && (
+                  <PitchCard base={base} overview={overview} shape={shape} asDatahub={slot.size !== "small" || cards.has("reports")} upright={slot.size === "tall"} />
+                )}
+                {slot.card === "reports" && <ReportsCard base={base} inbox={inbox} />}
                 {slot.card === "scouting" && (
                   <ScoutingCard
                     base={base}
@@ -334,7 +337,6 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
                       status: r.status as string,
                       group: r.position_group as string | null,
                     }))}
-                    inbox={inbox}
                   />
                 )}
                 {slot.card === "club" && (
@@ -364,7 +366,7 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
 }
 
 /** Cards that show a team's data; the board's cards don't need a team. */
-const NEEDS_TEAM = new Set(["away", "nextOpponent", "squad", "pitch", "tactics", "match", "training", "scouting", "table", "club", "availability", "matchday", "returning", "load", "assignments", "priorities", "followed", "opponent"]);
+const NEEDS_TEAM = new Set(["away", "nextOpponent", "squad", "pitch", "tactics", "match", "training", "scouting", "table", "club", "availability", "matchday", "returning", "load", "assignments", "priorities", "followed", "opponent", "reports"]);
 
 /** A wide card takes two places side by side, a tall one two on top of each other Not on a tablet's one column, and not on a phone, where every card is a small tile; only Närmaste, the fifth of the board's, fills the last row there. */
 const SIZE_CLASS: Record<HomeSize, string> = {
@@ -429,16 +431,30 @@ async function loadTraining(
   };
 }
 
-/** The sporting director's unread reports from the recruitment team: how many, and the newest two. Null for everyone else. */
-async function loadInbox(supabase: Awaited<ReturnType<typeof requireClubMember>>["supabase"], clubId: string, teamId: string) {
-  const { data: direct } = await supabase.rpc("can_direct_scouting", { p_club_id: clubId });
-  if (direct !== true) return null;
-  const { data, count } = await supabase
-    .from("scout_submissions")
-    .select("id, kind, title", { count: "exact" })
-    .eq("team_id", teamId)
-    .is("read_at", null)
-    .order("created_at", { ascending: false })
-    .limit(2);
-  return { count: count ?? 0, items: (data ?? []).map((r) => ({ id: r.id as string, kind: r.kind as string, title: r.title as string })) };
+/** Rapporter on the sporting director's Hem: the unread count and the latest reports, unread first. */
+async function loadInbox(supabase: Awaited<ReturnType<typeof requireClubMember>>["supabase"], teamId: string, today: string): Promise<ReportInbox> {
+  const [{ count }, { data }] = await Promise.all([
+    supabase.from("scout_submissions").select("id", { count: "exact", head: true }).eq("team_id", teamId).is("read_at", null),
+    supabase
+      .from("scout_submissions")
+      .select("id, kind, title, sent_by, created_at, read_at")
+      .eq("team_id", teamId)
+      .order("created_at", { ascending: false })
+      .limit(12),
+  ]);
+  const rows = (data ?? []).sort((a, b) => Number(Boolean(a.read_at)) - Number(Boolean(b.read_at)));
+  const ids = [...new Set(rows.map((r) => r.sent_by as string | null).filter((x): x is string => Boolean(x)))];
+  const { data: people } = ids.length ? await supabase.from("profiles").select("id, full_name").in("id", ids) : { data: [] };
+  const names = new Map((people ?? []).map((p) => [p.id as string, (p.full_name as string | null)?.trim() || "Ledare"]));
+  return {
+    unread: count ?? 0,
+    items: rows.map((r) => ({
+      id: r.id as string,
+      kind: r.kind as string,
+      title: r.title as string,
+      from: names.get(r.sent_by as string) ?? "",
+      sentOn: shortDate((r.created_at as string).slice(0, 10), today),
+      read: Boolean(r.read_at),
+    })),
+  };
 }

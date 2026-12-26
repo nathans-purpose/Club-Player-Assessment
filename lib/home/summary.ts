@@ -88,7 +88,11 @@ export const ROLE_COOKIE = "hem-roll";
 
 /** How big a card is on Hem: one place, two places side by side (wide) or two on top of each other (tall). */
 export type HomeSize = "small" | "wide" | "tall";
-export type HomeSlot = { card: HomeCard | BoardHomeCard | RoleHomeCard | CoachHomeCard; size: HomeSize };
+export type HomeSlot = { card: HomeCard | BoardHomeCard | RoleHomeCard | CoachHomeCard | SportingHomeCard; size: HomeSize };
+
+/** The sporting director's own card (TJ, 2026-12-26): reports the recruitment team has sent. */
+export const SPORTING_CARDS = ["reports"] as const;
+export type SportingHomeCard = (typeof SPORTING_CARDS)[number];
 
 /**
  * The cards on Hem and their sizes, by the member's role (TJ, 2026-12-24).
@@ -98,14 +102,14 @@ export type HomeSlot = { card: HomeCard | BoardHomeCard | RoleHomeCard | CoachHo
  * With Tabell turned on (TJ, 2026-12-24, late):
  * - Head coach and assistant coaches: since 2026-12-25 their own Hem, see
  *   the coaching branch below.
- * - Sporting director and the recruitment team: Scouting over Trupp, Datahub
- *   standing in the middle, Tabell over Match on the right.
+ * - Sporting director: Rapporter over Scouting, Datahub over Trupp, Tabell
+ *   over Match (TJ, 2026-12-26).
  * - The board: Beslut (Möten left out: its dates are in Närmaste, TJ 2026-12-25), Årshjul over Närmaste,
  *   Tabell over Match; Ekonomi under Beslut.
  * Without Tabell there is no Tabell card at all, and each role keeps the
  * layout it had before:
  * - The board: Möten, Beslut, Årshjul, Ekonomi and a tall Närmaste.
- * - The sporting director: Scouting and Datahub tall, Trupp and Match small.
+ * - The sporting director: the same, with Match standing on the right.
  * - Everyone else: the cards that follow the menu, all the same size.
  */
 export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): HomeSlot[] {
@@ -128,22 +132,20 @@ export function homeLayout(menu: readonly MenuItem[], area: StaffArea | null): H
   const cards = homeCards(menu);
   const has = (card: HomeCard) => cards.includes(card);
   if (area === "sporting") {
-    if (table) {
-      // Row by row: Scouting, Datahub (tall), Tabell / Trupp, Match.
-      return [
-        ...(has("scouting") ? [small("scouting")] : []),
-        ...(has("pitch") ? [tall("pitch")] : []),
-        small("table"),
-        ...(has("squad") ? [small("squad")] : []),
-        ...(has("match") ? [small("match")] : []),
-      ];
-    }
-    // Scouting and Datahub both over two rows, Trupp and Match on top of each other in the third column.
-    // No Styrelsen card even when the club lets the sporting director read Styrelse: the board's
-    // meetings and dates are in the calendar strip under the cards instead.
-    const size: Partial<Record<HomeCard, HomeSize>> = { scouting: "tall", pitch: "tall", squad: "small", match: "small" };
-    const order: HomeCard[] = ["scouting", "pitch", "squad", "match"];
-    return order.filter(has).map((card) => ({ card, size: size[card] ?? "small" }));
+    // TJ, 2026-12-26: Rapporter over Scouting on the left, Datahub (a lying
+    // pitch, the goalkeeper on the left) over Trupp in the middle, Tabell over
+    // Match on the right. Without Tabell, Match stands in the right column.
+    // No Styrelsen card even when the club lets the sporting director read
+    // Styrelse: the board's meetings and dates are in the calendar strip.
+    const reports = has("scouting");
+    return [
+      ...(reports ? [small("reports")] : []),
+      ...(has("pitch") ? [small("pitch")] : []),
+      ...(table ? [small("table")] : has("match") ? [tall("match")] : []),
+      ...(has("scouting") ? [small("scouting")] : []),
+      ...(has("squad") ? [small("squad")] : []),
+      ...(table && has("match") ? [small("match")] : []),
+    ];
   }
   if (area === "coaching") {
     // The coach prepares the next match (TJ, 2026-12-25), read left to right:
