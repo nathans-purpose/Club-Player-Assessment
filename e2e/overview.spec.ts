@@ -138,7 +138,7 @@ test("Trupp opens on the squad list, with Bedöm spelare and Ålder och kontrakt
   await goToClubPage(page, "Trupp");
   await expect(page).toHaveURL(/\/trupp$/);
   const tabs = page.getByRole("navigation", { name: "Trupp" });
-  await expect(tabs.getByRole("link")).toHaveText(["Truppen", "Bedöm spelare", "Fastställ truppen", "Ålder och kontrakt"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Truppen", "Bedöm spelare", "Fastställ truppen", "Frånvaro", "Ålder och kontrakt"]);
 
   // One list, goalkeepers at the top.
   const list = page.getByRole("table", { name: "Hela truppen, från målvakter till anfallare" });

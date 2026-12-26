@@ -188,6 +188,7 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
   await db.query("insert into fitness_ratings (player_id, quality, rating) values ($1, 'speed', 7)", [playerIds[0]]);
   await db.query("insert into player_availability (player_id, status) values ($1, 'limited')", [playerIds[0]]);
   await db.query("insert into player_injuries (player_id, kind, type_key) values ($1, 'illness', 'cold')", [playerIds[0]]);
+  await db.query("insert into player_absences (player_id, reason) values ($1, 'vacation')", [playerIds[0]]);
   const scoutedId = await one(
     "insert into scouted_players (team_id, full_name, position_group) values ($1, 'Extern Scoutad', 'CB') returning id",
     [teamId],
@@ -393,6 +394,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   fitness_ratings: (c) => ["select count(*) from fitness_ratings where player_id = any($1)", [c.playerIds]],
   player_availability: (c) => ["select count(*) from player_availability where player_id = any($1)", [c.playerIds]],
   player_injuries: (c) => ["select count(*) from player_injuries where player_id = any($1)", [c.playerIds]],
+  player_absences: (c) => ["select count(*) from player_absences where player_id = any($1)", [c.playerIds]],
   scouted_players: (c) => ["select count(*) from scouted_players where team_id = $1", [c.teamId]],
   scout_reports: (c) => [
     "select count(*) from scout_reports r join scouted_players p on p.id = r.scouted_player_id where p.team_id = $1",

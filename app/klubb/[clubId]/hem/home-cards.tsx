@@ -126,7 +126,9 @@ export async function renderHomeCards({
   const inbox = anyOf("reports") && team ? await loadInbox(supabase, team.id, today) : null;
   // The coach's Hem (TJ, 2026-12-25): who is away, and the scouts' report on the next opponent.
   const coach = coachCards && team ? await loadCoachHome(supabase, team.id, season, matches, today) : null;
-  const marks = coach ? new Map([...coach.away.map((p) => [p.id, "unavailable"] as const), ...coach.doubtful.map((p) => [p.id, "limited"] as const)]) : undefined;
+  const marks = coach
+    ? new Map(coach.players.flatMap((p): [string, "unavailable" | "limited"][] => (p.status === "available" ? [] : [[p.id, p.status]])))
+    : undefined;
   const boardCard = board && cards.has("board") ? boardSummary(board, context.userId, today) : null;
   const wheel = board && boardTiles ? wheelEntries({ items: board[2], meetings: board[0], seasonDates: seasonWheelDates(wheelCalendar) }, today) : [];
 

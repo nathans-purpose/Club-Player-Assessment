@@ -1,35 +1,10 @@
 // Pure helpers for the head coach's Hem (TJ, 2026-12-25): the coach prepares
 // the next match from what the medical staff and the scouts have reported.
-// Who is away and roughly when they are back (never why), and the scouts'
-// report on the coming opponent boiled down to a few key words.
+// The scouts' report on the coming opponent boiled down to a few key words.
+// Availability: lib/staff-tabs/absences.ts.
 
 import type { ReportSummary } from "@/lib/opponent-scouting/summary";
 import { PHASE_LABELS, type PhaseCategory } from "@/lib/opponent-scouting/model";
-import type { Availability } from "@/lib/staff-tabs/fitness";
-
-// ---------------------------------------------------------------------------
-// Borta
-// ---------------------------------------------------------------------------
-
-export type AwayPlayer = { id: string; name: string; status: Availability; expectedBack: string | null };
-
-/**
- * Players who can't play (away) and those who are doubtful (limited). Away:
- * those with a return date first, nearest first, then the rest by name.
- * Nothing about the cause: that stays with the medical staff.
- */
-export function awayLists(players: readonly AwayPlayer[]): { away: AwayPlayer[]; doubtful: AwayPlayer[] } {
-  const byName = (a: AwayPlayer, b: AwayPlayer) => a.name.localeCompare(b.name, "sv");
-  const away = players
-    .filter((p) => p.status === "unavailable")
-    .sort((a, b) => {
-      if (a.expectedBack && b.expectedBack) return a.expectedBack.localeCompare(b.expectedBack) || byName(a, b);
-      if (a.expectedBack || b.expectedBack) return a.expectedBack ? -1 : 1;
-      return byName(a, b);
-    });
-  const doubtful = players.filter((p) => p.status === "limited").sort(byName);
-  return { away, doubtful };
-}
 
 // ---------------------------------------------------------------------------
 // Nästa motståndare

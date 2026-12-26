@@ -3,12 +3,14 @@ import type { ClubContext } from "@/lib/assessment/data";
 import { loadPlayers } from "@/lib/assessment/data";
 import { loadReport } from "@/lib/opponent-scouting/data";
 import { summarize } from "@/lib/opponent-scouting/summary";
-import { loadAvailability, loadExpectedBack, type MatchRow } from "@/lib/staff-tabs/data";
-import { awayLists, opponentBrief, type OpponentBrief } from "./coach";
+import { sortByAvailability } from "@/lib/staff-tabs/absences";
+import { loadPlayerAvailability, type MatchRow } from "@/lib/staff-tabs/data";
+import { opponentBrief, type OpponentBrief } from "./coach";
 
-// What the head coach's Hem reads (TJ, 2026-12-25): who is away and roughly
-// when they are back (player_availability, which every member reads, never
-// the cause), and the scouts' latest report on the coming opponent.
+// What the head coach's Hem reads (TJ, 2026-12-25): every player's
+// availability (player_availability, which every member reads, never the
+// cause of an injury, plus absences for a holiday, studies and the like,
+// TJ 2026-12-26), and the scouts' latest report on the coming opponent.
 
 type Supabase = ClubContext["supabase"];
 
@@ -20,16 +22,18 @@ export async function loadCoachHome(
   today: string,
 ) {
   const squad = await loadPlayers(supabase, teamId, season);
-  const ids = squad.map((p) => p.id);
   const next =
     matches?.map((m) => m.match).find((m) => (m.goalsFor === null || m.goalsAgainst === null) && (!m.playedOn || m.playedOn >= today)) ?? null;
-  const [status, back, report] = await Promise.all([
-    loadAvailability(supabase, ids),
-    loadExpectedBack(supabase, ids),
+  const [available, report] = await Promise.all([
+    loadPlayerAvailability(
+      supabase,
+      squad.map((p) => ({ id: p.id, name: p.fullName })),
+      today,
+    ),
     next ? loadOpponentReport(supabase, teamId, next) : null,
   ]);
-  const players = squad.map((p) => ({ id: p.id, name: p.fullName, status: status.get(p.id) ?? "available", expectedBack: back.get(p.id) ?? null }));
-  return { total: squad.length, ...awayLists(players), next, report };
+  const players = sortByAvailability(available);
+  return { players, next, report };
 }
 export type CoachHome = Awaited<ReturnType<typeof loadCoachHome>>;
 

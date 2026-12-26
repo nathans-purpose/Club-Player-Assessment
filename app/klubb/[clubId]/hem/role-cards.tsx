@@ -527,7 +527,7 @@ export function AvailabilityCard({ base, clubId, data, canEdit }: { base: string
   const available = data.players.filter((p) => p.status === "available").length;
   return (
     <Card
-      title={t("home.availability.title", "Vilka kan spela?")}
+      title={t("home.availability.title", "Tillgänglighet")}
       shortTitle={t("home.availability.short", "Truppen")}
       href={`${base}/fys/tillganglighet`}
       linkLabel={t("home.availability.link", "Tillgänglighet")}
