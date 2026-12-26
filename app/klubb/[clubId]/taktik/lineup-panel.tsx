@@ -14,7 +14,6 @@ import {
   BENCH_SIZE,
   emptyLayout,
   MAX_BENCH,
-  mainPosition,
   movePlayer,
   notPicked,
   moveSpot,
@@ -534,19 +533,24 @@ export function LineupPanel({
                 </tr>
               )}
               {out.map((p) => {
-                const code = mainPosition(p);
                 const muted = p.availability === "unavailable";
                 return (
                   <tr key={p.id} className={`border-b border-border/70 ${p.id === selected ? "bg-primary/10" : ""}`}>
                     <td className="px-1.5 py-0.5">
-                      <span
-                        {...handle({ playerId: p.id, label: shortName(p.fullName) })}
-                        aria-label={canWrite ? copy.dragOut.replace("{name}", p.fullName) : undefined}
-                        className="inline-flex min-w-10 select-none items-center justify-center gap-0.5 rounded border border-dashed border-border px-1 py-0.5 text-xs font-bold text-muted"
-                      >
-                        {canWrite && <Grip />}
-                        {code ?? "–"}
-                      </span>
+                      {/* Only a grip here: the positions are in their own column. */}
+                      {canWrite && (
+                        <span
+                          {...handle({ playerId: p.id, label: shortName(p.fullName) })}
+                          role="img"
+                          aria-label={copy.dragOut.replace("{name}", p.fullName)}
+                          title={copy.dragOut.replace("{name}", p.fullName)}
+                          className="inline-flex min-h-6 min-w-10 select-none items-center justify-center rounded text-muted hover:bg-surface-muted hover:text-foreground"
+                        >
+                          <svg viewBox="0 0 6 10" className="h-3.5 w-2" aria-hidden="true">
+                            {[1, 5].map((x) => [1, 5, 9].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1" fill="currentColor" />))}
+                          </svg>
+                        </span>
+                      )}
                     </td>
                     <td className={`hidden px-1.5 py-0.5 sm:table-cell ${WIDE}`} />
                     <td className={`px-1.5 py-0.5 ${WIDE}`} />
