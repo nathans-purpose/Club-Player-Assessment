@@ -31,23 +31,31 @@ test("an admin adds a team and switches to it", async ({ page }, testInfo) => {
   await expect(order.getByRole("listitem").first()).toContainText("Herr A");
 
   await page.goto(`/klubb/${clubId}/hem`);
-  // On a phone the club, team and season sit at the top of the menu.
+  // On a phone the club and season sit at the top of the menu. The club's name
+  // opens the switch panel; the team shows only there (TJ, 2026-12-26).
   await openClubMenu(page);
   const badge = page.getByTestId("club-badge").locator("visible=true");
-  await expect(badge).toContainText("Herr A");
+  await expect(badge.getByTestId("team-switcher")).not.toContainText("Herr A");
   await badge.getByRole("button", { name: "Byt lag eller förening" }).click();
+  await expect(badge.getByTestId("team-list").getByRole("button", { name: /^Herr A/ })).toHaveAttribute("aria-current", "true");
   await expect(badge.getByTestId("team-list").getByRole("button")).toHaveText([/^Herr A/, "U17"]);
   await badge.getByRole("tab", { name: "Förening" }).click();
   await expect(badge.getByTestId("club-list")).toContainText(clubName);
   await badge.getByRole("tab", { name: "Lag" }).click();
   await badge.getByTestId("team-list").getByRole("button", { name: "U17" }).click();
   await expect(page).toHaveURL(/\/hem$/);
+  // The panel marks the team on screen once the page has refreshed (on a dev
+  // server that can take a while). A phone's menu closes when it has.
+  await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
   await openClubMenu(page);
-  await expect(badge).toContainText("U17");
+  await expect(badge.getByTestId("team-list").getByRole("button", { name: /^U17/, includeHidden: true })).toHaveAttribute("aria-current", "true", {
+    timeout: 15_000,
+  });
   await expect(page.getByTestId("view-only-banner")).toHaveCount(0);
 
   // The choice stays for the club.
   await page.reload();
   await openClubMenu(page);
-  await expect(badge).toContainText("U17");
+  await badge.getByRole("button", { name: "Byt lag eller förening" }).click();
+  await expect(badge.getByTestId("team-list").getByRole("button", { name: /^U17/ })).toHaveAttribute("aria-current", "true");
 });
