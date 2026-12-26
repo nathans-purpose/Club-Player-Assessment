@@ -5,6 +5,7 @@ import { APP_NAME } from "@/lib/config";
 import { loadBoardYear, loadDecisions, loadMeetings, loadMemberNames, requireBoard } from "@/lib/board/data";
 import { decisionCounts, type DecisionFilter, FILTER_LABELS, FILTERS, filterDecisions, isLate, shortDate } from "@/lib/board/model";
 import { boardYearLabel } from "@/lib/board/year";
+import { InfoLine } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { deleteDecision } from "../actions";
 import { DecisionForm, LinkTo, StatusButtons } from "../decision-parts";
@@ -132,11 +133,15 @@ async function Decisions({ params, searchParams }: Props) {
         )}
 
         {shown.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted">
-            {decisions.length === 0
-              ? t("board.decisions.empty", "Inga beslut ännu. Besluten som tas på ett möte hamnar här, med ansvarig och datum.")
-              : t("board.decisions.emptyFilter", "Inga beslut här just nu.")}
-          </p>
+          decisions.length === 0 ? (
+            <InfoLine
+              className="justify-center py-6 text-sm text-muted"
+              text={t("board.decisions.empty.short", "Inga beslut ännu.")}
+              info={t("board.decisions.empty.info", "Besluten som tas på ett möte hamnar här, med ansvarig och datum.")}
+            />
+          ) : (
+            <p className="py-6 text-center text-sm text-muted">{t("board.decisions.emptyFilter", "Inga beslut här just nu.")}</p>
+          )
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">

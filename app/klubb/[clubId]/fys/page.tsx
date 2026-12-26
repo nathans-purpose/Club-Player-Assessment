@@ -99,6 +99,12 @@ async function Fitness({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
                   "Helhetsbilden för varje spelare: om hen kan spela, hur mycket hen tränar och spelar, och den fysiska profilen.",
                 )}
               />
+              <p className="mt-2">
+                {t(
+                  "fitness.footnote",
+                  "Matcher och minuter kommer från matchutvärderingarna. Snabbhet, uthållighet, styrka och kondition är fystränarens bedömning 1–10. Ålder räknas från födelseåret.",
+                )}
+              </p>
             </InfoTip>
           </div>
         </div>
@@ -281,12 +287,6 @@ async function Fitness({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
             </tbody>
           </table>
         )}
-        <p className="mt-3 text-xs text-muted">
-          {t(
-            "fitness.footnote",
-            "Matcher och minuter kommer från matchutvärderingarna. Snabbhet, uthållighet, styrka och kondition är fystränarens bedömning 1–10. Ålder räknas från födelseåret.",
-          )}
-        </p>
       </section>
     </>
   );

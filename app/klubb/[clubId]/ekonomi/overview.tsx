@@ -4,6 +4,7 @@ import { cashByMonth, forecastLines, forecastTotals, sponsorYear, yearElapsed } 
 import type { Sponsor } from "@/lib/board/data";
 import { type FinancePlan, openPayments, plannedByRow } from "@/lib/board/plans";
 import { biggestDeviations, budgetTotals, type BudgetLine, expectedShare, type FinanceEntry, kronor, MONTHS_SHORT, shortDate } from "@/lib/board/model";
+import { InfoLine } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { FitList } from "./budget-fold";
 import { financeHref, type FinanceTab } from "./finance-nav";
@@ -130,7 +131,11 @@ export function FinanceOverview({
 
       <Tile href={href("sponsorer")} title={t("board.finance.viewSponsors", "Sponsorer")}>
         {sponsors.length === 0 ? (
-          <p className="text-sm text-muted">{t("board.finance.noSponsorsShort", "Inga sponsoravtal ännu. Lägg till dem under Sponsorer.")}</p>
+          <InfoLine
+            className="text-sm text-muted"
+            text={t("board.finance.noSponsorsShort.short", "Inga sponsoravtal ännu.")}
+            info={t("board.finance.noSponsorsShort.info", "Lägg till dem under Sponsorer.")}
+          />
         ) : (
           <>
             <Figure

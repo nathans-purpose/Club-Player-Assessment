@@ -78,6 +78,12 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
                 "Spelare utanför truppen som ni har sett under säsongen. Varje spelare jämförs med kravprofilen för sin position, så det syns vem som passar identiteten.",
               )}
             />
+            <p className="mt-2">
+              {t(
+                "scouting.privacy",
+                "Bara det som behövs sparas: namn, födelseår, klubb, position och fot. Inga kontaktuppgifter, personnummer eller bilder. Spelare under 18 märks U18: kontakt tas alltid via klubben och vårdnadshavare, aldrig direkt med spelaren.",
+              )}
+            </p>
           </InfoTip>
         </div>
       </div>
@@ -230,12 +236,6 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
         </details>
       )}
 
-      <p className="card p-3 text-sm text-muted">
-        {t(
-          "scouting.privacy",
-          "Bara det som behövs sparas: namn, födelseår, klubb, position och fot. Inga kontaktuppgifter, personnummer eller bilder. Spelare under 18 märks U18: kontakt tas alltid via klubben och vårdnadshavare, aldrig direkt med spelaren.",
-        )}
-      </p>
     </>
   );
 }

@@ -6,6 +6,7 @@ import { loadPlans, loadSponsors } from "@/lib/board/data";
 import { openPayments } from "@/lib/board/plans";
 import { cashByMonth, type CashMonth } from "@/lib/board/finance";
 import { type BudgetKind, kronor, MONTHS_SHORT, monthName, shortDate } from "@/lib/board/model";
+import { InfoLine } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { NewEntry } from "../entry-form";
 import { OpeningBalanceButton } from "../finance-forms";
@@ -93,9 +94,11 @@ async function Cash({ params, searchParams }: Props) {
       )}
 
       {budget.entries.length === 0 ? (
-        <p className="rounded-xl bg-surface-muted p-4 text-sm text-muted">
-          {t("board.finance.cashEmpty", "Kassan byggs av posterna. När de första posterna finns syns här hur pengarna går upp och ner under året.")}
-        </p>
+        <InfoLine
+          className="rounded-xl bg-surface-muted p-4 text-sm text-muted"
+          text={t("board.finance.cashEmpty.short", "Inga poster ännu.")}
+          info={t("board.finance.cashEmpty.info", "Kassan byggs av posterna. När de första posterna finns syns här hur pengarna går upp och ner under året.")}
+        />
       ) : (
         <CashChart months={months} today={today} kinds={new Map(budget.lines.map((l) => [l.id, l.kind]))} />
       )}
