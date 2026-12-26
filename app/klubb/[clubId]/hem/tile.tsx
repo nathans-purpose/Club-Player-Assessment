@@ -166,28 +166,3 @@ export function TileValue({ value, label, children }: { value: ReactNode; label:
   );
 }
 
-/** A collapsible list of to-dos on a phone; always open on bigger screens. */
-export function TodoStrip({ summary, children }: { summary: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const listId = useId();
-  return (
-    <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={listId}
-        onClick={() => setOpen((o) => !o)}
-        className="card flex min-h-11 items-center gap-2.5 rounded-2xl px-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-primary-ink sm:hidden"
-      >
-        <span className="size-2 shrink-0 rounded-full bg-danger shadow-[0_0_0_4px_color-mix(in_srgb,var(--danger)_18%,transparent)]" aria-hidden="true" />
-        <span className="flex-1 font-medium">{summary}</span>
-        <svg viewBox="0 0 24 24" className={`size-4 text-muted transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-      <div id={listId} className={`${open ? "block" : "hidden"} sm:block`}>
-        {children}
-      </div>
-    </div>
-  );
-}

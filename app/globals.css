@@ -435,19 +435,12 @@ html:not([data-theme="dark"]) .brand-on-dark {
 }
 
 /*
- * Hem on a low computer window (a laptop): the to-dos keep to one line (the
- * whole text shows on hover) and the gaps are tighter, so both rows of cards
- * fit above the bottom edge.
+ * Hem on a low computer window (a laptop): the gaps are tighter, so both
+ * rows of cards fit above the bottom edge.
  */
 @media (min-width: 1024px) and (max-height: 1000px) {
   .home-page {
     --home-gap: 0.75rem;
-  }
-  .home-todo-text {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-    overflow: hidden;
   }
 }
 

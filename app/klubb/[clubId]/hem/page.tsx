@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
@@ -22,7 +21,6 @@ import { loadBoardYear, loadBudget, loadCalendarItems, loadDecisions, loadMeetin
 import { daysLabel, daysUntil, decisionCounts, filterDecisions, isLate, monthName, seasonWheelDates, shortDate, splitMeetings, wheelEntries } from "@/lib/board/model";
 import { BoardCard, ClubCard, MatchCard, PitchCard, ReportsCard, ScoutingCard, SquadCard, TrainingCard, type ReportInbox } from "./cards";
 import { DecisionsCard, FinanceCard, MeetingsCard, UpcomingCard, WheelCard } from "./board-cards";
-import { TodoStrip } from "./tile";
 import { TableCard, TacticsCard } from "./table-cards";
 import { CalendarStrip } from "./calendar-strip";
 import { RoleSwitch } from "./role-switch";
@@ -81,7 +79,6 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
   const cards = new Set(slots.map((s) => s.card));
   const boardTiles = cards.has("meetings") || cards.has("decisions");
   const base = `/klubb/${clubId}`;
-  const todos = (nav?.notices ?? []).filter((n) => n.kind === "todo");
 
   // The calendar strip at the bottom follows the menu: matches, training, Styrelse.
   const today = new Date().toISOString().slice(0, 10);
@@ -164,9 +161,9 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
   return (
     <>
       {/*
-        No "Hem" heading, season line or "Alla notiser" on a computer (TJ,
-        2026-12-26): the menu shows where you are and the bell the notices, so
-        the cards move up. A phone keeps the heading row, since the menu
+        No "Hem" heading, season line, "Alla notiser" or to-do strip (TJ,
+        2026-12-26): the menu shows where you are, and the red mark on
+        Notiser that something waits, so the cards move up. A phone keeps the heading row, since the menu
         button sits there; the role switch shows for members with several roles.
       */}
       <div className={`flex items-center gap-x-3 ${roles.length > 1 ? "" : "sm:sr-only"}`}>
@@ -180,35 +177,6 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
           />
         )}
       </div>
-
-      {todos.length > 0 && (
-        <section aria-labelledby="home-todo" className="flex flex-col">
-          <h2 id="home-todo" className="sr-only">
-            {t("home.todo", "Väntar på dig")}
-          </h2>
-          <TodoStrip
-            summary={(todos.length === 1
-              ? t("home.todoOne", "1 sak väntar på dig")
-              : t("home.todoMany", "{n} saker väntar på dig")
-            ).replace("{n}", String(Math.min(todos.length, 3)))}
-          >
-          <ul className="grid gap-(--home-gap) md:grid-cols-3">
-            {todos.slice(0, 3).map((n) => (
-              <li key={n.key}>
-                <Link
-                  href={n.href}
-                  className="flex h-full min-h-11 items-center gap-3 card rounded-2xl px-3 py-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
-                >
-                  <span className="size-2 shrink-0 rounded-full bg-danger shadow-[0_0_0_4px_color-mix(in_srgb,var(--danger)_18%,transparent)]" aria-hidden="true" />
-                  <span className="home-todo-text min-w-0 flex-1 leading-snug" title={n.text}>{n.text}</span>
-                  <span className="shrink-0 font-semibold text-primary-ink">{n.action} ›</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          </TodoStrip>
-        </section>
-      )}
 
       {slots.length === 0 || (!team && !slots.some((slot) => !NEEDS_TEAM.has(slot.card))) ? (
         <EditableText as="p" className="card p-4" {...te("settings.noTeam", "Klubben har inget lag ännu.")} />
