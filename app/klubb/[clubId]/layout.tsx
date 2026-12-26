@@ -9,7 +9,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
 import { MetalSymbol } from "@/components/metal-logo";
 import { loadAppliedTheme } from "@/lib/identity/data";
-import { CLUB_ITEMS, MENU_ALSO, MENU_LABELS, MENU_PATHS, MENU_SUBPAGES, type MenuItem } from "@/lib/navigation/menu";
+import { arrangeMenu, withoutHidden } from "@/lib/navigation/layout";
+import { MENU_ALSO, MENU_LABELS, MENU_PATHS, MENU_SUBPAGES, type MenuItem } from "@/lib/navigation/menu";
 import { loadClubNav } from "@/lib/navigation/data";
 import { namePath } from "@/lib/profile";
 import { todoCount } from "@/lib/navigation/notices";
@@ -223,7 +224,7 @@ async function ViewOnlyBanner({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "
 const topLink =
   "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink";
 
-/** Admins get Inställningar; leaders the settings pages open to them: Anpassa Hem (TJ, 2026-12-26) and Så räknas det. */
+/** Admins get Inställningar; leaders the settings pages open to them: Anpassa Hem, Anpassa menyn (TJ, 2026-12-26) and Så räknas det. */
 function SettingsLink({
   clubId,
   isAdmin,
@@ -241,6 +242,9 @@ function SettingsLink({
     <>
       <Link href={`/klubb/${clubId}/installningar/hem`} className={className}>
         {t("nav.customizeHome", "Anpassa Hem")}
+      </Link>
+      <Link href={`/klubb/${clubId}/installningar/meny`} className={className}>
+        {t("nav.customizeMenu", "Anpassa menyn")}
       </Link>
       <Link href={`/klubb/${clubId}/installningar/sa-raknas-det`} className={className}>
         {t("nav.howItWorks", "Så räknas det")}
@@ -360,9 +364,12 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
     badge: item === "notices" && todo ? todo : undefined,
     subs: MENU_SUBPAGES[item]?.map((sub) => ({ path: sub.path, label: t(sub.key, sub.label) })),
   });
+  // The member's own order, headings and hidden pages (Anpassa menyn), else the daily pages and then Klubben.
   const groups: NavGroups = {
-    main: nav.menu.main.filter((i) => !CLUB_ITEMS.includes(i)).map(toLink),
-    club: nav.menu.main.filter((i) => CLUB_ITEMS.includes(i)).map(toLink),
+    sections: withoutHidden(arrangeMenu(nav.menu.main, nav.menuLayout, t("nav.clubGroup", "Klubben")), nav.menuHidden).map((s) => ({
+      name: s.name,
+      links: s.items.map(toLink),
+    })),
     more: nav.menu.more.map(toLink),
   };
   const copy: NavCopy = {

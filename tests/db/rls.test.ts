@@ -282,6 +282,10 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     leaderIds[0],
     clubId,
   ]);
+  await db.query("insert into menu_layouts (user_id, club_id, sections) values ($1, $2, '[{\"name\":\"\",\"items\":[\"home\"]}]')", [
+    leaderIds[0],
+    clubId,
+  ]);
   await db.query(
     "insert into club_member_roles (club_id, user_id, staff_role_id) select $1, $2, id from staff_roles where club_id = $1 and key = 'marketing'",
     [clubId, leaderIds[0]],
@@ -449,6 +453,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   season_rosters: (c) => ["select count(*) from season_rosters where season_id = $1", [c.seasonId]],
   fogis_links: (c) => ["select count(*) from fogis_links where club_id = $1", [c.clubId]],
   home_layouts: (c) => ["select count(*) from home_layouts where club_id = $1", [c.clubId]],
+  menu_layouts: (c) => ["select count(*) from menu_layouts where club_id = $1", [c.clubId]],
   calendar_entries: (c) => ["select count(*) from calendar_entries where club_id = $1", [c.clubId]],
   league_tables: (c) => ["select count(*) from league_tables where season_id = $1", [c.seasonId]],
   marketing_accounts: (c) => ["select count(*) from marketing_accounts where club_id = $1", [c.clubId]],

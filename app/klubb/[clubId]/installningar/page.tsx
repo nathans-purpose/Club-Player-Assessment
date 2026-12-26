@@ -36,6 +36,14 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
       ),
     },
     {
+      href: `${base}/meny`,
+      title: t("settings.customizeMenu", "Anpassa menyn"),
+      body: t(
+        "settings.customizeMenuBody",
+        "Din egen meny: ordningen på sidorna och egna rubriker, eller allt tillsammans. Gäller bara dig, och kan alltid återställas.",
+      ),
+    },
+    {
       href: `${base}/lag`,
       title: t("settings.teams", "Lag och åtkomst"),
       body: t(
