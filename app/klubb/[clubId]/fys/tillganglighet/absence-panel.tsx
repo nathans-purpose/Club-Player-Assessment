@@ -8,8 +8,8 @@ import { deleteAbsence, saveAbsence } from "../actions";
 import { shortDate, todayIso } from "./dates";
 
 // Frånvaro (TJ, 2026-12-26): a player can be away for a holiday, studies,
-// work or otherwise busy, not only an injury. Coaching and medical
-// staff and admins add it; every leader sees it on Hem's Tillgänglighet.
+// work or otherwise busy, not only an injury. Coaches, the sporting
+// director and admins add it; every leader sees it on Hem's Tillgänglighet.
 
 export function AbsencePanel({
   clubId,

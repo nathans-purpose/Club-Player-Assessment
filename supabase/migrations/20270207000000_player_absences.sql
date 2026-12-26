@@ -8,8 +8,8 @@
 -- read only by the medical role. There is no free text here on purpose: a
 -- note could end up holding a diagnosis.
 --
--- Who writes: admins, coaching staff and medical staff, the people who hear
--- about it first. An absence is deleted 12 months after it ended
+-- Who writes: admins, coaching staff and the sporting director (TJ, 2026-12-26;
+-- not medical staff). An absence is deleted 12 months after it ended
 -- (purge_old_absences), and at once with the player.
 
 create or replace function public.can_write_absence(p_club_id uuid)
@@ -20,7 +20,7 @@ security definer
 set search_path = ''
 as $$
   select public.is_club_admin(p_club_id)
-    or public.has_staff_area(p_club_id, array['coaching', 'medical']);
+    or public.has_staff_area(p_club_id, array['coaching', 'sporting']);
 $$;
 
 create table public.player_absences (

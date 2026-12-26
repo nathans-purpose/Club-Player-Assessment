@@ -246,7 +246,7 @@ export async function deleteInjury(clubId: string, injuryId: string): Promise<Ac
 }
 
 // Frånvaro av andra skäl än skada (TJ, 2026-12-26). Every member reads it;
-// admins, coaching and medical staff write it (RLS).
+// admins, coaches and the sporting director write it (RLS).
 const absenceSchema = z
   .object({
     playerId: z.string().refine(isUuid),

@@ -34,7 +34,7 @@ export function staffAccess(area: Areas, isAdmin: boolean): StaffAccess {
     writeMatches: isAdmin || has(area, ["scouting", "coaching"]),
     writeFitness: isAdmin || has(area, ["coaching"]),
     writeAvailability: isAdmin || has(area, ["medical"]),
-    writeAbsence: isAdmin || has(area, ["coaching", "medical"]),
+    writeAbsence: isAdmin || has(area, ["coaching", "sporting"]),
     health: has(area, ["medical"]),
     scouting: isAdmin || has(area, ["scouting", "sporting", "board", "coaching"]),
     writeNeeds: isAdmin || has(area, ["sporting", "board", "coaching"]),

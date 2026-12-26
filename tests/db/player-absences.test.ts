@@ -3,7 +3,8 @@ import type { Client } from "pg";
 import { asUser, createTestDatabase, createUser } from "./helpers";
 
 // Frånvaro av andra skäl än skada (TJ, 2026-12-26): every member reads it,
-// admins, coaching and medical staff write it, and old ones are deleted.
+// admins, coaches and the sporting director write it (not medical staff,
+// TJ 2026-12-26), and old ones are deleted.
 
 let db: Client;
 let drop: () => Promise<void>;
@@ -12,7 +13,7 @@ let teamId: string;
 let playerId: string;
 let otherPlayerId: string;
 
-const u = {} as Record<"admin" | "coach" | "medical" | "scout" | "viewer" | "otherCoach", string>;
+const u = {} as Record<"admin" | "coach" | "director" | "medical" | "scout" | "viewer" | "otherCoach", string>;
 
 async function setRole(club: string, userId: string, key: string) {
   await db.query(
@@ -36,16 +37,18 @@ beforeAll(async () => {
   ({ db, drop } = await createTestDatabase());
   u.admin = await createUser(db, "admin@example.test");
   u.coach = await createUser(db, "coach@example.test");
+  u.director = await createUser(db, "director@example.test");
   u.medical = await createUser(db, "med@example.test");
   u.scout = await createUser(db, "scout@example.test");
   u.viewer = await createUser(db, "viewer@example.test");
   u.otherCoach = await createUser(db, "othercoach@example.test");
 
   clubId = await newClub(u.admin, "testklubb");
-  for (const id of [u.coach, u.medical, u.scout, u.viewer]) {
+  for (const id of [u.coach, u.director, u.medical, u.scout, u.viewer]) {
     await db.query("insert into club_members (club_id, user_id, role) values ($1, $2, 'leader')", [clubId, id]);
   }
   await setRole(clubId, u.coach, "head_coach");
+  await setRole(clubId, u.director, "sporting_director");
   await setRole(clubId, u.medical, "medical");
   await setRole(clubId, u.scout, "scout");
   await setRole(clubId, u.viewer, "head_coach");
@@ -74,20 +77,22 @@ const addAbsence = (q: Client["query"], player = playerId, reason = "vacation") 
   q("insert into player_absences (player_id, reason, from_on, until_on) values ($1, $2, current_date, current_date + 7)", [player, reason]);
 
 describe("Frånvaro", () => {
-  it("coaches, medical staff and admins add an absence", async () => {
+  it("coaches, the sporting director and admins add an absence", async () => {
     await asUser(db, u.coach, (q) => addAbsence(q), { commit: true });
-    await asUser(db, u.medical, (q) => addAbsence(q, playerId, "studies"), { commit: true });
+    await asUser(db, u.director, (q) => addAbsence(q, playerId, "studies"), { commit: true });
     await asUser(db, u.admin, (q) => addAbsence(q, playerId, "work"), { commit: true });
     const { rows } = await asUser(db, u.coach, (q) => q("select reason from player_absences order by reason"));
     expect(rows.map((r) => r.reason)).toEqual(["studies", "vacation", "work"]);
   });
 
-  it("every member reads it, but a scout cannot write", async () => {
-    const read = await asUser(db, u.scout, (q) => q("select * from player_absences"));
-    expect(read.rows).toHaveLength(3);
-    await expect(asUser(db, u.scout, (q) => addAbsence(q))).rejects.toThrow();
-    const del = await asUser(db, u.scout, (q) => q("delete from player_absences"));
-    expect(del.rowCount).toBe(0);
+  it("every member reads it, but medical staff and scouts cannot write", async () => {
+    for (const who of [u.medical, u.scout]) {
+      const read = await asUser(db, who, (q) => q("select * from player_absences"));
+      expect(read.rows).toHaveLength(3);
+      await expect(asUser(db, who, (q) => addAbsence(q))).rejects.toThrow();
+      const del = await asUser(db, who, (q) => q("delete from player_absences"));
+      expect(del.rowCount).toBe(0);
+    }
   });
 
   it("another club sees nothing and cannot write here", async () => {
