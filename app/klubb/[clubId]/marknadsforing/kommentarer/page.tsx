@@ -13,7 +13,7 @@ type Props = PageProps<"/klubb/[clubId]/marknadsforing/kommentarer">;
 // chosen one in the middle with a reply field each, and the post in the phone.
 export default function CommentsPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Comments params={params} searchParams={searchParams} />
     </Suspense>
   );

@@ -35,7 +35,7 @@ const KIND_COLORS = CALENDAR_KIND_COLORS;
 // and the season's dates are shown from where they are kept.
 export default function YearPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Year params={params} searchParams={searchParams} />
     </Suspense>
   );

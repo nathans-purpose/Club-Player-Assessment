@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: `Lag och åtkomst – ${APP_NAME}` };
 // adding teams, and who works in or may look at which team.
 export default function TeamsPage({ params }: PageProps<"/klubb/[clubId]/installningar/lag">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Teams params={params} />
     </Suspense>
   );

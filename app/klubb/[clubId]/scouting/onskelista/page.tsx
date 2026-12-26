@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: `Önskelista – ${APP_NAME}` };
 // lists for the same thing.
 export default function WishlistPage({ params }: PageProps<"/klubb/[clubId]/scouting/onskelista">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Wishlist params={params} />
     </Suspense>
   );

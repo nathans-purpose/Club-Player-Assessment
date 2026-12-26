@@ -27,7 +27,7 @@ export const metadata: Metadata = { title: `Så räknas det – ${APP_NAME}` };
 // follows the code if a threshold changes.
 export default function HowItWorksPage({ params }: PageProps<"/klubb/[clubId]/installningar/sa-raknas-det">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <HowItWorks params={params} />
     </Suspense>
   );

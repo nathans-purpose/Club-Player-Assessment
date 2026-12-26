@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: `Positioner på planen – ${APP_NAME
 // and how many players the team needs on each.
 export default function PositionsPage({ params }: PageProps<"/klubb/[clubId]/installningar/positioner">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Positions params={params} />
     </Suspense>
   );

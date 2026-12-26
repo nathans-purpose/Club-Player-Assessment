@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: `Kravprofil – ${APP_NAME}` };
 
 export default function ProfilePage({ params, searchParams }: PageProps<"/klubb/[clubId]/spelide/kravprofil">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Profile params={params} searchParams={searchParams} />
     </Suspense>
   );

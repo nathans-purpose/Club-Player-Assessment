@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { SlidingMarker, usePendingHref } from "@/components/sliding-marker";
 
 /**
  * Sub-pages of one of the club's sections, e.g. Fys › Närvaro. With icons the
@@ -22,20 +23,34 @@ export function SectionTabs({
   const { clubId } = useParams<{ clubId: string }>();
   // An empty section means the tabs are pages of their own right under the club.
   const base = section ? `/klubb/${clubId}/${section}` : `/klubb/${clubId}`;
+  // A pressed tab is marked at once, while its page is on its way.
+  const { pending, press } = usePendingHref();
+  const at = pending ? pending.split("?")[0] : pathname;
   return (
     <nav aria-label={label} className="group/tabs relative -mx-4 overflow-x-auto px-4 py-1">
-      <ul className="glass glass-tabs inline-flex gap-1 rounded-full p-1">
+      <ul className="glass glass-tabs relative isolate inline-flex gap-1 rounded-full p-1">
+        {/* The current tab's marking glides to the next tab, also onto the next page's row. */}
+        <SlidingMarker
+          id={`tabs-${label}`}
+          watch={at}
+          className="tab-marker pointer-events-none absolute top-0 left-0 -z-10 rounded-full"
+        />
         {tabs.map((tab) => {
           const href = tab.path ? `${base}/${tab.path}` : base;
-          const current = tab.path ? pathname === href || pathname.startsWith(`${href}/`) : pathname === base;
+          const isAt = (p: string) => (tab.path ? p === href || p.startsWith(`${href}/`) : p === base);
+          const current = isAt(pathname);
+          // Shown as current from the press on: marking and name move at once.
+          const shown = isAt(at);
           return (
             <li key={tab.path}>
               <Link
                 href={href}
+                onClick={(e) => press(e, href)}
                 aria-current={current ? "page" : undefined}
+                data-marker-active={shown ? "" : undefined}
                 title={tab.icon ? tab.label : undefined}
                 className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 font-medium max-sm:gap-1.5 max-sm:px-2.5 max-sm:text-[13px] focus-visible:outline-2 focus-visible:outline-primary-ink ${
-                  current ? "text-primary-ink" : "text-muted hover:text-foreground"
+                  shown ? "text-primary-ink" : "text-muted hover:text-foreground"
                 }`}
               >
                 {tab.icon && (
@@ -54,7 +69,7 @@ export function SectionTabs({
                 )}
                 <span
                   className={
-                    tab.icon && !current
+                    tab.icon && !shown
                       ? "sr-only group-hover/tabs:not-sr-only group-focus-within/tabs:not-sr-only"
                       : undefined
                   }

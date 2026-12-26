@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: `Tillgänglighet – ${APP_NAME}` };
 
 export default function AvailabilityPage({ params }: PageProps<"/klubb/[clubId]/fys/tillganglighet">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Availability params={params} />
     </Suspense>
   );

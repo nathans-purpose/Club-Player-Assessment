@@ -12,7 +12,7 @@ type Props = PageProps<"/klubb/[clubId]/marknadsforing/statistik">;
 // what people did with each. In test mode the numbers are made up.
 export default function StatsPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Stats params={params} searchParams={searchParams} />
     </Suspense>
   );

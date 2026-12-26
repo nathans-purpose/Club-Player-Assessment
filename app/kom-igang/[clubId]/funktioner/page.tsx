@@ -20,7 +20,7 @@ export default function FeaturesStepPage({ params, searchParams }: PageProps<"/k
   return (
     <>
       <Stepper current={3} />
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <FeaturesStep params={params} searchParams={searchParams} />
       </Suspense>
     </>

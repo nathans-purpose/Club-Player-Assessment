@@ -543,7 +543,7 @@ body:has(.club-page) > .site-footer {
 @media (min-width: 1024px) {
   .club-rail {
     width: 5rem;
-    transition: width 200ms ease;
+    transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   html[data-menu="pinned"] .club-rail {
     width: 16rem;
@@ -551,8 +551,8 @@ body:has(.club-page) > .site-footer {
   .club-rail-panel {
     width: 4.25rem;
     transition:
-      width 200ms ease,
-      box-shadow 200ms ease;
+      width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 260ms ease;
   }
   .club-rail-panel[data-open],
   html[data-menu="pinned"] .club-rail-panel {
@@ -1110,6 +1110,114 @@ html[data-theme="dark"] {
   .arena-nav button {
     padding: 0 0.7rem;
     font-size: 0.875rem;
+  }
+}
+
+/*
+ * Soft movement between pages (TJ, 2026-12-26): "när man trycker på någonting,
+ * att den smoothly går in till det". Only opacity and transform, which the
+ * graphics card does on its own, so pages are not slower for it.
+ */
+/* The marking of the current page in the side menu and in a row of tabs:
+   one shape that glides to the pressed button (components/sliding-marker.tsx). */
+.sliding-marker {
+  will-change: transform;
+}
+.sliding-marker[data-glide="on"] {
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease;
+}
+/* While the marker shows, the button itself has no background of its own. */
+[data-marker-ready] .menu-link[data-marker-active] {
+  background: transparent;
+  border-color: transparent;
+}
+.tab-marker {
+  background-color: var(--glass-pick);
+  box-shadow:
+    inset 0 1px 0 var(--glass-top),
+    0 4px 14px -6px rgb(0 0 0 / 0.25);
+}
+.glass-tabs[data-marker-ready] a[aria-current="page"] {
+  background-color: transparent;
+  box-shadow: none;
+}
+/* The menu's icon and name change colour in step with the marker. */
+.menu-link,
+.menu-link .icon-tile {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+/* A press is felt at once: the button gives a little. */
+.menu-link:active,
+.glass-tabs a:active {
+  transform: scale(0.97);
+}
+.menu-link,
+.glass-tabs a {
+  transition-property: background-color, color, box-shadow, transform;
+  transition-duration: 200ms;
+}
+
+/* A new page, or a part of it that has finished loading, glides in: a quick
+   fade with a small rise. "backwards" so no transform is left behind on the
+   page afterwards (it would trap fixed pop-ups inside it). */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.club-page main > :not(nav) {
+  animation: page-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* "Laddar …" waits a moment before it shows: a page that comes quickly never
+   flashes it, and the page glides straight in. Still read by screen readers. */
+.club-page main > .loading-note,
+.loading-note {
+  animation: fade-in 200ms ease 450ms backwards;
+}
+
+/* The phone's menus slide in from the left instead of appearing at once. */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.sheet-in {
+  animation: sheet-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.fade-in {
+  animation: fade-in 200ms ease backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sliding-marker[data-glide="on"],
+  .menu-link,
+  .glass-tabs a {
+    transition: none;
+  }
+  .menu-link:active,
+  .glass-tabs a:active {
+    transform: none;
+  }
+  .club-page main > :not(nav),
+  .club-page main > .loading-note,
+  .loading-note,
+  .sheet-in,
+  .fade-in {
+    animation: none;
   }
 }
 

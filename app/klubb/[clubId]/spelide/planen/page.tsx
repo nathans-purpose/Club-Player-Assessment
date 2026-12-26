@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: `Formation och roller – ${APP_NAME}
 
 export default function PitchPage({ params, searchParams }: PageProps<"/klubb/[clubId]/spelide/planen">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <PitchRoles params={params} searchParams={searchParams} />
     </Suspense>
   );

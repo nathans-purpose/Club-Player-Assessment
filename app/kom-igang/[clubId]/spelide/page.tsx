@@ -16,7 +16,7 @@ export default function PlayingIdeaStepPage({ params, searchParams }: PageProps<
   return (
     <>
       <Stepper current={5} />
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <PlayingIdeaStep params={params} searchParams={searchParams} />
       </Suspense>
     </>

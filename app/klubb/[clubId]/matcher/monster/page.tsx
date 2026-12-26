@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: `Mönster över säsongen – ${APP_N
 
 export default function PatternsPage({ params }: PageProps<"/klubb/[clubId]/matcher/monster">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Patterns params={params} />
     </Suspense>
   );

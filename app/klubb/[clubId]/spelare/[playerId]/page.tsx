@@ -38,7 +38,7 @@ export default function PlayerCardPage({ params, searchParams }: PageProps<"/klu
   return (
     <Suspense
       fallback={
-        <p className="mx-auto w-full max-w-3xl px-4 py-6 text-muted">{t("common.loading", "Laddar …")}</p>
+        <p className="loading-note mx-auto w-full max-w-3xl px-4 py-6 text-muted">{t("common.loading", "Laddar …")}</p>
       }
     >
       <PlayerCard params={params} searchParams={searchParams} />

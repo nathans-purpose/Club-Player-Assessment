@@ -50,7 +50,7 @@ const keyOf = (p: StaffPerson) => (p.userId ? `u-${p.userId}` : `s-${p.id}`);
 // Styrelse see the list; only the board sees and writes the pay.
 export default function StaffPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Staff params={params} searchParams={searchParams} />
     </Suspense>
   );

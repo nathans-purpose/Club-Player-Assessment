@@ -21,7 +21,7 @@ type Props = PageProps<"/klubb/[clubId]/ekonomi/kassa">;
 // year began. Each month opens what came in and went out.
 export default function CashPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Cash params={params} searchParams={searchParams} />
     </Suspense>
   );

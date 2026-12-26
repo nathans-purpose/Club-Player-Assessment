@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: `Tabell – ${APP_NAME}` };
 // a cup share it, side by side. Everyone in the club sees it, the board too.
 export default function TablePage({ params }: PageProps<"/klubb/[clubId]/tabell">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Tables params={params} />
     </Suspense>
   );

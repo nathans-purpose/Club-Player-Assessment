@@ -13,7 +13,7 @@ type Props = PageProps<"/klubb/[clubId]/marknadsforing/planerat">;
 // to Sunday. A post opens in the phone beside the week.
 export default function PlannedPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Planned params={params} searchParams={searchParams} />
     </Suspense>
   );

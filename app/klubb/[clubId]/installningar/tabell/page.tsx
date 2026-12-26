@@ -20,7 +20,7 @@ const PORTAL = "https://api-fogis-association.developer.azure-api.net/";
 // team's league and cup tables. Tabell is only in the menu while it is on.
 export default function TableSettingsPage({ params }: PageProps<"/klubb/[clubId]/installningar/tabell">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <TableSettings params={params} />
     </Suspense>
   );

@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: `Sätt ribban – ${APP_NAME}` };
 export default function TopScoresPage({ params }: PageProps<"/klubb/[clubId]/spelare/ribban">) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <SetTheBar params={params} />
       </Suspense>
     </div>

@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: `Visuell identitet – ${APP_NAME}` }
 // words, read from a brand document or entered by hand (spec §7.2).
 export default function IdentityPage({ params }: PageProps<"/klubb/[clubId]/installningar/visuell-identitet">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Identity params={params} />
     </Suspense>
   );

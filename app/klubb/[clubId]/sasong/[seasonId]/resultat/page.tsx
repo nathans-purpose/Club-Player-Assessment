@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: `Resultat – ${APP_NAME}` };
 // leaders. Sammanställning counts everything from here.
 export default function ResultsPage({ params }: PageProps<"/klubb/[clubId]/sasong/[seasonId]/resultat">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Results params={params} />
     </Suspense>
   );

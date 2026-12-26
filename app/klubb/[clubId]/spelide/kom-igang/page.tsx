@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: `Kom igång med identiteten – ${APP
 
 export default function StartPage({ params }: PageProps<"/klubb/[clubId]/spelide/kom-igang">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Start params={params} />
     </Suspense>
   );

@@ -20,7 +20,7 @@ export default function SeasonStepPage({ params, searchParams }: PageProps<"/kom
   return (
     <>
       <Stepper current={4} />
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <SeasonStep params={params} searchParams={searchParams} />
       </Suspense>
     </>

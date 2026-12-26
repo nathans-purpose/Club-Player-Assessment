@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: `Livrapport – ${APP_NAME}` };
 
 export default function LiveOpponentReportPage({ params }: PageProps<"/klubb/[clubId]/matcher/motstandare/[reportId]/live">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Live params={params} />
     </Suspense>
   );

@@ -39,7 +39,7 @@ type Supabase = ClubContext["supabase"];
 // evaluation), the coming seasons' plans and the seasons behind.
 export default function SeasonsPage({ params }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Seasons params={params} />
     </Suspense>
   );

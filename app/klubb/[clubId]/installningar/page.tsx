@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: `Inställningar – ${APP_NAME}` };
 // The admin's settings hub. Leaders only have Så räknas det, so they go there.
 export default function SettingsPage({ params }: PageProps<"/klubb/[clubId]/installningar">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Settings params={params} />
     </Suspense>
   );

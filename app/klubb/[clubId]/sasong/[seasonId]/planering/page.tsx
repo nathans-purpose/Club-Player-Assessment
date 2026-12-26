@@ -35,7 +35,7 @@ type Props = PageProps<"/klubb/[clubId]/sasong/[seasonId]/planering">;
 // few improvement priorities, the squad they want and who to recruit.
 export default function PlanningPage({ params }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Planning params={params} />
     </Suspense>
   );

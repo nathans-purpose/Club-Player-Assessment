@@ -27,7 +27,7 @@ type Props = PageProps<"/klubb/[clubId]/styrelse">;
 // its agenda, notes and the decisions taken on each point.
 export default function MeetingsPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Meetings params={params} searchParams={searchParams} />
     </Suspense>
   );

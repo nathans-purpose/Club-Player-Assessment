@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: `Data och integritet – ${APP_NAME}`
 // Export and delete the club's data (spec §8). Admins only.
 export default function DataPage({ params }: PageProps<"/klubb/[clubId]/installningar/data">) {
   return (
-    <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
       <Data params={params} />
     </Suspense>
   );

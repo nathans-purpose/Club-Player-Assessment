@@ -17,7 +17,7 @@ export default function DetailsPage({ params }: PageProps<"/klubb/[clubId]/alder
   return (
     <main className="mx-auto flex w-full flex-col gap-6 px-4 py-6">
       <TruppTabs />
-      <Suspense fallback={<p className="text-muted">{t("common.loading", "Laddar …")}</p>}>
+      <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Details params={params} />
       </Suspense>
     </main>
