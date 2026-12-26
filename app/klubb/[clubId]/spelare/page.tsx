@@ -6,6 +6,7 @@ import { loadMyStatuses, loadPlayers, previousSeasonOf, requireClubMember } from
 import { type AssessmentStatus, leaderProgress } from "@/lib/calc";
 import { APP_NAME } from "@/lib/config";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { t, te } from "@/lib/i18n";
 import { SQUAD_GROUP_LABELS } from "@/lib/players/squad-groups";
 import { guardianInfoCopy } from "@/lib/privacy/guardian";
@@ -58,15 +59,18 @@ async function Players({ params }: Pick<PageProps<"/klubb/[clubId]/spelare">, "p
           {team && ` · ${team.name}`}
           {season && ` · ${season.label}`}
         </p>
-        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...te("players.title", "Bedöm spelare")} />
-        <EditableText
-          as="p"
-          className="mt-2 text-muted"
-          {...te(
-            "players.intro",
-            "Bedöm varje spelare på egen hand. Andra ledare ser din bedömning först när du har skickat in den.",
-          )}
-        />
+        <div className="mt-1 flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-bold" {...te("players.title", "Bedöm spelare")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "players.intro",
+                "Bedöm varje spelare på egen hand. Andra ledare ser din bedömning först när du har skickat in den.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
 
       {season && previous && players.length > 0 && progress.done < progress.total && (

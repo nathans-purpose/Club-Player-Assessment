@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { requireClubAdmin } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
@@ -72,15 +73,18 @@ async function Teams({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/l
           {t("settings.back", "← Inställningar")}
         </Link>
         <p className="text-sm text-muted">{context.club.name}</p>
-        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...te("settings.teams", "Lag och åtkomst")} />
-        <EditableText
-          as="p"
-          className="mt-2 max-w-prose text-muted"
-          {...te(
-            "settings.teams.intro",
-            "Föreningens lag, från A-laget ner till de yngsta. Ordningen här är ordningen i bytesknappen högst upp. Under lagen bestämmer du vem som arbetar i vilket lag och vem som bara får titta.",
-          )}
-        />
+        <div className="mt-1 flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-bold" {...te("settings.teams", "Lag och åtkomst")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "settings.teams.intro",
+                "Föreningens lag, från A-laget ner till de yngsta. Ordningen här är ordningen i bytesknappen högst upp. Under lagen bestämmer du vem som arbetar i vilket lag och vem som bara får titta.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
       <TeamsSettings clubId={clubId} teams={teams} members={members} />
     </>

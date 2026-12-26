@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Peek } from "@/components/peek";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import {
@@ -88,15 +89,18 @@ async function Fitness({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.title", "Fys och tillgänglighet")} />
-          <EditableText
-            as="p"
-            className="mt-1 max-w-prose text-muted"
-            {...te(
-              "fitness.intro",
-              "Helhetsbilden för varje spelare: om hen kan spela, hur mycket hen tränar och spelar, och den fysiska profilen.",
-            )}
-          />
+          <div className="flex items-center gap-2">
+            <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.title", "Fys och tillgänglighet")} />
+            <InfoTip label={t("common.aboutPage", "Om sidan")}>
+              <EditableText
+                as="p"
+                {...te(
+                  "fitness.intro",
+                  "Helhetsbilden för varje spelare: om hen kan spela, hur mycket hen tränar och spelar, och den fysiska profilen.",
+                )}
+              />
+            </InfoTip>
+          </div>
         </div>
         <nav aria-label={t("fitness.period", "Period för träningsnärvaro")} className="inline-flex overflow-hidden rounded-lg border border-border bg-surface text-sm">
           <Link href="?" aria-current={recent ? "page" : undefined} className="min-h-11 px-3 py-3 aria-[current=page]:bg-primary aria-[current=page]:text-on-primary">

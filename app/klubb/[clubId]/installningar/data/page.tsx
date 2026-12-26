@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { GuardianInfo } from "@/components/guardian-info";
 import { requireClubAdmin } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
@@ -45,15 +46,18 @@ async function Data({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/da
     <>
       <div>
         <p className="text-sm text-muted">{[club.name, team?.name].filter(Boolean).join(" · ")}</p>
-        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...te("data.title", "Data och integritet")} />
-        <EditableText
-          as="p"
-          className="mt-2 text-muted"
-          {...te(
-            "data.intro",
-            "Bedömningarna är personuppgifter och klubben är personuppgiftsansvarig. Här kan du ladda ner allt som finns sparat om klubben och radera spelare eller hela klubben.",
-          )}
-        />
+        <div className="mt-1 flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-bold" {...te("data.title", "Data och integritet")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "data.intro",
+                "Bedömningarna är personuppgifter och klubben är personuppgiftsansvarig. Här kan du ladda ner allt som finns sparat om klubben och radera spelare eller hela klubben.",
+              )}
+            />
+          </InfoTip>
+        </div>
         <Link
           href="/integritet"
           className="mt-2 inline-flex min-h-11 items-center font-medium text-primary-ink underline"

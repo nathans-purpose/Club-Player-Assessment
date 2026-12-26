@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
@@ -33,15 +34,18 @@ async function Details({ params }: Pick<PageProps<"/klubb/[clubId]/alder">, "par
   return (
     <>
       <div>
-        <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.details.title", "Ålder och kontrakt")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te(
-            "fitness.details.intro",
-            "Bara födelseåret sparas, inte hela datumet. Det räcker för åldern i Träning och för planeringen av kommande säsonger. Kontrakt används bara om klubben slår på det.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.details.title", "Ålder och kontrakt")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "fitness.details.intro",
+                "Bara födelseåret sparas, inte hela datumet. Det räcker för åldern i Träning och för planeringen av kommande säsonger. Kontrakt används bara om klubben slår på det.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
       <DetailsEditor
         clubId={clubId}

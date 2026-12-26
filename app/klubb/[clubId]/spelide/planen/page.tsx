@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
+import { InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { loadPlayingIdea, loadStaff, myWritableParts } from "@/lib/playing-idea/data";
 import { canReadPart, ownParts, PART_OWNERS } from "@/lib/playing-idea/staff";
@@ -37,13 +38,15 @@ async function PitchRoles({ params, searchParams }: PageProps<"/klubb/[clubId]/s
     <>
       <div>
         <FlowBack clubId={clubId} onboardingNext={onboardingNext} />
-        <h1 className="text-2xl font-bold">{t("idea.pitch.title", "Formation och roller")}</h1>
-        <p className="mt-2 max-w-prose text-muted">
-          {t(
-            "idea.pitch.intro",
-            "Välj formation med och utan boll, och vilken roll varje position har. Rollen avgör vilka egenskaper som är viktigast när spelarna på positionen bedöms.",
-          )}
-        </p>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold">{t("idea.pitch.title", "Formation och roller")}</h1>
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            {t(
+              "idea.pitch.intro",
+              "Välj formation med och utan boll, och vilken roll varje position har. Rollen avgör vilka egenskaper som är viktigast när spelarna på positionen bedöms.",
+            )}
+          </InfoTip>
+        </div>
       </div>
       <FlowTrail clubId={clubId} steps={steps} current="planen" onboardingNext={onboardingNext} />
       <RoleBanner staff={staff} clubId={clubId} isAdmin={context.role === "admin"} part="game" canWrite={canWrite} owner={PART_OWNERS.game} />

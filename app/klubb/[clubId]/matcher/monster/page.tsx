@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { loadMatchesWithReports, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
@@ -139,15 +140,18 @@ async function Patterns({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/mons
   return (
     <>
       <div>
-        <EditableText as="h1" className="text-2xl font-semibold" {...te("matches.patterns.title", "Mönster över säsongen")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te(
-            "matches.patterns.intro",
-            "Snittbetyg per spelare mot olika sorters motstånd, från alla matchutvärderingar. Motståndstypen kommer från hur motståndaren spelade i varje match. Med färre än två matcher visas inget snitt.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-semibold" {...te("matches.patterns.title", "Mönster över säsongen")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "matches.patterns.intro",
+                "Snittbetyg per spelare mot olika sorters motstånd, från alla matchutvärderingar. Motståndstypen kommer från hur motståndaren spelade i varje match. Med färre än två matcher visas inget snitt.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
 
       {reported.length < 2 ? (

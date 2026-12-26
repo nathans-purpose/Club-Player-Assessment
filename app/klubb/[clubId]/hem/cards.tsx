@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArcMeter } from "@/components/arc-meter";
+import { InfoTip } from "@/components/info-tip";
 import { MenuIcon } from "@/components/menu-icon";
 import { Pitch, pitchPoint } from "@/components/pitch";
 import { attributeT, COVERAGE_COLORS, coverageStatus, SCALE_COLORS, scaleColor, type CoverageStatus } from "@/lib/calc";
@@ -86,8 +87,15 @@ export function Big({ value, label, hint }: { value: ReactNode; label: string; h
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="flex flex-1 items-center rounded-xl bg-surface-muted p-3 text-sm text-muted">{children}</p>;
+export function Empty({ children, info }: { children: ReactNode; info?: ReactNode }) {
+  if (!info) return <p className="flex flex-1 items-center rounded-xl bg-surface-muted p-3 text-sm text-muted">{children}</p>;
+  // The short state shows; how it fills up sits behind a faded "i".
+  return (
+    <div className="flex flex-1 items-center gap-2 rounded-xl bg-surface-muted p-3 text-sm text-muted">
+      <p>{children}</p>
+      <InfoTip label={t("common.explain", "Förklaring")}>{info}</InfoTip>
+    </div>
+  );
 }
 
 /** A thin horizontal bar, 0–1. */
@@ -515,7 +523,7 @@ export function MatchCard({ base, summary }: { base: string; summary: MatchSumma
         linkLabel={link}
         compact={<TileEmpty>{t("home.match.tileEmpty", "Inga matcher än")}</TileEmpty>}
       >
-        <Empty>{t("home.match.empty", "Inga spelade matcher än. Matcherna läggs in under Säsong.")}</Empty>
+        <Empty info={t("home.match.empty.info", "Matcherna läggs in under Säsong.")}>{t("home.match.empty.short", "Inga spelade matcher än.")}</Empty>
         {summary?.next && <NextMatch next={summary.next} />}
       </Card>
     );
@@ -724,7 +732,7 @@ export function TrainingCard({
           )
         }
       >
-        <Empty>{t("home.training.empty", "Ingen träning registrerad än. Närvaron fylls i under Träning.")}</Empty>
+        <Empty info={t("home.training.empty.info", "Närvaron fylls i under Träning.")}>{t("home.training.empty.short", "Ingen träning registrerad än.")}</Empty>
         {availability}
       </Card>
     );
@@ -978,7 +986,7 @@ export function ReportsCard({ base, inbox }: { base: string; inbox: ReportInbox 
     >
       <Big value={unread} label={unread === 1 ? t("home.reports.newOne", "ny rapport från rekryteringsteamet") : t("home.reports.new", "nya rapporter från rekryteringsteamet")} />
       {items.length === 0 ? (
-        <Empty>{t("home.reports.none", "Inga rapporter än. Rekryteringsteamet skickar scoutrapporter och analyser hit från Scouting › Rapporter.")}</Empty>
+        <Empty info={t("home.reports.none.info", "Rekryteringsteamet skickar scoutrapporter och analyser hit från Scouting › Rapporter.")}>{t("home.reports.none.short", "Inga rapporter än.")}</Empty>
       ) : (
         <ul className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin]">
           {items.map((r) => (

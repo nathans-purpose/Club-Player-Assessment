@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { common, evaluationCopy } from "@/lib/season/copy";
@@ -30,15 +31,18 @@ async function MyEvaluation({ params }: Pick<PageProps<"/klubb/[clubId]/sasong/[
   return (
     <>
       <div>
-        <EditableText as="h2" className="text-xl font-semibold" {...te("season.mine.title", "Min utvärdering")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te(
-            "season.mine.intro",
-            "Fyll i själv, utan att prata ihop er först. Betygsätt varje område 1–10 och svara om ni tränade tillräckligt på det. Lämna tomt om du inte kan bedöma. De andra ser dina svar först när du har skickat in.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h2" className="text-xl font-semibold" {...te("season.mine.title", "Min utvärdering")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "season.mine.intro",
+                "Fyll i själv, utan att prata ihop er först. Betygsätt varje område 1–10 och svara om ni tränade tillräckligt på det. Lämna tomt om du inte kan bedöma. De andra ser dina svar först när du har skickat in.",
+              )}
+            />
+          </InfoTip>
+        </div>
         <details className="mt-2 max-w-prose text-sm">
           <summary className="min-h-11 cursor-pointer font-medium">{t("season.mine.scale", "Betygsskala")}</summary>
           <ul className="mt-1 flex flex-col gap-1">

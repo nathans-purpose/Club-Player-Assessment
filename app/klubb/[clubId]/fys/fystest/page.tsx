@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { loadFitnessRatings, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
@@ -31,15 +32,18 @@ async function Tests({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/f
   return (
     <>
       <div>
-        <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.tests.title", "Fystest")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te(
-            "fitness.tests.intro",
-            "Ge varje spelare 1–10 i snabbhet, uthållighet, styrka och kondition. Testar ni kan du skriva resultatet bredvid, annars räcker siffran.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.tests.title", "Fystest")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "fitness.tests.intro",
+                "Ge varje spelare 1–10 i snabbhet, uthållighet, styrka och kondition. Testar ni kan du skriva resultatet bredvid, annars räcker siffran.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
       {squad.length === 0 || !current ? (
         <p className={card}>{t("fitness.noPlayers", "Laget har inga spelare än.")}</p>

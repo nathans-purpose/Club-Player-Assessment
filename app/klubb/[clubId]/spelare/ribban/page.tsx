@@ -7,6 +7,7 @@ import { ratingColumns } from "@/lib/assessment/scale";
 import type { AssessmentStatus } from "@/lib/calc";
 import { APP_NAME } from "@/lib/config";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { t, te } from "@/lib/i18n";
 import { loadStaff } from "@/lib/playing-idea/data";
 import { topScoreAttributes } from "@/lib/playing-idea/rating";
@@ -51,15 +52,18 @@ async function SetTheBar({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/rib
         <Link href={`/klubb/${clubId}/spelare`} className="inline-flex min-h-11 items-center text-sm underline">
           {t("bar.back", "← Alla spelare")}
         </Link>
-        <EditableText as="h1" className="text-2xl font-bold" {...te("bar.title", "Sätt ribban")} />
-        <EditableText
-          as="p"
-          className="mt-2 text-muted"
-          {...te(
-            "bar.intro",
-            "Välj vem som är bäst i laget på varje punkt och ge spelaren ett betyg. Då har du en fast skala att jämföra mot när du sedan bedömer en spelare i taget. Betyget räknas som din bedömning av den spelaren, så du behöver inte ge det igen.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-bold" {...te("bar.title", "Sätt ribban")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "bar.intro",
+                "Välj vem som är bäst i laget på varje punkt och ge spelaren ett betyg. Då har du en fast skala att jämföra mot när du sedan bedömer en spelare i taget. Betyget räknas som din bedömning av den spelaren, så du behöver inte ge det igen.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
 
       {players.length === 0 ? (

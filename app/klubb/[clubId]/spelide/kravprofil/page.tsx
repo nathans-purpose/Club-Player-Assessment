@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
+import { InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { loadPlayingIdea, loadStaff, loadStoredProfile, myWritableParts } from "@/lib/playing-idea/data";
 import { buildProfile } from "@/lib/playing-idea/profile";
@@ -40,13 +41,15 @@ async function Profile({ params, searchParams }: PageProps<"/klubb/[clubId]/spel
     <>
       <div>
         <FlowBack clubId={clubId} onboardingNext={onboardingNext} />
-        <h1 className="text-2xl font-bold">{t("idea.profile.title", "Kravprofil per position")}</h1>
-        <p className="mt-2 max-w-prose text-muted">
-          {t(
-            "idea.profile.intro",
-            "Byggd från identiteten: rollerna på planen och hur ni spelar. Bara egenskaper markerade Viktigt eller Bra bedöms på positionen, så en mittback får inga frågor om dribbling. Ändra fritt.",
-          )}
-        </p>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold">{t("idea.profile.title", "Kravprofil per position")}</h1>
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            {t(
+              "idea.profile.intro",
+              "Byggd från identiteten: rollerna på planen och hur ni spelar. Bara egenskaper markerade Viktigt eller Bra bedöms på positionen, så en mittback får inga frågor om dribbling. Ändra fritt.",
+            )}
+          </InfoTip>
+        </div>
       </div>
       <FlowTrail clubId={clubId} steps={steps} current="kravprofil" onboardingNext={onboardingNext} />
       <ProfileEditor

@@ -76,7 +76,7 @@ export function CashCard({ clubId, data, today }: { clubId: string; data: Financ
       }
     >
       {!hasBudget ? (
-        <Empty>{t("home.cash.none", "Ingen budget för året ännu. Lägg in den under Ekonomi.")}</Empty>
+        <Empty info={t("home.cash.none.info", "Lägg in den under Ekonomi.")}>{t("home.cash.none.short", "Ingen budget för året ännu.")}</Empty>
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
@@ -662,7 +662,7 @@ export function LoadCard({ base, data, wide }: { base: string; data: MedicalHome
         <Big value={<span className={watch.length ? "text-danger" : ""}>{watch.length}</span>} label={t("home.load.watchCount", "att hålla koll på")} />
       </div>
       {watch.length === 0 ? (
-        <Empty>{t("home.load.none", "Ingen sticker ut. Belastningen räknas från närvaron och matchutvärderingarna.")}</Empty>
+        <Empty info={t("home.load.none.info", "Belastningen räknas från närvaron och matchutvärderingarna.")}>{t("home.load.none.short", "Ingen sticker ut.")}</Empty>
       ) : (
         <Scroll label={t("home.load.watch", "Håll koll på")}>
           {watch.map((p) => (
@@ -721,7 +721,7 @@ export function AssignmentsCard({ base, data, today }: { base: string; data: Rec
       }
     >
       {sections.length === 0 ? (
-        <Empty>{t("home.assignments.none", "Du har inga uppdrag just nu. Sportchefen skickar dem under Scouting › Uppdrag.")}</Empty>
+        <Empty info={t("home.assignments.none.info", "Sportchefen skickar dem under Scouting › Uppdrag.")}>{t("home.assignments.none.short", "Du har inga uppdrag just nu.")}</Empty>
       ) : (
         <div
           className="-mx-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-primary-ink"
@@ -999,7 +999,7 @@ export function OpponentCard({ base, data, today }: { base: string; data: Recrui
           </div>
         </>
       ) : (
-        <Empty>{t("home.opponent.none", "Ingen kommande match inlagd. Matcherna läggs in under Säsong.")}</Empty>
+        <Empty info={t("home.opponent.none.info", "Matcherna läggs in under Säsong.")}>{t("home.opponent.none.short", "Ingen kommande match inlagd.")}</Empty>
       )}
     </Card>
   );

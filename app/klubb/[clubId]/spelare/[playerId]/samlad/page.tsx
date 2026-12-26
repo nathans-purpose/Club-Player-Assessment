@@ -26,6 +26,7 @@ import {
 import { APP_NAME } from "@/lib/config";
 import { formatPercent, formatScore } from "@/lib/format";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { t, te } from "@/lib/i18n";
 import { SQUAD_GROUP_LABELS, type SquadGroup } from "@/lib/players/squad-groups";
 import { ATTRIBUTES, POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
@@ -169,20 +170,23 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
       </section>
 
       <section aria-labelledby="positions-heading" className="flex flex-col gap-3">
-        <EditableText
-          as="h2"
-          id="positions-heading"
-          className="text-lg font-semibold"
-          {...te("combined.positions", "Positioner")}
-        />
-        <EditableText
-          as="p"
-          className="text-sm text-muted"
-          {...te(
-            "combined.positionsHint",
-            "Färgen visar snittnivån. Siffran visar hur många ledare som valde positionen.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText
+            as="h2"
+            id="positions-heading"
+            className="text-lg font-semibold"
+            {...te("combined.positions", "Positioner")}
+          />
+          <InfoTip label={t("common.explain", "Förklaring")}>
+            <EditableText
+              as="p"
+              {...te(
+                "combined.positionsHint",
+                "Färgen visar snittnivån. Siffran visar hur många ledare som valde positionen.",
+              )}
+            />
+          </InfoTip>
+        </div>
         <Pitch label={t("combined.pitch", "Positioner på planen")}>
           {pitchCodes.map((code) => {
             const p = positionByCode.get(code);

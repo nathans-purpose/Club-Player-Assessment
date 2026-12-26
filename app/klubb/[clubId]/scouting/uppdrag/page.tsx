@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { ATTRIBUTES, POSITION_GROUP_LABELS, POSITION_GROUPS, type AttributeKey, type PositionGroup } from "@/lib/playing-idea/attributes";
@@ -269,15 +270,18 @@ async function Assignments({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <EditableText as="h1" className="text-2xl font-semibold" {...te("assign.title", "Uppdrag")} />
-          <EditableText
-            as="p"
-            className="mt-1 max-w-prose text-muted"
-            {...te(
-              "assign.intro",
-              "Sportchefens direktiv till rekryteringsteamet: vad som är viktigast, vilken sorts spelare ni letar efter och vilka spelare som ska ses närmare. Huvudscouten fördelar dem vidare.",
-            )}
-          />
+          <div className="flex items-center gap-2">
+            <EditableText as="h1" className="text-2xl font-semibold" {...te("assign.title", "Uppdrag")} />
+            <InfoTip label={t("common.aboutPage", "Om sidan")}>
+              <EditableText
+                as="p"
+                {...te(
+                  "assign.intro",
+                  "Sportchefens direktiv till rekryteringsteamet: vad som är viktigast, vilken sorts spelare ni letar efter och vilka spelare som ska ses närmare. Huvudscouten fördelar dem vidare.",
+                )}
+              />
+            </InfoTip>
+          </div>
         </div>
         {rights.canDirect && (
           <NewAssignment

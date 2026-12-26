@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { isUuid } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
@@ -67,15 +68,18 @@ async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId
   return (
     <>
       <div>
-        <EditableText as="h1" className="text-2xl font-semibold" {...te("scouting.title", "Scouting")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te(
-            "scouting.intro",
-            "Spelare utanför truppen som ni har sett under säsongen. Varje spelare jämförs med kravprofilen för sin position, så det syns vem som passar identiteten.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-semibold" {...te("scouting.title", "Scouting")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "scouting.intro",
+                "Spelare utanför truppen som ni har sett under säsongen. Varje spelare jämförs med kravprofilen för sin position, så det syns vem som passar identiteten.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
 
       {saved && (

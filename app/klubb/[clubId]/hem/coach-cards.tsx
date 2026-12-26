@@ -108,7 +108,7 @@ export function NextOpponentCard({ base, data, today }: { base: string; data: Co
       }
     >
       {!next ? (
-        <Empty>{t("home.opponent.none", "Ingen kommande match inlagd. Matcherna läggs in under Säsong.")}</Empty>
+        <Empty info={t("home.opponent.none.info", "Matcherna läggs in under Säsong.")}>{t("home.opponent.none.short", "Ingen kommande match inlagd.")}</Empty>
       ) : (
         <>
           <div className="min-w-0">

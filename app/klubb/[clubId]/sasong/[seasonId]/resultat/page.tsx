@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { common, goalSourceLabels, resultsCopy } from "@/lib/season/copy";
@@ -29,12 +30,15 @@ async function Results({ params }: Pick<PageProps<"/klubb/[clubId]/sasong/[seaso
   return (
     <>
       <div>
-        <EditableText as="h2" className="text-xl font-semibold" {...te("season.results.title", "Resultat")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te("season.results.intro", "Alla ledare kan fylla i och rätta. Sammanställningen räknas fram härifrån.")}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h2" className="text-xl font-semibold" {...te("season.results.title", "Resultat")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te("season.results.intro", "Alla ledare kan fylla i och rätta. Sammanställningen räknas fram härifrån.")}
+            />
+          </InfoTip>
+        </div>
       </div>
       <MatchesEditor clubId={clubId} seasonId={current.id} initial={matches} copy={copy} common={common()} />
       <ReviewForm

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { OPPONENTS_DENIED, requireOpponentScouting } from "@/lib/opponent-scouting/context";
@@ -26,15 +27,18 @@ async function Opponents({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/mot
 
   const header = (
     <div>
-      <EditableText as="h1" className="text-2xl font-semibold" {...te("opponents.title", "Motståndare")} />
-      <EditableText
-        as="p"
-        className="mt-1 max-w-prose text-muted"
-        {...te(
-          "opponents.intro",
-          "Scouta kommande motståndare direkt från läktaren. Starta klockan vid avspark och tryck på färdiga knappar, så får varje notering rätt matchminut. Efteråt blir det en kort rapport som tränarna kan läsa.",
-        )}
-      />
+      <div className="flex items-center gap-2">
+        <EditableText as="h1" className="text-2xl font-semibold" {...te("opponents.title", "Motståndare")} />
+        <InfoTip label={t("common.aboutPage", "Om sidan")}>
+          <EditableText
+            as="p"
+            {...te(
+              "opponents.intro",
+              "Scouta kommande motståndare direkt från läktaren. Starta klockan vid avspark och tryck på färdiga knappar, så får varje notering rätt matchminut. Efteråt blir det en kort rapport som tränarna kan läsa.",
+            )}
+          />
+        </InfoTip>
+      </div>
     </div>
   );
   if (context === "denied") {

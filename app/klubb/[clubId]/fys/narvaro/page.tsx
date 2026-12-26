@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { loadAvailability, loadSessions, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
@@ -36,15 +37,18 @@ async function Attendance({ params, searchParams }: Pick<PageProps<"/klubb/[club
   return (
     <>
       <div>
-        <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.attendance.title", "Närvaro")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te(
-            "fitness.attendance.intro",
-            "Välj om passet börjar med alla eller ingen närvarande, och tryck sedan på dem som avviker. Spelare som inte är spelbara är förvalda som frånvarande.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.attendance.title", "Närvaro")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "fitness.attendance.intro",
+                "Välj om passet börjar med alla eller ingen närvarande, och tryck sedan på dem som avviker. Spelare som inte är spelbara är förvalda som frånvarande.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         {context.access.writeFitness ? (
