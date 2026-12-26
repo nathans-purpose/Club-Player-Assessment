@@ -30,7 +30,7 @@ export function ScoutedSummary({
   averages: Ratings;
   fit: number | null;
   userId: string;
-  /** "Skicka till sportchefen" for the recruitment team, once they have a report. */
+  /** "Skicka till sportchefen" for those who may send (the recruitment team and admins). */
   canSend?: boolean;
 }) {
   const own = player.reports.find((r) => r.authorId === userId);
@@ -72,9 +72,9 @@ export function ScoutedSummary({
               {t("scouting.newReport", "+ Ny match")}
             </Link>
           )}
-          {own && canSend && (
+          {canSend && (
             <Link
-              href={`/klubb/${clubId}/scouting/rapporter?typ=player&spelare=${player.id}&rapport=${own.id}`}
+              href={`/klubb/${clubId}/scouting/rapporter?typ=player&spelare=${player.id}${own ? `&rapport=${own.id}` : ""}`}
               className={`${buttonSecondary} max-sm:flex-1`}
             >
               {t("scouting.sendToDirector", "Skicka till sportchefen")}

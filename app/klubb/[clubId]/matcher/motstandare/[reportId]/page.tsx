@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 import { OPPONENTS_DENIED, requireOpponentScouting } from "@/lib/opponent-scouting/context";
 import { loadReport } from "@/lib/opponent-scouting/data";
 import { isMenuItemOff } from "@/lib/settings/features";
-import { requireStaffTab } from "@/lib/staff-tabs/data";
+import { loadSendRights, requireStaffTab } from "@/lib/staff-tabs/data";
 import { card } from "../../../spelide/ui";
 import { ReportView } from "./report-view";
 
@@ -30,9 +30,10 @@ async function Report({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/motsta
   const report = await loadReport(context.supabase, context.team.id, reportId);
   if (!report) notFound();
   // The recruitment team sends a finished report on to the sporting director (Scouting › Rapporter).
-  const [staff, { data: direct }] = await Promise.all([requireStaffTab(clubId), context.supabase.rpc("can_direct_scouting", { p_club_id: clubId })]);
+  const staff = await requireStaffTab(clubId);
+  const send = staff ? await loadSendRights(context.supabase, clubId, staff.userId, staff.role === "admin") : null;
   const sendHref =
-    staff?.access.scouting && direct !== true && !isMenuItemOff("scouting", context.club.features)
+    staff?.access.scouting && send?.canSend && !isMenuItemOff("scouting", context.club.features)
       ? `/klubb/${clubId}/scouting/rapporter?typ=opponent&motstandare=${reportId}`
       : null;
   const linked = report.head.matchId

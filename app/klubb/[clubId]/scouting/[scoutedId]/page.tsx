@@ -6,7 +6,7 @@ import { isUuid } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { ATTRIBUTES, IMPORTANCE_LABELS, POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
-import { loadProfileOrDefault, loadScouted, requireStaffTab } from "@/lib/staff-tabs/data";
+import { loadProfileOrDefault, loadScouted, loadSendRights, requireStaffTab } from "@/lib/staff-tabs/data";
 import { averageRatings, comingYears, fitPercent, FOOT_LABELS, profileAttributes } from "@/lib/staff-tabs/scouting";
 import { card, tag } from "../../spelide/ui";
 import { DeleteReportButton } from "./delete-report-button";
@@ -32,10 +32,10 @@ async function Scouted({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
   const { rapport } = await searchParams;
   const context = await requireStaffTab(clubId);
   if (!context?.access.scouting || !isUuid(scoutedId)) notFound();
-  const [[player], profile, { data: direct }] = await Promise.all([
+  const [[player], profile, send] = await Promise.all([
     loadScouted(context.supabase, context.team.id, scoutedId),
     loadProfileOrDefault(context.supabase, context.team.id),
-    context.supabase.rpc("can_direct_scouting", { p_club_id: clubId }),
+    loadSendRights(context.supabase, clubId, context.userId, context.role === "admin"),
   ]);
   if (!player) notFound();
   const attrs = profileAttributes(profile[player.group]);
@@ -52,7 +52,7 @@ async function Scouted({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
   // Pressing a card shows a read-only summary on one screen; "Ändra" (any
   // ?rapport=…) opens the form.
   if (rapport === undefined) {
-    return <ScoutedSummary clubId={clubId} player={player} attrs={attrs} averages={averages} fit={fit} userId={context.userId} canSend={direct !== true} />;
+    return <ScoutedSummary clubId={clubId} player={player} attrs={attrs} averages={averages} fit={fit} userId={context.userId} canSend={send.canSend} />;
   }
 
   return (
