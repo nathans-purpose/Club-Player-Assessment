@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+
+const noSubscribe = () => () => {};
 
 /**
  * A small "i" that explains a card. The text pops up on hover or keyboard
  * focus, and a press or tap pins it (phones have no hover). Esc or a tap
- * outside closes it. The text stays in the page for screen readers.
+ * outside closes it. The icon is faded until hovered, so explanations that
+ * people read once stay out of the way. With "Redigera texter" on, an admin
+ * presses the icon to open the text and edit it there.
  */
 export function InfoTip({
   label,
@@ -24,6 +29,37 @@ export function InfoTip({
   const wrap = useRef<HTMLDivElement>(null);
   const id = useId();
   const open = pinned || hovered || focused;
+  const button = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<CSSProperties>();
+  // The pop-up lives at the end of the page, which exists only in the browser.
+  const mounted = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
+
+  // The pop-up is placed against the window, at the end of the page, so a
+  // card that clips or scrolls its content (the tiles on Hem) or has a glass
+  // backdrop never cuts it off.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const r = button.current?.getBoundingClientRect();
+      if (!r) return;
+      const width = Math.min(288, window.innerWidth - 32);
+      const wanted = align === "left" ? r.left + 12 : r.right - 12 - width;
+      const left = Math.max(16, Math.min(wanted, window.innerWidth - 16 - width));
+      setPlace({ top: r.bottom - 8, left, width });
+    };
+    update();
+    window.addEventListener("scroll", update, true);
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("resize", update);
+    };
+  }, [open, align]);
 
   useEffect(() => {
     if (!open) return;
@@ -36,7 +72,8 @@ export function InfoTip({
       if (e.key === "Escape") close();
     };
     const onPointer = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setPinned(false);
+      const target = e.target as Node;
+      if (!wrap.current?.contains(target) && !pop.current?.contains(target)) setPinned(false);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
@@ -54,6 +91,7 @@ export function InfoTip({
       onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
     >
       <button
+        ref={button}
         type="button"
         aria-label={label}
         aria-expanded={open}
@@ -67,22 +105,30 @@ export function InfoTip({
         <span
           aria-hidden="true"
           className={`flex size-[1.125rem] items-center justify-center rounded-full border text-[11px] font-bold italic leading-none ${
-            open ? "border-primary bg-primary text-on-primary" : "border-muted text-muted group-hover/info:border-foreground group-hover/info:text-foreground"
+            open
+              ? "border-primary bg-primary text-on-primary"
+              : "border-muted text-muted opacity-50 transition-opacity group-hover/info:border-foreground group-hover/info:text-foreground group-hover/info:opacity-100 group-focus-visible/info:opacity-100"
           }`}
         >
           i
         </span>
       </button>
-      <div
-        id={id}
-        role="note"
-        hidden={!open}
-        className={`absolute top-full z-40 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface p-3 text-left text-sm font-normal text-foreground shadow-lg ${
-          align === "left" ? "left-0" : "right-0"
-        }`}
-      >
-        {children}
-      </div>
+      {mounted &&
+        createPortal(
+          <div
+            ref={pop}
+            id={id}
+            role="note"
+            hidden={!open}
+            style={place}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+            onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
+            className="fixed z-50 rounded-lg border border-border bg-surface p-3 text-left text-sm font-normal text-foreground shadow-lg"
+          >
+            {children}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { APP_NAME } from "@/lib/config";
+import { InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
 import { shortDay } from "@/lib/staff-tabs/assignments";
@@ -44,13 +45,15 @@ async function Wishlist({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/ons
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-semibold">{t("scouting.wishlist.title", "Önskelista")}</h1>
-        <p className="max-w-prose text-muted">
-          {t(
-            "scouting.wishlist.lead",
-            "Spelarna som sportchefen har godkänt, med rapporterna och svaren samlade. Samma spelare står som Aktuell för värvning på spelartavlan.",
-          )}
-        </p>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-semibold">{t("scouting.wishlist.title", "Önskelista")}</h1>
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            {t(
+              "scouting.wishlist.lead",
+              "Spelarna som sportchefen har godkänt, med rapporterna och svaren samlade. Samma spelare står som Aktuell för värvning på spelartavlan.",
+            )}
+          </InfoTip>
+        </div>
       </div>
       {groups.length === 0 ? (
         <section className={card}>

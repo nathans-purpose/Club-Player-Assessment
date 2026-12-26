@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { loadMatchesWithReports, requireStaffTab } from "@/lib/staff-tabs/data";
@@ -30,15 +31,18 @@ async function Matches({ params }: Pick<PageProps<"/klubb/[clubId]/matcher">, "p
   return (
     <>
       <div>
-        <EditableText as="h1" className="text-2xl font-semibold" {...te("matches.title", "Matcher")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te(
-            "matches.intro",
-            "Utvärdera varje match: vilka som spelade, hur motståndaren spelade och hur ni följde identiteten. Med tiden syns hur spelarna klarar olika sorters motstånd.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-semibold" {...te("matches.title", "Matcher")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "matches.intro",
+                "Utvärdera varje match: vilka som spelade, hur motståndaren spelade och hur ni följde identiteten. Med tiden syns hur spelarna klarar olika sorters motstånd.",
+              )}
+            />
+          </InfoTip>
+        </div>
         {!context.access.writeMatches && (
           <p className="mt-2 text-sm text-muted">
             {t("matches.readOnly", "Rekryteringsteamet, tränare och admins fyller i utvärderingarna. Du kan läsa dem.")}

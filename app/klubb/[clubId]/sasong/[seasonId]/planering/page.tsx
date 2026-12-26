@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import {
   ASSESSMENT_SELECT,
   type AssessmentRow,
@@ -88,15 +89,18 @@ async function Planning({ params }: Pick<Props, "params">) {
   return (
     <>
       <div>
-        <EditableText as="h2" className="text-xl font-semibold" {...te("season.plan.title", "Planering")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te(
-            "season.plan.intro",
-            "Ledargruppens gemensamma plan. Alla ledare kan skriva här, och varje del sparas för sig.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h2" className="text-xl font-semibold" {...te("season.plan.title", "Planering")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "season.plan.intro",
+                "Ledargruppens gemensamma plan. Alla ledare kan skriva här, och varje del sparas för sig.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
 
       <section className={card} aria-labelledby="strategy">

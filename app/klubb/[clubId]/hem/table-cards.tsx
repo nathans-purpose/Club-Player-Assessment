@@ -33,7 +33,7 @@ export function TableCard({
   if (!main) {
     return (
       <Card title={title} href={href} linkLabel={link} icon="table" compact={<TileEmpty>{t("home.table.tileEmpty", "Ingen tabell än")}</TileEmpty>}>
-        <Empty>{t("home.table.empty", "Tabellen visas här när laget är kopplat till Svenska Fotbollförbundet.")}</Empty>
+        <Empty info={t("home.table.empty.info", "Tabellen visas här när laget är kopplat till Svenska Fotbollförbundet.")}>{t("home.table.empty.short", "Ingen tabell ännu.")}</Empty>
       </Card>
     );
   }
@@ -96,7 +96,7 @@ export function TacticsCard({
   if (!tactic) {
     return (
       <Card title={title} href={href} linkLabel={link} icon="tactics" compact={<TileEmpty>{t("home.tactics.tileEmpty", "Ingen taktik än")}</TileEmpty>}>
-        <Empty>{t("home.tactics.empty", "Ingen taktik ännu. Gör en laguppställning under Taktik, så syns den här.")}</Empty>
+        <Empty info={t("home.tactics.empty.info", "Gör en laguppställning under Taktik, så syns den här.")}>{t("home.tactics.empty.short", "Ingen taktik ännu.")}</Empty>
       </Card>
     );
   }

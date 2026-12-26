@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { APP_NAME } from "@/lib/config";
+import { InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { OPPONENTS_DENIED, requireOpponentScouting } from "@/lib/opponent-scouting/context";
 import { loadOwnButtons } from "@/lib/opponent-scouting/data";
@@ -33,13 +34,15 @@ async function OwnButtons({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/mo
         <Link href={`/klubb/${clubId}/matcher/motstandare`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline">
           {t("opponents.back", "Alla motståndarrapporter")}
         </Link>
-        <h1 className="text-2xl font-semibold">{t("opponents.buttons.title", "Era egna knappar")}</h1>
-        <p className="mt-1 max-w-prose text-muted">
-          {t(
-            "opponents.buttons.intro",
-            "Lägg till det ni ofta vill notera och som inte redan finns. Era knappar visas efter de färdiga i livrapporten, för alla i klubben som scoutar.",
-          )}
-        </p>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-semibold">{t("opponents.buttons.title", "Era egna knappar")}</h1>
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            {t(
+              "opponents.buttons.intro",
+              "Lägg till det ni ofta vill notera och som inte redan finns. Era knappar visas efter de färdiga i livrapporten, för alla i klubben som scoutar.",
+            )}
+          </InfoTip>
+        </div>
       </div>
       <OwnButtonsForm clubId={clubId} own={own.map((b) => ({ id: b.id, kind: b.kind, label: b.label }))} />
       <section aria-labelledby="builtin" className={card}>

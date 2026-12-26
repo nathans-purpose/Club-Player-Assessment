@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { type ClubContext, loadPlayers, requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { formatCount, formatRateShort } from "@/lib/format";
@@ -69,15 +70,18 @@ async function Seasons({ params }: Pick<Props, "params">) {
           {club.name}
           {team && ` · ${team.name}`}
         </p>
-        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...te("season.title", "Säsong")} />
-        <EditableText
-          as="p"
-          className="mt-2 max-w-prose text-muted"
-          {...te(
-            "season.intro",
-            "Utvärdera hur säsongen gick som lag: resultat, taktik och träning. Planera sedan nästa säsong tillsammans i ledargruppen: strategi, trupp och värvningar. Spelarna ser inget av det här.",
-          )}
-        />
+        <div className="mt-1 flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-bold" {...te("season.title", "Säsong")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "season.intro",
+                "Utvärdera hur säsongen gick som lag: resultat, taktik och träning. Planera sedan nästa säsong tillsammans i ledargruppen: strategi, trupp och värvningar. Spelarna ser inget av det här.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
 
       {current && team && (

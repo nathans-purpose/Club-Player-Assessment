@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { requireClubAdmin } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
@@ -57,15 +58,18 @@ async function TableSettings({ params }: Pick<PageProps<"/klubb/[clubId]/install
           {t("settings.back", "← Inställningar")}
         </Link>
         <p className="text-sm text-muted">{[club.name, team?.name].filter(Boolean).join(" · ")}</p>
-        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...te("table.settings.title", "Tabell")} />
-        <EditableText
-          as="p"
-          className="mt-2 max-w-prose text-muted"
-          {...te(
-            "table.settings.intro",
-            "Frivilligt. Med en nyckel från Svenska Fotbollförbundet hämtas lagets serie- och cuptabeller automatiskt. Tabell syns i menyn och på Hem för alla i klubben, även styrelsen, så länge den är påslagen.",
-          )}
-        />
+        <div className="mt-1 flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-bold" {...te("table.settings.title", "Tabell")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "table.settings.intro",
+                "Frivilligt. Med en nyckel från Svenska Fotbollförbundet hämtas lagets serie- och cuptabeller automatiskt. Tabell syns i menyn och på Hem för alla i klubben, även styrelsen, så länge den är påslagen.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
 
       <section className={box}>

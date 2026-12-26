@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { isUuid } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
+import { InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
 import { shortDay } from "@/lib/staff-tabs/assignments";
@@ -286,12 +287,14 @@ async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{t("scouting.reports.title", "Rapporter")}</h1>
-          <p className="max-w-prose text-muted">
-            {director
-              ? t("scouting.reports.leadDirector", "Scoutrapporter och analyser som rekryteringsteamet har skickat till dig. Svara den som skickade, eller skicka rapporten vidare.")
-              : t("scouting.reports.leadScout", "Skicka en scoutrapport eller en analys internt, till sportchefen, tränarna eller styrelsen. Svaren hamnar här.")}
-          </p>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-semibold">{t("scouting.reports.title", "Rapporter")}</h1>
+            <InfoTip label={t("common.aboutPage", "Om sidan")}>
+              {director
+                ? t("scouting.reports.leadDirector", "Scoutrapporter och analyser som rekryteringsteamet har skickat till dig. Svara den som skickade, eller skicka rapporten vidare.")
+                : t("scouting.reports.leadScout", "Skicka en scoutrapport eller en analys internt, till sportchefen, tränarna eller styrelsen. Svaren hamnar här.")}
+            </InfoTip>
+          </div>
         </div>
         {view.switchTo && (
           <SideSwitch

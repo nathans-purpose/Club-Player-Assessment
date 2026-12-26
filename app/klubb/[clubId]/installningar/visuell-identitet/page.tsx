@@ -6,6 +6,7 @@ import { APP_NAME } from "@/lib/config";
 import { loadIdentity } from "@/lib/identity/data";
 import { BRAND_DOCUMENT_MAX_BYTES } from "@/lib/identity/files";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { t, te } from "@/lib/i18n";
 import { IdentityEditor } from "./identity-editor";
 
@@ -32,15 +33,18 @@ async function Identity({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
           {t("settings.back", "← Inställningar")}
         </Link>
         <p className="text-sm text-muted">{[club.name, team?.name].filter(Boolean).join(" · ")}</p>
-        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...te("settings.identity", "Visuell identitet")} />
-        <EditableText
-          as="p"
-          className="mt-2 max-w-prose text-muted"
-          {...te(
-            "settings.identity.intro",
-            "Klubbens färger, loggor och typsnitt används på alla klubbens sidor. Läs in dem från klubbens grafiska profil eller fyll i dem själv. Färgskalan för betyg ändras aldrig, så att alla klubbar läser den likadant.",
-          )}
-        />
+        <div className="mt-1 flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-bold" {...te("settings.identity", "Visuell identitet")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "settings.identity.intro",
+                "Klubbens färger, loggor och typsnitt används på alla klubbens sidor. Läs in dem från klubbens grafiska profil eller fyll i dem själv. Färgskalan för betyg ändras aldrig, så att alla klubbar läser den likadant.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
       <IdentityEditor
         clubId={clubId}

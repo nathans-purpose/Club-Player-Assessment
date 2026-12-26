@@ -17,6 +17,7 @@ import {
 import { APP_NAME } from "@/lib/config";
 import { formatPercent } from "@/lib/format";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { t, te } from "@/lib/i18n";
 import { POSITION_LEVEL_LABELS, POSITION_LEVELS } from "@/lib/positions";
 
@@ -51,15 +52,18 @@ async function HowItWorks({ params }: Pick<PageProps<"/klubb/[clubId]/installnin
           </Link>
         )}
         <p className="text-sm text-muted">{club.name}</p>
-        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...te("howItWorks.title", "Så räknas det")} />
-        <EditableText
-          as="p"
-          className="mt-2 text-muted"
-          {...te(
-            "howItWorks.intro",
-            "Varje ledare bedömer spelarna på egen hand. Appen lägger ihop allas bedömningar till en gemensam bild. Siffrorna är ungefärliga, men de bygger på flera ledares omdöme, och när ni tycker olika syns det.",
-          )}
-        />
+        <div className="mt-1 flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-bold" {...te("howItWorks.title", "Så räknas det")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "howItWorks.intro",
+                "Varje ledare bedömer spelarna på egen hand. Appen lägger ihop allas bedömningar till en gemensam bild. Siffrorna är ungefärliga, men de bygger på flera ledares omdöme, och när ni tycker olika syns det.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
 
       <Section title={t("howItWorks.submitted.title", "Bara inskickade bedömningar räknas")}>

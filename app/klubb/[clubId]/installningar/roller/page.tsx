@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { requireClubAdmin } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
@@ -36,15 +37,18 @@ async function Roles({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/r
           {t("settings.back", "← Inställningar")}
         </Link>
         <p className="text-sm text-muted">{[context.club.name, context.team?.name].filter(Boolean).join(" · ")}</p>
-        <EditableText as="h1" className="mt-1 text-2xl font-bold" {...te("settings.roles", "Roller och behörigheter")} />
-        <EditableText
-          as="p"
-          className="mt-2 max-w-prose text-muted"
-          {...te(
-            "settings.roles.intro",
-            "Varje person har en eller flera roller i klubben. En roll har en nivå och ett område: nivån styr vad man ser uppåt och nedåt, området vilka frågor man svarar på i identiteten. Admin är en behörighet för inställningarna, inte en roll, och öppnar ingenting i identiteten.",
-          )}
-        />
+        <div className="mt-1 flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-bold" {...te("settings.roles", "Roller och behörigheter")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "settings.roles.intro",
+                "Varje person har en eller flera roller i klubben. En roll har en nivå och ett område: nivån styr vad man ser uppåt och nedåt, området vilka frågor man svarar på i identiteten. Admin är en behörighet för inställningarna, inte en roll, och öppnar ingenting i identiteten.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
       <RolesSettings
         clubId={clubId}

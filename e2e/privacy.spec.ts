@@ -80,6 +80,8 @@ test("an admin edits texts, informs guardians, exports and deletes data", async 
   await page.getByRole("button", { name: "Redigera rubrik: Bedöm spelare" }).click();
   await page.getByRole("textbox", { name: "Redigera rubrik" }).fill("Våra spelare");
   await page.keyboard.press("Enter");
+  // The page's explanation sits behind its "i": open it to edit the text.
+  await page.getByRole("button", { name: "Om sidan" }).click();
   await page.getByRole("button", { name: "Redigera text", exact: true }).click();
   await page.getByRole("textbox", { name: "Redigera text" }).fill("Bedöm lugnt, en spelare i taget.");
   await page.getByRole("button", { name: "Klar" }).click();
@@ -94,6 +96,8 @@ test("an admin edits texts, informs guardians, exports and deletes data", async 
   // Saved texts apply for everyone, after a reload too.
   await page.reload();
   await expect(page.getByRole("heading", { name: "Våra spelare", level: 1 })).toBeVisible();
+  await expect(page.getByText("Bedöm lugnt, en spelare i taget.")).toBeHidden();
+  await page.getByRole("button", { name: "Om sidan" }).click();
   await expect(page.getByText("Bedöm lugnt, en spelare i taget.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Redigera rubrik/ })).toHaveCount(0);
 

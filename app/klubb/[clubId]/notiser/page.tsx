@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
@@ -29,15 +30,18 @@ async function Notices({ params }: Pick<PageProps<"/klubb/[clubId]/notiser">, "p
   return (
     <>
       <div>
-        <EditableText as="h1" className="text-2xl font-bold" {...te("notices.title", "Notiser")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te(
-            "notices.intro",
-            "Det som väntar på dig och det som är bra att veta just nu. En notis försvinner av sig själv när saken är gjord.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-bold" {...te("notices.title", "Notiser")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "notices.intro",
+                "Det som väntar på dig och det som är bra att veta just nu. En notis försvinner av sig själv när saken är gjord.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
       {notices.length > 0 ? (
         <NoticeList

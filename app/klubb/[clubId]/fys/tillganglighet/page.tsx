@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { loadAvailability, loadExpectedBack, loadHealthRecords, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
@@ -42,15 +43,18 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
     return (
       <>
         <div>
-          <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.availability.title", "Tillgänglighet")} />
-          <EditableText
-            as="p"
-            className="mt-1 max-w-prose text-muted"
-            {...te(
-              "fitness.availability.medicalIntro",
-              "Välj en spelare för att fylla i skada eller sjukdom. Tränarna ser bara statusen och ungefär när spelaren är tillbaka, aldrig orsaken.",
-            )}
-          />
+          <div className="flex items-center gap-2">
+            <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.availability.title", "Tillgänglighet")} />
+            <InfoTip label={t("common.aboutPage", "Om sidan")}>
+              <EditableText
+                as="p"
+                {...te(
+                  "fitness.availability.medicalIntro",
+                  "Välj en spelare för att fylla i skada eller sjukdom. Tränarna ser bara statusen och ungefär när spelaren är tillbaka, aldrig orsaken.",
+                )}
+              />
+            </InfoTip>
+          </div>
         </div>
         <MedicalDesk
           clubId={clubId}
@@ -69,15 +73,18 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
   return (
     <>
       <div>
-        <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.availability.title", "Tillgänglighet")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te(
-            "fitness.availability.intro",
-            "Ett tryck per spelare. Statusen och ungefär när spelaren är tillbaka syns för tränarna i Fys och i matchutvärderingen, men utan orsak.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.availability.title", "Tillgänglighet")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "fitness.availability.intro",
+                "Ett tryck per spelare. Statusen och ungefär när spelaren är tillbaka syns för tränarna i Fys och i matchutvärderingen, men utan orsak.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,28rem)_1fr]">
         <AvailabilityList

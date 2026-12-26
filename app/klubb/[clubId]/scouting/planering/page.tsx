@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { ATTRIBUTES, POSITION_GROUP_LABELS, POSITION_GROUPS } from "@/lib/playing-idea/attributes";
@@ -52,15 +53,18 @@ async function Plan({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/planeri
   return (
     <>
       <div>
-        <EditableText as="h1" className="text-2xl font-semibold" {...te("scouting.plan.title", "Planera kommande säsonger")} />
-        <EditableText
-          as="p"
-          className="mt-1 max-w-prose text-muted"
-          {...te(
-            "scouting.plan.intro",
-            "Per position: hur många som finns kvar varje år, hur många ni vill ha, vad identiteten kräver och vilka scoutade spelare som kan fylla luckan.",
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <EditableText as="h1" className="text-2xl font-semibold" {...te("scouting.plan.title", "Planera kommande säsonger")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            <EditableText
+              as="p"
+              {...te(
+                "scouting.plan.intro",
+                "Per position: hur många som finns kvar varje år, hur många ni vill ha, vad identiteten kräver och vilka scoutade spelare som kan fylla luckan.",
+              )}
+            />
+          </InfoTip>
+        </div>
       </div>
 
       <section aria-labelledby="plan" className={`${card} overflow-x-auto`}>

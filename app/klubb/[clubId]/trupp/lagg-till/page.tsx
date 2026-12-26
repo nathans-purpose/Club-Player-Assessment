@@ -6,6 +6,7 @@ import { playersEditorCopy } from "@/app/kom-igang/[clubId]/spelare/editor-copy"
 import { PlayersEditor } from "@/app/kom-igang/[clubId]/spelare/players-editor";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
+import { InfoTip } from "@/components/info-tip";
 import { t, te } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { TruppTabs } from "../../trupp-tabs";
@@ -45,19 +46,20 @@ async function AddPlayers({ params }: Pick<PageProps<"/klubb/[clubId]/trupp/lagg
   return (
     <div className="flex w-full max-w-5xl flex-col gap-4">
       <div>
-        <EditableText as="h1" className="text-xl font-bold" {...te("squad.add.title", "Lägg till spelare")} />
-        <p className="mt-1 text-sm text-muted">
-          {t(
-            "squad.add.intro",
-            "Ladda upp en lista, klistra in den eller skriv in spelarna. Kontrollera listan och spara, så hamnar de i truppen för {team}.",
-          ).replace("{team}", [club.name, team.name].join(" – "))}
-          {existing.length > 0 &&
-            " " +
-              t("squad.add.existing", "{count} spelare finns redan i truppen.").replace(
-                "{count}",
-                String(existing.length),
-              )}
-        </p>
+        <div className="flex items-center gap-2">
+          <EditableText as="h1" className="text-xl font-bold" {...te("squad.add.title", "Lägg till spelare")} />
+          <InfoTip label={t("common.aboutPage", "Om sidan")}>
+            {t(
+              "squad.add.intro",
+              "Ladda upp en lista, klistra in den eller skriv in spelarna. Kontrollera listan och spara, så hamnar de i truppen för {team}.",
+            ).replace("{team}", [club.name, team.name].join(" – "))}
+          </InfoTip>
+        </div>
+        {existing.length > 0 && (
+          <p className="mt-1 text-sm text-muted">
+            {t("squad.add.existing", "{count} spelare finns redan i truppen.").replace("{count}", String(existing.length))}
+          </p>
+        )}
       </div>
 
       <PlayersEditor
