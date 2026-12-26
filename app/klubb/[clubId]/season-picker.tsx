@@ -74,6 +74,7 @@ export function SeasonPicker({
         title={copy.label}
         onClick={() => setOpen((o) => !o)}
         data-testid="season-chip"
+        data-past={past ? "true" : undefined}
         className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary-ink ${
           past
             ? "border-amber-300 bg-amber-50 font-semibold text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"

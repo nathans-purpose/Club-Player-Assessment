@@ -18,7 +18,6 @@ import { signOut } from "../../logga-in/actions";
 import { AccountMenu } from "./account-menu";
 import { MobileMenu, SideMenu, type NavCopy, type NavGroups, type NavLink } from "./club-nav";
 import { SeasonPicker } from "./season-picker";
-import { viewSeason } from "./season-actions";
 import { canCreateClub } from "@/lib/platform";
 import { TeamSwitcher } from "./team-switcher";
 import { loadBoardAccess } from "@/lib/board/data";
@@ -84,9 +83,6 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
           </SideRail>
           <div className="club-page flex min-w-0 flex-1 flex-col">
             <PhoneIntroToggle />
-            <Suspense fallback={null}>
-              <PastSeasonBanner params={params} />
-            </Suspense>
             <Suspense fallback={null}>
               <ViewOnlyBanner params={params} />
             </Suspense>
@@ -190,49 +186,22 @@ async function ClubBadge({ params, align = "right" }: Pick<LayoutProps<"/klubb/[
           clubId={clubId}
           seasons={context.seasons.map((s) => ({ id: s.id, label: s.label, isActive: s.isActive }))}
           viewedId={context.season.id}
-          copy={{
-            season: t("chapter.season", "Säsong"),
-            label: t("chapter.pick", "Välj säsong"),
-            current: t("chapter.current", "pågår"),
-            closed: t("chapter.closed", "avslutad"),
-            hint: t("chapter.hint", "Avslutade säsonger går att läsa men inte ändra."),
-            onlyOne: t("chapter.onlyOne", "Här kan ni gå tillbaka till tidigare säsonger, när ni har startat nästa."),
-          }}
+          copy={seasonPickerCopy()}
         />
       )}
     </div>
   );
 }
 
-/** Shown on every page while a closed season is open. */
-async function PastSeasonBanner({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
-  const { clubId } = await params;
-  const context = await loadClubContext(clubId);
-  if (!context?.viewingPast || !context.season) return null;
-  const back = context.activeSeason?.label ?? "";
-  // One slim line: the season on screen and the way back, nothing more.
-  return (
-    <div
-      role="status"
-      data-testid="past-season-banner"
-      className="flex items-center justify-center gap-x-3 border-b border-amber-300 bg-amber-100 px-4 text-xs leading-none text-amber-950 max-sm:pl-28 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-100"
-    >
-      <span className="truncate py-1">
-        {t("chapter.viewing", "Säsong {label}").replace("{label}", context.season.label)}
-        <span className="max-sm:hidden"> · {t("chapter.closed", "avslutad")}</span> · {t("chapter.readOnly", "bara läsning")}
-      </span>
-      <form action={viewSeason.bind(null, clubId, null, `/klubb/${clubId}/hem`)} className="shrink-0">
-        {/* The 44 px touch area overlaps the line without making it taller. */}
-        <button
-          type="submit"
-          className="relative py-1 font-semibold underline-offset-2 hover:underline before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2"
-        >
-          <span className="max-sm:hidden">{t("chapter.back", "Tillbaka till {label}").replace("{label}", back)}</span>
-          <span className="sm:hidden">{t("chapter.backShort", "Till {label}").replace("{label}", back)}</span> ›
-        </button>
-      </form>
-    </div>
-  );
+function seasonPickerCopy() {
+  return {
+    season: t("chapter.season", "Säsong"),
+    label: t("chapter.pick", "Välj säsong"),
+    current: t("chapter.current", "pågår"),
+    closed: t("chapter.closed", "avslutad"),
+    hint: t("chapter.hint", "Avslutade säsonger går att läsa men inte ändra."),
+    onlyOne: t("chapter.onlyOne", "Här kan ni gå tillbaka till tidigare säsonger, när ni har startat nästa."),
+  };
 }
 
 /** Shown on every page while the member may only look at the team on screen. */
@@ -411,10 +380,20 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
     fullMenu: t("nav.fullMenu", "Visa hela menyn"),
   };
   if (!mobile) return <SideMenu groups={groups} copy={copy} />;
+  // On a phone the year sits inside the menu, so while a closed season is open
+  // the Meny button carries it (amber, like the year chip): no line across the
+  // page about it (TJ, 2026-12-26).
+  const context = await loadClubContext(clubId);
+  const past = context?.viewingPast && context.season ? context.season.label : null;
   return (
     <MobileMenu
       groups={groups}
       copy={copy}
+      pastSeason={
+        past
+          ? { label: past, spoken: t("chapter.pastOnMenu", "Säsong {label} visas, bara läsning").replace("{label}", past) }
+          : undefined
+      }
       header={<ClubBadge params={params} align="left" />}
       footer={<PhoneMenuFooter clubId={clubId} />}
     />
