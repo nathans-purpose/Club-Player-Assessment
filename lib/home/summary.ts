@@ -63,7 +63,7 @@ export const ROLE_CARDS = [
   "comments",
   "stats",
   "sponsorNames",
-  // Medicinskt ansvarig: "Vilka kan spela?"
+  // Medicinskt ansvarig: Tillgänglighet (per lagdel)
   "availability",
   "matchday",
   "returning",

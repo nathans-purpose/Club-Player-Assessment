@@ -40,7 +40,7 @@ export const CARD_CATALOG: readonly CatalogEntry[] = [
   // Träning
   { card: "training", label: "Träning och tillgänglighet", body: "Närvaron på de senaste träningarna och vilka som kan spela.", group: "training", two: "wide" },
   { card: "away", label: "Tillgänglighet", body: "Alla spelare i grönt, gult eller rött, med skäl och återkomst.", group: "training", two: "tall" },
-  { card: "availability", label: "Vilka kan spela?", body: "Hela truppen per lagdel, där status kan ändras.", group: "training", two: "tall" },
+  { card: "availability", label: "Tillgänglighet", body: "Hela truppen per lagdel, där medicinskt ansvarig ändrar status direkt.", group: "training", two: "tall" },
   { card: "matchday", label: "Matchdag", body: "Hur många som kan spela nästa match.", group: "training", two: "wide" },
   { card: "returning", label: "Förväntas tillbaka", body: "Spelare som snart är tillbaka, med datum.", group: "training", two: "wide" },
   { card: "load", label: "Belastning", body: "Hur mycket spelarna har tränat och spelat.", group: "training", two: "wide" },
