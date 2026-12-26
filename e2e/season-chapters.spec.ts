@@ -37,7 +37,13 @@ test("a club starts the next season and looks back at the closed one", async ({ 
   await openClubMenu(page);
   await page.getByTestId("season-chip").locator("visible=true").click();
   await page.getByRole("button", { name: new RegExp(`^${first.replace("/", "\\/")}`) }).click();
-  await expect(page.getByTestId("past-season-banner")).toContainText(`Säsong ${first}`);
+  // No line across the page: the year chip (amber) shows the closed season,
+  // and on a phone the Meny button carries the year.
+  const phone = (page.viewportSize()?.width ?? 0) < 640;
+  const pastMark = phone
+    ? page.getByTestId("menu-past-season")
+    : page.locator('[data-testid="season-chip"][data-past="true"]').locator("visible=true");
+  await expect(pastMark).toContainText(first);
 
   // Saving something that belongs to no season (here a scouted player) keeps
   // the chosen year, on the page and on Hem afterwards.
@@ -52,7 +58,12 @@ test("a club starts the next season and looks back at the closed one", async ({ 
   await goToClubPage(page, "Hem");
   await expect(page).toHaveURL(/\/hem$/);
   await expect(page.getByTestId("season-chip").first()).toHaveText(chosen);
-  await expect(page.getByTestId("past-season-banner")).toContainText(`Säsong ${first}`);
-  await page.getByRole("button", { name: /^(Tillbaka till|Till) / }).click();
-  await expect(page.getByTestId("past-season-banner")).toHaveCount(0);
+  await expect(pastMark).toContainText(first);
+
+  // The way back: the year chip (in the menu on a phone), then the running season.
+  await openClubMenu(page);
+  await page.getByTestId("season-chip").locator("visible=true").click();
+  await page.getByRole("button", { name: /pågår$/ }).locator("visible=true").click();
+  await expect(page.locator('[data-testid="season-chip"][data-past="true"]')).toHaveCount(0);
+  await expect(page.getByTestId("menu-past-season")).toHaveCount(0);
 });
