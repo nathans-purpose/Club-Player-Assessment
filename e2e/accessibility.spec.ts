@@ -94,6 +94,7 @@ test("public pages", async ({ page }) => {
   for (const [path, name] of [
     ["/", "Startsidan (utloggad)"],
     ["/sa-fungerar-det", "Så fungerar det"],
+    ["/arena", "Arenan"],
     ["/logga-in", "Logga in"],
     ["/kom-igang", "Kom igång 1"],
     ["/integritet", "Integritet"],

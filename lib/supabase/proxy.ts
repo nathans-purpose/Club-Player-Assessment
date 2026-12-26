@@ -4,7 +4,7 @@ import { lookBackCookieOptions, lookBackCookiesToRenew } from "@/lib/season/look
 import { supabaseEnv } from "./env";
 
 // Paths reachable without signing in, with everything below them.
-const PUBLIC_PATHS = ["/logga-in", "/auth", "/integritet", "/villkor", "/valkommen", "/sa-fungerar-det"];
+const PUBLIC_PATHS = ["/logga-in", "/auth", "/integritet", "/villkor", "/valkommen", "/sa-fungerar-det", "/arena"];
 // Reachable without signing in, but not their sub-paths (Kom igång 1 is the
 // sign-up step; the later steps need an account).
 const PUBLIC_EXACT_PATHS = ["/kom-igang"];
