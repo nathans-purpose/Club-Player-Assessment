@@ -16,6 +16,7 @@ export default function ScoutingLayout({ children, params }: LayoutProps<"/klubb
               tabs={[
                 { path: "", label: t("scouting.tab.board", "Spelare") },
                 { path: "uppdrag", label: t("scouting.tab.assignments", "Uppdrag") },
+                { path: "rapporter", label: t("scouting.tab.reports", "Rapporter") },
                 { path: "planering", label: t("scouting.tab.plan", "Kommande säsonger") },
               ]}
             />

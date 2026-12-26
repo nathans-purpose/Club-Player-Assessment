@@ -6,6 +6,7 @@ import { isUuid, loadClubContext } from "@/lib/assessment/data";
 import { isAttributeKey, POSITION_GROUPS, type PositionGroup } from "@/lib/playing-idea/attributes";
 import { ASSIGNMENT_KINDS, PRIORITY_LEVELS, RECEIVERS } from "@/lib/staff-tabs/assignments";
 import { FEET, SCOUT_STATUSES } from "@/lib/staff-tabs/scouting";
+import { SUBMISSION_KINDS } from "@/lib/staff-tabs/submissions";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; message: string };
 
@@ -353,4 +354,60 @@ export async function setAssignmentStatus(clubId: string, id: string, status: "a
 export async function setScoutArea(clubId: string, userId: string, area: string): Promise<ActionResult> {
   if (!isUuid(clubId) || !isUuid(userId)) return FAILED;
   return rpc(clubId, "set_scout_area", { p_club_id: clubId, p_user_id: userId, p_area: area.trim().slice(0, 80) });
+}
+
+// ---------------------------------------------------------------------------
+// Reports to the sporting director (TJ, 2026-12-25)
+// ---------------------------------------------------------------------------
+
+const submissionSchema = z.object({
+  kind: z.enum(SUBMISSION_KINDS),
+  title: z.string().trim().max(120),
+  message: z.string().trim().max(2000),
+  scoutedPlayerId: z.string().refine(isUuid).nullable(),
+  scoutReportId: z.string().refine(isUuid).nullable(),
+  opponentReportId: z.string().refine(isUuid).nullable(),
+});
+
+export async function sendSubmission(clubId: string, input: z.infer<typeof submissionSchema>): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  const parsed = submissionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Kontrollera uppgifterna. Meddelandet får vara högst 2 000 tecken." };
+  const s = parsed.data;
+  if (s.kind === "player" && !s.scoutedPlayerId) return { ok: false, message: "Välj en spelare från tavlan." };
+  if (s.kind === "opponent" && !s.opponentReportId && !s.message) return { ok: false, message: "Välj en liverapport eller skriv analysen." };
+  if (s.kind === "analysis" && !s.message) return { ok: false, message: "Skriv vad du vill berätta." };
+
+  let title = s.title;
+  if (!title && s.kind === "player") {
+    const { data } = await context.supabase.from("scouted_players").select("full_name").eq("id", s.scoutedPlayerId).maybeSingle();
+    title = (data?.full_name as string | undefined) ?? "";
+  }
+  if (!title && s.kind === "opponent" && s.opponentReportId) {
+    const { data } = await context.supabase.from("opponent_reports").select("opponent").eq("id", s.opponentReportId).maybeSingle();
+    title = (data?.opponent as string | undefined) ?? "";
+  }
+  if (!title) return { ok: false, message: "Skriv en rubrik." };
+
+  const { data, error } = await context.supabase.rpc("send_scout_submission", {
+    p_team_id: context.team.id,
+    p_kind: s.kind,
+    p_title: title,
+    p_message: s.message || null,
+    p_scouted_player_id: s.kind === "player" ? s.scoutedPlayerId : null,
+    p_scout_report_id: s.kind === "player" ? s.scoutReportId : null,
+    p_opponent_report_id: s.kind === "opponent" ? s.opponentReportId : null,
+  });
+  if (error) return DENIED(error.message);
+  revalidatePath(`/klubb/${clubId}`, "layout");
+  return { ok: true, id: data as string };
+}
+
+/** Mark one report (or, with id null, every unread one) read or unread. */
+export async function setSubmissionRead(clubId: string, id: string | null, read: boolean): Promise<ActionResult> {
+  if (id !== null && !isUuid(id)) return FAILED;
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  return rpc(clubId, "set_scout_submission_read", { p_team_id: context.team.id, p_id: id, p_read: read });
 }
