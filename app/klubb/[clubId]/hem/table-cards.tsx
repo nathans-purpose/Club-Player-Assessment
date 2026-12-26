@@ -1,4 +1,5 @@
 import { LeagueTableGrid, type LeagueTableCopy } from "@/components/league-table";
+import { LeagueTableScroll } from "@/components/league-table-scroll";
 import { Pitch } from "@/components/pitch";
 import { t } from "@/lib/i18n";
 import { ownRow, type LeagueTable } from "@/lib/table/model";
@@ -18,7 +19,7 @@ export function TableCard({
   tall = false,
 }: {
   base: string;
-  /** Over both rows (the coaches' Hem): the whole table. One place: the rows around the own team. */
+  /** Over both rows (the coaches' Hem): a taller card, so more rows show at once. */
   tall?: boolean;
   tables: LeagueTable[];
   seasonLabel: string | null;
@@ -63,8 +64,12 @@ export function TableCard({
           .filter(Boolean)
           .join(" · ")}
       </p>
-      <div className="home-table min-h-0 flex-1 overflow-hidden">
-        <LeagueTableGrid table={main} copy={copy} compact maxRows={tall ? 14 : 5} caption={main.name} />
+      {/* The whole table, filling the card (TJ, 2026-12-26): the own team in view,
+          the rest a scroll away, gliding back to the own team after a while. */}
+      <div className={`home-table relative flex-1 ${tall ? "min-h-80" : "min-h-44"} max-sm:h-[min(26rem,55dvh)]`}>
+        <LeagueTableScroll className="absolute inset-0" label={main.name}>
+          <LeagueTableGrid table={main} copy={copy} compact stickyHead caption={main.name} />
+        </LeagueTableScroll>
       </div>
       {other && (
         <p className="mt-auto flex items-center justify-between gap-2 rounded-xl bg-surface-muted px-3 py-2 text-xs">

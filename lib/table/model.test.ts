@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeTable, markOwn, parseClubDetails, parseRows, parseTeamStandings, signed, tableColumns, tableWindow, zoneOf } from "./model";
+import { homeTable, markOwn, parseClubDetails, parseRows, parseTeamStandings, signed, tableColumns, zoneOf } from "./model";
 
 describe("parseRows", () => {
   it("keeps well-formed rows in position order and drops the rest", () => {
@@ -85,12 +85,3 @@ describe("zones and layout", () => {
   });
 });
 
-describe("tableWindow", () => {
-  const rows = Array.from({ length: 12 }, (_, i) => ({ position: i + 1, own: i + 1 === 10 }));
-  it("keeps the own team in view", () => {
-    expect(tableWindow(rows, 6).map((r) => r.position)).toEqual([7, 8, 9, 10, 11, 12]);
-    expect(tableWindow(rows.map((r) => ({ ...r, own: r.position === 1 })), 6).map((r) => r.position)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(tableWindow(rows.map((r) => ({ ...r, own: r.position === 6 })), 5).map((r) => r.position)).toEqual([4, 5, 6, 7, 8]);
-    expect(tableWindow(rows, 20)).toHaveLength(12);
-  });
-});

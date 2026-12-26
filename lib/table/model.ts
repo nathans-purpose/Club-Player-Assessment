@@ -222,15 +222,3 @@ export function tableColumns(count: number): 1 | 2 {
 export function homeTable<T extends Pick<LeagueTable, "kind" | "rows">>(tables: readonly T[]): T | null {
   return tables.find((t) => t.kind === "league" && t.rows.length) ?? tables.find((t) => t.rows.length) ?? null;
 }
-
-/**
- * At most `max` rows around the club's own team, for a small card on Hem: the
- * own team stays in view, near the middle, without cutting the table's ends short
- * when it is at the top or bottom.
- */
-export function tableWindow<T extends Pick<TableRow, "own">>(rows: readonly T[], max: number): T[] {
-  if (rows.length <= max) return [...rows];
-  const own = Math.max(0, rows.findIndex((r) => r.own));
-  const start = Math.min(Math.max(0, own - Math.floor((max - 1) / 2)), rows.length - max);
-  return rows.slice(start, start + max);
-}
