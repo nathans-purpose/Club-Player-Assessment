@@ -5,7 +5,7 @@ import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { loadPlayingIdea } from "@/lib/playing-idea/data";
 import {
-  loadAvailability,
+  loadPlayerAvailability,
   loadSquad,
   requireStaffTab,
 } from "@/lib/staff-tabs/data";
@@ -51,13 +51,19 @@ async function TrainingPlan({
     loadSquad(context.supabase, context.team.id, context.season?.id ?? null),
     loadPlayingIdea(context.supabase, context.team.id),
   ]);
-  const availability = await loadAvailability(
-    context.supabase,
-    squad.map((p) => p.id),
-  );
   const plan =
     (typeof pass === "string" ? plans.find((p) => p.id === pass) : undefined) ??
     pickPlan(plans, today);
+  // Availability on the session's day: injuries plus holiday, studies etc.
+  const availability = new Map(
+    (
+      await loadPlayerAvailability(
+        context.supabase,
+        squad.map((p) => ({ id: p.id, name: p.fullName })),
+        plan?.heldOn ?? today,
+      )
+    ).map((a) => [a.id, a.status]),
+  );
   const players: EditorPlayer[] = squad.map((p) => ({
     id: p.id,
     name: p.fullName,

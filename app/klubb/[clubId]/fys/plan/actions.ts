@@ -1,5 +1,7 @@
 "use server";
 
+import { loadPlayerAvailability } from "@/lib/staff-tabs/data";
+
 import { revalidatePath } from "next/cache";
 import { isUuid, loadClubContext } from "@/lib/assessment/data";
 import { copyParts, emptyPart } from "@/lib/training-plan/model";
@@ -87,13 +89,21 @@ export async function createTrainingPlan(
     row = { ...data, parts: copyParts(readParts(data.parts)) };
   }
   // Players who can't play start as away; the coach ticks the rest in Närvaro.
-  const { data: unavailable } = await context.supabase
-    .from("player_availability")
-    .select("player_id, players!inner(team_id)")
-    .eq("status", "unavailable")
-    .eq("players.team_id", context.team.id);
-  const absent = (unavailable ?? [])
-    .map((r) => r.player_id as string)
+  const { data: squad } = await context.supabase
+    .from("players")
+    .select("id, full_name")
+    .eq("team_id", context.team.id);
+  const availability = await loadPlayerAvailability(
+    context.supabase,
+    (squad ?? []).map((p) => ({
+      id: p.id as string,
+      name: p.full_name as string,
+    })),
+    heldOn,
+  );
+  const absent = availability
+    .filter((a) => a.status === "unavailable")
+    .map((a) => a.id)
     .slice(0, 80);
   const { data, error } = await context.supabase
     .from("training_plans")
