@@ -7,6 +7,8 @@ import {
   emptyLayout,
   moveSpot,
   movePlayer,
+  mainPosition,
+  notPicked,
   nameSpot,
   placedSlots,
   SLOT_POSITION,
@@ -250,5 +252,27 @@ describe("phases", () => {
     const lw = spots.find((s) => s.key === "lw")!;
     expect(lw).toMatchObject({ codes: ["VY", "VM"], x: 15, y: 35 });
     expect(lw.label).toContain("utan boll");
+  });
+});
+
+describe("not picked", () => {
+  const person = (id: string, fullName: string, positions: TacticPlayer["positions"]) => ({ id, fullName, positions });
+  const players = [
+    person("a", "Adam Anfall", [{ code: "A", level: 3 }]),
+    person("b", "Bo Ingen", []),
+    person("c", "Carl Back", [{ code: "MV", level: 1 }, { code: "VB", level: 3 }]),
+    person("d", "Dan Vakt", [{ code: "MV", level: 3 }]),
+    person("e", "Erik Mitt", [{ code: "CM", level: 2 }, { code: "OM", level: 2 }]),
+  ];
+
+  it("takes the main position from the highest level, goalkeeper first on a tie", () => {
+    expect(mainPosition(players[2]!)).toBe("VB");
+    expect(mainPosition(players[4]!)).toBe("CM");
+    expect(mainPosition(players[1]!)).toBeNull();
+  });
+
+  it("lists everyone left out from goalkeeper to forward, without position last", () => {
+    const list = notPicked({ lineup: { gk: "d" }, bench: ["", "e"] }, players);
+    expect(list.map((p) => p.id)).toEqual(["c", "a", "b"]);
   });
 });
