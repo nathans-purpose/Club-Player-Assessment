@@ -273,13 +273,13 @@ export async function LeadersManager({ clubId, inSettings = false }: { clubId: s
             </li>
             <li>
               <Link
-                href={`/klubb/${clubId}/installningar/kategorier`}
+                href={`/klubb/${clubId}/installningar/bedomning`}
                 className="inline-flex min-h-11 items-center font-medium underline"
               >
-                {t("onboarding.next.categories", "Bedömningskategorier")}
+                {t("onboarding.next.assessment", "Bedömning")}
               </Link>
               <p className="text-muted">
-                {t("onboarding.next.categoriesBody", "Vad ledarna betygsätter. Sex kategorier finns förifyllda.")}
+                {t("onboarding.next.assessmentBody", "Vad ledarna betygsätter: per position eller samma för alla.")}
               </p>
             </li>
             <li>

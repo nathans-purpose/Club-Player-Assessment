@@ -94,9 +94,9 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
       body: t("settings.rolesBody", "Vem som är tränare, sportchef eller styrelse, och vem som ser vad i identiteten."),
     },
     {
-      href: `${base}/kategorier`,
-      title: t("settings.categories", "Bedömningskategorier"),
-      body: t("settings.categoriesBody", "Vad ledarna betygsätter, med frågor och underkategorier."),
+      href: `${base}/bedomning`,
+      title: t("settings.assessment", "Bedömning"),
+      body: t("settings.assessmentBody", "Vad ledarna betygsätter: per position eller samma för alla."),
     },
     {
       href: `${base}/positioner`,

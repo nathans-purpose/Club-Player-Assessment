@@ -6,7 +6,7 @@ import {
   ATTRIBUTE_GROUPS,
   ATTRIBUTE_KEYS,
   ATTRIBUTES,
-  MAX_ATTRIBUTES_PER_GROUP,
+  MAX_PICKED_PER_GROUP,
   POSITION_GROUP_LABELS,
   POSITION_GROUPS,
   type AttributeKey,
@@ -25,9 +25,9 @@ type Props = {
   suggestion: Profile;
   reasons: Reasons;
   canEdit: boolean;
-  onboardingNext: string | null;
-  /** The member's own pages (flowSteps). */
-  steps: FlowStep[];
+  onboardingNext?: string | null;
+  /** The member's own pages (flowSteps); left out outside Identitet, which hides the step buttons. */
+  steps?: FlowStep[];
 };
 
 const LEAVE_WARNING = "Du har ändringar i kravprofilen som inte är sparade. Vill du lämna sidan utan att spara?";
@@ -143,17 +143,21 @@ export function ProfileEditor({ clubId, stored, suggestion, reasons, canEdit, st
           />
         ))}
       </ul>
-      <FlowFooter
-        clubId={clubId}
-        steps={steps}
-        current={canEdit ? "kravprofil" : ""}
-        onboardingNext={onboardingNext}
-        onSave={dirty ? save : undefined}
-        note={changed ? "Ändringarna sparas när du trycker Spara eller går vidare." : savedVersion ? "Kravprofilen är sparad." : "Förslaget sparas när du går vidare."}
-      />
+      {steps && (
+        <FlowFooter
+          clubId={clubId}
+          steps={steps}
+          current={canEdit ? "kravprofil" : ""}
+          onboardingNext={onboardingNext ?? null}
+          onSave={dirty ? save : undefined}
+          note={changed ? "Ändringarna sparas när du trycker Spara eller går vidare." : savedVersion ? "Kravprofilen är sparad." : "Förslaget sparas när du går vidare."}
+        />
+      )}
     </div>
   );
 }
+
+const MAX_PER_GROUP = MAX_PICKED_PER_GROUP;
 
 function GroupCard({
   group,
@@ -202,7 +206,7 @@ function GroupCard({
           </li>
         ))}
       </ul>
-      {canEdit && keys.length < MAX_ATTRIBUTES_PER_GROUP + 2 && (
+      {canEdit && keys.length < MAX_PER_GROUP && (
         <label className="mt-2 flex flex-col gap-1 text-sm">
           <span className="font-medium">Lägg till egenskap</span>
           <select

@@ -7,6 +7,7 @@ import { PhoneIntroToggle } from "@/components/phone-intro";
 import { SideRail } from "@/components/side-rail";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
+import { canEditAssessment } from "@/lib/assessment/setup";
 import { MetalSymbol } from "@/components/metal-logo";
 import { loadAppliedTheme } from "@/lib/identity/data";
 import { arrangeMenu, withoutHidden } from "@/lib/navigation/layout";
@@ -224,14 +225,20 @@ async function ViewOnlyBanner({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "
 const topLink =
   "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink";
 
-/** Admins get Inställningar; leaders the settings pages open to them: Anpassa Hem, Anpassa menyn (TJ, 2026-12-26) and Så räknas det. */
+/**
+ * Admins get Inställningar; leaders the settings pages open to them: Anpassa
+ * Hem, Anpassa menyn (TJ, 2026-12-26), Bedömning for the head coach and the
+ * sporting director (TJ, 2026-12-27) and Så räknas det.
+ */
 function SettingsLink({
   clubId,
   isAdmin,
+  setsAssessment,
   className = topLink,
 }: {
   clubId: string;
   isAdmin: boolean;
+  setsAssessment: boolean;
   className?: string;
 }) {
   return isAdmin ? (
@@ -246,6 +253,11 @@ function SettingsLink({
       <Link href={`/klubb/${clubId}/installningar/meny`} className={className}>
         {t("nav.customizeMenu", "Anpassa menyn")}
       </Link>
+      {setsAssessment && (
+        <Link href={`/klubb/${clubId}/installningar/bedomning`} className={className}>
+          {t("nav.assessment", "Bedömning")}
+        </Link>
+      )}
       <Link href={`/klubb/${clubId}/installningar/sa-raknas-det`} className={className}>
         {t("nav.howItWorks", "Så räknas det")}
       </Link>
@@ -268,11 +280,12 @@ async function TopLinks({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
   const { clubId } = await params;
   const context = await loadClubContext(clubId);
   const isAdmin = context?.role === "admin";
+  const setsAssessment = Boolean(context && !isAdmin && (await canEditAssessment(context)));
   return (
     <>
       <div className="max-sm:hidden">
         <AccountMenu label={t("nav.accountMenu", "Konto och inställningar")}>
-          <AccountItems clubId={clubId} isAdmin={isAdmin} hasClub={Boolean(context)} />
+          <AccountItems clubId={clubId} isAdmin={isAdmin} setsAssessment={setsAssessment} hasClub={Boolean(context)} />
           <div className="mt-1 border-t border-border">
             <ServiceLinks />
           </div>
@@ -285,7 +298,17 @@ async function TopLinks({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
 }
 
 /** What the gear menu holds; on a phone the same list sits at the bottom of the menu. */
-function AccountItems({ clubId, isAdmin, hasClub }: { clubId: string; isAdmin: boolean; hasClub: boolean }) {
+function AccountItems({
+  clubId,
+  isAdmin,
+  setsAssessment,
+  hasClub,
+}: {
+  clubId: string;
+  isAdmin: boolean;
+  setsAssessment: boolean;
+  hasClub: boolean;
+}) {
   return (
     <>
       {isAdmin && (
@@ -309,7 +332,7 @@ function AccountItems({ clubId, isAdmin, hasClub }: { clubId: string; isAdmin: b
           }}
         />
       )}
-      {hasClub && <SettingsLink clubId={clubId} isAdmin={isAdmin} />}
+      {hasClub && <SettingsLink clubId={clubId} isAdmin={isAdmin} setsAssessment={setsAssessment} />}
       <ThemeToggle label={t("nav.darkMode", "Mörkt läge")} />
       <Link href="/konto" className={topLink}>
         {t("nav.account", "Mitt konto")}
@@ -323,10 +346,11 @@ function AccountItems({ clubId, isAdmin, hasClub }: { clubId: string; isAdmin: b
 async function PhoneMenuFooter({ clubId }: { clubId: string }) {
   const context = await loadClubContext(clubId);
   const isAdmin = context?.role === "admin";
+  const setsAssessment = Boolean(context && !isAdmin && (await canEditAssessment(context)));
   return (
     // Two to a row, so settings and account take a few short rows; Mörkt läge gets a whole row for its switch.
     <div className="grid grid-cols-2 gap-0.5 [&>*]:min-w-0 [&>[role=switch]]:order-last [&>[role=switch]]:col-span-2">
-      <AccountItems clubId={clubId} isAdmin={isAdmin} hasClub={Boolean(context)} />
+      <AccountItems clubId={clubId} isAdmin={isAdmin} setsAssessment={setsAssessment} hasClub={Boolean(context)} />
       <div className="order-last col-span-2">
         <ServiceLinks />
       </div>
