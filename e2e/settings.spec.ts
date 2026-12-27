@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./test";
-import { signIn, signInHere, skipPlayingIdea, uniqueEmail, clickAccountLink, openAccountMenu } from "./helpers";
+import { signIn, signInHere, skipPlayingIdea, uniqueEmail, clickAccountLink, openAccountMenu, openAssessList } from "./helpers";
 
 // Settings (step 6) on a club of its own, so the demo club the other tests
 // read stays as seeded: categories, positions, display options, and what a
@@ -112,7 +112,7 @@ test("an admin changes categories, positions and display options", async ({ page
 
 test("a leader reads Så räknas det but cannot open the admin settings", async ({ page }, testInfo) => {
   await signIn(page, testInfo.project.name === "mobile" ? "demo-ledare1@example.com" : "demo-ledare2@example.com");
-  await page.getByRole("link", { name: "Bedöm spelare" }).first().click();
+  await openAssessList(page);
 
   await openAccountMenu(page);
   await expect(page.getByRole("link", { name: "Inställningar" })).toHaveCount(0);
@@ -131,4 +131,24 @@ test("a leader reads Så räknas det but cannot open the admin settings", async 
   // The settings hub sends leaders to the one page they have.
   await page.goto(base);
   await expect(page).toHaveURL(/\/installningar\/sa-raknas-det$/);
+});
+
+test("the start page shows one tile per club, and admins invite leaders from it or from Inställningar", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "one run is enough; the seeded admin is shared");
+  await signIn(page, "demo-admin@example.com");
+  const tile = page.getByTestId("club-tile").first();
+  await expect(tile).toBeVisible();
+  // Assessing and adding players live inside the club now.
+  await expect(page.getByRole("link", { name: "Bedöm spelare" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Lägg till spelare" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Bjud in ledare" }).first().click();
+  await expect(page).toHaveURL(/\/klubb\/[0-9a-f-]+\/installningar\/ledare$/);
+  await expect(page.getByRole("heading", { name: "Bjud in ledare", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Med i klubben" })).toBeVisible();
+  await expect(page.getByText("Kom igång", { exact: false })).toHaveCount(0);
+
+  await page.goto(page.url().replace(/\/ledare$/, ""));
+  await page.getByRole("link", { name: /^Bjud in ledare/ }).click();
+  await expect(page).toHaveURL(/\/installningar\/ledare$/);
 });

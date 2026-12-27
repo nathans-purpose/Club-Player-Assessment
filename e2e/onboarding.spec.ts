@@ -127,7 +127,8 @@ test("an admin creates a club, adds players and invites a leader who joins", asy
   await signInHere(leaderPage, leaderEmail);
   await expect(leaderPage.getByRole("heading", { name: `Gå med i ${clubName}` })).toBeVisible();
   await leaderPage.getByRole("button", { name: `Gå med i ${clubName}` }).click();
-  await expect(leaderPage.getByRole("listitem").filter({ hasText: clubName })).toContainText("Ledare");
+  // The start page names the club and the role the invite gave (Hjälptränare is the default).
+  await expect(leaderPage.getByRole("listitem").filter({ hasText: clubName })).toContainText("Hjälptränare");
   await leaderContext.close();
 
   // Back with the admin: the leader is now a member and the invite is gone.

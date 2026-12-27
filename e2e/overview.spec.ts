@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./test";
-import { goToClubPage, signIn } from "./helpers";
+import { goToClubPage, signIn, openClub } from "./helpers";
 
 // A leader opens Datahub on the demo club: KPIs, the pitch tooltip, radar,
 // "Lag, bäst och svagast" with the quick view, and the sortable Data tab.
@@ -16,7 +16,7 @@ async function expectNoHorizontalScroll(page: Page) {
 
 test("a leader explores the squad overview", async ({ page }, testInfo) => {
   await signIn(page, EMAIL_BY_PROJECT[testInfo.project.name]);
-  await page.getByRole("link", { name: "Hem" }).click();
+  await openClub(page);
   // The admin is the head coach, whose Hem is about the next match (TJ, 2026-12-25): Datahub is in the menu.
   await goToClubPage(page, "Datahub");
 
@@ -134,7 +134,7 @@ test("a leader explores the squad overview", async ({ page }, testInfo) => {
 
 test("Trupp opens on the squad list, with Bedöm spelare and Ålder och kontrakt beside it", async ({ page }, testInfo) => {
   await signIn(page, EMAIL_BY_PROJECT[testInfo.project.name]);
-  await page.getByRole("link", { name: "Hem" }).click();
+  await openClub(page);
   await goToClubPage(page, "Trupp");
   await expect(page).toHaveURL(/\/trupp$/);
   const tabs = page.getByRole("navigation", { name: "Trupp" });

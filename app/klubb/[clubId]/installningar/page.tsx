@@ -28,6 +28,14 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
   const base = `/klubb/${clubId}/installningar`;
   const pages = [
     {
+      href: `${base}/ledare`,
+      title: t("settings.leaders", "Bjud in ledare"),
+      body: t(
+        "settings.leadersBody",
+        "Skicka en inbjudan med e-post eller dela en länk, och se vilka som redan är med i klubben.",
+      ),
+    },
+    {
       href: `${base}/hem`,
       title: t("settings.customizeHome", "Anpassa Hem"),
       body: t(
