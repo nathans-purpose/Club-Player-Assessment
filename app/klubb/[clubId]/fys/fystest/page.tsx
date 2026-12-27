@@ -6,34 +6,57 @@ import { EditableText } from "@/components/text-edit";
 import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
-import { loadFitnessRatings, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
+import {
+  loadFitnessRatings,
+  loadSquad,
+  requireStaffTab,
+} from "@/lib/staff-tabs/data";
 import { card } from "../../spelide/ui";
 import { RatingsForm } from "./ratings-form";
 
 export const metadata: Metadata = { title: `Fystest – ${APP_NAME}` };
 
-export default function TestsPage({ params, searchParams }: PageProps<"/klubb/[clubId]/fys/fystest">) {
+export default function TestsPage({
+  params,
+  searchParams,
+}: PageProps<"/klubb/[clubId]/fys/fystest">) {
   return (
-    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense
+      fallback={
+        <p className="loading-note text-muted">
+          {t("common.loading", "Laddar …")}
+        </p>
+      }
+    >
       <Tests params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Tests({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/fys/fystest">, "params" | "searchParams">) {
+async function Tests({
+  params,
+  searchParams,
+}: Pick<PageProps<"/klubb/[clubId]/fys/fystest">, "params" | "searchParams">) {
   const { clubId } = await params;
   const { spelare } = await searchParams;
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const squad = await loadSquad(context.supabase, context.team.id, null);
-  const ratings = await loadFitnessRatings(context.supabase, squad.map((p) => p.id));
+  const ratings = await loadFitnessRatings(
+    context.supabase,
+    squad.map((p) => p.id),
+  );
   const current = squad.find((p) => p.id === spelare) ?? squad[0];
 
   return (
     <>
       <div>
         <div className="flex items-center gap-2">
-          <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.tests.title", "Fystest")} />
+          <EditableText
+            as="h1"
+            className="text-2xl font-semibold"
+            {...te("fitness.tests.title", "Fystest")}
+          />
           <InfoTip label={t("common.aboutPage", "Om sidan")}>
             <EditableText
               as="p"
@@ -46,10 +69,15 @@ async function Tests({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/f
         </div>
       </div>
       {squad.length === 0 || !current ? (
-        <p className={card}>{t("fitness.noPlayers", "Laget har inga spelare än.")}</p>
+        <p className={card}>
+          {t("fitness.noPlayers", "Laget har inga spelare än.")}
+        </p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
-          <nav aria-label={t("fitness.tests.players", "Spelare")} className={`${card} max-h-[32rem] overflow-y-auto p-2`}>
+          <nav
+            aria-label={t("fitness.tests.players", "Spelare")}
+            className={`${card} max-h-[32rem] overflow-y-auto p-2`}
+          >
             <ul>
               {squad.map((p) => {
                 const done = Object.keys(ratings.get(p.id) ?? {}).length;
@@ -75,7 +103,9 @@ async function Tests({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/f
             playerName={current.fullName}
             readOnly={!context.access.writeFitness}
             initial={ratings.get(current.id) ?? {}}
-            nextId={squad[squad.findIndex((p) => p.id === current.id) + 1]?.id ?? null}
+            nextId={
+              squad[squad.findIndex((p) => p.id === current.id) + 1]?.id ?? null
+            }
           />
         </div>
       )}

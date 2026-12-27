@@ -33,15 +33,24 @@ export default function AvailabilityPage({
         </p>
       }
     >
-      <Availability params={params} />
+      <AvailabilityParams params={params} />
     </Suspense>
   );
 }
 
-async function Availability({
+async function AvailabilityParams({
   params,
 }: Pick<PageProps<"/klubb/[clubId]/fys/tillganglighet">, "params">) {
   const { clubId } = await params;
+  return <AvailabilityContent clubId={clubId} />;
+}
+
+/**
+ * Tillgänglighet, the one page for it (TJ, 2026-12-27): opened from Träning
+ * (Fys › Tillgänglighet) and from Trupp (Trupp › Tillgänglighet), the same
+ * page and the same saved statuses and absences either way.
+ */
+export async function AvailabilityContent({ clubId }: { clubId: string }) {
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const squad = await loadSquad(context.supabase, context.team.id, null);
@@ -88,6 +97,8 @@ async function Availability({
         <MedicalDesk
           clubId={clubId}
           rows={rows}
+          absences={absences}
+          canEditAbsence={context.access.writeAbsence}
           health={squad.map((p) => ({
             id: p.id,
             name: p.fullName,

@@ -29,7 +29,9 @@ export function AttendanceDialog({
   const titleId = useId();
   const away = new Set(absent);
   const here = players.filter((p) => !away.has(p.id)).length;
-  const { shown, controls } = usePlayerSearch<EditorPlayer>(players, (p) => away.has(p.id));
+  const { shown, controls } = usePlayerSearch<EditorPlayer>(players, (p) =>
+    away.has(p.id),
+  );
 
   useEffect(() => {
     const dialog = ref.current;

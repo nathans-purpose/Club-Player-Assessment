@@ -17,12 +17,25 @@ export async function addSquadPlayers(
   formData: FormData,
 ): Promise<SavePlayersState> {
   const context = await requireClubMember(clubId);
-  if (context.role !== "admin" || !context.canEditTeam || context.viewingPast || !context.team) {
-    return { status: "error", message: "Du kan inte lägga till spelare i det här laget." };
+  if (
+    context.role !== "admin" ||
+    !context.canEditTeam ||
+    context.viewingPast ||
+    !context.team
+  ) {
+    return {
+      status: "error",
+      message: "Du kan inte lägga till spelare i det här laget.",
+    };
   }
 
   const supabase = await createClient();
-  const message = await saveReviewedPlayers(supabase, context.team.id, formData, "Lägg till minst en spelare.");
+  const message = await saveReviewedPlayers(
+    supabase,
+    context.team.id,
+    formData,
+    "Lägg till minst en spelare.",
+  );
   if (message) return { status: "error", message };
 
   redirect(`/klubb/${clubId}/trupp`);

@@ -14,7 +14,14 @@ import {
 } from "../../spelide/ui";
 import { deleteSession, saveSession } from "../actions";
 
-type Row = { id: string; name: string; unavailable: boolean };
+/** Absences (holiday, studies …) from Tillgänglighet, so a player away on the session's day starts as absent (TJ, 2026-12-27). */
+type Away = { label: string; fromOn: string; untilOn: string | null };
+type Row = { id: string; name: string; unavailable: boolean; away?: Away[] };
+
+const awayOn = (p: Row, day: string) =>
+  p.away?.find(
+    (a) => a.fromOn <= day && (a.untilOn === null || a.untilOn >= day),
+  )?.label ?? null;
 
 /** Where a new session starts: everyone ticked as present, or nobody. */
 type Start = "all" | "none";
@@ -82,7 +89,8 @@ export function SessionForm({
   const [pending, startTransition] = useTransition();
 
   const isAbsent = (p: Row) =>
-    marks.get(p.id) ?? (start === "none" || p.unavailable);
+    marks.get(p.id) ??
+    (start === "none" || p.unavailable || awayOn(p, heldOn) !== null);
   const absent = players.filter(isAbsent).map((p) => p.id);
   const { shown, controls } = usePlayerSearch(players, isAbsent);
 
@@ -201,7 +209,14 @@ export function SessionForm({
                         : "border-border bg-surface"
                     }`}
                   >
-                    <span>{p.name}</span>
+                    <span className="min-w-0">
+                      {p.name}
+                      {awayOn(p, heldOn) && (
+                        <span className="ml-1.5 text-xs font-normal text-muted">
+                          · {awayOn(p, heldOn)}
+                        </span>
+                      )}
+                    </span>
                     <span aria-hidden>{out ? "✕" : "✓"}</span>
                     <span className="sr-only">
                       {out ? "frånvarande" : "närvarande"}

@@ -36,7 +36,10 @@ const STATUS_CLASS: Record<AssessPlayer["status"], string> = {
 };
 
 function normalize(text: string) {
-  return text.toLocaleLowerCase("sv").normalize("NFD").replace(/\p{Diacritic}/gu, "");
+  return text
+    .toLocaleLowerCase("sv")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "");
 }
 
 /**
@@ -73,9 +76,13 @@ export function AssessSearch({
   const listId = useId();
 
   const q = normalize(query.trim());
-  const left = players.filter((p) => p.status === "none" || p.status === "draft");
+  const left = players.filter(
+    (p) => p.status === "none" || p.status === "draft",
+  );
   const matches = q
-    ? players.filter((p) => normalize(p.fullName).includes(q) || (p.shirtNumber ?? "") === q)
+    ? players.filter(
+        (p) => normalize(p.fullName).includes(q) || (p.shirtNumber ?? "") === q,
+      )
     : left;
   const shown = matches.slice(0, MAX_SHOWN);
   const href = (p: AssessPlayer) => `/klubb/${clubId}/spelare/${p.id}`;
@@ -101,7 +108,11 @@ export function AssessSearch({
       e.preventDefault();
       if (!open) return setOpen(true);
       if (shown.length === 0) return;
-      setActive((i) => (e.key === "ArrowDown" ? (i + 1) % shown.length : (i - 1 + shown.length) % shown.length));
+      setActive((i) =>
+        e.key === "ArrowDown"
+          ? (i + 1) % shown.length
+          : (i - 1 + shown.length) % shown.length,
+      );
     } else if (e.key === "Enter" && open && shown[active]) {
       e.preventDefault();
       router.push(href(shown[active]));
@@ -124,7 +135,15 @@ export function AssessSearch({
           title={copy.label}
           className={ICON_BUTTON}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          >
             <circle cx="11" cy="11" r="6" />
             <path d="M20 20l-4.5-4.5" />
           </svg>
@@ -143,7 +162,9 @@ export function AssessSearch({
           aria-expanded={open}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={open && shown[active] ? `${listId}-${shown[active].id}` : undefined}
+          aria-activedescendant={
+            open && shown[active] ? `${listId}-${shown[active].id}` : undefined
+          }
           value={query}
           placeholder={copy.placeholder}
           onChange={(e) => {
@@ -159,8 +180,17 @@ export function AssessSearch({
           hidden={!open}
           className="absolute left-0 right-0 top-full z-40 mt-1 overflow-hidden rounded-lg border border-border bg-surface shadow-lg sm:left-auto sm:w-80"
         >
-          {!q && left.length > 0 && <p className="px-3 pt-2 text-xs font-semibold text-muted">{copy.left}</p>}
-          <ul id={listId} role="listbox" aria-label={copy.label} className="max-h-80 overflow-y-auto py-1">
+          {!q && left.length > 0 && (
+            <p className="px-3 pt-2 text-xs font-semibold text-muted">
+              {copy.left}
+            </p>
+          )}
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label={copy.label}
+            className="max-h-80 overflow-y-auto py-1"
+          >
             {shown.map((p, i) => (
               <li
                 key={p.id}
@@ -174,9 +204,15 @@ export function AssessSearch({
                   tabIndex={-1}
                   className={`flex min-h-11 items-center gap-2 px-3 text-sm ${i === active ? "bg-surface-muted" : ""}`}
                 >
-                  <span className="w-6 shrink-0 text-right font-mono text-xs text-muted">{p.shirtNumber ?? "–"}</span>
-                  <span className="min-w-0 flex-1 truncate font-medium">{p.fullName}</span>
-                  <span className={`shrink-0 rounded-full border px-2 text-xs leading-5 ${STATUS_CLASS[p.status]}`}>
+                  <span className="w-6 shrink-0 text-right font-mono text-xs text-muted">
+                    {p.shirtNumber ?? "–"}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {p.fullName}
+                  </span>
+                  <span
+                    className={`shrink-0 rounded-full border px-2 text-xs leading-5 ${STATUS_CLASS[p.status]}`}
+                  >
                     {copy.status[p.status]}
                   </span>
                 </Link>
@@ -194,7 +230,9 @@ export function AssessSearch({
         href={`/klubb/${clubId}/spelare`}
         className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
       >
-        {copy.progress.replace("{done}", String(done)).replace("{total}", String(total))}
+        {copy.progress
+          .replace("{done}", String(done))
+          .replace("{total}", String(total))}
       </Link>
       {addHref && (
         <Link
@@ -203,7 +241,15 @@ export function AssessSearch({
           title={copy.add}
           className={ICON_BUTTON}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
             <path d="M12 5v14M5 12h14" />
           </svg>
         </Link>
