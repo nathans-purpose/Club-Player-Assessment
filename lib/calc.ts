@@ -297,7 +297,7 @@ export function coverageStatus(c: Pick<Coverage, "strongCount" | "target">): Cov
 
 /** The status colours: lime, dark green, yellow, red (the scale's own steps). */
 export const COVERAGE_COLORS: Record<CoverageStatus, string> = {
-  over: "#B4E33D",
+  over: "#4EEB3D",
   met: "#43A35A",
   short: "#E9BD4C",
   missing: "#E2645C",
@@ -334,7 +334,7 @@ export function positionAttribute(
  * below OK, grey = OK, dark green = better than OK, lime = very good. Text on
  * every one of them is dark (--on-scale), so the number reads the same.
  */
-export const LEVEL_COLORS = ["#E2645C", "#E9BD4C", "#AEB5BB", "#43A35A", "#B4E33D"] as const;
+export const LEVEL_COLORS = ["#E2645C", "#E9BD4C", "#AEB5BB", "#43A35A", "#4EEB3D"] as const;
 
 /** The ends and the middle of the scale, for legends. */
 export const SCALE_COLORS = { low: LEVEL_COLORS[0], mid: LEVEL_COLORS[2], high: LEVEL_COLORS[4] } as const;

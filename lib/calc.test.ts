@@ -321,8 +321,8 @@ describe("rule 9: colour scale", () => {
     expect(scaleColor(0.25)).toBe("#E9BD4C");
     expect(scaleColor(0.5)).toBe("#AEB5BB");
     expect(scaleColor(0.7)).toBe("#43A35A");
-    expect(scaleColor(0.9)).toBe("#B4E33D");
-    expect(scaleColor(1)).toBe("#B4E33D");
+    expect(scaleColor(0.9)).toBe("#4EEB3D");
+    expect(scaleColor(1)).toBe("#4EEB3D");
     expect(scaleColor(-1)).toBe("#E2645C");
   });
 
