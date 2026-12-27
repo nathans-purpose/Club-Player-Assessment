@@ -139,6 +139,7 @@ export async function PlayerProfile({
         staff: t("profile.staff", "Staben"),
         total: t("profile.total", "Totalt"),
         yourScore: t("profile.yourScore", "Ditt betyg"),
+        edit: t("profile.edit", "Ändra"),
         ratingsInfo: t(
           "profile.ratingsSummary",
           "Siffran är snittet av alla ledares inskickade betyg, ditt inräknat, avrundat till heltal. Håll musen över den för att se ditt betyg, stabens och totalen med decimal. Tryck för att ändra ditt betyg.",

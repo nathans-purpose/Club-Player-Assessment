@@ -32,6 +32,7 @@ type Copy = PositionPickerCopy &
     | "you"
     | "total"
     | "yourScore"
+    | "edit"
     | "staff"
     | "ratingsInfo"
     | "legendKey"
@@ -192,7 +193,7 @@ export function ProfileView({
     });
 
   const ratingsPanel = (
-    <Panel className="order-2 lg:order-none" title={null}>
+    <Panel className="order-3 lg:order-none" title={null}>
       <div className="flex h-full flex-col gap-3">
         <div
           className={`grid flex-1 content-start gap-x-5 gap-y-4 ${
@@ -291,7 +292,8 @@ export function ProfileView({
         }
       >
         {/* Left: positions on the pitch, and how well the player fits each position. */}
-        <Panel className="order-3 lg:order-none" title={null}>
+        {/* On the phone the pitch comes first, then the ratings. */}
+        <Panel className="order-2 lg:order-none" title={null}>
           <PositionPicker
             positions={positions}
             value={state.positions}
@@ -563,6 +565,7 @@ function RatingRow({
   copy: Copy;
 }) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const wrap = useRef<HTMLLIElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -570,14 +573,18 @@ function RatingRow({
     if (!open) return;
     wrap.current?.querySelector<HTMLButtonElement>("[role='dialog'] [aria-pressed='true'], [role='dialog'] button")?.focus();
     const onPointer = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+      if (!wrap.current?.contains(e.target as Node)) {
+        setOpen(false);
+        setEditing(false);
+      }
     };
     document.addEventListener("pointerdown", onPointer);
     return () => document.removeEventListener("pointerdown", onPointer);
-  }, [open]);
+  }, [open, editing]);
 
   const close = () => {
     setOpen(false);
+    setEditing(false);
     trigger.current?.focus();
   };
 
@@ -659,29 +666,45 @@ function RatingRow({
               close();
             }
           }}
-          className="absolute right-0 top-full z-30 mt-1 flex w-64 flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-lg"
+          className={`absolute right-0 top-full z-30 mt-1 flex flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-lg ${
+            editing ? "w-[min(24rem,calc(100vw-2.5rem))]" : "w-56"
+          }`}
         >
           <p className="px-1 text-sm font-semibold">{row.name}</p>
           <div className="px-1">{split}</div>
           {row.editable ? (
             <>
-              <p className="px-1 text-xs text-muted">{copy.yourScore}</p>
-              <div className="grid grid-cols-5 gap-1">
-                {SCORES.map((score) => (
-                  <button
-                    key={score}
-                    type="button"
-                    aria-pressed={mine === score}
-                    onClick={() => {
-                      onChange(score);
-                      close();
-                    }}
-                    className={`grid min-h-11 place-items-center rounded-lg border border-border text-sm font-semibold hover:bg-surface-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary ${focusRing}`}
-                  >
-                    {score}
-                  </button>
-                ))}
-              </div>
+              {editing ? (
+                <>
+                  <p className="px-1 text-xs text-muted">{copy.yourScore}</p>
+                  {/* One row, lowest to highest: one press saves and the profile updates at once. */}
+                  <div className="flex gap-0.5">
+                    {SCORES.map((score) => (
+                      <button
+                        key={score}
+                        type="button"
+                        aria-pressed={mine === score}
+                        onClick={() => {
+                          onChange(score);
+                          close();
+                        }}
+                        className={`grid min-h-11 min-w-0 flex-1 place-items-center rounded-md text-sm font-semibold tabular-nums hover:bg-surface-muted aria-pressed:bg-primary aria-pressed:text-on-primary ${focusRing}`}
+                        style={mine === score ? undefined : { boxShadow: `inset 0 -3px 0 ${scaleColor((score - 1) / 9)}` }}
+                      >
+                        {score}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className={`min-h-11 rounded-lg bg-primary px-3 text-sm font-semibold text-on-primary ${focusRing}`}
+                >
+                  {copy.edit}
+                </button>
+              )}
               {topTeam.length > 0 && (
                 <p className="px-1 text-xs text-muted">
                   {copy.teamTop}: <span className="font-semibold text-foreground">{topTeam[0].score}</span>{" "}
