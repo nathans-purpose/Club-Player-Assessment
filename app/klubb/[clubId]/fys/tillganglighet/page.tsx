@@ -5,7 +5,14 @@ import { EditableText } from "@/components/text-edit";
 import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
-import { loadAbsences, loadAvailability, loadExpectedBack, loadHealthRecords, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
+import {
+  loadAbsences,
+  loadAvailability,
+  loadExpectedBack,
+  loadHealthRecords,
+  loadSquad,
+  requireStaffTab,
+} from "@/lib/staff-tabs/data";
 import { AVAILABILITY_LABELS } from "@/lib/staff-tabs/fitness";
 import { AbsencePanel } from "./absence-panel";
 import { type AvailabilityRow } from "./availability-list";
@@ -15,26 +22,41 @@ import { MedicalDesk } from "./medical-desk";
 
 export const metadata: Metadata = { title: `Tillgänglighet – ${APP_NAME}` };
 
-export default function AvailabilityPage({ params }: PageProps<"/klubb/[clubId]/fys/tillganglighet">) {
+export default function AvailabilityPage({
+  params,
+}: PageProps<"/klubb/[clubId]/fys/tillganglighet">) {
   return (
-    <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
+    <Suspense
+      fallback={
+        <p className="loading-note text-muted">
+          {t("common.loading", "Laddar …")}
+        </p>
+      }
+    >
       <Availability params={params} />
     </Suspense>
   );
 }
 
-async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/tillganglighet">, "params">) {
+async function Availability({
+  params,
+}: Pick<PageProps<"/klubb/[clubId]/fys/tillganglighet">, "params">) {
   const { clubId } = await params;
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const squad = await loadSquad(context.supabase, context.team.id, null);
   const ids = squad.map((p) => p.id);
-  if (context.access.writeAbsence) await context.supabase.rpc("purge_old_absences", { p_team_id: context.team.id });
+  if (context.access.writeAbsence)
+    await context.supabase.rpc("purge_old_absences", {
+      p_team_id: context.team.id,
+    });
   const [availability, expectedBack, absences, health] = await Promise.all([
     loadAvailability(context.supabase, ids),
     loadExpectedBack(context.supabase, ids),
     loadAbsences(context.supabase, ids, todayIso()),
-    context.access.health ? loadHealthRecords(context.supabase, context.team.id, ids) : null,
+    context.access.health
+      ? loadHealthRecords(context.supabase, context.team.id, ids)
+      : null,
   ]);
   const rows: AvailabilityRow[] = squad.map((p) => ({
     id: p.id,
@@ -42,21 +64,16 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
     status: availability.get(p.id) ?? "available",
     expectedBack: expectedBack.get(p.id) ?? null,
   }));
-  const absencePanel = (
-    <AbsencePanel
-      clubId={clubId}
-      canEdit={context.access.writeAbsence}
-      players={squad.map((p) => ({ id: p.id, name: p.fullName }))}
-      absences={absences}
-    />
-  );
-
   if (health) {
     return (
       <>
         <div>
           <div className="flex items-center gap-2">
-            <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.availability.title", "Tillgänglighet")} />
+            <EditableText
+              as="h1"
+              className="text-2xl font-semibold"
+              {...te("fitness.availability.title", "Tillgänglighet")}
+            />
             <InfoTip label={t("common.aboutPage", "Om sidan")}>
               <EditableText
                 as="p"
@@ -78,7 +95,6 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
             injuries: health.injuries.filter((i) => i.playerId === p.id),
           }))}
         />
-        {absencePanel}
       </>
     );
   }
@@ -87,7 +103,11 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
     <>
       <div>
         <div className="flex items-center gap-2">
-          <EditableText as="h1" className="text-2xl font-semibold" {...te("fitness.availability.title", "Tillgänglighet")} />
+          <EditableText
+            as="h1"
+            className="text-2xl font-semibold"
+            {...te("fitness.availability.title", "Tillgänglighet")}
+          />
           <InfoTip label={t("common.aboutPage", "Om sidan")}>
             <EditableText
               as="p"
@@ -108,10 +128,18 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
         info={
           <>
             <p>
-              <b>{AVAILABILITY_LABELS.available}</b>: {t("fitness.availability.available", "kan träna och spela fullt.")}{" "}
+              <b>{AVAILABILITY_LABELS.available}</b>:{" "}
+              {t(
+                "fitness.availability.available",
+                "kan träna och spela fullt.",
+              )}{" "}
               <b>{AVAILABILITY_LABELS.limited}</b>:{" "}
-              {t("fitness.availability.limited", "kan träna eller spela, men inte fullt. Tränaren pratar med medicinskt ansvarig om hur mycket.")}{" "}
-              <b>{AVAILABILITY_LABELS.unavailable}</b>: {t("fitness.availability.unavailable", "kan inte spela just nu.")}
+              {t(
+                "fitness.availability.limited",
+                "kan träna eller spela, men inte fullt. Tränaren pratar med medicinskt ansvarig om hur mycket.",
+              )}{" "}
+              <b>{AVAILABILITY_LABELS.unavailable}</b>:{" "}
+              {t("fitness.availability.unavailable", "kan inte spela just nu.")}
             </p>
             <p>
               {t(

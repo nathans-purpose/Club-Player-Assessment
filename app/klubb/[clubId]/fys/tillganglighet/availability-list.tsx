@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AVAILABILITY, AVAILABILITY_LABELS, type Availability } from "@/lib/staff-tabs/fitness";
+import {
+  AVAILABILITY,
+  AVAILABILITY_LABELS,
+  type Availability,
+} from "@/lib/staff-tabs/fitness";
 import { card } from "../../spelide/ui";
 import { setAvailability } from "../actions";
 import { shortDate } from "./dates";
@@ -12,7 +16,12 @@ const SELECTED: Record<Availability, string> = {
   unavailable: "aria-pressed:bg-scale-low aria-pressed:border-scale-low",
 };
 
-export type AvailabilityRow = { id: string; name: string; status: Availability; expectedBack: string | null };
+export type AvailabilityRow = {
+  id: string;
+  name: string;
+  status: Availability;
+  expectedBack: string | null;
+};
 
 export function AvailabilityList({
   clubId,
@@ -34,7 +43,9 @@ export function AvailabilityList({
   /** Ej spelbar or Begränsad pressed: open the absence card for the player (TJ, 2026-12-26). */
   onAway?: (id: string) => void;
 }) {
-  const [status, setStatus] = useState(() => new Map(players.map((p) => [p.id, p.status])));
+  const [status, setStatus] = useState(
+    () => new Map(players.map((p) => [p.id, p.status])),
+  );
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
 
@@ -69,14 +80,24 @@ export function AvailabilityList({
           {players.map((p) => {
             const current = status.get(p.id)!;
             const absent = away?.get(p.id) ?? null;
-            const shown: Availability = current === "available" && absent ? "unavailable" : current;
-            const back = current !== "available" && p.expectedBack ? `Tillbaka ca ${shortDate(p.expectedBack)}` : absent;
+            const shown: Availability =
+              current === "available" && absent ? "unavailable" : current;
+            const back =
+              current !== "available" && p.expectedBack
+                ? `Tillbaka ca ${shortDate(p.expectedBack)}`
+                : absent;
             return (
               <li
                 key={p.id}
                 className={`${onSelect ? "flex items-center justify-between gap-2 py-1.5 max-sm:flex-col max-sm:items-stretch" : "py-3"} ${selectedId === p.id ? "-mx-2 rounded-lg bg-surface-muted px-2" : ""}`}
               >
-                <div className={onSelect ? "min-w-0 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-2" : "flex items-baseline justify-between gap-2"}>
+                <div
+                  className={
+                    onSelect
+                      ? "min-w-0 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-2"
+                      : "flex items-baseline justify-between gap-2"
+                  }
+                >
                   {onSelect ? (
                     <button
                       type="button"
@@ -89,12 +110,22 @@ export function AvailabilityList({
                   ) : (
                     <p className="font-semibold">{p.name}</p>
                   )}
-                  {back && <span className={`shrink-0 text-muted ${onSelect ? "block text-xs" : "text-sm"}`}>{back}</span>}
+                  {back && (
+                    <span
+                      className={`shrink-0 text-muted ${onSelect ? "block text-xs" : "text-sm"}`}
+                    >
+                      {back}
+                    </span>
+                  )}
                 </div>
                 <div
                   role="group"
                   aria-label={`${p.name}: status`}
-                  className={onSelect ? "grid shrink-0 grid-cols-3 gap-1" : "mt-2 grid grid-cols-3 gap-2"}
+                  className={
+                    onSelect
+                      ? "grid shrink-0 grid-cols-3 gap-1"
+                      : "mt-2 grid grid-cols-3 gap-2"
+                  }
                 >
                   {AVAILABILITY.map((a) => (
                     <button

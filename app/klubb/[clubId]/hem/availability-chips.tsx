@@ -1,9 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react";
+import {
+  AnimatePresence,
+  LayoutGroup,
+  MotionConfig,
+  motion,
+} from "motion/react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { ABSENCE_LABELS, ABSENCE_REASONS, type AbsenceReason, type PlayerAvailability } from "@/lib/staff-tabs/absences";
+import {
+  ABSENCE_LABELS,
+  ABSENCE_REASONS,
+  type AbsenceReason,
+  type PlayerAvailability,
+} from "@/lib/staff-tabs/absences";
 import { AVAILABILITY_DOT, type Availability } from "@/lib/staff-tabs/fitness";
 import { saveQuickAvailability } from "../fys/actions";
 
@@ -16,7 +26,11 @@ import { saveQuickAvailability } from "../fys/actions";
 // status is the medical staff's and the admins', an absence (holiday, studies
 // …) the coaches', the sporting director's and the admins'.
 
-const LABEL: Record<Availability, string> = { available: "Spelbar", limited: "Osäker", unavailable: "Borta" };
+const LABEL: Record<Availability, string> = {
+  available: "Spelbar",
+  limited: "Osäker",
+  unavailable: "Borta",
+};
 const TINT: Record<Availability, string> = {
   available: "bg-scale-high/15",
   limited: "bg-scale-mid/25",
@@ -30,7 +44,22 @@ const PRESSED: Record<Availability, string> = {
 const SAVE_AFTER_MS = 2500;
 const spring = { type: "spring" as const, duration: 0.36, bounce: 0 };
 
-type Draft = { status: Availability; reason: AbsenceReason | null; untilOn: string; note: string; more: boolean };
+// "Skada" (TJ, 2026-12-27): a plain mark that the player is injured, no
+// details. It is the status Ej spelbar, so everyone else sees a red name
+// without a reason, as when the medical staff set it; the cause stays with them.
+type Reason = AbsenceReason | "injury";
+const REASON_LABEL: Record<Reason, string> = {
+  injury: "Skada",
+  ...ABSENCE_LABELS,
+};
+
+type Draft = {
+  status: Availability;
+  reason: Reason | null;
+  untilOn: string;
+  note: string;
+  more: boolean;
+};
 
 export function AvailabilityChips({
   clubId,
@@ -60,7 +89,11 @@ export function AvailabilityChips({
   return (
     <MotionConfig reducedMotion="user" transition={spring}>
       <LayoutGroup>
-        <motion.ul layout className="flex flex-wrap gap-1.5" aria-label="Alla spelare">
+        <motion.ul
+          layout
+          className="flex flex-wrap gap-1.5"
+          aria-label="Alla spelare"
+        >
           {players.map((p) =>
             p.id === openId && open ? (
               <Editor
@@ -74,8 +107,18 @@ export function AvailabilityChips({
                 onClose={() => setOpenId(null)}
               />
             ) : (
-              <motion.li layout key={p.id} className={`max-w-full rounded-full ${TINT[p.status]}`} data-status={p.status}>
-                <Chip player={p} detail={detail[p.id] ?? null} coming={coming[p.id] ?? null} onOpen={editable ? () => setOpenId(p.id) : undefined} />
+              <motion.li
+                layout
+                key={p.id}
+                className={`max-w-full rounded-full ${TINT[p.status]}`}
+                data-status={p.status}
+              >
+                <Chip
+                  player={p}
+                  detail={detail[p.id] ?? null}
+                  coming={coming[p.id] ?? null}
+                  onOpen={editable ? () => setOpenId(p.id) : undefined}
+                />
               </motion.li>
             ),
           )}
@@ -85,17 +128,35 @@ export function AvailabilityChips({
   );
 }
 
-function Chip({ player: p, detail, coming, onOpen }: { player: PlayerAvailability; detail: string | null; coming: string | null; onOpen?: () => void }) {
+function Chip({
+  player: p,
+  detail,
+  coming,
+  onOpen,
+}: {
+  player: PlayerAvailability;
+  detail: string | null;
+  coming: string | null;
+  onOpen?: () => void;
+}) {
   const inner = (
     <>
-      <span className={`size-2 shrink-0 rounded-full ${AVAILABILITY_DOT[p.status]}`} aria-hidden="true" />
+      <span
+        className={`size-2 shrink-0 rounded-full ${AVAILABILITY_DOT[p.status]}`}
+        aria-hidden="true"
+      />
       <span className="min-w-0 truncate font-medium">{p.name}</span>
       <span className="sr-only">, {LABEL[p.status].toLowerCase()}</span>
-      {detail && <span className="shrink-0 text-xs text-muted">· {detail}</span>}
-      {coming && <span className="shrink-0 text-xs text-muted">· {coming}</span>}
+      {detail && (
+        <span className="shrink-0 text-xs text-muted">· {detail}</span>
+      )}
+      {coming && (
+        <span className="shrink-0 text-xs text-muted">· {coming}</span>
+      )}
     </>
   );
-  const cls = "flex min-h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm";
+  const cls =
+    "flex min-h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm";
   return onOpen ? (
     <button
       type="button"
@@ -129,15 +190,18 @@ function Editor({
 }) {
   const start: Draft = {
     status: p.status,
-    reason: p.absence?.reason ?? null,
+    reason:
+      p.absence?.reason ?? (p.medical === "unavailable" ? "injury" : null),
     untilOn: p.absence?.untilOn ?? "",
     note,
-    more: Boolean(p.absence),
+    more: p.status === "unavailable",
   };
   // The medical staff's Borta or Osäker is theirs to change; a coach's Osäker is the coaches'.
   const locked = !canMedical && p.medical !== "available" && !p.setByCoach;
   const [draft, setDraft] = useState<Draft>(start);
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">(
+    "idle",
+  );
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const panel = useRef<HTMLLIElement>(null);
@@ -146,23 +210,31 @@ function Editor({
   const saved = useRef(JSON.stringify(payloadFor(start)));
 
   function payloadFor(d: Draft) {
-    // Borta with a reason is an absence; without one it is the medical status.
-    const asAbsence = canAbsence && d.status === "unavailable" && d.reason !== null;
-    // A coach may set Osäker and take it back; Ej spelbar stays the medical staff's.
-    const medical = canMedical
-      ? asAbsence
-        ? p.medical
-        : d.status
-      : !locked && d.status !== "unavailable"
-        ? d.status
-        : !locked && asAbsence
-          ? "available"
-          : p.medical;
+    const away = d.status === "unavailable";
+    const injury = away && d.reason === "injury";
+    // Borta with Semester, Plugg … is an absence; with Skada (or no reason, for
+    // the medical staff) it is the status Ej spelbar.
+    const asAbsence =
+      canAbsence && away && d.reason !== null && d.reason !== "injury";
+    const mayStatus = canMedical || !locked;
+    let medical: Availability = p.medical;
+    if (injury && mayStatus) medical = "unavailable";
+    else if (asAbsence) {
+      if (canMedical)
+        medical = p.medical === "unavailable" ? "available" : p.medical;
+      else if (!locked) medical = "available";
+    } else if (canMedical) medical = d.status;
+    else if (!locked && !away) medical = d.status;
     return {
       playerId: p.id,
       medical: medical !== p.medical ? medical : undefined,
       absence: asAbsence
-        ? { id: p.absence?.id ?? null, reason: d.reason!, untilOn: d.untilOn || null, note: d.note.trim() || null }
+        ? {
+            id: p.absence?.id ?? null,
+            reason: d.reason as AbsenceReason,
+            untilOn: d.untilOn || null,
+            note: d.note.trim() || null,
+          }
         : canAbsence && p.absence
           ? null
           : undefined,
@@ -230,6 +302,10 @@ function Editor({
 
   const options: Availability[] = ["available", "limited", "unavailable"];
   const shown: Availability = draft.status;
+  // The medical staff alone mark only Skada; those who record absences get every reason.
+  const reasons: Reason[] = canAbsence
+    ? ["injury", ...ABSENCE_REASONS]
+    : ["injury"];
   const away = shown === "unavailable";
 
   return (
@@ -243,9 +319,16 @@ function Editor({
       data-testid="availability-editor"
     >
       <motion.div layout="position" className="flex items-center gap-2">
-        <span className={`size-2.5 shrink-0 rounded-full ${AVAILABILITY_DOT[shown]}`} aria-hidden="true" />
+        <span
+          className={`size-2.5 shrink-0 rounded-full ${AVAILABILITY_DOT[shown]}`}
+          aria-hidden="true"
+        />
         <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
-        <span className="shrink-0 text-xs text-muted" role="status" aria-live="polite">
+        <span
+          className="shrink-0 text-xs text-muted"
+          role="status"
+          aria-live="polite"
+        >
           {state === "saving" ? "Sparar …" : state === "saved" ? "Sparat" : ""}
         </span>
       </motion.div>
@@ -256,7 +339,11 @@ function Editor({
         transition={{ duration: 0.2, delay: 0.08 }}
         className="mt-2 flex flex-col gap-2"
       >
-        <div role="group" aria-label={`${p.name}: tillgänglighet`} className={`grid gap-1 ${options.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+        <div
+          role="group"
+          aria-label={`${p.name}: tillgänglighet`}
+          className={`grid gap-1 ${options.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+        >
           {options.map((o) => (
             <button
               key={o}
@@ -268,7 +355,7 @@ function Editor({
                   status: o,
                   reason: o === "unavailable" ? draft.reason : null,
                   // Without the medical role, Borta needs a reason: show them at once.
-                  more: o === "unavailable" ? draft.more || !canMedical : false,
+                  more: o === "unavailable",
                 })
               }
               className={`peek min-h-9 rounded-lg border border-border bg-surface px-2 text-sm aria-pressed:font-semibold disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-primary-ink ${PRESSED[o]}`}
@@ -277,8 +364,10 @@ function Editor({
             </button>
           ))}
         </div>
-        {locked && <p className="text-xs text-muted">Satt av medicinskt ansvarig.</p>}
-        {away && canAbsence && !locked && !draft.more && (
+        {locked && (
+          <p className="text-xs text-muted">Satt av medicinskt ansvarig.</p>
+        )}
+        {away && !locked && !draft.more && (
           <button
             type="button"
             onClick={() => change({ more: true })}
@@ -287,16 +376,8 @@ function Editor({
             Lägg till anledning
           </button>
         )}
-        {away && !canAbsence && canMedical && (
-          <Link
-            href={`${base}/fys/tillganglighet`}
-            className="self-start rounded-lg px-1 py-1 text-sm font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
-          >
-            Skada eller sjukdom
-          </Link>
-        )}
         <AnimatePresence initial={false}>
-          {away && canAbsence && !locked && draft.more && (
+          {away && !locked && draft.more && (
             <motion.div
               key="more"
               initial={{ opacity: 0, height: 0 }}
@@ -305,38 +386,57 @@ function Editor({
               className="overflow-hidden"
             >
               <div className="flex flex-col gap-2 rounded-xl bg-surface/80 p-2">
-                <div role="group" aria-label="Anledning" className="flex flex-wrap gap-1">
-                  {ABSENCE_REASONS.map((r) => (
+                <div
+                  role="group"
+                  aria-label="Anledning"
+                  className="flex flex-wrap gap-1"
+                >
+                  {reasons.map((r) => (
                     <button
                       key={r}
                       type="button"
                       aria-pressed={draft.reason === r}
-                      onClick={() => change({ reason: draft.reason === r ? null : r })}
+                      onClick={() =>
+                        change({ reason: draft.reason === r ? null : r })
+                      }
                       className="peek w-auto min-h-8 rounded-full border border-border bg-surface px-3 text-sm aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-on-primary focus-visible:outline-2 focus-visible:outline-primary-ink"
                     >
-                      {ABSENCE_LABELS[r]}
+                      {REASON_LABEL[r]}
                     </button>
                   ))}
                 </div>
-                <label className="flex items-center gap-2 text-sm">
-                  <span className="shrink-0 text-muted">Till och med</span>
-                  <input
-                    type="date"
-                    value={draft.untilOn}
-                    min={new Date().toLocaleDateString("sv-SE")}
-                    onChange={(e) => change({ untilOn: e.target.value })}
-                    className="min-h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-sm"
-                  />
-                </label>
-                <input
-                  type="text"
-                  value={draft.note}
-                  maxLength={140}
-                  onChange={(e) => change({ note: e.target.value })}
-                  placeholder="Kort text, inte om skador eller sjukdom"
-                  aria-label="Kort text. Syns bara för tränare, sportchef och admin. Skriv inte om skador eller sjukdom."
-                  className="min-h-9 rounded-lg border border-border bg-surface px-2 text-sm"
-                />
+                {draft.reason === "injury" ? (
+                  canMedical && (
+                    <Link
+                      href={`${base}/fys/tillganglighet`}
+                      className="self-start rounded-lg px-1 py-1 text-sm font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
+                    >
+                      Fyll i skadan
+                    </Link>
+                  )
+                ) : (
+                  <>
+                    <label className="flex items-center gap-2 text-sm">
+                      <span className="shrink-0 text-muted">Till och med</span>
+                      <input
+                        type="date"
+                        value={draft.untilOn}
+                        min={new Date().toLocaleDateString("sv-SE")}
+                        onChange={(e) => change({ untilOn: e.target.value })}
+                        className="min-h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-sm"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={draft.note}
+                      maxLength={140}
+                      onChange={(e) => change({ note: e.target.value })}
+                      placeholder="Kort text, inte om skador eller sjukdom"
+                      aria-label="Kort text. Syns bara för tränare, sportchef och admin. Skriv inte om skador eller sjukdom."
+                      className="min-h-9 rounded-lg border border-border bg-surface px-2 text-sm"
+                    />
+                  </>
+                )}
               </div>
             </motion.div>
           )}
