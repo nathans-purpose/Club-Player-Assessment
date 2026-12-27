@@ -7,9 +7,9 @@ import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
 import { loadAbsences, loadAvailability, loadExpectedBack, loadHealthRecords, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
 import { AVAILABILITY_LABELS } from "@/lib/staff-tabs/fitness";
-import { card } from "../../spelide/ui";
 import { AbsencePanel } from "./absence-panel";
-import { AvailabilityList, type AvailabilityRow } from "./availability-list";
+import { type AvailabilityRow } from "./availability-list";
+import { AvailabilityWorkspace } from "./availability-workspace";
 import { todayIso } from "./dates";
 import { MedicalDesk } from "./medical-desk";
 
@@ -99,44 +99,29 @@ async function Availability({ params }: Pick<PageProps<"/klubb/[clubId]/fys/till
           </InfoTip>
         </div>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,28rem)_1fr]">
-        <AvailabilityList
-          clubId={clubId}
-          readOnly={!context.access.writeAvailability}
-          players={rows}
-        />
-        <div className="flex flex-col gap-4">
-          {absencePanel}
-          <section aria-labelledby="meaning" className={card}>
-            <h2 id="meaning" className="text-lg font-semibold">
-              {t("fitness.availability.meaning", "Vad betyder statusen?")}
-            </h2>
-            <ul className="mt-2 flex flex-col gap-2 text-sm">
-              <li>
-                <b>{AVAILABILITY_LABELS.available}</b>: {t("fitness.availability.available", "kan träna och spela fullt.")}
-              </li>
-              <li>
-                <b>{AVAILABILITY_LABELS.limited}</b>:{" "}
-                {t("fitness.availability.limited", "kan träna eller spela, men inte fullt. Tränaren pratar med medicinskt ansvarig om hur mycket.")}
-              </li>
-              <li>
-                <b>{AVAILABILITY_LABELS.unavailable}</b>: {t("fitness.availability.unavailable", "kan inte spela just nu.")}
-              </li>
-            </ul>
-          </section>
-          <section aria-labelledby="not-stored" className={card}>
-            <h2 id="not-stored" className="text-lg font-semibold">
-              {t("fitness.availability.reasonTitle", "Varför en spelare är borta")}
-            </h2>
-            <p className="mt-1 text-sm text-muted">
+      <AvailabilityWorkspace
+        clubId={clubId}
+        readOnly={!context.access.writeAvailability}
+        canEditAbsence={context.access.writeAbsence}
+        rows={rows}
+        absences={absences}
+        info={
+          <>
+            <p>
+              <b>{AVAILABILITY_LABELS.available}</b>: {t("fitness.availability.available", "kan träna och spela fullt.")}{" "}
+              <b>{AVAILABILITY_LABELS.limited}</b>:{" "}
+              {t("fitness.availability.limited", "kan träna eller spela, men inte fullt. Tränaren pratar med medicinskt ansvarig om hur mycket.")}{" "}
+              <b>{AVAILABILITY_LABELS.unavailable}</b>: {t("fitness.availability.unavailable", "kan inte spela just nu.")}
+            </p>
+            <p>
               {t(
                 "fitness.availability.reason",
-                "Medicinskt ansvarig kan fylla i skada eller sjukdom. Bara medicinskt ansvariga ser det, inte tränare eller admins. Hälsouppgifter har ett starkare skydd i dataskyddslagen (GDPR), och många spelare är under 18.",
+                "Medicinskt ansvarig och admins sätter statusen vid skada eller sjukdom. Orsaken ser bara medicinskt ansvariga, inte tränare eller admins. Hälsouppgifter har ett starkare skydd i dataskyddslagen (GDPR), och många spelare är under 18.",
               )}
             </p>
-          </section>
-        </div>
-      </div>
+          </>
+        }
+      />
     </>
   );
 }
