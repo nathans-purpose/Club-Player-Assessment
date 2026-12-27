@@ -31,7 +31,8 @@ export async function signInHere(page: Page, email: string) {
   // Supabase allows one email per address per second; the mobile and desktop
   // runs share the seeded accounts, so retry once after a rate-limit message.
   await expect(async () => {
-    await page.getByRole("button", { name: "Skicka inloggningslänk" }).click();
+    // With the password left empty, "Logga in" emails a sign-in link.
+    await page.getByRole("button", { name: "Logga in", exact: true }).click();
     await expect(page.getByText("Kolla din e-post")).toBeVisible({ timeout: 2000 });
   }).toPass({ intervals: [1500], timeout: 10_000 });
   await page.goto(await newMagicLink(email, seen));

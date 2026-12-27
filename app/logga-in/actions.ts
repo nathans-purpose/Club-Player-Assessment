@@ -7,7 +7,13 @@ import { safeNextPath } from "@/lib/safe-redirect";
 import { siteOrigin } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
 
-export type MagicLinkState = { status: "idle" | "sent" | "error"; message?: string; email?: string };
+export type MagicLinkState = {
+  status: "idle" | "sent" | "error";
+  message?: string;
+  email?: string;
+  /** Which field the error is about; "password" also offers a sign-in link instead. */
+  field?: "email" | "password";
+};
 
 async function callbackUrl(next: string) {
   const url = new URL("/auth/callback", await siteOrigin());
@@ -16,10 +22,10 @@ async function callbackUrl(next: string) {
 }
 
 /**
- * The email form has two submit buttons: "Logga in" signs in with the
- * password, "Skicka inloggningslänk" emails a magic link and ignores it. With
- * the password left empty, "Logga in" (and Enter) also sends a link, so people
- * without a password keep signing in the way they always have.
+ * "Logga in" signs in with the password. With the password left empty it (and
+ * Enter) emails a sign-in link instead, so people without a password still get
+ * in. After a wrong password the form offers "Skicka inloggningslänk i
+ * stället", which submits with intent "link" and ignores the password.
  */
 export async function signInWithEmail(prev: MagicLinkState, formData: FormData): Promise<MagicLinkState> {
   if (formData.get("intent") === "password" && formData.get("password")) return signInWithPassword(formData);
@@ -32,7 +38,7 @@ async function signInWithPassword(formData: FormData): Promise<MagicLinkState> {
   const next = String(formData.get("next") ?? "/");
 
   if (!isValidEmail(email)) {
-    return { status: "error", message: "Skriv en giltig e-postadress.", email };
+    return { status: "error", message: "Skriv en giltig e-postadress.", email, field: "email" };
   }
 
   const supabase = await createClient();
@@ -43,8 +49,9 @@ async function signInWithPassword(formData: FormData): Promise<MagicLinkState> {
       message:
         error.status === 429
           ? "För många försök. Vänta en stund och försök igen."
-          : "Fel e-postadress eller lösenord. Har du inget lösenord än? Skicka en inloggningslänk och välj ett lösenord under Mitt konto.",
+          : "Fel e-postadress eller lösenord. Vi kan mejla en inloggningslänk i stället.",
       email,
+      field: error.status === 429 ? undefined : "password",
     };
   }
   if (data.user && (await needsName(supabase, data.user.id))) redirect(namePath(safeNextPath(next)));
@@ -56,7 +63,7 @@ export async function sendMagicLink(_prev: MagicLinkState, formData: FormData): 
   const next = String(formData.get("next") ?? "/");
 
   if (!isValidEmail(email)) {
-    return { status: "error", message: "Skriv en giltig e-postadress.", email };
+    return { status: "error", message: "Skriv en giltig e-postadress.", email, field: "email" };
   }
 
   const supabase = await createClient();
