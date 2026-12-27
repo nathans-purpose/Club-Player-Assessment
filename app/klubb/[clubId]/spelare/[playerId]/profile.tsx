@@ -75,23 +75,6 @@ export async function PlayerProfile({
   const sessions = trainingOn ? await loadSessions(supabase, team.id, since, until) : null;
 
   const assessments = rows ?? [];
-  const others = assessments.filter((a) => a.leader_id !== userId);
-  const anonymous = club.anonymousLeaderView;
-  const { data: profiles } =
-    anonymous || others.length === 0
-      ? { data: [] }
-      : await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .in(
-            "id",
-            others.map((a) => a.leader_id),
-          );
-  const nameOf = (leaderId: string) => {
-    const p = profiles?.find((x) => x.id === leaderId);
-    return p?.full_name || t("combined.leader", "Ledare");
-  };
-
   const squadGroup = player.squad_group as SquadGroup | null;
   const profile = categories.profile;
   const groups = profile
@@ -126,9 +109,6 @@ export async function PlayerProfile({
       others={othersStats(assessments, userId)}
       positions={positions}
       phases={phases}
-      comments={others
-        .filter((a) => a.comment)
-        .map((a) => ({ by: anonymous ? null : nameOf(a.leader_id), text: a.comment as string }))}
       tiles={{
         availability: status ? t(`availability.${status}`, AVAILABILITY_LABELS[status]) : null,
         availabilityCode: status,
@@ -150,11 +130,6 @@ export async function PlayerProfile({
         back: t("profile.back", "Tillbaka till truppen"),
         more: t("profile.more", "Fler val"),
         addSave: t("profile.addSave", "Spara"),
-        positions: t("profile.positions", "Dina positioner"),
-        positionsInfo: t(
-          "profile.positionsInfo",
-          "Tryck på en position för att ändra hur bra den funkar för spelaren. Färgen visar din nivå.",
-        ),
         fitTitle: t("profile.fitTitle", "Passar identiteten"),
         fitInfo: t(
           "profile.fitInfo",
@@ -162,9 +137,12 @@ export async function PlayerProfile({
         ),
         you: t("profile.you", "Du"),
         staff: t("profile.staff", "Staben"),
+        total: t("profile.total", "Totalt"),
+        yourScore: t("profile.yourScore", "Ditt betyg"),
+        edit: t("profile.edit", "Ändra"),
         ratingsInfo: t(
-          "profile.ratingsInfo",
-          "Din siffra är den färgade. Tryck på den för att ändra. Staben är snittet av alla ledares inskickade bedömningar, din inräknad.",
+          "profile.ratingsSummary",
+          "Siffran är snittet av alla ledares inskickade betyg, ditt inräknat, avrundat till heltal. Håll musen över den för att se ditt betyg, stabens och totalen med decimal. Tryck för att ändra ditt betyg.",
         ),
         legendKey: t("profile.legendKey", "Viktigt"),
         legendGood: t("profile.legendGood", "Bra att ha"),
@@ -174,10 +152,6 @@ export async function PlayerProfile({
         notRated: t("profile.notRated", "inte bedömd"),
         notYours: t("profile.notYours", "Din roll i staben bedömer inte den här egenskapen."),
         teamTop: t("card.scale.team", "Högst i laget"),
-        yourComment: t("profile.yourComment", "Din kommentar"),
-        commentPlaceholder: t("profile.commentPlaceholder", "Skriv en kommentar om spelaren …"),
-        staffComments: t("profile.staffComments", "Stabens kommentarer"),
-        noComments: t("profile.noComments", "Inga kommentarer än."),
         availability: t("profile.availability", "Tillgänglig"),
         availabilityNone: t("profile.availabilityNone", "Inte registrerat"),
         form: t("profile.form", "Form"),

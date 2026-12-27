@@ -114,7 +114,7 @@ test("a new club signs up, imports its squad, invites a leader, assesses and see
     .first()
     .click();
   // A submitted player opens as the profile, which links to the combined view.
-  await expect(leader.getByText("Dina positioner")).toBeVisible();
+  await expect(leader.getByRole("group", { name: "Planen, välj positioner" })).toBeVisible();
   await leader.getByRole("button", { name: "Fler val" }).click();
   await leader.getByRole("menuitem", { name: "Samlad bedömning" }).click();
   await expect(leader.getByText("Du: 9").first()).toBeVisible();

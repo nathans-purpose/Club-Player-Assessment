@@ -10,6 +10,7 @@ import {
   ATTRIBUTE_GROUPS,
   ATTRIBUTE_KEYS,
   ATTRIBUTES,
+  appliesTo,
   type AttributeGroup,
   type AttributeKey,
   type Importance,
@@ -99,28 +100,30 @@ export function profileColumns(input: {
   if (profile && POSITION_GROUPS.some((g) => Object.keys(profile[g]).length > 0)) {
     const wanted = group ? profile[group] : {};
     const rateAs = group ?? "CM";
-    const shown = new Set<AttributeKey>([
-      ...(Object.keys(wanted) as AttributeKey[]),
-      ...[...scored].filter(isAttributeRatingKey).map((k) => k.slice(ATTRIBUTE_PREFIX.length) as AttributeKey),
-    ]);
+    const scoredKeys = new Set(
+      [...scored].filter(isAttributeRatingKey).map((k) => k.slice(ATTRIBUTE_PREFIX.length) as AttributeKey),
+    );
+    // Every attribute the position is rated on is listed (TJ 2026-12-27), so the
+    // profile reads as one complete, tight table: the requirement profile's
+    // first, then the rest with a dash until someone rates them. A score that
+    // exists is never hidden, even on an attribute the position leaves out.
+    const rank = (k: AttributeKey) => (wanted[k] === 3 ? 0 : wanted[k] === 2 ? 1 : scoredKeys.has(k) ? 2 : 3);
     return ATTRIBUTE_GROUPS.flatMap((attributeGroup: AttributeGroup) => {
-      const keys = ATTRIBUTE_KEYS.filter((k) => ATTRIBUTES[k].group === attributeGroup);
+      const keys = ATTRIBUTE_KEYS.filter(
+        (k) => ATTRIBUTES[k].group === attributeGroup && (appliesTo(k, rateAs) || k in wanted || scoredKeys.has(k)),
+      );
       const rows = keys
-        .filter((k) => shown.has(k))
-        .map((k) => ({
+        .map((k, i) => ({ k, i }))
+        .sort((a, b) => rank(a.k) - rank(b.k) || a.i - b.i)
+        .map(({ k }) => ({
           key: attributeRatingKey(k),
           name: ATTRIBUTES[k].name,
           question: ATTRIBUTES[k].question,
           importance: wanted[k] ?? null,
           editable: mayRate(area),
         }));
-      // Goalkeeping only for a goalkeeper, or where someone has scored it.
-      if (attributeGroup === "goalkeeping" && rateAs !== "GK" && rows.length === 0) return [];
-      const addable = keys
-        .filter((k) => !shown.has(k) && mayRate(area))
-        .map((k) => ({ key: attributeRatingKey(k), name: ATTRIBUTES[k].name }));
-      if (rows.length === 0 && addable.length === 0) return [];
-      return [{ id: attributeGroup, title: ATTRIBUTE_GROUP_LABELS[attributeGroup], rows, addable }];
+      if (rows.length === 0) return [];
+      return [{ id: attributeGroup, title: ATTRIBUTE_GROUP_LABELS[attributeGroup], rows, addable: [] }];
     });
   }
 

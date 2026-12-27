@@ -45,20 +45,37 @@ describe("othersStats and staffScore", () => {
 });
 
 describe("profileColumns", () => {
-  it("groups the position's attributes and anything scored, and marks importance", () => {
+  it("lists every attribute of the position, the requirement profile's first, then scored, then the rest", () => {
     const columns = profileColumns({ profile, form: [], group: "CM", area: null, scored: new Set(["attr:speed"]) });
     expect(columns.map((c) => c.id)).toEqual(["technique", "game", "physical"]);
     const game = columns.find((c) => c.id === "game")!;
-    expect(game.rows.map((r) => [r.key, r.importance])).toEqual([
+    expect(game.rows.slice(0, 2).map((r) => [r.key, r.importance])).toEqual([
       ["attr:vision", 3],
       ["attr:work_rate", 2],
     ]);
+    expect(game.rows.some((r) => r.key === "attr:pressing" && r.importance === null)).toBe(true);
     expect(columns.find((c) => c.id === "physical")!.rows[0]).toMatchObject({ key: "attr:speed", importance: null });
-    expect(game.addable.some((a) => a.key === "attr:pressing")).toBe(true);
+    expect(columns.flatMap((c) => c.addable)).toEqual([]);
   });
 
-  it("shows goalkeeping for a goalkeeper only", () => {
-    expect(profileColumns({ profile, form: [], group: "GK", area: null, scored: new Set() }).map((c) => c.id)).toContain(
+  it("gives a goalkeeper the goalkeeping attributes but not the outfield ones they cover", () => {
+    const columns = profileColumns({ profile, form: [], group: "GK", area: null, scored: new Set() });
+    expect(columns.map((c) => c.id)).toContain("goalkeeping");
+    const keys = columns.flatMap((c) => c.rows.map((r) => r.key));
+    expect(keys).toContain("attr:gk_feet");
+    expect(keys).not.toContain("attr:passing_short");
+    expect(keys).toContain("attr:speed");
+  });
+
+  it("keeps an existing score on an attribute the position leaves out", () => {
+    const outfield = profileColumns({ profile, form: [], group: "CM", area: null, scored: new Set(["attr:gk_feet"]) });
+    expect(outfield.flatMap((c) => c.rows.map((r) => r.key))).toContain("attr:gk_feet");
+    const keeper = profileColumns({ profile, form: [], group: "GK", area: null, scored: new Set(["attr:passing_long"]) });
+    expect(keeper.flatMap((c) => c.rows.map((r) => r.key))).toContain("attr:passing_long");
+  });
+
+  it("leaves goalkeeping out for an outfield player", () => {
+    expect(profileColumns({ profile, form: [], group: "CM", area: null, scored: new Set() }).map((c) => c.id)).not.toContain(
       "goalkeeping",
     );
   });
