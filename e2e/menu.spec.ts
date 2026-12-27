@@ -60,8 +60,14 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await day.getByRole("button", { name: "Spara", exact: true }).click();
   await expect(day).toBeHidden();
   await page.locator('[role="gridcell"][aria-current="date"] > button').click();
-  await expect(day.getByRole("button", { name: /18:00\s*Testmotståndet IF/ })).toBeVisible();
-  await day.getByRole("button", { name: "Stäng" }).click();
+  await day.getByRole("button", { name: /18:00\s*Testmotståndet IF/ }).click();
+  // "Öppna sidan" leaves Kalender with its dialog open; the next page must still take clicks (TJ, 2026-12-27).
+  await day.getByRole("link", { name: "Öppna sidan" }).click();
+  await expect(page).toHaveURL(/\/matcher\/[0-9a-f-]+$/);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await openClubMenu(page);
+  await page.getByRole("navigation", { name: "Klubbens sidor" }).getByRole("link", { name: /^Hem/ }).click();
+  await expect(page).toHaveURL(/\/hem$/);
 
   await openClubMenu(page);
   const nav = page.getByRole("navigation", { name: "Klubbens sidor" });

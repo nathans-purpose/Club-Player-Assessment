@@ -42,6 +42,12 @@ export function QuickView({
       dialog.close();
     }
   }, [state]);
+  // A modal dialog left open would lock the next page: Next keeps the page it
+  // leaves in the document, hidden, and runs this cleanup when it does.
+  useEffect(() => {
+    const dialog = ref.current;
+    return () => dialog?.close();
+  }, []);
 
   const players = (state?.playerIds ?? [])
     .map((id) => overview.players.find((p) => p.id === id))

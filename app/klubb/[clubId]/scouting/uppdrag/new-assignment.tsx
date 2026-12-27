@@ -93,6 +93,10 @@ export function NewAssignment({
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
+  useEffect(() => {
+    const d = dialog.current;
+    return () => d?.close();
+  }, []);
 
   // Pages stay mounted in the background (cacheComponents): start blank each time.
   function reset() {

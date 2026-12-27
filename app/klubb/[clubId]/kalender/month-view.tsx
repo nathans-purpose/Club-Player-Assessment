@@ -291,6 +291,12 @@ function CalendarDialog({
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
+  // A modal dialog left open would lock the next page: Next keeps the page it
+  // leaves in the document, hidden, and runs this cleanup when it does.
+  useEffect(() => {
+    const d = ref.current;
+    return () => d?.close();
+  }, []);
 
   const day = open ? days.find((d) => d.date === open.date) : undefined;
   const close = () => onChange(null);
