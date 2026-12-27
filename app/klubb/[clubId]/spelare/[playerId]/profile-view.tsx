@@ -697,15 +697,20 @@ function RatingRow({
                   </div>
                 </>
               ) : (
+                // Discreet on purpose (TJ): the ratings are the point; this is only for a quick fix.
+                // The visible text is tiny; the touch area stays 44 px high.
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
-                  className={`min-h-11 rounded-lg bg-primary px-3 text-sm font-semibold text-on-primary ${focusRing}`}
+                  className={`-my-2 inline-flex min-h-11 items-center gap-1 self-end rounded px-1 text-[11px] text-muted hover:text-foreground ${focusRing}`}
                 >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
                   {copy.edit}
                 </button>
               )}
-              {topTeam.length > 0 && (
+              {editing && topTeam.length > 0 && (
                 <p className="px-1 text-xs text-muted">
                   {copy.teamTop}: <span className="font-semibold text-foreground">{topTeam[0].score}</span>{" "}
                   {topTeam
@@ -726,7 +731,7 @@ function RatingRow({
                   onChange(null);
                   close();
                 }}
-                className={`min-h-11 flex-1 rounded-lg px-2 text-left text-sm text-danger hover:bg-surface-muted ${focusRing}`}
+                className={`min-h-11 flex-1 rounded-lg px-2 text-left text-xs text-danger hover:bg-surface-muted ${focusRing}`}
               >
                 {copy.remove}
               </button>
@@ -734,7 +739,7 @@ function RatingRow({
             <button
               type="button"
               onClick={close}
-              className={`min-h-11 flex-1 rounded-lg px-2 text-left text-sm text-muted hover:bg-surface-muted ${focusRing}`}
+              className={`min-h-11 flex-1 rounded-lg px-2 text-left text-xs text-muted hover:bg-surface-muted ${focusRing}`}
             >
               {copy.close}
             </button>
