@@ -86,10 +86,22 @@ export function HomeTile({
       onClick={openPage}
       className={`card card-glow relative flex min-w-0 flex-col gap-2 p-3 ${bare ? "sm:p-2" : "sm:gap-3 sm:p-4"} ${
         whole
-          ? "transition-[box-shadow,transform] duration-200 sm:cursor-pointer sm:hover:-translate-y-px sm:hover:shadow-lg has-[[data-tile-link]:focus-visible]:outline-2 has-[[data-tile-link]:focus-visible]:outline-offset-2 has-[[data-tile-link]:focus-visible]:outline-primary-ink motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          ? "transition-[box-shadow,transform] duration-200 sm:cursor-pointer sm:hover:-translate-y-px sm:hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           : ""
       }`}
     >
+      {whole && (
+        // The keyboard's and screen reader's way to the page: it covers the
+        // whole tile (so its ring is the tile's) but lets presses through to
+        // the parts below; a press on the tile itself is handled above.
+        <Link
+          href={href}
+          data-tile-link
+          className="pointer-events-none absolute inset-0 z-[1] rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink max-sm:hidden"
+        >
+          <span className="sr-only">{`${title}: ${linkLabel}`}</span>
+        </Link>
+      )}
       <div className={`relative flex flex-col gap-1.5 max-sm:flex-1 sm:gap-0 ${bare ? "sm:static" : ""}`}>
         <div className={`flex items-center justify-between gap-2 sm:gap-3 ${bare ? "sm:absolute sm:top-3 sm:right-3 sm:z-10" : ""}`}>
           <div className={`flex min-w-0 items-center gap-1.5 sm:gap-2.5 ${bare ? "sm:sr-only" : ""}`}>
@@ -109,11 +121,7 @@ export function HomeTile({
               )}
             </h2>
           </div>
-          {whole ? (
-            <Link href={href} data-tile-link className="sr-only max-sm:hidden">
-              {`${title}: ${linkLabel}`}
-            </Link>
-          ) : bare ? null /* The whole tile is the picture: its parts open on a press. */ : (
+          {whole ? null : bare ? null /* The whole tile is the picture: its parts open on a press. */ : (
             <Link
               href={href}
               className="-my-2 hidden min-h-11 items-center gap-1 rounded-full px-2 text-[13px] font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink sm:inline-flex"
