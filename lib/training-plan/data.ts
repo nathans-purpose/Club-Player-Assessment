@@ -35,15 +35,3 @@ export async function loadPlan(
     .maybeSingle();
   return data ? planFromRow(data as PlanRow) : null;
 }
-
-/**
- * The plan to open first: the next one from today, else the latest one.
- * Plans are sorted newest first.
- */
-export function pickPlan(
-  plans: TrainingPlan[],
-  today: string,
-): TrainingPlan | null {
-  const upcoming = plans.filter((p) => p.heldOn >= today);
-  return upcoming.at(-1) ?? plans[0] ?? null;
-}

@@ -1,11 +1,16 @@
 "use server";
 
 import { loadPlayerAvailability } from "@/lib/staff-tabs/data";
-
 import { revalidatePath } from "next/cache";
 import { isUuid, loadClubContext } from "@/lib/assessment/data";
 import { copyParts, emptyPart } from "@/lib/training-plan/model";
 import { planInput, readParts } from "@/lib/training-plan/parse";
+import { parseMonth } from "@/lib/calendar/month";
+import {
+  loadPlanMonth,
+  type PlanCalendarMonth,
+} from "@/lib/training-plan/calendar";
+import { todayIso } from "@/lib/training-plan/model";
 
 export type ActionResult =
   { ok: true; id?: string } | { ok: false; message: string };
@@ -61,6 +66,7 @@ export async function createTrainingPlan(
   clubId: string,
   heldOn: string,
   copyOf?: string,
+  startsAt?: string | null,
 ): Promise<ActionResult> {
   const context = await loadClubContext(clubId);
   if (!context?.team) return failure(SIGNED_OUT);
@@ -73,7 +79,7 @@ export async function createTrainingPlan(
     parts: unknown;
   } = {
     title: "",
-    starts_at: null,
+    starts_at: startsAt && /^\d{2}:\d{2}$/.test(startsAt) ? startsAt : null,
     expected_players: null,
     parts: [emptyPart()],
   };
@@ -135,4 +141,14 @@ export async function deleteTrainingPlan(
   if (!count) return failure(NO_RIGHTS);
   revalidatePath(`/klubb/${clubId}/fys/plan`);
   return { ok: true };
+}
+
+/** A month of the calendar that opens on Nytt pass. */
+export async function loadTrainingPlanMonth(
+  clubId: string,
+  month: string,
+): Promise<PlanCalendarMonth | null> {
+  const context = await loadClubContext(clubId);
+  if (!context?.team || !parseMonth(month)) return null;
+  return loadPlanMonth(context, clubId, month, todayIso());
 }

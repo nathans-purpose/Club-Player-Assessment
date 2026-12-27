@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { usePlayerSearch } from "@/components/player-search";
 import type { EditorPlayer } from "./plan-editor";
 
 /**
@@ -28,6 +29,7 @@ export function AttendanceDialog({
   const titleId = useId();
   const away = new Set(absent);
   const here = players.filter((p) => !away.has(p.id)).length;
+  const { shown, controls } = usePlayerSearch<EditorPlayer>(players, (p) => away.has(p.id));
 
   useEffect(() => {
     const dialog = ref.current;
@@ -89,8 +91,13 @@ export function AttendanceDialog({
             </button>
           </div>
         )}
-        <ul className="flex flex-col overflow-y-auto px-2 py-2">
-          {players.map((p) => {
+        {/* Search and filter (TJ, 2026-12-26). */}
+        <div className="px-4 pt-3">{controls}</div>
+        <ul className="flex min-h-[12rem] flex-col overflow-y-auto px-2 py-2">
+          {shown.length === 0 && (
+            <li className="px-2 py-3 text-sm text-muted">Ingen spelare</li>
+          )}
+          {shown.map((p) => {
             const there = !away.has(p.id);
             return (
               <li key={p.id}>

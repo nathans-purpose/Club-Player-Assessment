@@ -76,6 +76,7 @@ import {
   saveTrainingPlan,
 } from "./actions";
 import { AttendanceDialog } from "./attendance-dialog";
+import { PlanCalendarDialog } from "./plan-calendar";
 
 export type EditorPlayer = PlanPlayer & { short: string; unavailable: boolean };
 type PlanSummary = Pick<TrainingPlan, "id" | "heldOn" | "startsAt" | "title">;
@@ -145,6 +146,7 @@ export function PlanEditor({
     message?: string;
   }>({ kind: "idle" });
   const [attendanceOpen, setAttendanceOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [newDay, setNewDay] = useState(today);
   const [pending, startTransition] = useTransition();
@@ -291,7 +293,7 @@ export function PlanEditor({
           onPick={(id) => router.push(`/klubb/${clubId}/fys/plan?pass=${id}`)}
           onChange={(fn) => change(fn, false)}
           onAttendance={() => setAttendanceOpen(true)}
-          onNew={() => create(undefined, today)}
+          onNew={() => setCalendarOpen(true)}
           onCopy={() => create(plan.id, nextWeek(plan.heldOn))}
           onDelete={() => setConfirmDelete(true)}
           onUndo={history.length ? undo : null}
@@ -437,6 +439,14 @@ export function PlanEditor({
         onAttendance={() => setAttendanceOpen(true)}
       />
 
+      <PlanCalendarDialog
+        open={calendarOpen}
+        clubId={clubId}
+        today={today}
+        canWrite={canWrite}
+        onClose={() => setCalendarOpen(false)}
+      />
+
       <AttendanceDialog
         open={attendanceOpen}
         players={players}
@@ -571,6 +581,14 @@ function TopBar({
   const [menu, setMenu] = useState(false);
   return (
     <div className="card flex flex-wrap items-center gap-2 px-3 py-2">
+      <Link
+        href={`/klubb/${clubId}/fys/plan`}
+        className={btn}
+        aria-label="Alla pass"
+        title="Alla pass"
+      >
+        ‹ Alla
+      </Link>
       <select
         aria-label="Välj pass"
         value={plan.id}
@@ -1769,6 +1787,12 @@ function PhoneList({
   return (
     <div className="flex flex-col gap-2.5 lg:hidden" data-testid="plan-phone">
       <div className="card flex flex-col gap-2 p-3.5">
+        <Link
+          href={`/klubb/${clubId}/fys/plan`}
+          className="inline-flex min-h-11 items-center self-start text-sm font-medium text-primary-ink"
+        >
+          ‹ Alla pass
+        </Link>
         <select
           aria-label="Välj pass"
           value={plan.id}
