@@ -88,6 +88,13 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await expect(absence.getByRole("list", { name: "Inlagd frånvaro" })).toContainText("Plugg");
   await absence.getByRole("button", { name: "Ta bort frånvaro för Test Målvaktsson" }).click();
   await expect(absence.getByText("Ingen frånvaro inlagd.")).toBeVisible();
+  // One page with two ways in (TJ, 2026-12-27): Trupp › Tillgänglighet is the same page; the old Frånvaro link lands there.
+  await page.goto(`/klubb/${clubId}/trupp/franvaro`);
+  await expect(page).toHaveURL(/\/trupp\/tillganglighet$/);
+  await expect(page.getByRole("group", { name: "Test Anfallsson: status" }).getByRole("button", { name: "Ej spelbar" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.goto(`/klubb/${clubId}/fys/narvaro`);
   // The unavailable player starts as absent.
   await expect(visible(page, "2 av 3 närvarande")).toBeVisible();

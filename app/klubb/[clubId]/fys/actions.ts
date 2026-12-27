@@ -7,14 +7,28 @@ import { ABSENCE_REASONS } from "@/lib/staff-tabs/absences";
 import { AVAILABILITY, QUALITIES } from "@/lib/staff-tabs/fitness";
 import { isInjuryTypeKey, OTHER_TYPE } from "@/lib/staff-tabs/injuries";
 
-export type ActionResult = { ok: true; id?: string } | { ok: false; message: string };
+export type ActionResult =
+  { ok: true; id?: string } | { ok: false; message: string };
 
-const SIGNED_OUT: ActionResult = { ok: false, message: "Du är inte inloggad längre. Logga in och försök igen." };
-const FAILED: ActionResult = { ok: false, message: "Det gick inte att spara. Försök igen." };
-const NOT_ALLOWED: ActionResult = { ok: false, message: "Din roll kan inte ändra det här. Be en admin om hjälp." };
+const SIGNED_OUT: ActionResult = {
+  ok: false,
+  message: "Du är inte inloggad längre. Logga in och försök igen.",
+};
+const FAILED: ActionResult = {
+  ok: false,
+  message: "Det gick inte att spara. Försök igen.",
+};
+const NOT_ALLOWED: ActionResult = {
+  ok: false,
+  message: "Din roll kan inte ändra det här. Be en admin om hjälp.",
+};
 
 const failed = (message: string): ActionResult =>
-  message.includes("row-level security") || message.includes("Not allowed") || message.includes("read-only") ? NOT_ALLOWED : FAILED;
+  message.includes("row-level security") ||
+  message.includes("Not allowed") ||
+  message.includes("read-only")
+    ? NOT_ALLOWED
+    : FAILED;
 
 async function teamContext(clubId: string) {
   const context = await loadClubContext(clubId);
@@ -28,7 +42,10 @@ const sessionSchema = z.object({
   absent: z.array(z.string().refine(isUuid)).max(80),
 });
 
-export async function saveSession(clubId: string, input: z.infer<typeof sessionSchema>): Promise<ActionResult> {
+export async function saveSession(
+  clubId: string,
+  input: z.infer<typeof sessionSchema>,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context) return SIGNED_OUT;
   const parsed = sessionSchema.safeParse(input);
@@ -46,7 +63,10 @@ export async function saveSession(clubId: string, input: z.infer<typeof sessionS
   return { ok: true, id: data as string };
 }
 
-export async function deleteSession(clubId: string, sessionId: string): Promise<ActionResult> {
+export async function deleteSession(
+  clubId: string,
+  sessionId: string,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context || !isUuid(sessionId)) return SIGNED_OUT;
   const { error, count } = await context.supabase
@@ -73,7 +93,10 @@ const ratingsSchema = z.object({
     .max(QUALITIES.length),
 });
 
-export async function saveFitnessRatings(clubId: string, input: z.infer<typeof ratingsSchema>): Promise<ActionResult> {
+export async function saveFitnessRatings(
+  clubId: string,
+  input: z.infer<typeof ratingsSchema>,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context) return SIGNED_OUT;
   const parsed = ratingsSchema.safeParse(input);
@@ -94,7 +117,11 @@ export async function saveFitnessRatings(clubId: string, input: z.infer<typeof r
     if (error) return failed(error.message);
   }
   if (clear.length) {
-    const { error } = await context.supabase.from("fitness_ratings").delete().eq("player_id", playerId).in("quality", clear);
+    const { error } = await context.supabase
+      .from("fitness_ratings")
+      .delete()
+      .eq("player_id", playerId)
+      .in("quality", clear);
     if (error) return failed(error.message);
   }
   revalidatePath(`/klubb/${clubId}/fys`, "layout");
@@ -115,20 +142,35 @@ export async function setAvailability(
   // A spelbar player is not expected back from anything.
   const { error } = await context.supabase
     .from("player_availability")
-    .upsert({ player_id: playerId, status: parsed.data, expected_back: parsed.data === "available" ? null : back.data });
+    .upsert({
+      player_id: playerId,
+      status: parsed.data,
+      expected_back: parsed.data === "available" ? null : back.data,
+    });
   if (error) return failed(error.message);
   revalidatePath(`/klubb/${clubId}`, "layout");
   return { ok: true };
 }
 
 const year = z.number().int().min(1900).max(2100).nullable();
-const detailsSchema = z.object({ playerId: z.string().refine(isUuid), birthYear: year, contractUntil: year });
+const detailsSchema = z.object({
+  playerId: z.string().refine(isUuid),
+  birthYear: year,
+  contractUntil: year,
+});
 
-export async function savePlayerDetails(clubId: string, input: z.infer<typeof detailsSchema>): Promise<ActionResult> {
+export async function savePlayerDetails(
+  clubId: string,
+  input: z.infer<typeof detailsSchema>,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context) return SIGNED_OUT;
   const parsed = detailsSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Skriv året med fyra siffror, till exempel 2004." };
+  if (!parsed.success)
+    return {
+      ok: false,
+      message: "Skriv året med fyra siffror, till exempel 2004.",
+    };
   const { error } = await context.supabase.rpc("set_player_details", {
     p_player_id: parsed.data.playerId,
     p_birth_year: parsed.data.birthYear,
@@ -139,11 +181,18 @@ export async function savePlayerDetails(clubId: string, input: z.infer<typeof de
   return { ok: true };
 }
 
-export async function setTrackContracts(clubId: string, on: boolean): Promise<ActionResult> {
+export async function setTrackContracts(
+  clubId: string,
+  on: boolean,
+): Promise<ActionResult> {
   const context = await loadClubContext(clubId);
   if (!context) return SIGNED_OUT;
-  if (context.role !== "admin") return { ok: false, message: "Bara klubbens admins kan ändra det här." };
-  const { error } = await context.supabase.from("clubs").update({ track_contracts: on }).eq("id", clubId);
+  if (context.role !== "admin")
+    return { ok: false, message: "Bara klubbens admins kan ändra det här." };
+  const { error } = await context.supabase
+    .from("clubs")
+    .update({ track_contracts: on })
+    .eq("id", clubId);
   if (error) return FAILED;
   revalidatePath(`/klubb/${clubId}`, "layout");
   return { ok: true };
@@ -154,10 +203,16 @@ export async function setTrackContracts(clubId: string, on: boolean): Promise<Ac
 // ---------------------------------------------------------------------------
 
 /** Deletes all of a player's injuries, for example when the player asks for it. */
-export async function deletePlayerInjuries(clubId: string, playerId: string): Promise<ActionResult> {
+export async function deletePlayerInjuries(
+  clubId: string,
+  playerId: string,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context || !isUuid(playerId)) return SIGNED_OUT;
-  const { error } = await context.supabase.from("player_injuries").delete().eq("player_id", playerId);
+  const { error } = await context.supabase
+    .from("player_injuries")
+    .delete()
+    .eq("player_id", playerId);
   if (error) return failed(error.message);
   revalidatePath(`/klubb/${clubId}/fys`, "layout");
   return { ok: true };
@@ -176,17 +231,32 @@ const injurySchema = z
     expectedBack: z.iso.date().nullable(),
     status: z.enum(["limited", "unavailable"]),
   })
-  .refine((i) => i.typeKey !== OTHER_TYPE || Boolean(i.label), { message: "label" })
-  .refine((i) => !i.expectedBack || i.expectedBack >= i.startedOn, { message: "dates" });
+  .refine((i) => i.typeKey !== OTHER_TYPE || Boolean(i.label), {
+    message: "label",
+  })
+  .refine((i) => !i.expectedBack || i.expectedBack >= i.startedOn, {
+    message: "dates",
+  });
 
-export async function saveInjury(clubId: string, input: z.infer<typeof injurySchema>): Promise<ActionResult> {
+export async function saveInjury(
+  clubId: string,
+  input: z.infer<typeof injurySchema>,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context) return SIGNED_OUT;
   const parsed = injurySchema.safeParse(input);
   if (!parsed.success) {
     const why = parsed.error.issues[0]?.message;
-    if (why === "label") return { ok: false, message: "Skriv vad det är för skada eller sjukdom." };
-    if (why === "dates") return { ok: false, message: "Tillbaka-datumet kan inte vara före start." };
+    if (why === "label")
+      return {
+        ok: false,
+        message: "Skriv vad det är för skada eller sjukdom.",
+      };
+    if (why === "dates")
+      return {
+        ok: false,
+        message: "Tillbaka-datumet kan inte vara före start.",
+      };
     return FAILED;
   }
   const i = parsed.data;
@@ -201,24 +271,44 @@ export async function saveInjury(clubId: string, input: z.infer<typeof injurySch
     expected_back: i.expectedBack,
   };
   const { data, error } = i.id
-    ? await context.supabase.from("player_injuries").update(row).eq("id", i.id).select("id").single()
-    : await context.supabase.from("player_injuries").insert(row).select("id").single();
+    ? await context.supabase
+        .from("player_injuries")
+        .update(row)
+        .eq("id", i.id)
+        .select("id")
+        .single()
+    : await context.supabase
+        .from("player_injuries")
+        .insert(row)
+        .select("id")
+        .single();
   if (error) return failed(error.message);
   // Everyone else only sees this: the status and roughly when.
   const { error: statusError } = await context.supabase
     .from("player_availability")
-    .upsert({ player_id: i.playerId, status: i.status, expected_back: i.expectedBack });
+    .upsert({
+      player_id: i.playerId,
+      status: i.status,
+      expected_back: i.expectedBack,
+    });
   if (statusError) return failed(statusError.message);
   revalidatePath(`/klubb/${clubId}`, "layout");
   return { ok: true, id: data.id };
 }
 
 /** Back in full training: the injury is closed and the player is spelbar again, unless another injury is still open. */
-export async function markInjuryBack(clubId: string, injuryId: string, playerId: string): Promise<ActionResult> {
+export async function markInjuryBack(
+  clubId: string,
+  injuryId: string,
+  playerId: string,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context || !isUuid(injuryId) || !isUuid(playerId)) return SIGNED_OUT;
   const today = new Date().toISOString().slice(0, 10);
-  const { error } = await context.supabase.from("player_injuries").update({ back_on: today }).eq("id", injuryId);
+  const { error } = await context.supabase
+    .from("player_injuries")
+    .update({ back_on: today })
+    .eq("id", injuryId);
   if (error) return failed(error.message);
   const { data: open } = await context.supabase
     .from("player_injuries")
@@ -229,17 +319,32 @@ export async function markInjuryBack(clubId: string, injuryId: string, playerId:
     .limit(1);
   const still = open?.[0];
   const { error: statusError } = still
-    ? await context.supabase.from("player_availability").update({ expected_back: still.expected_back }).eq("player_id", playerId)
-    : await context.supabase.from("player_availability").upsert({ player_id: playerId, status: "available", expected_back: null });
+    ? await context.supabase
+        .from("player_availability")
+        .update({ expected_back: still.expected_back })
+        .eq("player_id", playerId)
+    : await context.supabase
+        .from("player_availability")
+        .upsert({
+          player_id: playerId,
+          status: "available",
+          expected_back: null,
+        });
   if (statusError) return failed(statusError.message);
   revalidatePath(`/klubb/${clubId}`, "layout");
   return { ok: true };
 }
 
-export async function deleteInjury(clubId: string, injuryId: string): Promise<ActionResult> {
+export async function deleteInjury(
+  clubId: string,
+  injuryId: string,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context || !isUuid(injuryId)) return SIGNED_OUT;
-  const { error } = await context.supabase.from("player_injuries").delete().eq("id", injuryId);
+  const { error } = await context.supabase
+    .from("player_injuries")
+    .delete()
+    .eq("id", injuryId);
   if (error) return failed(error.message);
   revalidatePath(`/klubb/${clubId}/fys`, "layout");
   return { ok: true };
@@ -256,15 +361,28 @@ const absenceSchema = z
   })
   .refine((a) => a.untilOn === null || a.untilOn >= a.fromOn);
 
-export async function saveAbsence(clubId: string, input: z.infer<typeof absenceSchema>): Promise<ActionResult> {
+export async function saveAbsence(
+  clubId: string,
+  input: z.infer<typeof absenceSchema>,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context) return SIGNED_OUT;
   const parsed = absenceSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Välj spelare, skäl och datum. Sista dagen kan inte vara före den första." };
+  if (!parsed.success)
+    return {
+      ok: false,
+      message:
+        "Välj spelare, skäl och datum. Sista dagen kan inte vara före den första.",
+    };
   const a = parsed.data;
   const { data, error } = await context.supabase
     .from("player_absences")
-    .insert({ player_id: a.playerId, reason: a.reason, from_on: a.fromOn, until_on: a.untilOn })
+    .insert({
+      player_id: a.playerId,
+      reason: a.reason,
+      from_on: a.fromOn,
+      until_on: a.untilOn,
+    })
     .select("id")
     .single();
   if (error) return failed(error.message);
@@ -272,10 +390,16 @@ export async function saveAbsence(clubId: string, input: z.infer<typeof absenceS
   return { ok: true, id: data.id as string };
 }
 
-export async function deleteAbsence(clubId: string, absenceId: string): Promise<ActionResult> {
+export async function deleteAbsence(
+  clubId: string,
+  absenceId: string,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context || !isUuid(absenceId)) return SIGNED_OUT;
-  const { error, count } = await context.supabase.from("player_absences").delete({ count: "exact" }).eq("id", absenceId);
+  const { error, count } = await context.supabase
+    .from("player_absences")
+    .delete({ count: "exact" })
+    .eq("id", absenceId);
   if (error) return failed(error.message);
   if (!count) return NOT_ALLOWED;
   revalidatePath(`/klubb/${clubId}`, "layout");
@@ -303,37 +427,63 @@ const quickSchema = z.object({
   endAbsenceId: z.string().refine(isUuid).nullable().optional(),
 });
 
-export async function saveQuickAvailability(clubId: string, input: z.infer<typeof quickSchema>): Promise<ActionResult> {
+export async function saveQuickAvailability(
+  clubId: string,
+  input: z.infer<typeof quickSchema>,
+): Promise<ActionResult> {
   const context = await teamContext(clubId);
   if (!context) return SIGNED_OUT;
   const parsed = quickSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Kontrollera datumet och texten (högst 140 tecken)." };
+  if (!parsed.success)
+    return {
+      ok: false,
+      message: "Kontrollera datumet och texten (högst 140 tecken).",
+    };
   const q = parsed.data;
   const db = context.supabase;
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
+  const today = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Europe/Stockholm",
+  });
   let absenceId: string | undefined;
 
   if (q.medical) {
-    const { data: row } = await db.from("player_availability").select("expected_back").eq("player_id", q.playerId).maybeSingle();
+    const { data: row } = await db
+      .from("player_availability")
+      .select("expected_back")
+      .eq("player_id", q.playerId)
+      .maybeSingle();
     const { error } = await db.from("player_availability").upsert({
       player_id: q.playerId,
       status: q.medical,
-      expected_back: q.medical === "available" ? null : ((row?.expected_back as string | null) ?? null),
+      expected_back:
+        q.medical === "available"
+          ? null
+          : ((row?.expected_back as string | null) ?? null),
     });
     if (error) return failed(error.message);
   }
 
   if (q.absence) {
     const a = q.absence;
-    if (a.untilOn && a.untilOn < today) return { ok: false, message: "Sista dagen kan inte vara före idag." };
+    if (a.untilOn && a.untilOn < today)
+      return { ok: false, message: "Sista dagen kan inte vara före idag." };
     if (a.id) {
-      const { error } = await db.from("player_absences").update({ reason: a.reason, until_on: a.untilOn }).eq("id", a.id).eq("player_id", q.playerId);
+      const { error } = await db
+        .from("player_absences")
+        .update({ reason: a.reason, until_on: a.untilOn })
+        .eq("id", a.id)
+        .eq("player_id", q.playerId);
       if (error) return failed(error.message);
       absenceId = a.id;
     } else {
       const { data, error } = await db
         .from("player_absences")
-        .insert({ player_id: q.playerId, reason: a.reason, from_on: today, until_on: a.untilOn })
+        .insert({
+          player_id: q.playerId,
+          reason: a.reason,
+          from_on: today,
+          until_on: a.untilOn,
+        })
         .select("id")
         .single();
       if (error) return failed(error.message);
@@ -341,19 +491,31 @@ export async function saveQuickAvailability(clubId: string, input: z.infer<typeo
     }
     const note = a.note?.trim() ?? "";
     const { error } = note
-      ? await db.from("player_absence_notes").upsert({ absence_id: absenceId, note })
-      : await db.from("player_absence_notes").delete().eq("absence_id", absenceId);
+      ? await db
+          .from("player_absence_notes")
+          .upsert({ absence_id: absenceId, note })
+      : await db
+          .from("player_absence_notes")
+          .delete()
+          .eq("absence_id", absenceId);
     if (error) return failed(error.message);
   } else if (q.absence === null && q.endAbsenceId) {
     // Back today: an absence that started today goes, an older one ends yesterday.
-    const { data: row } = await db.from("player_absences").select("from_on").eq("id", q.endAbsenceId).maybeSingle();
+    const { data: row } = await db
+      .from("player_absences")
+      .select("from_on")
+      .eq("id", q.endAbsenceId)
+      .maybeSingle();
     if (row) {
       const yesterday = new Date(`${today}T00:00:00Z`);
       yesterday.setUTCDate(yesterday.getUTCDate() - 1);
       const { error } =
         (row.from_on as string) >= today
           ? await db.from("player_absences").delete().eq("id", q.endAbsenceId)
-          : await db.from("player_absences").update({ until_on: yesterday.toISOString().slice(0, 10) }).eq("id", q.endAbsenceId);
+          : await db
+              .from("player_absences")
+              .update({ until_on: yesterday.toISOString().slice(0, 10) })
+              .eq("id", q.endAbsenceId);
       if (error) return failed(error.message);
     }
   }
