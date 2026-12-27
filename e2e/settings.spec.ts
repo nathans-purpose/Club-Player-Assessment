@@ -78,47 +78,51 @@ test("an admin changes categories, positions and display options", async ({ page
   await expect(removed).toContainText("Utveckling");
   await page.screenshot({ path: testInfo.outputPath("categories.png"), fullPage: true });
 
-  // Per position: passing for every outfield player at once, forwards included.
+  // Per position: a tile per position; a press opens the pop-up, Spara saves the tile.
   await way.getByRole("button", { name: "Per position" }).click();
   await expect(way.getByRole("button", { name: "Per position" })).toHaveAttribute("aria-pressed", "true");
-  const shared = page.getByRole("region", { name: "Gemensamt för alla utespelare" });
-  await shared.getByLabel("Lägg till för alla utespelare").selectOption({ label: "Korta passningar" });
-  await shared.getByRole("group", { name: "Korta passningar" }).getByRole("button", { name: "Viktigt" }).click();
-  const forwards = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Anfallare" }) });
-  await expect(forwards.getByText("Korta passningar")).toBeVisible();
-  const keepers = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Målvakt" }) });
-  await expect(keepers.getByRole("group", { name: "Korta passningar" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Anfallare, ändra" }).click();
+  const dialog = page.getByRole("dialog", { name: "Anfallare" });
+  await dialog.getByRole("button", { name: "Korta passningar", exact: true }).click();
+  await dialog.getByRole("button", { name: "Korta passningar viktigt" }).click();
+  await dialog.getByRole("button", { name: "Avslut", exact: true }).click();
+  await expect(dialog.getByText("2 av högst 8")).toBeVisible();
   await expectNoHorizontalScroll(page);
-  await page.getByRole("button", { name: "Spara ändringar" }).click();
-  await expect(page.getByText("Kravprofilen är sparad.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Spara" }).click();
+  await expect(dialog).toBeHidden();
+  const forwards = page.getByRole("button", { name: "Anfallare, ändra" });
+  await expect(forwards).toContainText("Korta passningar");
   await page.reload();
-  await expect(way.getByRole("button", { name: "Per position" })).toHaveAttribute("aria-pressed", "true");
-  await expect(forwards.getByText("Korta passningar")).toBeVisible();
-  await expect(shared.getByRole("group", { name: "Korta passningar" }).getByRole("button", { name: "Viktigt" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(forwards).toContainText("Korta passningar");
+  await expect(forwards).toContainText("2 av 24");
+  await expect(page.getByRole("button", { name: "Målvakt, ändra" })).toContainText("0 av 30");
   await page.screenshot({ path: testInfo.outputPath("assessment-per-position.png"), fullPage: true });
 
   // Alla punkter: all 30, the goalkeeping ones for goalkeepers only.
   await way.getByRole("button", { name: "Alla punkter" }).click();
   await expect(page.getByText("24 betyg per utespelare, 30 per målvakt")).toBeVisible();
 
-  // Egen lista starts from all and is cut down.
+  // Egen lista starts from all and is cut down, a tile at a time, in or out only.
   await way.getByRole("button", { name: "Egen lista" }).click();
   await expect(way.getByRole("button", { name: "Egen lista" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("24 betyg per utespelare, 30 per målvakt")).toBeVisible();
-  for (const name of ["Huvudspel", "Spänst", "Andrabollar"]) {
-    await page.getByRole("group", { name }).getByRole("button", { name: "Nej" }).click();
+  for (const [tile, name] of [
+    ["Teknik", "Huvudspel"],
+    ["Fysik", "Spänst"],
+    ["Spelförståelse och mentalt", "Andrabollar"],
+  ]) {
+    await page.getByRole("button", { name: `${tile}, ändra` }).click();
+    const pick = page.getByRole("dialog", { name: tile });
+    await expect(pick.getByRole("button", { name: /viktigt$/ })).toHaveCount(0);
+    await pick.getByRole("button", { name: `✓ ${name}`, exact: true }).click();
+    await pick.getByRole("button", { name: "Spara" }).click();
+    await expect(pick).toBeHidden();
   }
-  await page.getByRole("group", { name: "Korta passningar" }).getByRole("button", { name: "Viktigt" }).click();
-  await expect(page.getByText("21 betyg per utespelare, 27 per målvakt · Ändringar som inte är sparade ännu.")).toBeVisible();
+  await expect(page.getByText("21 betyg per utespelare, 27 per målvakt")).toBeVisible();
   await expectNoHorizontalScroll(page);
-  await page.getByRole("button", { name: "Spara ändringar" }).click();
-  await expect(page.getByText("Listan är sparad.")).toBeVisible();
   await page.reload();
   await expect(page.getByText("21 betyg per utespelare, 27 per målvakt")).toBeVisible();
-  await expect(page.getByRole("group", { name: "Huvudspel" }).getByRole("button", { name: "Nej" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Teknik, ändra" })).toContainText("8 av 9");
   await page.screenshot({ path: testInfo.outputPath("assessment-own-list.png"), fullPage: true });
 
   // Positioner på planen: a new 11-a-side club starts with 4-4-2.

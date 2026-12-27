@@ -13,9 +13,8 @@ import { loadPlayingIdea, loadStoredProfile } from "@/lib/playing-idea/data";
 import { buildProfile } from "@/lib/playing-idea/profile";
 import { MAX_CATEGORIES, MAX_SUBCATEGORIES, RATINGS_WARNING_ABOVE } from "@/lib/settings/categories";
 import { loadEditableCategories } from "@/lib/settings/data";
-import { ProfileEditor } from "../../spelide/kravprofil/profile-editor";
 import { CategoriesEditor } from "./categories-editor";
-import { ListEditor } from "./list-editor";
+import { ListTiles, PositionTiles } from "./assessment-tiles";
 import { ModeChooser } from "./mode-chooser";
 
 export const metadata: Metadata = { title: `Bedömning – ${APP_NAME}` };
@@ -54,7 +53,7 @@ async function Assessment({ params }: Pick<PageProps<"/klubb/[clubId]/installnin
             as="p"
             {...te(
               "settings.assessment.intro",
-              "Välj hur ledarna betygsätter spelarna. Per position: varje position bedöms på sina egna egenskaper (samma som Kravprofil i Identitet), och det du lägger under Gemensamt för alla utespelare bedöms på alla utom målvakterna. Alla punkter: alla spelare bedöms på alla 30 punkter, målvaktspunkterna bara för målvakter. Egen lista: ni väljer själva vilka punkter alla bedöms på. Huvudtränaren och sportchefen ändrar. Betyg som redan är satta finns kvar när ni byter.",
+              "Välj hur ledarna betygsätter spelarna. Per position: varje position bedöms på sina egna egenskaper (samma som Kravprofil i Identitet); tryck på en position för att välja, och stjärnan markerar det som är viktigast. Alla punkter: alla spelare bedöms på alla 30 punkter, målvaktspunkterna bara för målvakter. Egen lista: ni väljer själva vilka punkter alla bedöms på; tryck på en ruta för att välja. Huvudtränaren och sportchefen ändrar. Betyg som redan är satta finns kvar när ni byter.",
             )}
           />
         </InfoTip>
@@ -91,17 +90,11 @@ async function Assessment({ params }: Pick<PageProps<"/klubb/[clubId]/installnin
         </p>
       )}
       {current === "position" ? (
-        <ProfileEditor
-          clubId={clubId}
-          stored={stored}
-          suggestion={suggestion.profile}
-          reasons={suggestion.reasons}
-          canEdit={canEdit}
-        />
+        <PositionTiles clubId={clubId} initial={stored ?? suggestion.profile} canEdit={canEdit} />
       ) : current === "all" ? (
-        <ListEditor key="all" clubId={clubId} initial={allAttributesList()} canEdit={false} />
+        <ListTiles key="all" clubId={clubId} initial={allAttributesList()} canEdit={false} />
       ) : current === "custom" ? (
-        <ListEditor key="custom" clubId={clubId} initial={setup.list} canEdit={canEdit} />
+        <ListTiles key="custom" clubId={clubId} initial={setup.list} canEdit={canEdit} />
       ) : (
         // Nothing chosen yet: the team's categories are still what the card asks.
         <section aria-labelledby="categories-heading" className="flex flex-col gap-3">
