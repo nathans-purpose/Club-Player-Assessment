@@ -117,13 +117,25 @@ export async function submitAssessment(
 }
 
 /**
- * A change made on the player profile, which only opens for a submitted
- * assessment: it is submitted again right away, so the staff's summary follows.
- * Every rating the leader has is kept; the profile may add attributes beyond
- * the position's requirement profile.
+ * A change made on the player profile. A submitted assessment is submitted
+ * again right away, so the staff's summary follows. Before the leader has
+ * sent anything in (the profile opened from Trupp's person icon), the change
+ * is kept as a draft, so half an answer is never sent in by accident.
  */
 export async function saveFromProfile(clubId: string, playerId: string, input: unknown): Promise<SaveResult> {
-  const result = await persist(clubId, playerId, input, true);
+  const context = await loadClubContext(clubId);
+  let submitted = false;
+  if (context?.activeSeason && isUuid(playerId)) {
+    const { data } = await context.supabase
+      .from("assessments")
+      .select("status")
+      .eq("season_id", context.activeSeason.id)
+      .eq("player_id", playerId)
+      .eq("leader_id", context.userId)
+      .maybeSingle();
+    submitted = data?.status === "submitted";
+  }
+  const result = await persist(clubId, playerId, input, submitted);
   if (result.ok) revalidatePath(`/klubb/${clubId}/spelare`);
   return result;
 }

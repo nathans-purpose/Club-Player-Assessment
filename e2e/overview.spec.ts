@@ -140,19 +140,18 @@ test("Trupp opens on the squad list, with Bedöm spelare and Ålder och kontrakt
   const tabs = page.getByRole("navigation", { name: "Trupp" });
   await expect(tabs.getByRole("link")).toHaveText(["Truppen", "Bedöm spelare", "Fastställ truppen", "Frånvaro", "Ålder och kontrakt"]);
 
-  // One list, goalkeepers at the top.
-  const list = page.getByRole("table", { name: "Hela truppen, från målvakter till anfallare" });
-  const rows = list.locator("tbody tr");
+  // Small tiles, goalkeepers first.
+  const list = page.getByRole("list", { name: "Hela truppen, från målvakter till anfallare" });
+  const rows = list.getByRole("listitem");
   await expect(rows.first()).toContainText("MV");
-  await expect(list.getByRole("columnheader", { name: "Matcher" })).toBeVisible();
+  await expect(rows.first().getByText("Matcher")).toBeVisible();
   await expectNoHorizontalScroll(page);
-  await list.getByRole("button", { name: "Namn" }).click();
-  await expect(list.getByRole("columnheader", { name: /Namn/ })).toHaveAttribute("aria-sort", "ascending");
 
   // Filter: by line, then by age; the count says how many are left.
   await page.getByRole("button", { name: "Filtrera" }).click();
   const filter = page.getByRole("group", { name: "Filtrera truppen" });
-  await filter.getByLabel("Position").selectOption({ label: "Målvakt" });
+  await filter.getByLabel("Sortera").selectOption({ label: "Namn" });
+  await filter.getByLabel(/^Position/).selectOption({ label: "Målvakt" });
   await expect(rows).toHaveCount(2);
   await expect(page.getByText("2 av 17 spelare")).toBeVisible();
   await expect(page.getByRole("button", { name: "Filtrera (1)" })).toBeVisible();

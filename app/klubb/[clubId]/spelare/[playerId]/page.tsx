@@ -33,7 +33,8 @@ export const metadata: Metadata = { title: `Spelarkort – ${APP_NAME}` };
 
 // Spelarkort, step 1: the leader's own assessment of one player.
 // Once the leader has submitted, the player profile opens instead; "?vy=kort"
-// still shows the step-by-step card.
+// still shows the step-by-step card, and "?vy=profil" (the person icon on
+// Trupp's tiles) opens the profile before the leader has sent anything in.
 export default function PlayerCardPage({ params, searchParams }: PageProps<"/klubb/[clubId]/spelare/[playerId]">) {
   return (
     <Suspense
@@ -109,7 +110,7 @@ async function PlayerCard({
     : [];
   const listHref = `/klubb/${clubId}/spelare`;
 
-  if (mine?.status === "submitted" && vy !== "kort") {
+  if ((mine?.status === "submitted" && vy !== "kort") || vy === "profil") {
     return (
       <PlayerProfile
         context={{ ...context, team, season }}
