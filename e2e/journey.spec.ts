@@ -76,7 +76,8 @@ test("a new club signs up, imports its squad, invites a leader, assesses and see
   await leader.goto(inviteLink);
   await signInHere(leader, leaderEmail);
   await leader.getByRole("button", { name: `Gå med i ${clubName}` }).click();
-  await expect(leader.getByRole("listitem").filter({ hasText: clubName })).toContainText("Ledare");
+  // The start page names the club and the role the invite gave (Hjälptränare is the default).
+  await expect(leader.getByRole("listitem").filter({ hasText: clubName })).toContainText("Hjälptränare");
   await leader.goto(`/klubb/${clubId}/spelare`);
   await expect(leader.getByText("0 av 4 spelare bedömda")).toBeVisible();
   // Leaders never see admin controls.
