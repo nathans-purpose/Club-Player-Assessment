@@ -111,6 +111,8 @@ describe("groupFits", () => {
     expect(cm.mine).toBe(7);
     // Staff: vision (8+4)/2 = 6, passing 6 → 6.
     expect(cm.staff).toBe(6);
+    // Others alone: only vision 4.
+    expect(cm.others).toBe(4);
     expect(fits.find((f) => f.group === "GK")!.mine).toBeNull();
   });
 });
