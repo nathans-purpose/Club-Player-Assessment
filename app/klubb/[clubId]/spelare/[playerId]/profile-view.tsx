@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { type CSSProperties, useEffect, useRef, useState, type ReactNode } from "react";
 import { InfoTip } from "@/components/info-tip";
-import { type FormCategory, type FormState, isAttributeRatingKey, MAX_COMMENT_LENGTH, toPayload } from "@/lib/assessment/form";
+import { type FormCategory, type FormState, isAttributeRatingKey, toPayload } from "@/lib/assessment/form";
 import { type LeaderScale, scaleTops } from "@/lib/assessment/scale";
 import { scaleColor } from "@/lib/calc";
 import { formatPercent, formatScore } from "@/lib/format";
@@ -27,11 +27,12 @@ import { PositionPicker, type PositionPickerCopy } from "./assessment-form";
 type Copy = PositionPickerCopy &
   Record<
     | "back"
-    | "positions"
-    | "positionsInfo"
     | "fitTitle"
     | "fitInfo"
     | "you"
+    | "total"
+    | "yourScore"
+    | "edit"
     | "staff"
     | "ratingsInfo"
     | "legendKey"
@@ -44,10 +45,6 @@ type Copy = PositionPickerCopy &
     | "notRated"
     | "notYours"
     | "teamTop"
-    | "yourComment"
-    | "commentPlaceholder"
-    | "staffComments"
-    | "noComments"
     | "availability"
     | "availabilityNone"
     | "form"
@@ -99,7 +96,6 @@ export function ProfileView({
   others,
   scale,
   positions,
-  comments,
   tiles,
   links,
   copy,
@@ -123,7 +119,6 @@ export function ProfileView({
   /** The leader's own scores on other players, for "Högst i laget". */
   scale: LeaderScale;
   positions: PositionCode[];
-  comments: { by: string | null; text: string }[];
   tiles: Tiles;
   links: { list: string; card: string; combined: string };
   copy: Copy;
@@ -194,29 +189,28 @@ export function ProfileView({
     });
 
   const ratingsPanel = (
-    <Panel className="order-2 lg:order-none" title={null}>
+    <Panel className="order-3 lg:order-none" title={null}>
       <div className="flex h-full flex-col gap-3">
         <div
           className={`grid flex-1 content-start gap-x-5 gap-y-4 ${
-            columns.length >= 3 ? "md:grid-cols-3" : columns.length === 2 ? "md:grid-cols-2" : ""
+            columns.length >= 4 ? "md:grid-cols-2 xl:grid-cols-4" : columns.length === 3 ? "md:grid-cols-3" : columns.length === 2 ? "md:grid-cols-2" : ""
           }`}
         >
           {columns.map((column) => (
             <section key={column.id} aria-label={column.title || undefined} className="flex min-w-0 flex-col">
-              <div className="flex items-end justify-between gap-2 border-b border-border pb-1 text-xs text-muted">
-                <h2 className="font-medium">{column.title}</h2>
-                <span className="flex shrink-0 gap-1" aria-hidden="true">
-                  <span className="w-11 text-center">{copy.you}</span>
-                  <span className="w-11 text-center">{copy.staff}</span>
-                </span>
-              </div>
+              <h2
+                aria-hidden={column.title ? undefined : true}
+                className="border-b border-border/70 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted"
+              >
+                {column.title || "\u00a0"}
+              </h2>
               <ul className="flex flex-col">
                 {column.rows.map((row) => (
                   <RatingRow
                     key={row.key}
                     row={row}
                     mine={state.scores[row.key]}
-                    staff={staffScore(others[row.key], state.scores[row.key])}
+                    others={others[row.key]}
                     topTeam={
                       scaleTops(scale[row.key] ?? [], playerId, player.squadGroupCode).team.map((s) => ({
                         name: s.name,
@@ -250,46 +244,12 @@ export function ProfileView({
             {profile && <p className="mt-1">{copy.addInfo}</p>}
           </InfoTip>
         </div>
-        <div className="grid gap-x-5 gap-y-3 border-t border-border pt-3 md:grid-cols-2">
-          <div>
-            <label htmlFor="profile-comment" className="block text-xs font-medium text-muted">
-              {copy.yourComment}
-            </label>
-            <textarea
-              id="profile-comment"
-              value={state.comment}
-              maxLength={MAX_COMMENT_LENGTH}
-              rows={3}
-              placeholder={copy.commentPlaceholder}
-              onChange={(e) => update((s) => ({ ...s, comment: e.target.value }), 1200)}
-              onBlur={() => {
-                if (timer.current) void saveNow();
-              }}
-              className={`mt-1 w-full resize-none rounded-lg border border-border bg-surface p-2 text-sm ${focusRing}`}
-            />
-          </div>
-          <div>
-            <h2 className="text-xs font-medium text-muted">{copy.staffComments}</h2>
-            {comments.length === 0 ? (
-              <p className="mt-1 text-sm text-muted">{copy.noComments}</p>
-            ) : (
-              <ul className="mt-1 flex flex-col gap-1.5 text-sm">
-                {comments.slice(0, 3).map((c, i) => (
-                  <li key={i} className="line-clamp-2" title={c.text}>
-                    {c.by && <span className="font-semibold">{c.by}: </span>}
-                    {c.text}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
       </div>
     </Panel>
   );
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-3 px-4 py-3">
+    <div className="mx-auto flex w-full flex-col gap-3 px-4 py-3 lg:min-h-[calc(100dvh-4.5rem)]">
       {/* Header: back to the squad, the player's name and number, and the plus menu. */}
       <header className="flex items-center gap-2 card card-glow px-2 py-2 sm:gap-3 sm:px-3">
         <Link
@@ -317,18 +277,24 @@ export function ProfileView({
         />
       </header>
 
-      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[19rem_minmax(0,1fr)]">
+      <div
+        className="flex flex-col gap-3 lg:grid lg:flex-1 lg:grid-cols-[var(--pitch-col)_minmax(0,1fr)]"
+        // The pitch stands up and fills its tile: its column is as wide as the
+        // height left for it allows (the fit list under it takes some of that).
+        style={
+          {
+            "--pitch-col": `min(26rem, max(15rem, calc((100dvh - ${21 + (fits.length > 0 ? 2.5 + fits.length * 2.25 : 0)}rem) * 0.68)))`,
+          } as CSSProperties
+        }
+      >
         {/* Left: positions on the pitch, and how well the player fits each position. */}
-        <Panel
-          className="order-3 lg:order-none"
-          title={copy.positions}
-          info={<p>{copy.positionsInfo}</p>}
-        >
+        {/* On the phone the pitch comes first, then the ratings. */}
+        <Panel className="order-2 lg:order-none" title={null}>
           <PositionPicker
             positions={positions}
             value={state.positions}
-            orientation="horizontal"
-            pitchClassName="w-full"
+            orientation="vertical"
+            pitchClassName="w-full max-w-60 lg:max-w-none"
             hideList
             onChange={(code, level) => {
               if (!level && Object.keys(state.positions).length <= 1) {
@@ -392,7 +358,7 @@ export function ProfileView({
       {/* Bottom tiles. */}
       <div className="order-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Tile title={copy.availability}>
-          <p className="flex items-center gap-2 text-lg font-semibold">
+          <p className="flex items-center gap-2 text-base font-medium">
             {tiles.availabilityCode && (
               <span aria-hidden="true" className={`size-3 rounded-full ${AVAILABILITY_DOT[tiles.availabilityCode]}`} />
             )}
@@ -416,7 +382,7 @@ export function ProfileView({
                   ))}
                 </div>
                 <p className="text-sm">
-                  <span className="num block text-2xl leading-none">{formatScore(tiles.matches.avgRating)}</span>
+                  <span className="num block text-xl leading-none">{formatScore(tiles.matches.avgRating)}</span>
                   <span className="text-muted">{copy.formAvg.replace("{avg}", "").trim()}</span>
                 </p>
               </div>
@@ -429,7 +395,7 @@ export function ProfileView({
               <p className="text-sm text-muted">{copy.trainingNone}</p>
             ) : (
               <p>
-                <span className="num text-2xl leading-none">{formatPercent(tiles.attendance)}</span>{" "}
+                <span className="num text-xl leading-none">{formatPercent(tiles.attendance)}</span>{" "}
                 <span className="text-sm text-muted">{copy.trainingValue.replace("{count}", String(tiles.sessions))}</span>
               </p>
             )}
@@ -470,7 +436,7 @@ export function ProfileView({
               ).map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-xs text-muted">{label}</dt>
-                  <dd className="num text-xl leading-tight">{value}</dd>
+                  <dd className="num text-lg leading-tight">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -538,11 +504,16 @@ function FitBar({ value }: { value: number | null }) {
   );
 }
 
-/** One rating: name, the leader's own score (press to change) and the staff's average. */
+/**
+ * One rating: the name and one summed score, the average of every leader's
+ * submitted score with the leader's own included, rounded to a whole number.
+ * Hovering shows the split (you, the rest of the staff, the total with a
+ * decimal); pressing shows the same and lets the leader change their own score.
+ */
 function RatingRow({
   row,
   mine,
-  staff,
+  others,
   topTeam,
   onChange,
   removable,
@@ -550,74 +521,103 @@ function RatingRow({
 }: {
   row: ProfileRow;
   mine: number | undefined;
-  staff: ReturnType<typeof staffScore>;
+  others: StaffStat | undefined;
   topTeam: { name: string; score: number }[];
   onChange: (score: number | null) => void;
   removable: boolean;
   copy: Copy;
 }) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const wrap = useRef<HTMLLIElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    wrap.current?.querySelector<HTMLButtonElement>("[aria-pressed='true'], [role='dialog'] button")?.focus();
+    wrap.current?.querySelector<HTMLButtonElement>("[role='dialog'] [aria-pressed='true'], [role='dialog'] button")?.focus();
     const onPointer = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+      if (!wrap.current?.contains(e.target as Node)) {
+        setOpen(false);
+        setEditing(false);
+      }
     };
     document.addEventListener("pointerdown", onPointer);
     return () => document.removeEventListener("pointerdown", onPointer);
-  }, [open]);
+  }, [open, editing]);
 
   const close = () => {
     setOpen(false);
+    setEditing(false);
     trigger.current?.focus();
   };
 
-  const tint =
-    row.importance === 3
-      ? "border-l-primary bg-primary/10"
-      : row.importance === 2
-        ? "border-l-primary/40 bg-primary/5"
-        : "border-l-transparent";
+  const total = staffScore(others, mine);
+  const shown = total ? Math.round(total.avg) : null;
+  const othersAvg = others && others.n > 0 ? others.sum / others.n : null;
+  const color = shown !== null ? scaleColor((shown - 1) / 9) : null;
+  const marker =
+    row.importance === 3 ? "bg-primary" : row.importance === 2 ? "bg-primary/40" : "bg-transparent";
+
+  const split = (
+    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 text-xs">
+      <dt className="text-muted">{copy.you}</dt>
+      <dd className="text-right font-semibold tabular-nums">{mine ?? "–"}</dd>
+      <dt className="text-muted">
+        {copy.staff}
+        {others && others.n > 0 ? ` (${others.n})` : ""}
+      </dt>
+      <dd className="text-right font-semibold tabular-nums">{othersAvg !== null ? formatScore(othersAvg) : "–"}</dd>
+      <dt className="border-t border-border pt-0.5 text-muted">{copy.total}</dt>
+      <dd className="border-t border-border pt-0.5 text-right font-semibold tabular-nums">
+        {total ? formatScore(total.avg) : "–"}
+      </dd>
+    </dl>
+  );
 
   return (
-    <li ref={wrap} className={`relative flex items-center gap-2 border-b border-l-4 border-b-border/60 pl-2 ${tint}`}>
-      <span className="min-w-0 flex-1 truncate text-sm" title={row.question ?? undefined}>
+    <li
+      ref={wrap}
+      className="group relative flex min-h-11 items-center gap-2 border-b border-border/50 last:border-b-0"
+    >
+      <span aria-hidden="true" className={`h-4 w-0.5 shrink-0 rounded-full ${marker}`} />
+      <span className="min-w-0 flex-1 truncate text-[13px] text-foreground/85" title={row.question ?? undefined}>
         {row.name}
       </span>
-      <span className="flex shrink-0 items-center gap-1">
-        {row.editable ? (
-          <button
-            ref={trigger}
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            aria-label={`${row.name}: ${mine ?? copy.notRated}`}
-            onClick={() => setOpen(!open)}
-            className={`grid size-11 place-items-center rounded-lg text-base font-semibold tabular-nums ${
-              mine === undefined ? "border border-dashed border-border text-muted" : "text-on-scale"
-            } ${focusRing}`}
-            style={mine !== undefined ? { background: scaleColor((mine - 1) / 9) } : undefined}
-          >
-            {mine ?? "–"}
-          </button>
-        ) : (
-          <span
-            title={copy.notYours}
-            className="grid size-11 place-items-center text-base font-semibold text-muted tabular-nums"
-          >
-            {mine ?? "–"}
-          </span>
-        )}
+      <button
+        ref={trigger}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`${row.name}: ${copy.total.toLowerCase()} ${shown ?? copy.notRated}, ${copy.you.toLowerCase()} ${mine ?? copy.notRated}`}
+        onClick={() => setOpen(!open)}
+        className={`-my-0.5 grid size-11 shrink-0 place-items-center rounded-md ${focusRing}`}
+      >
         <span
-          className="w-11 text-center text-sm text-muted tabular-nums"
-          title={staff ? `${staff.n} · ${staff.min}–${staff.max}` : undefined}
+          className={`grid h-8 w-9 place-items-center rounded-md text-sm font-semibold tabular-nums transition-colors ${
+            color ? "text-foreground" : "border border-dashed border-border text-muted"
+          }`}
+          style={
+            color
+              ? {
+                  background: `color-mix(in srgb, ${color} 22%, transparent)`,
+                  boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color} 55%, transparent)`,
+                }
+              : undefined
+          }
         >
-          {staff ? formatScore(staff.avg) : "–"}
+          {shown ?? "–"}
         </span>
-      </span>
+      </button>
+
+      {/* Hover: the split only. */}
+      {!open && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-12 top-1/2 z-20 hidden w-36 -translate-y-1/2 rounded-lg border border-border bg-surface p-2 shadow-lg [@media(hover:hover)]:group-has-[button:hover]:block"
+        >
+          {split}
+        </div>
+      )}
 
       {open && (
         <div
@@ -629,56 +629,81 @@ function RatingRow({
               close();
             }
           }}
-          className="absolute right-0 top-full z-30 mt-1 flex w-64 flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-lg"
+          className={`absolute right-0 top-full z-30 mt-1 flex flex-col gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-2 shadow-lg ${
+            editing ? "w-[min(22rem,calc(100vw-2.5rem))]" : "w-48"
+          }`}
         >
-          <p className="px-1 text-sm font-semibold">{row.name}</p>
-          {row.question && <p className="px-1 text-xs text-muted">{row.question}</p>}
-          <div className="grid grid-cols-5 gap-1">
-            {SCORES.map((score) => (
-              <button
-                key={score}
-                type="button"
-                aria-pressed={mine === score}
-                onClick={() => {
-                  onChange(score);
-                  close();
-                }}
-                className={`grid min-h-11 place-items-center rounded-lg border border-border font-semibold hover:bg-surface-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary ${focusRing}`}
-              >
-                {score}
-              </button>
-            ))}
-          </div>
-          {topTeam.length > 0 && (
-            <p className="px-1 text-xs text-muted">
-              {copy.teamTop}: <span className="font-semibold text-foreground">{topTeam[0].score}</span>{" "}
-              {topTeam
-                .slice(0, 2)
-                .map((s) => s.name.split(" ")[0])
-                .join(", ")}
-            </p>
-          )}
-          <div className="flex gap-1">
-            {removable && mine !== undefined && (
+          {/* No close button (TJ): pressing anywhere outside, or Escape, closes the box. */}
+          <div className={`flex items-center justify-between gap-2 ${row.editable && !editing ? "-my-2" : ""}`}>
+            <p className="min-w-0 truncate text-xs font-semibold">{row.name}</p>
+            {row.editable && !editing && (
+              // Discreet on purpose (TJ): only a pencil icon, the word is the accessible name. 44 px touch area.
               <button
                 type="button"
-                onClick={() => {
-                  onChange(null);
-                  close();
-                }}
-                className={`min-h-11 flex-1 rounded-lg px-2 text-left text-sm text-danger hover:bg-surface-muted ${focusRing}`}
+                aria-label={copy.edit}
+                title={copy.edit}
+                onClick={() => setEditing(true)}
+                className={`-mr-2 grid min-h-11 min-w-11 shrink-0 place-items-center rounded text-muted hover:text-foreground ${focusRing}`}
               >
-                {copy.remove}
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
               </button>
             )}
-            <button
-              type="button"
-              onClick={close}
-              className={`min-h-11 flex-1 rounded-lg px-2 text-left text-sm text-muted hover:bg-surface-muted ${focusRing}`}
-            >
-              {copy.close}
-            </button>
           </div>
+          {split}
+          {!row.editable && <p className="text-[11px] text-muted">{copy.notYours}</p>}
+          {row.editable && editing && (
+            <>
+              {/* One row, lowest to highest: one press saves and the profile updates at once. */}
+              <div className="flex gap-0.5" role="group" aria-label={copy.yourScore}>
+                {SCORES.map((score) => (
+                  <button
+                    key={score}
+                    type="button"
+                    aria-pressed={mine === score}
+                    onClick={() => {
+                      onChange(score);
+                      close();
+                    }}
+                    className={`grid min-h-11 min-w-0 flex-1 place-items-center rounded-md text-sm font-semibold tabular-nums hover:bg-surface-muted aria-pressed:bg-primary aria-pressed:text-on-primary ${focusRing}`}
+                    style={mine === score ? undefined : { boxShadow: `inset 0 -3px 0 ${scaleColor((score - 1) / 9)}` }}
+                  >
+                    {score}
+                  </button>
+                ))}
+              </div>
+              <div
+                className={`flex items-center justify-between gap-2 text-[11px] text-muted ${
+                  removable && mine !== undefined ? "-my-2" : ""
+                }`}
+              >
+                <span>
+                  {topTeam.length > 0 && (
+                    <>
+                      {copy.teamTop}: <span className="font-semibold text-foreground">{topTeam[0].score}</span>{" "}
+                      {topTeam
+                        .slice(0, 2)
+                        .map((s) => s.name.split(" ")[0])
+                        .join(", ")}
+                    </>
+                  )}
+                </span>
+                {removable && mine !== undefined && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange(null);
+                      close();
+                    }}
+                    className={`min-h-11 shrink-0 rounded px-1 text-danger hover:underline ${focusRing}`}
+                  >
+                    {copy.remove}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
     </li>
@@ -787,7 +812,7 @@ function PlusMenu({
                   .map((o) => (
                     <label
                       key={o.key}
-                      className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-1.5 text-sm hover:bg-surface-muted has-[:checked]:bg-primary/10 has-[:checked]:font-semibold"
+                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1.5 text-sm hover:bg-surface-muted has-[:checked]:bg-primary/10 has-[:checked]:font-semibold"
                     >
                       <input
                         type="checkbox"

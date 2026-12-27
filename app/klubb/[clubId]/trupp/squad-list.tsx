@@ -18,8 +18,6 @@ import {
 
 export type SquadListCopy = {
   caption: string;
-  /** "träningsnärvaro, se i Fys" on the attendance link. */
-  trainingLink: string;
   count: string;
   countFiltered: string;
   about: string;
@@ -44,7 +42,8 @@ export type SquadListCopy = {
   aboutBody: string;
   matchesFrom: Record<"reports" | "imported", string>;
   trainingFrom: Record<"sessions" | "assessed", string>;
-  col: Record<"number" | "name" | "position" | "age" | "matches" | "training" | "status", string>;
+  tile: Record<"matches" | "trainings" | "attendance" | "of" | "profile", string>;
+  sort: { label: string } & Record<SortKey, string>;
   empty: string;
   noPosition: string;
   status: Record<SquadRow["status"], string>;
@@ -52,19 +51,22 @@ export type SquadListCopy = {
   groups: Record<SquadGroup, string>;
 };
 
-type SortKey = "line" | "number" | "name" | "age" | "matches" | "training";
+type SortKey = "line" | "number" | "name" | "matches" | "training";
+const SORT_KEYS: readonly SortKey[] = ["line", "number", "name", "matches", "training"];
 
-const STATUS_CLASS: Record<SquadRow["status"], string> = {
+// Only what still needs doing shows on a tile: a submitted (or skipped) player
+// carries no mark at all.
+const STATUS_CLASS: Partial<Record<SquadRow["status"], string>> = {
   none: "border-border bg-surface-muted text-muted",
   draft: "border-scale-mid bg-scale-mid/20",
-  submitted: "border-primary/40 bg-primary/10 text-primary-ink",
-  skipped: "border-dashed border-border bg-surface text-muted",
 };
 
 const numberOf = (n: string | null) => (n && /^\d+$/.test(n) ? Number(n) : null);
 
-function sortRows(rows: SquadRow[], key: SortKey, descending: boolean): SquadRow[] {
+function sortRows(rows: SquadRow[], key: SortKey): SquadRow[] {
   if (key === "line") return [...rows].sort(compareByLine);
+  // Most matches and most training first; names and numbers from the top.
+  const descending = key === "matches" || key === "training";
   const value = (r: SquadRow): number | string | null =>
     key === "name" ? r.fullName : key === "number" ? numberOf(r.shirtNumber) : r[key];
   return [...rows].sort((a, b) => {
@@ -78,8 +80,11 @@ function sortRows(rows: SquadRow[], key: SortKey, descending: boolean): SquadRow
 }
 
 /**
- * The whole squad as one list, top to bottom. Sorted by line on the pitch
- * (goalkeepers first) until a column heading is pressed.
+ * The whole squad as small tiles, five or so to a row on a computer, from
+ * goalkeepers to forwards until another order is chosen in the filter.
+ * A press opens the player: the assessment card until the leader's own
+ * assessment is sent in, the profile after; the small person icon opens the
+ * profile before that.
  */
 export function SquadListView({
   clubId,
@@ -98,38 +103,12 @@ export function SquadListView({
   /** Search and add, as icons at the right of the count. */
   actions: ReactNode;
 }) {
-  const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: "line", descending: false });
+  const [sort, setSort] = useState<SortKey>("line");
   const [filter, setFilter] = useState<SquadFilter>(EMPTY_FILTER);
-  const rows = sortRows(filterSquad(list.rows, filter), sort.key, sort.descending);
+  const rows = sortRows(filterSquad(list.rows, filter), sort);
   const active = activeFilterCount(filter);
   const showMatches = list.matchesFrom !== null;
   const showTraining = list.trainingFrom !== null;
-
-  function sortBy(key: SortKey) {
-    if (key === sort.key && key !== "line") setSort({ key, descending: !sort.descending });
-    else if (key === sort.key) return;
-    else setSort({ key, descending: key === "matches" || key === "training" });
-  }
-
-  const head = (key: SortKey, label: string, className = "") => {
-    const active = sort.key === key;
-    return (
-      <th
-        scope="col"
-        aria-sort={active ? (sort.descending ? "descending" : "ascending") : undefined}
-        className={`whitespace-nowrap px-2 text-left align-bottom text-xs font-medium ${active ? "text-primary-ink" : "text-muted"} ${className}`}
-      >
-        <button
-          type="button"
-          onClick={() => sortBy(key)}
-          className="inline-flex min-h-11 items-center gap-1 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
-        >
-          {label}
-          {active && key !== "line" && <span aria-hidden="true">{sort.descending ? "↓" : "↑"}</span>}
-        </button>
-      </th>
-    );
-  };
 
   const top = (
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -155,6 +134,8 @@ export function SquadListView({
           <FilterMenu
             filter={filter}
             onChange={setFilter}
+            sort={sort}
+            onSort={setSort}
             active={active}
             showMatches={showMatches}
             showTraining={showTraining}
@@ -178,111 +159,161 @@ export function SquadListView({
   return (
     <section aria-label={copy.caption} className="flex flex-col gap-2">
       {top}
-      <div className="overflow-x-auto card-inset">
-        <table className="w-full border-collapse text-sm">
-          <caption className="sr-only">{copy.caption}</caption>
-          <thead>
-            <tr className="border-b border-border">
-              {head("number", copy.col.number, "w-12")}
-              {head("name", copy.col.name)}
-              {head("line", copy.col.position)}
-              {head("age", copy.col.age, "hidden sm:table-cell")}
-              {showMatches && head("matches", copy.col.matches)}
-              {showTraining && head("training", copy.col.training)}
-              {canAssess && (
-                <th scope="col" className="hidden whitespace-nowrap px-2 text-left align-bottom text-xs font-medium text-muted md:table-cell">
-                  <span className="inline-flex min-h-11 items-center">{copy.col.status}</span>
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-2 py-4 text-center text-muted">
-                  {copy.filter.noMatch}{" "}
-                  <button
-                    type="button"
-                    onClick={() => setFilter(EMPTY_FILTER)}
-                    className="inline-flex min-h-11 items-center px-1 font-semibold text-primary-ink underline"
-                  >
-                    {copy.filter.clear}
-                  </button>
-                </td>
-              </tr>
-            )}
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-border last:border-0 hover:bg-surface-muted/60 whitespace-nowrap">
-                <td className="px-2 py-1 text-muted tabular-nums">{r.shirtNumber ?? "–"}</td>
-                <td className="px-2 py-1">
-                  {canAssess ? (
-                    <Link
-                      href={`/klubb/${clubId}/spelare/${r.id}`}
-                      className="font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink"
-                    >
-                      {r.fullName}
-                    </Link>
-                  ) : (
-                    <span className="font-semibold">{r.fullName}</span>
-                  )}
-                </td>
-                <td className="px-2 py-1">
-                  {r.positions.length > 0 ? (
-                    <span className="flex flex-wrap gap-1">
-                      {r.positions.map((code) => (
-                        <abbr
-                          key={code}
-                          title={copy.positions[code]}
-                          className="rounded bg-primary/10 px-1.5 text-xs font-semibold leading-5 text-primary-ink no-underline"
-                        >
-                          {code}
-                        </abbr>
-                      ))}
-                    </span>
-                  ) : r.squadGroup ? (
-                    <span className="text-xs">{copy.groups[r.squadGroup]}</span>
-                  ) : (
-                    <span className="text-xs text-muted">{copy.noPosition}</span>
-                  )}
-                </td>
-                <td className="hidden px-2 py-1 tabular-nums sm:table-cell">{r.age ?? "–"}</td>
-                {showMatches && <td className="px-2 py-1 font-semibold tabular-nums">{r.matches ?? "–"}</td>}
-                {showTraining && (
-                  <td className="px-2 py-1">
-                    <TrainingCell percent={r.training} href={`/klubb/${clubId}/fys`} label={`${r.fullName}: ${copy.trainingLink}`} />
-                  </td>
-                )}
-                {canAssess && (
-                  <td className="hidden px-2 py-1 md:table-cell">
-                    <span className={`inline-block rounded-full border px-2 text-xs font-medium leading-5 ${STATUS_CLASS[r.status]}`}>
-                      {copy.status[r.status]}
-                    </span>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {rows.length === 0 ? (
+        <p className="card p-4 text-center text-muted">
+          {copy.filter.noMatch}{" "}
+          <button
+            type="button"
+            onClick={() => setFilter(EMPTY_FILTER)}
+            className="inline-flex min-h-11 items-center px-1 font-semibold text-primary-ink underline"
+          >
+            {copy.filter.clear}
+          </button>
+        </p>
+      ) : (
+        <ul
+          aria-label={copy.caption}
+          className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+        >
+          {rows.map((r) => (
+            <PlayerTile
+              key={r.id}
+              row={r}
+              clubId={clubId}
+              canAssess={canAssess}
+              showMatches={showMatches}
+              showTraining={showTraining}
+              trainingFrom={list.trainingFrom}
+              sessionCount={list.sessionCount}
+              copy={copy}
+            />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
 
-/**
- * Attendance as a number and a short bar, coloured from low to high. It
- * lights up like the bars on Hem and leads to Fys, where each player's
- * missed sessions open.
- */
-function TrainingCell({ percent, href, label }: { percent: number | null; href: string; label: string }) {
-  if (percent === null) return <span className="text-muted">–</span>;
-  const color = percent >= 80 ? "bg-scale-high" : percent >= 60 ? "bg-scale-mid" : "bg-scale-low";
-  return (
-    <Link href={href} aria-label={`${label} ${percent} %`} className="peek flex min-h-6 items-center gap-2 px-1">
-      <span className="w-11 text-right font-semibold tabular-nums">{percent} %</span>
-      <span className="peek-bar hidden h-1.5 w-16 overflow-hidden rounded-full bg-surface-muted sm:block" aria-hidden="true">
-        <span className={`block h-full ${color}`} style={{ width: `${percent}%` }} />
+/** One player: number, positions, name, matches and training, and what is left to do. */
+function PlayerTile({
+  row: r,
+  clubId,
+  canAssess,
+  showMatches,
+  showTraining,
+  trainingFrom,
+  sessionCount,
+  copy,
+}: {
+  row: SquadRow;
+  clubId: string;
+  canAssess: boolean;
+  showMatches: boolean;
+  showTraining: boolean;
+  trainingFrom: SquadList["trainingFrom"];
+  sessionCount: number;
+  copy: SquadListCopy;
+}) {
+  const href = `/klubb/${clubId}/spelare/${r.id}`;
+  const statusClass = canAssess ? STATUS_CLASS[r.status] : undefined;
+  const training =
+    r.trainingAttended !== null
+      ? { value: String(r.trainingAttended), of: copy.tile.of.replace("{n}", String(sessionCount)) }
+      : r.training !== null
+        ? { value: `${r.training} %`, of: null }
+        : null;
+  const trainingColor =
+    r.training === null ? "" : r.training >= 80 ? "bg-scale-high" : r.training >= 60 ? "bg-scale-mid" : "bg-scale-low";
+
+  const showProfile = canAssess && r.status !== "submitted";
+  const content = (
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <span className="font-number text-xl font-bold leading-none tabular-nums text-primary-ink">
+          {r.shirtNumber ?? "–"}
+        </span>
+        {r.positions.length > 0 ? (
+          <span className="flex min-w-0 flex-wrap justify-end gap-1">
+            {r.positions.slice(0, 3).map((code) => (
+              <abbr
+                key={code}
+                title={copy.positions[code]}
+                className="rounded bg-primary/10 px-1.5 text-xs font-semibold leading-5 text-primary-ink no-underline"
+              >
+                {code}
+              </abbr>
+            ))}
+          </span>
+        ) : (
+          <span className="truncate text-xs leading-5 text-muted">
+            {r.squadGroup ? copy.groups[r.squadGroup] : copy.noPosition}
+          </span>
+        )}
+      </div>
+      <span className="truncate font-semibold" title={r.fullName}>
+        {r.fullName}
       </span>
-    </Link>
+      {(showMatches || showTraining) && (
+        <dl className="grid grid-cols-2 gap-2 text-xs">
+          {showMatches && (
+            <div className="min-w-0">
+              <dt className="text-muted">{copy.tile.matches}</dt>
+              <dd className="text-base font-semibold leading-tight tabular-nums">{r.matches ?? "–"}</dd>
+            </div>
+          )}
+          {showTraining && (
+            <div className="min-w-0">
+              <dt className="text-muted">{trainingFrom === "sessions" ? copy.tile.trainings : copy.tile.attendance}</dt>
+              <dd className="leading-tight tabular-nums">
+                <span className="text-base font-semibold">{training?.value ?? "–"}</span>
+                {training?.of && <span className="ml-1 text-muted">{training.of}</span>}
+              </dd>
+              {r.training !== null && (
+                <span className="mt-1 block h-1 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
+                  <span className={`block h-full ${trainingColor}`} style={{ width: `${r.training}%` }} />
+                </span>
+              )}
+            </div>
+          )}
+        </dl>
+      )}
+      {/* Tiles in a row share the same height (the grid stretches them), so this line sits at the bottom. */}
+      {(statusClass || showProfile) && (
+        <span className={`mt-auto flex min-h-6 items-center ${showProfile ? "pr-8" : ""}`}>
+          {statusClass && (
+            <span className={`inline-block truncate rounded-full border px-2 text-xs font-medium leading-5 ${statusClass}`}>
+              {copy.status[r.status]}
+            </span>
+          )}
+        </span>
+      )}
+    </>
+  );
+  const inner = "flex h-full min-w-0 flex-col gap-1 rounded-[1.25rem] px-3 py-2.5";
+
+  return (
+    <li className="card card-glow relative min-w-0 outline-primary/45 transition-[translate,outline-color] duration-150 hover:-translate-y-0.5 hover:outline-1 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-primary-ink">
+      {canAssess ? (
+        <Link href={href} className={`${inner} focus-visible:outline-none`}>
+          {content}
+        </Link>
+      ) : (
+        <div className={inner}>{content}</div>
+      )}
+      {showProfile && (
+        <Link
+          href={`${href}?vy=profil`}
+          aria-label={`${copy.tile.profile}: ${r.fullName}`}
+          title={copy.tile.profile}
+          className="absolute bottom-0.5 right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-primary-ink"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
+          </svg>
+        </Link>
+      )}
+    </li>
   );
 }
 
@@ -296,6 +327,8 @@ const toNumber = (value: string) => (value.trim() === "" || Number.isNaN(Number(
 function FilterMenu({
   filter,
   onChange,
+  sort,
+  onSort,
   active,
   showMatches,
   showTraining,
@@ -303,6 +336,8 @@ function FilterMenu({
 }: {
   filter: SquadFilter;
   onChange: (f: SquadFilter) => void;
+  sort: SortKey;
+  onSort: (key: SortKey) => void;
   active: number;
   showMatches: boolean;
   showTraining: boolean;
@@ -369,6 +404,16 @@ function FilterMenu({
         className="absolute left-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] sm:left-auto sm:right-0 rounded-lg border border-border bg-surface p-3 shadow-lg"
       >
         <div className="flex flex-col gap-3 text-sm">
+          <label className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-muted">{copy.sort.label}</span>
+            <select value={sort} onChange={(e) => onSort(e.target.value as SortKey)} className={FIELD}>
+              {SORT_KEYS.filter((k) => (k !== "matches" || showMatches) && (k !== "training" || showTraining)).map((k) => (
+                <option key={k} value={k}>
+                  {copy.sort[k]}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="flex flex-col gap-1">
             <span className="text-xs font-medium text-muted">{copy.filter.text}</span>
             <input
