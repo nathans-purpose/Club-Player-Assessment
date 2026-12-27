@@ -40,10 +40,13 @@ export function Card({
   icon,
   compact,
   bare,
+  whole,
   children,
 }: {
   title: string;
   bare?: boolean;
+  /** false: only the corner link opens the page (Tillgänglighet). */
+  whole?: boolean;
   shortTitle?: string;
   href: string;
   linkLabel: string;
@@ -61,6 +64,7 @@ export function Card({
       icon={<MenuIcon item={icon ?? iconFor(href)} />}
       compact={compact}
       bare={bare}
+      whole={whole}
       labels={{
         more: t("home.tile.more", "visa mer"),
         close: t("home.tile.close", "Stäng"),

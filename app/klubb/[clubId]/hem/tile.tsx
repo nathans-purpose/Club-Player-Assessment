@@ -1,11 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 // One card on Hem. On a computer or tablet it shows everything at once. On a
 // phone it starts as a small tile with one key number, so all of Hem fits one
 // screen; pressing the tile opens the details in a sheet from the bottom.
+//
+// On a computer a press anywhere on the tile opens its page (TJ, 2026-12-27),
+// so there is no arrow link in the corner. Buttons and links inside the tile
+// (a bar, a dot, a row) still do their own thing. Keyboard and screen readers
+// reach the page through a hidden link; the tile shows a ring when it has focus.
+
+/** Parts of a tile that do something of their own when pressed. */
+const OWN_ACTION = "a, button, input, select, textarea, label, summary, dialog, [role='button'], [role='link'], [role='menuitem']";
 
 export function HomeTile({
   title,
@@ -16,8 +25,11 @@ export function HomeTile({
   compact,
   labels,
   bare = false,
+  whole = true,
   children,
 }: {
+  /** false keeps the arrow link in the corner and the tile itself does nothing (Tillgänglighet, which has its own buttons). */
+  whole?: boolean;
   /** On a computer only a small arrow in the corner shows, and the content fills the whole tile (Planen). */
   bare?: boolean;
   title: string;
@@ -36,6 +48,19 @@ export function HomeTile({
   const [open, setOpen] = useState(false);
   const sheet = useRef<HTMLDialogElement>(null);
   const sheetTitleId = useId();
+  const router = useRouter();
+
+  function openPage(e: MouseEvent<HTMLElement>) {
+    if (!whole || e.defaultPrevented || e.button !== 0) return;
+    // On a phone the tile opens its sheet instead.
+    if (!window.matchMedia("(min-width: 40rem)").matches) return;
+    const target = e.target as Element;
+    if (target.closest(OWN_ACTION)) return;
+    // Selecting text is not a press.
+    if (window.getSelection()?.toString()) return;
+    if (e.metaKey || e.ctrlKey) window.open(href, "_blank", "noopener");
+    else router.push(href);
+  }
 
   useEffect(() => {
     const dialog = sheet.current;
@@ -54,9 +79,16 @@ export function HomeTile({
   );
 
   return (
+    // The hidden link below is the keyboard's way in; a mouse press anywhere opens the same page.
     <section
       data-testid="home-tile"
-      className={`card card-glow relative flex min-w-0 flex-col gap-2 p-3 ${bare ? "sm:p-2" : "sm:gap-3 sm:p-4"}`}
+      data-whole={whole || undefined}
+      onClick={openPage}
+      className={`card card-glow relative flex min-w-0 flex-col gap-2 p-3 ${bare ? "sm:p-2" : "sm:gap-3 sm:p-4"} ${
+        whole
+          ? "transition-[box-shadow,transform] duration-200 sm:cursor-pointer sm:hover:-translate-y-px sm:hover:shadow-lg has-[[data-tile-link]:focus-visible]:outline-2 has-[[data-tile-link]:focus-visible]:outline-offset-2 has-[[data-tile-link]:focus-visible]:outline-primary-ink motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          : ""
+      }`}
     >
       <div className={`relative flex flex-col gap-1.5 max-sm:flex-1 sm:gap-0 ${bare ? "sm:static" : ""}`}>
         <div className={`flex items-center justify-between gap-2 sm:gap-3 ${bare ? "sm:absolute sm:top-3 sm:right-3 sm:z-10" : ""}`}>
@@ -77,7 +109,11 @@ export function HomeTile({
               )}
             </h2>
           </div>
-          {bare ? null /* The whole tile is the picture: its parts open on a press. */ : (
+          {whole ? (
+            <Link href={href} data-tile-link className="sr-only max-sm:hidden">
+              {`${title}: ${linkLabel}`}
+            </Link>
+          ) : bare ? null /* The whole tile is the picture: its parts open on a press. */ : (
             <Link
               href={href}
               className="-my-2 hidden min-h-11 items-center gap-1 rounded-full px-2 text-[13px] font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink sm:inline-flex"

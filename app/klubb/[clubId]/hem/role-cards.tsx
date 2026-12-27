@@ -531,6 +531,8 @@ export function AvailabilityCard({ base, clubId, data, canEdit }: { base: string
       shortTitle={t("home.availability.short", "Truppen")}
       href={`${base}/fys/tillganglighet`}
       linkLabel={t("home.availability.link", "Tillgänglighet")}
+      // TJ, 2026-12-27: Tillgänglighet keeps its corner link; the rest of Hem opens on a press anywhere.
+      whole={false}
       icon="training"
       compact={
         <TileValue value={available} label={t("home.availability.tile", "spelbara")}>
