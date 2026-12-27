@@ -666,84 +666,80 @@ function RatingRow({
               close();
             }
           }}
-          className={`absolute right-0 top-full z-30 mt-1 flex flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-lg ${
-            editing ? "w-[min(24rem,calc(100vw-2.5rem))]" : "w-56"
+          className={`absolute right-0 top-full z-30 mt-1 flex flex-col gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-2 shadow-lg ${
+            editing ? "w-[min(22rem,calc(100vw-2.5rem))]" : "w-48"
           }`}
         >
-          <p className="px-1 text-sm font-semibold">{row.name}</p>
-          <div className="px-1">{split}</div>
-          {row.editable ? (
-            <>
-              {editing ? (
-                <>
-                  <p className="px-1 text-xs text-muted">{copy.yourScore}</p>
-                  {/* One row, lowest to highest: one press saves and the profile updates at once. */}
-                  <div className="flex gap-0.5">
-                    {SCORES.map((score) => (
-                      <button
-                        key={score}
-                        type="button"
-                        aria-pressed={mine === score}
-                        onClick={() => {
-                          onChange(score);
-                          close();
-                        }}
-                        className={`grid min-h-11 min-w-0 flex-1 place-items-center rounded-md text-sm font-semibold tabular-nums hover:bg-surface-muted aria-pressed:bg-primary aria-pressed:text-on-primary ${focusRing}`}
-                        style={mine === score ? undefined : { boxShadow: `inset 0 -3px 0 ${scaleColor((score - 1) / 9)}` }}
-                      >
-                        {score}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                // Discreet on purpose (TJ): the ratings are the point; this is only for a quick fix.
-                // The visible text is tiny; the touch area stays 44 px high.
-                <button
-                  type="button"
-                  onClick={() => setEditing(true)}
-                  className={`-my-2 inline-flex min-h-11 items-center gap-1 self-end rounded px-1 text-[11px] text-muted hover:text-foreground ${focusRing}`}
-                >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                  </svg>
-                  {copy.edit}
-                </button>
-              )}
-              {editing && topTeam.length > 0 && (
-                <p className="px-1 text-xs text-muted">
-                  {copy.teamTop}: <span className="font-semibold text-foreground">{topTeam[0].score}</span>{" "}
-                  {topTeam
-                    .slice(0, 2)
-                    .map((s) => s.name.split(" ")[0])
-                    .join(", ")}
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="px-1 text-xs text-muted">{copy.notYours}</p>
-          )}
-          <div className="flex gap-1">
-            {row.editable && removable && mine !== undefined && (
+          {/* No close button (TJ): pressing anywhere outside, or Escape, closes the box. */}
+          <div className={`flex items-center justify-between gap-2 ${row.editable && !editing ? "-my-2" : ""}`}>
+            <p className="min-w-0 truncate text-xs font-semibold">{row.name}</p>
+            {row.editable && !editing && (
+              // Discreet on purpose (TJ): only for a quick fix. Tiny text, 44 px touch area.
               <button
                 type="button"
-                onClick={() => {
-                  onChange(null);
-                  close();
-                }}
-                className={`min-h-11 flex-1 rounded-lg px-2 text-left text-xs text-danger hover:bg-surface-muted ${focusRing}`}
+                onClick={() => setEditing(true)}
+                className={`-mr-1 inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-1 text-[11px] text-muted hover:text-foreground ${focusRing}`}
               >
-                {copy.remove}
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+                {copy.edit}
               </button>
             )}
-            <button
-              type="button"
-              onClick={close}
-              className={`min-h-11 flex-1 rounded-lg px-2 text-left text-xs text-muted hover:bg-surface-muted ${focusRing}`}
-            >
-              {copy.close}
-            </button>
           </div>
+          {split}
+          {!row.editable && <p className="text-[11px] text-muted">{copy.notYours}</p>}
+          {row.editable && editing && (
+            <>
+              {/* One row, lowest to highest: one press saves and the profile updates at once. */}
+              <div className="flex gap-0.5" role="group" aria-label={copy.yourScore}>
+                {SCORES.map((score) => (
+                  <button
+                    key={score}
+                    type="button"
+                    aria-pressed={mine === score}
+                    onClick={() => {
+                      onChange(score);
+                      close();
+                    }}
+                    className={`grid min-h-11 min-w-0 flex-1 place-items-center rounded-md text-sm font-semibold tabular-nums hover:bg-surface-muted aria-pressed:bg-primary aria-pressed:text-on-primary ${focusRing}`}
+                    style={mine === score ? undefined : { boxShadow: `inset 0 -3px 0 ${scaleColor((score - 1) / 9)}` }}
+                  >
+                    {score}
+                  </button>
+                ))}
+              </div>
+              <div
+                className={`flex items-center justify-between gap-2 text-[11px] text-muted ${
+                  removable && mine !== undefined ? "-my-2" : ""
+                }`}
+              >
+                <span>
+                  {topTeam.length > 0 && (
+                    <>
+                      {copy.teamTop}: <span className="font-semibold text-foreground">{topTeam[0].score}</span>{" "}
+                      {topTeam
+                        .slice(0, 2)
+                        .map((s) => s.name.split(" ")[0])
+                        .join(", ")}
+                    </>
+                  )}
+                </span>
+                {removable && mine !== undefined && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange(null);
+                      close();
+                    }}
+                    className={`min-h-11 shrink-0 rounded px-1 text-danger hover:underline ${focusRing}`}
+                  >
+                    {copy.remove}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
     </li>
