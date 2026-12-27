@@ -128,7 +128,8 @@ test("a leader assesses a player, sees the combined view and resubmits", async (
   await expect(page.getByRole("button", { name: /: 9$/ }).first()).toBeVisible();
 
   // Resubmitting from the step-by-step card changes the answers but not the progress count.
-  await page.getByRole("link", { name: "Steg för steg" }).click();
+  await page.getByRole("button", { name: "Fler val" }).click();
+  await page.getByRole("menuitem", { name: "Steg för steg" }).click();
   await expect(page.getByText("Ändringar sparas när du skickar in igen.")).toBeVisible();
   await page.locator("label").filter({ hasText: /^8$/ }).first().click();
   await expect(page.getByText("Ändringar ej inskickade")).toBeVisible();

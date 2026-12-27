@@ -9,7 +9,7 @@ import type { LeaderScale } from "@/lib/assessment/scale";
 import { ATTENDANCE_LABELS, ATTENDANCE_VALUES } from "@/lib/calc";
 import { t } from "@/lib/i18n";
 import { matchSummary, othersStats } from "@/lib/player-profile/profile";
-import { SQUAD_GROUP_LABELS, type SquadGroup } from "@/lib/players/squad-groups";
+import type { SquadGroup } from "@/lib/players/squad-groups";
 import { POSITION_GROUP_LABELS, POSITION_GROUPS } from "@/lib/playing-idea/attributes";
 import { playerGroups } from "@/lib/playing-idea/fit";
 import type { StaffArea } from "@/lib/playing-idea/staff";
@@ -42,7 +42,6 @@ export async function PlayerProfile({
   positions,
   area,
   scale,
-  now = new Date(),
 }: {
   context: ClubContext & { team: NonNullable<ClubContext["team"]>; season: NonNullable<ClubContext["season"]> };
   player: { id: string; shirt_number: string | null; full_name: string; squad_group: string | null };
@@ -52,14 +51,13 @@ export async function PlayerProfile({
   positions: PositionCode[];
   area: StaffArea | null;
   scale: LeaderScale;
-  now?: Date;
 }) {
   const { supabase, userId, club, team, season } = context;
   const clubId = club.id;
   const matchOn = !isMenuItemOff("match", club.features);
   const trainingOn = !isMenuItemOff("training", club.features);
 
-  const [{ data: rows }, { data: details }, { data: clubRow }, availability, matches, calendar, fitness] =
+  const [{ data: rows }, availability, matches, calendar, fitness] =
     await Promise.all([
       supabase
         .from("assessments")
@@ -68,8 +66,6 @@ export async function PlayerProfile({
         .eq("player_id", player.id)
         .eq("status", "submitted")
         .returns<AssessmentRow[]>(),
-      supabase.from("players").select("birth_year, contract_until").eq("id", player.id).maybeSingle(),
-      supabase.from("clubs").select("track_contracts").eq("id", clubId).maybeSingle(),
       loadAvailability(supabase, [player.id]),
       matchOn ? loadMatchesWithReports(supabase, season.id) : Promise.resolve(null),
       trainingOn ? loadSeasonCalendar(supabase, season.id) : Promise.resolve(null),
@@ -104,8 +100,6 @@ export async function PlayerProfile({
       )
     : [];
 
-  const birthYear = (details?.birth_year as number | null) ?? null;
-  const contractUntil = clubRow?.track_contracts ? ((details?.contract_until as number | null) ?? null) : null;
   const status = availability.get(player.id) ?? null;
   const games = matches ? matchSummary(matches, player.id) : null;
   const trainingIds = sessions?.filter((s) => s.kind === "training").map((s) => s.id) ?? [];
@@ -120,11 +114,7 @@ export async function PlayerProfile({
       player={{
         shirtNumber: player.shirt_number,
         name: player.full_name,
-        squadGroup: squadGroup ? t(`squadGroup.${squadGroup}`, SQUAD_GROUP_LABELS[squadGroup]) : null,
         squadGroupCode: squadGroup,
-        age: birthYear ? now.getFullYear() - birthYear : null,
-        birthYear,
-        contractUntil,
       }}
       seasonLabel={season.label}
       initial={initial}
@@ -134,7 +124,6 @@ export async function PlayerProfile({
       area={area}
       scale={scale}
       others={othersStats(assessments, userId)}
-      staffCount={assessments.length}
       positions={positions}
       phases={phases}
       comments={others
@@ -158,7 +147,9 @@ export async function PlayerProfile({
         combined: `/klubb/${clubId}/spelare/${player.id}/samlad`,
       }}
       copy={{
-        back: t("profile.back", "← Truppen"),
+        back: t("profile.back", "Tillbaka till truppen"),
+        more: t("profile.more", "Fler val"),
+        addSave: t("profile.addSave", "Spara"),
         positions: t("profile.positions", "Dina positioner"),
         positionsInfo: t(
           "profile.positionsInfo",
@@ -183,9 +174,6 @@ export async function PlayerProfile({
         notRated: t("profile.notRated", "inte bedömd"),
         notYours: t("profile.notYours", "Din roll i staben bedömer inte den här egenskapen."),
         teamTop: t("card.scale.team", "Högst i laget"),
-        ageValue: t("profile.ageValue", "{age} år (född {year})"),
-        contract: t("profile.contract", "Kontrakt till"),
-        assessedByValue: t("profile.assessedByValue", "bedömd av {count} i staben"),
         yourComment: t("profile.yourComment", "Din kommentar"),
         commentPlaceholder: t("profile.commentPlaceholder", "Skriv en kommentar om spelaren …"),
         staffComments: t("profile.staffComments", "Stabens kommentarer"),
@@ -208,7 +196,6 @@ export async function PlayerProfile({
         seasonStarts: t("profile.seasonStarts", "Från start"),
         seasonMinutes: t("profile.seasonMinutes", "Minuter"),
         seasonRating: t("profile.seasonRating", "Snittbetyg"),
-        average: t("profile.average", "Snitt av betygen"),
         stepByStep: t("profile.stepByStep", "Steg för steg"),
         combined: t("profile.combined", "Samlad bedömning"),
         saving: t("card.saving", "Sparar …"),
