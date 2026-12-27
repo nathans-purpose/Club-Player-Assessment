@@ -50,11 +50,20 @@ test("a coach picks the lineup and draws a situation", async ({ page }, testInfo
     const name = outList.getByRole("button", { name: /Test Målvaktsson/ });
     await name.scrollIntoViewIfNeeded();
     const from = await name.boundingBox();
-    const to = await page.getByRole("button", { name: /^Målvakt:/ }).boundingBox();
+    const keeperPlace = page.getByRole("button", { name: /^Målvakt:/ });
+    const centre = async () => {
+      const box = (await keeperPlace.boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    let to = await centre();
     await page.mouse.move(from!.x + 20, from!.y + from!.height / 2);
     await page.mouse.down();
     await page.mouse.move(from!.x + 40, from!.y, { steps: 4 });
-    await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 10 });
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    // A drag that starts near the bottom edge scrolls the page by itself
+    // (lineup-panel.tsx), so the keeper's place may have moved: aim again.
+    to = await centre();
+    await page.mouse.move(to.x, to.y, { steps: 2 });
     await page.mouse.up();
   } else {
     await outList.getByRole("button", { name: /Test Målvaktsson/ }).click();
