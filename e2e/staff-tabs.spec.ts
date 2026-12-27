@@ -79,6 +79,15 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
     "aria-pressed",
     "true",
   );
+  // The press opens the absence card for that player on the right (TJ, 2026-12-26).
+  await expect(page.getByRole("heading", { name: "Frånvaro · Test Anfallsson", level: 2 })).toBeVisible();
+  await page.getByRole("button", { name: "Test Målvaktsson", exact: true }).click();
+  const absence = page.getByRole("region", { name: "Frånvaro · Test Målvaktsson" });
+  await absence.getByRole("button", { name: "Plugg" }).click();
+  await absence.getByRole("button", { name: "Lägg till frånvaro" }).click();
+  await expect(absence.getByRole("list", { name: "Inlagd frånvaro" })).toContainText("Plugg");
+  await absence.getByRole("button", { name: "Ta bort frånvaro för Test Målvaktsson" }).click();
+  await expect(absence.getByText("Ingen frånvaro inlagd.")).toBeVisible();
   await page.goto(`/klubb/${clubId}/fys/narvaro`);
   // The unavailable player starts as absent.
   await expect(visible(page, "2 av 3 närvarande")).toBeVisible();
