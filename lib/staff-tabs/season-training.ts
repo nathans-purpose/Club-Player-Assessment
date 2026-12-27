@@ -19,8 +19,14 @@ export async function loadSeasonTraining(
 ): Promise<Session[] | null> {
   const { supabase, club, team, season } = context;
   if (isMenuItemOff("training", club.features)) return null;
-  const calendar = await loadSeasonCalendar(supabase, season?.id);
-  const { since, until } = seasonWindow(season, calendar?.dates.map((d) => d.date).sort()[0] ?? null);
-  const sessions = await loadSessions(supabase, team.id, since, until);
-  return sessions.filter((s) => s.kind === "training");
+  // Both at once: this runs on every page with attendance (Datahub, Hem,
+  // Trupp, Taktik), so the sessions are read from the season's own start and
+  // cut to the club's first date afterwards instead of waiting for the calendar.
+  const outer = seasonWindow(season, null);
+  const [calendar, sessions] = await Promise.all([
+    loadSeasonCalendar(supabase, season?.id),
+    loadSessions(supabase, team.id, outer.since, outer.until),
+  ]);
+  const { since } = seasonWindow(season, calendar?.dates.map((d) => d.date).sort()[0] ?? null);
+  return sessions.filter((s) => s.kind === "training" && (!since || s.heldOn >= since));
 }
