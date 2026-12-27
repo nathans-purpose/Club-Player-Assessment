@@ -73,6 +73,8 @@ export const ROLE_CARDS = [
   "priorities",
   "followed",
   "opponent",
+  // Träningsplan (TJ, 2026-12-27): the next planned session.
+  "trainingPlan",
 ] as const;
 export type RoleHomeCard = (typeof ROLE_CARDS)[number];
 
