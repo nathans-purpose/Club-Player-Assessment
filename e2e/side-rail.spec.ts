@@ -24,6 +24,13 @@ test("the side menu folds to icons, opens on hover and can be kept open", async 
   await expect(panel).not.toHaveAttribute("data-open", { timeout: 6000 });
   await expect.poll(async () => (await panel.boundingBox())!.width).toBeLessThan(80);
 
+  // Every club page has the same root size, so the menu keeps its width
+  // when the person goes from Hem to another page (TJ, 2026-12-27).
+  const railWidth = (await page.locator(".club-rail").boundingBox())!.width;
+  await page.goto(`/klubb/${clubId}/notiser`);
+  await expect.poll(async () => (await page.locator(".club-rail").boundingBox())!.width).toBe(railWidth);
+  await page.goto(`/klubb/${clubId}/hem`);
+
   // The page uses the room beside the icons.
   const main = page.locator("main").first();
   const left = (await main.boundingBox())!.x;
