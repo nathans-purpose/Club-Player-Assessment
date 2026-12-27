@@ -15,7 +15,7 @@ import {
 } from "@/lib/assessment/form";
 import { type GivenScore, type LeaderScale, scaleTops } from "@/lib/assessment/scale";
 import type { SquadGroup } from "@/lib/players/squad-groups";
-import { type AttendanceValue, scaleColor } from "@/lib/calc";
+import { scaleColor } from "@/lib/calc";
 import { POSITION_LEVELS, type PositionCode, type PositionLevel } from "@/lib/positions";
 import { formatScore } from "@/lib/format";
 import { fitScore } from "@/lib/playing-idea/fit";
@@ -30,9 +30,6 @@ type Copy = Record<
   | "close"
   | "ratingsTitle"
   | "ratingsHint"
-  | "attendanceTitle"
-  | "attendanceHint"
-  | "unknown"
   | "commentTitle"
   | "commentHint"
   | "missing"
@@ -65,7 +62,6 @@ type Copy = Record<
   scaleGroup: Record<SquadGroup, string>;
   levels: Record<PositionLevel, string>;
   positionLabels: Record<PositionCode, string>;
-  attendance: { value: AttendanceValue; label: string }[];
 };
 
 /** The leader's own ratings of this player last season (lib/assessment/data.ts). */
@@ -94,7 +90,6 @@ export function AssessmentForm({
   submitted,
   initial,
   categories,
-  phases,
   positions,
   squadGroup,
   scale,
@@ -118,7 +113,6 @@ export function AssessmentForm({
   submitted: boolean;
   initial: FormState;
   categories: FormCategory[];
-  phases: { id: string; name: string }[];
   positions: PositionCode[];
   copy: Copy;
 }) {
@@ -257,7 +251,9 @@ export function AssessmentForm({
 
   return (
     <form
-      className="flex flex-col gap-8"
+      // On a computer the card uses the width: positions and comment on the
+      // left, the ratings two side by side on the right. The phone keeps one column.
+      className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(20rem,28rem)_minmax(0,1fr)] lg:items-start lg:gap-x-10"
       onSubmit={(e) => {
         e.preventDefault();
         handleSubmit();
@@ -265,11 +261,11 @@ export function AssessmentForm({
       noValidate
     >
       {submitted && (
-        <p className="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm">{copy.submittedNote}</p>
+        <p className="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm lg:col-span-full">{copy.submittedNote}</p>
       )}
 
       {previous && (
-        <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-muted p-3 text-sm sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-muted p-3 text-sm sm:flex-row sm:items-center lg:col-span-full">
           <div className="flex-1">
             <p className="font-semibold">{copy.previousTitle.replace("{year}", previous.label)}</p>
             <p className="text-muted">{copy.previousBody.replace("{year}", previous.label)}</p>
@@ -289,35 +285,48 @@ export function AssessmentForm({
         </div>
       )}
 
-      <Section title={copy.positionsTitle} hint={copy.positionsHint}>
-        <MissingFrame id="positions" missing={isMissing("positions")} label={copy.missing}>
-          <PositionPicker
-            positions={positions}
-            // Lying down and capped by the window's height, so the whole pitch
-            // fits above the Skicka in bar on the first screen.
-            orientation="horizontal"
-            pitchClassName="w-full max-w-[min(36rem,calc((100dvh-28rem)/0.68))] min-w-64"
-            value={state.positions}
-            onChange={(code, level) =>
-              update((s) => {
-                const next = { ...s.positions };
-                if (level) next[code] = level;
-                else delete next[code];
-                return { ...s, positions: next };
-              })
-            }
-            copy={copy}
+      <div className="flex flex-col gap-8">
+        <Section title={copy.positionsTitle} hint={copy.positionsHint}>
+          <MissingFrame id="positions" missing={isMissing("positions")} label={copy.missing}>
+            <PositionPicker
+              positions={positions}
+              // Lying down and capped by the window's height, so the whole pitch
+              // fits above the Skicka in bar on the first screen.
+              orientation="horizontal"
+              pitchClassName="w-full max-w-[min(36rem,calc((100dvh-28rem)/0.68))] min-w-64"
+              value={state.positions}
+              onChange={(code, level) =>
+                update((s) => {
+                  const next = { ...s.positions };
+                  if (level) next[code] = level;
+                  else delete next[code];
+                  return { ...s, positions: next };
+                })
+              }
+              copy={copy}
+            />
+            {previous && Object.keys(previous.positions).length > 0 && (
+              <p className="mt-2 text-sm text-muted">
+                {copy.previousPositions.replace("{year}", previous.label)}{" "}
+                {(Object.entries(previous.positions) as [PositionCode, PositionLevel][])
+                  .map(([code, level]) => `${copy.positionLabels[code]} (${copy.levels[level].toLowerCase()})`)
+                  .join(", ")}
+              </p>
+            )}
+          </MissingFrame>
+        </Section>
+
+        <Section title={copy.commentTitle} hint={copy.commentHint} labelFor="assessment-comment">
+          <textarea
+            id="assessment-comment"
+            value={state.comment}
+            maxLength={MAX_COMMENT_LENGTH}
+            rows={4}
+            onChange={(e) => update((s) => ({ ...s, comment: e.target.value }))}
+            className="w-full card p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
           />
-          {previous && Object.keys(previous.positions).length > 0 && (
-            <p className="mt-2 text-sm text-muted">
-              {copy.previousPositions.replace("{year}", previous.label)}{" "}
-              {(Object.entries(previous.positions) as [PositionCode, PositionLevel][])
-                .map(([code, level]) => `${copy.positionLabels[code]} (${copy.levels[level].toLowerCase()})`)
-                .join(", ")}
-            </p>
-          )}
-        </MissingFrame>
-      </Section>
+        </Section>
+      </div>
 
       <Section title={copy.ratingsTitle} hint={copy.ratingsHint}>
         {idea && idea.options.length > 1 && (
@@ -337,7 +346,7 @@ export function AssessmentForm({
           </label>
         )}
         {idea && ratings.length === 0 && <p className="text-muted">{idea.copy.noRatings}</p>}
-        <div className="flex flex-col gap-6">
+        <div className="grid gap-6 xl:grid-cols-2 xl:gap-x-8">
           {ratings.map((c) => (
             <div key={c.id} className="flex flex-col gap-3">
               <div>
@@ -388,51 +397,7 @@ export function AssessmentForm({
         )}
       </Section>
 
-      {phases.length > 0 && (
-        <Section title={copy.attendanceTitle} hint={copy.attendanceHint}>
-          <div className="flex flex-col gap-4">
-            {phases.map((phase) => (
-              <fieldset key={phase.id} className="flex flex-col gap-2">
-                <legend className="mb-2 font-medium">{phase.name}</legend>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                  {[...copy.attendance, { value: null, label: copy.unknown }].map((option) => (
-                    <label key={option.value ?? "unknown"} className={choiceClass}>
-                      <input
-                        type="radio"
-                        name={`attendance-${phase.id}`}
-                        className="sr-only"
-                        checked={(state.attendance[phase.id] ?? null) === option.value}
-                        onChange={() =>
-                          update((s) => {
-                            const attendance = { ...s.attendance };
-                            if (option.value === null) delete attendance[phase.id];
-                            else attendance[phase.id] = option.value;
-                            return { ...s, attendance };
-                          })
-                        }
-                      />
-                      <span className="text-sm">{option.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            ))}
-          </div>
-        </Section>
-      )}
-
-      <Section title={copy.commentTitle} hint={copy.commentHint} labelFor="assessment-comment">
-        <textarea
-          id="assessment-comment"
-          value={state.comment}
-          maxLength={MAX_COMMENT_LENGTH}
-          rows={4}
-          onChange={(e) => update((s) => ({ ...s, comment: e.target.value }))}
-          className="w-full card p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
-        />
-      </Section>
-
-      <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-border bg-surface px-4 py-3">
+      <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-border bg-surface px-4 py-3 lg:col-span-full">
         {showMissing && missing.length > 0 && (
           <p className="text-sm text-danger">
             {copy.missingSummary.replace("{count}", String(missing.length))}

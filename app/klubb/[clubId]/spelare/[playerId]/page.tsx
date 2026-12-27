@@ -8,7 +8,6 @@ import {
   isUuid,
   loadCategories,
   loadLeaderScale,
-  loadPhases,
   loadPlayers,
   loadPositionTargets,
   loadPreviousRatings,
@@ -16,7 +15,6 @@ import {
   toPayloadFromRow,
 } from "@/lib/assessment/data";
 import { fromPayload } from "@/lib/assessment/form";
-import { ATTENDANCE_LABELS, ATTENDANCE_VALUES } from "@/lib/calc";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { SQUAD_GROUP_LABELS, type SquadGroup } from "@/lib/players/squad-groups";
@@ -57,7 +55,7 @@ async function PlayerCard({
   const { supabase, userId, team, season } = context;
   if (!team || !season || !isUuid(playerId)) notFound();
 
-  const [{ data: player }, categories, phases, targets, { data: mine }] = await Promise.all([
+  const [{ data: player }, categories, targets, { data: mine }] = await Promise.all([
     supabase
       .from("players")
       .select("id, shirt_number, full_name, squad_group")
@@ -67,7 +65,6 @@ async function PlayerCard({
       .in("is_active", context.viewingPast ? [true, false] : [true])
       .maybeSingle(),
     loadCategories(supabase, team.id),
-    loadPhases(supabase, season.id),
     loadPositionTargets(supabase, team.id),
     supabase
       .from("assessments")
@@ -117,7 +114,6 @@ async function PlayerCard({
         player={player}
         initial={initial}
         categories={categories}
-        phases={phases}
         positions={positions}
         area={profile ? area : ((await loadStaff(context)).me?.area ?? null)}
         scale={scale}
@@ -126,7 +122,7 @@ async function PlayerCard({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 lg:max-w-none lg:px-8">
       <div>
         <Link href={listHref} className="inline-flex min-h-11 items-center text-sm underline">
           {t("card.back", "← Alla spelare")}
@@ -179,8 +175,7 @@ async function PlayerCard({
           submitted={mine?.status === "submitted"}
           initial={initial}
           categories={categories.form}
-          phases={phases}
-          positions={positions}
+            positions={positions}
           squadGroup={squadGroup}
           scale={scale}
           previous={previous}
@@ -215,9 +210,6 @@ async function PlayerCard({
                   "Det klubbens identitet kräver på spelarens position. 1 är svagast och 10 är bäst i laget.",
                 )
               : t("card.ratings.hint", "1 är svagast och 10 är bäst i laget."),
-            attendanceTitle: t("card.attendance.title", "Träningsnärvaro"),
-            attendanceHint: t("card.attendance.hint", "Valfritt. Svara ”Vet ej” om du inte vet."),
-            unknown: t("card.attendance.unknown", "Vet ej"),
             commentTitle: t("card.comment.title", "Kommentar"),
             commentHint: t("card.comment.hint", "Valfritt. De andra ledarna ser kommentaren när du har skickat in."),
             missing: t("card.missing", "Det här saknas"),
@@ -262,10 +254,6 @@ async function PlayerCard({
             positionLabels: Object.fromEntries(
               Object.entries(POSITION_LABELS).map(([k, v]) => [k, t(`position.${k}`, v)]),
             ) as typeof POSITION_LABELS,
-            attendance: ATTENDANCE_VALUES.map((value) => ({
-              value,
-              label: t(`attendance.${value}`, ATTENDANCE_LABELS[value]),
-            })),
           }}
         />
       )}

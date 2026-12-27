@@ -12,18 +12,13 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-/** Fills in a whole player card (a position, every rating, one attendance answer) and submits it. */
+/** Fills in a whole player card (a position and every rating) and submits it. */
 async function assess(page: Page, rating: string) {
   await page.getByRole("button", { name: "Central mittfältare: inte vald" }).click();
   await page.getByRole("dialog", { name: "Central mittfältare" }).getByRole("button", { name: "Naturlig" }).click();
   const ratings = page.locator("label").filter({ hasText: new RegExp(`^${rating}$`) });
   const count = await ratings.count();
   for (let i = 0; i < count; i++) await ratings.nth(i).click();
-  await page
-    .locator("label")
-    .filter({ hasText: /^Ofta$/ })
-    .first()
-    .click();
   await expect(page.getByRole("status").filter({ hasText: "Sparat" })).toBeVisible();
   await page.getByRole("button", { name: "Skicka in" }).click();
   await expect(page.getByRole("heading", { name: "Tack!" })).toBeVisible();

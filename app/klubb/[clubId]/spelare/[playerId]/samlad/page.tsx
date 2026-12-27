@@ -32,6 +32,8 @@ import { SQUAD_GROUP_LABELS, type SquadGroup } from "@/lib/players/squad-groups"
 import { ATTRIBUTES, POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
 import { averageScores, fitScore, playerGroups, profileAttributes } from "@/lib/playing-idea/fit";
 import { POSITION_CODES, POSITION_LABELS, POSITION_LEVEL_LABELS, type PositionCode } from "@/lib/positions";
+import { playerAttendance, sessionsInPhase } from "@/lib/staff-tabs/fitness";
+import { loadSeasonTraining } from "@/lib/staff-tabs/season-training";
 
 export const metadata: Metadata = { title: `Samlad bedömning – ${APP_NAME}` };
 
@@ -49,12 +51,13 @@ export default function CombinedPage({ params }: PageProps<"/klubb/[clubId]/spel
 
 async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[playerId]/samlad">, "params">) {
   const { clubId, playerId } = await params;
-  const { supabase, userId, club, team, season } = await requireClubMember(clubId);
+  const context = await requireClubMember(clubId);
+  const { supabase, userId, club, team, season } = context;
   // The club can hide who gave which score; then only averages and spread show.
   const anonymous = club.anonymousLeaderView;
   if (!team || !season || !isUuid(playerId)) notFound();
 
-  const [{ data: player }, categories, phases, targets, { data: rows }] = await Promise.all([
+  const [{ data: player }, categories, phases, targets, { data: rows }, sessions] = await Promise.all([
     supabase
       .from("players")
       .select("id, shirt_number, full_name, squad_group")
@@ -72,6 +75,7 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
       .eq("status", "submitted")
       .order("submitted_at")
       .returns<AssessmentRow[]>(),
+    loadSeasonTraining({ ...context, team, season }),
   ]);
   if (!player) notFound();
 
@@ -101,6 +105,23 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
   const leaders = summary.submittedCount;
   const squadGroup = player.squad_group as SquadGroup | null;
   const disagreements = summary.categories.filter((c) => c.disagreement).length;
+
+  // Training attendance comes from Träning's sessions: the whole season, then
+  // each phase that has dates. Before any session is registered, the leaders'
+  // estimates from earlier assessments are shown per phase.
+  const training = sessions ?? [];
+  const attendanceRows: { id: string; name: string; value: number | null }[] =
+    training.length > 0
+      ? [
+          { id: "season", name: t("combined.attendanceSeason", "Hela säsongen"), value: playerAttendance(training, playerId) },
+          ...phases.flatMap((phase) => {
+            const inPhase = sessionsInPhase(training, phase);
+            return inPhase.length > 0 ? [{ id: phase.id, name: phase.name, value: playerAttendance(inPhase, playerId) }] : [];
+          }),
+        ]
+      : phases
+          .map((phase) => ({ id: phase.id, name: phase.name, value: phaseAttendance(calc, phase.id) }))
+          .filter((row) => row.value !== null);
 
   const levelLabel = (level: 1 | 2 | 3) => t(`positionLevel.${level}`, POSITION_LEVEL_LABELS[level]);
   const positionLabel = (code: PositionCode) => t(`position.${code}`, POSITION_LABELS[code]);
@@ -237,25 +258,37 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
         )}
       </section>
 
-      {phases.length > 0 && (
+      {attendanceRows.length > 0 && (
         <section aria-labelledby="attendance-heading" className="flex flex-col gap-3">
-          <EditableText
-            as="h2"
-            id="attendance-heading"
-            className="text-lg font-semibold"
-            {...te("combined.attendance", "Träningsnärvaro")}
-          />
+          <div className="flex items-center gap-2">
+            <EditableText
+              as="h2"
+              id="attendance-heading"
+              className="text-lg font-semibold"
+              {...te("combined.attendance", "Träningsnärvaro")}
+            />
+            <InfoTip label={t("common.explain", "Förklaring")}>
+              {training.length > 0
+                ? t("combined.attendanceFromSessions", "Räknas från de {n} pass som registrerats under Träning.").replace(
+                    "{n}",
+                    String(training.length),
+                  )
+                : t(
+                    "combined.attendanceEstimated",
+                    "Ledarnas uppskattning från tidigare bedömningar. Räknas från passen under Träning så fort de registreras.",
+                  )}
+            </InfoTip>
+          </div>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {phases.map((phase) => {
-              const value = phaseAttendance(calc, phase.id);
-              const low = isLowAttendance(value);
+            {attendanceRows.map((row) => {
+              const low = isLowAttendance(row.value);
               return (
                 <li
-                  key={phase.id}
+                  key={row.id}
                   className={`rounded-lg border p-3 ${low ? "border-danger/50 bg-danger/10" : "border-border bg-surface"}`}
                 >
-                  <span className="block text-sm text-muted">{phase.name}</span>
-                  <span className="text-xl font-bold">{formatPercent(value)}</span>
+                  <span className="block text-sm text-muted">{row.name}</span>
+                  <span className="text-xl font-bold">{formatPercent(row.value)}</span>
                   {low && (
                     <span className="ml-2 text-sm font-medium text-danger">{t("combined.lowAttendance", "Låg")}</span>
                   )}

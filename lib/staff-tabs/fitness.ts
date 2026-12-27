@@ -80,3 +80,28 @@ export function daysAgo(n: number, now = new Date()): string {
   d.setDate(d.getDate() - n);
   return d.toISOString().slice(0, 10);
 }
+
+/** A registered training session: everyone was there except those listed. */
+export type AttendanceSession = { id: string; heldOn: string; absent: readonly string[] };
+
+/** A player's share of the sessions, in percent; null without sessions. */
+export function playerAttendance(sessions: readonly AttendanceSession[], playerId: string): number | null {
+  return attendancePercent(
+    sessions.map((s) => s.id),
+    new Set(sessions.filter((s) => s.absent.includes(playerId)).map((s) => s.id)),
+  );
+}
+
+/**
+ * The sessions held within a phase. A phase without any dates can't be told
+ * apart from the rest of the season, so it gets none.
+ */
+export function sessionsInPhase<S extends AttendanceSession>(
+  sessions: readonly S[],
+  phase: { startsOn?: string | null; endsOn?: string | null },
+): S[] {
+  if (!phase.startsOn && !phase.endsOn) return [];
+  return sessions.filter(
+    (s) => (!phase.startsOn || s.heldOn >= phase.startsOn) && (!phase.endsOn || s.heldOn <= phase.endsOn),
+  );
+}

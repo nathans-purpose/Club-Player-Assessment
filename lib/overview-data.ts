@@ -11,6 +11,7 @@ import {
 } from "@/lib/assessment/data";
 import { buildOverview, type Overview } from "@/lib/overview";
 import { IDEA_CATEGORY_PREFIX } from "@/lib/playing-idea/rating";
+import { loadSeasonTraining } from "@/lib/staff-tabs/season-training";
 
 /**
  * The squad overview for the team's active season, from submitted
@@ -23,7 +24,7 @@ export async function loadOverview(
   },
 ): Promise<Overview> {
   const { supabase, club, team, season } = context;
-  const [players, categories, phases, targets, { data: rows }, { data: stats }, { count: leaderCount }] =
+  const [players, categories, phases, targets, { data: rows }, { data: stats }, { count: leaderCount }, sessions] =
     await Promise.all([
       loadPlayers(supabase, team.id, season),
       loadCategories(supabase, team.id),
@@ -40,6 +41,7 @@ export async function loadOverview(
         .select("player_id, matches, goals, assists, yellow_cards")
         .eq("season_id", season.id),
       supabase.from("club_members").select("user_id", { count: "exact", head: true }).eq("club_id", club.id),
+      loadSeasonTraining(context),
     ]);
 
   // Players who have left the squad keep their history but leave the overview.
@@ -62,5 +64,6 @@ export async function loadOverview(
       yellowCards: s.yellow_cards as number | null,
     })),
     leaderCount: leaderCount ?? 0,
+    sessions,
   });
 }

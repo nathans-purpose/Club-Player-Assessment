@@ -80,6 +80,38 @@ describe("buildOverview", () => {
     expect(player("nine").mainPosition).toBe("A");
   });
 
+  it("counts attendance from Träning's sessions once any is registered", () => {
+    const withSessions = buildOverview(
+      input({
+        phases: [
+          { id: "pre", name: "Försäsong", startsOn: "2027-01-10", endsOn: "2027-03-31" },
+          { id: "h1", name: "Första halvan", startsOn: "2027-04-01", endsOn: "2027-06-30" },
+          { id: "h2", name: "Andra halvan" },
+        ],
+        sessions: [
+          { id: "s1", heldOn: "2027-02-01", absent: ["nine"] },
+          { id: "s2", heldOn: "2027-02-03", absent: [] },
+          { id: "s3", heldOn: "2027-02-05", absent: ["nine", "back"] },
+          { id: "s4", heldOn: "2027-04-02", absent: [] },
+        ],
+      }),
+    );
+    const nine = withSessions.players.find((p) => p.id === "nine")!;
+    // The leader's old estimate (95 / 25) no longer counts.
+    expect(nine.attendanceAverage).toBe(50);
+    expect(nine.attendance).toEqual({ pre: 33, h1: 100 });
+    // A phase without dates has no sessions of its own, so it drops out.
+    expect(withSessions.phases.map((p) => p.id)).toEqual(["pre", "h1"]);
+    expect(withSessions.attendanceFrom).toBe("sessions");
+    expect(withSessions.sessionCount).toBe(4);
+    expect(withSessions.players.find((p) => p.id === "keeper")!.attendanceAverage).toBe(100);
+  });
+
+  it("falls back on earlier estimates while no session is registered", () => {
+    expect(overview.attendanceFrom).toBe("assessed");
+    expect(buildOverview(input({ assessments: [], sessions: [] })).attendanceFrom).toBeNull();
+  });
+
   it("averages attendance over the phases that have a value", () => {
     expect(player("nine").attendance).toEqual({ pre: 95, h1: 25 });
     expect(player("nine").attendanceAverage).toBe(60);

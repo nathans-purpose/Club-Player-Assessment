@@ -79,7 +79,6 @@ test("a leader assesses a player, sees the combined view and resubmits", async (
   const count = await sevens.count();
   expect(count).toBeGreaterThanOrEqual(6);
   for (let i = 0; i < count; i++) await sevens.nth(i).click();
-  await page.locator("label").filter({ hasText: /^Ofta$/ }).first().click();
   await page.getByLabel("Kommentar").fill("Läser spelet bra.");
   await expect(page.getByRole("status").filter({ hasText: "Sparat" })).toBeVisible();
   await expectNoHorizontalScroll(page);

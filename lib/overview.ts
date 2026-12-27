@@ -22,6 +22,7 @@ import {
   summarizePlayer,
   summarizePositions,
 } from "./calc";
+import { type AttendanceSession, playerAttendance, sessionsInPhase } from "./staff-tabs/fitness";
 import { POSITION_SQUAD_GROUP, SQUAD_GROUPS, type SquadGroup } from "./players/squad-groups";
 import { POSITION_CODES, POSITION_LEVELS, type PositionCode, type PositionLevel } from "./positions";
 
@@ -33,7 +34,8 @@ export type OverviewInput = {
   players: { id: string; shirtNumber: string | null; fullName: string; squadGroup: SquadGroup | null }[];
   /** All of the team's categories; inactive ones are left out of the overview. */
   categories: Category[];
-  phases: { id: string; name: string }[];
+  /** Dates let a phase count the training sessions held within it. */
+  phases: { id: string; name: string; startsOn?: string | null; endsOn?: string | null }[];
   targets: { code: PositionCode; target: number }[];
   /** Assessments of the season. Drafts are ignored. */
   assessments: { playerId: string; assessment: Assessment }[];
@@ -46,7 +48,17 @@ export type OverviewInput = {
   }[];
   /** Members who can assess (admins and leaders). */
   leaderCount: number;
+  /**
+   * The season's training sessions from Träning; null when the club has
+   * Träning off. Once any session is registered, attendance comes from them
+   * alone. Before that, the leaders' estimates from earlier assessments are
+   * shown (the assessment no longer asks, TJ 2026-12-27).
+   */
+  sessions?: readonly AttendanceSession[] | null;
 };
+
+/** Where the attendance figures come from: Träning's sessions, earlier estimates, or nowhere yet. */
+export type AttendanceSource = "sessions" | "assessed" | null;
 
 // ---------------------------------------------------------------------------
 // Metrics
@@ -157,7 +169,11 @@ export type Ranking = {
 
 export type Overview = {
   categories: { id: string; name: string }[];
+  /** Phases with attendance of their own: with sessions, only those with dates and sessions in them. */
   phases: { id: string; name: string }[];
+  attendanceFrom: AttendanceSource;
+  /** Training sessions counted this season. */
+  sessionCount: number;
   players: OverviewPlayer[];
   kpis: {
     teamAverage: number | null;
@@ -215,11 +231,23 @@ export function buildOverview(input: OverviewInput): Overview {
   }
   const statsByPlayer = new Map(input.stats.map((s) => [s.playerId, s]));
 
+  const sessions = input.sessions ?? [];
+  const fromSessions = sessions.length > 0;
+  const phaseSessions = new Map(input.phases.map((ph) => [ph.id, sessionsInPhase(sessions, ph)]));
+  const phases = (fromSessions ? input.phases.filter((ph) => (phaseSessions.get(ph.id) ?? []).length > 0) : input.phases).map(
+    (ph) => ({ id: ph.id, name: ph.name }),
+  );
+
   const players: OverviewPlayer[] = input.players.map((p) => {
     const assessments = byPlayer.get(p.id) ?? [];
     const summary = summarizePlayer(input.categories, assessments);
     const positions = summarizePositions(assessments);
-    const attendance = Object.fromEntries(input.phases.map((ph) => [ph.id, phaseAttendance(assessments, ph.id)]));
+    const attendance = Object.fromEntries(
+      phases.map((ph) => [
+        ph.id,
+        fromSessions ? playerAttendance(phaseSessions.get(ph.id) ?? [], p.id) : phaseAttendance(assessments, ph.id),
+      ]),
+    );
     const mainPosition = positions[0]?.code ?? null;
     const raw = statsByPlayer.get(p.id);
     const statInput = {
@@ -242,7 +270,9 @@ export function buildOverview(input: OverviewInput): Overview {
       totalAverage: summary.totalAverage,
       categoryAverages: Object.fromEntries(summary.categories.map((c) => [c.categoryId, c.average])),
       attendance,
-      attendanceAverage: mean(Object.values(attendance).filter((v): v is number => v !== null)),
+      attendanceAverage: fromSessions
+        ? playerAttendance(sessions, p.id)
+        : mean(Object.values(attendance).filter((v): v is number => v !== null)),
       mainPosition,
       positions: positions.map(({ code, level, count }) => ({ code, level, count })),
       stats: {
@@ -357,7 +387,13 @@ export function buildOverview(input: OverviewInput): Overview {
 
   return {
     categories: activeCategories.map((c) => ({ id: c.id, name: c.name })),
-    phases: input.phases,
+    phases,
+    attendanceFrom: fromSessions
+      ? "sessions"
+      : players.some((p) => p.attendanceAverage !== null)
+        ? "assessed"
+        : null,
+    sessionCount: sessions.length,
     players,
     kpis: {
       teamAverage: mean(present(players.map((p) => p.totalAverage))),
