@@ -16,15 +16,18 @@ test("signed-out visitors see the start page and reach the login page from it", 
 
   await page.getByRole("link", { name: "Logga in" }).first().click();
   await expect(page).toHaveURL(/\/logga-in$/);
-  await expect(page.getByRole("heading", { name: "Logga in eller skapa konto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Logga in" })).toBeVisible();
+  await expect(page.getByText("Endast via inbjudan")).toBeVisible();
   await expect(page.getByRole("button", { name: "Fortsätt med Google" })).toBeVisible();
-  await expect(page.getByText("Har du fått en inbjudan?")).toBeVisible();
+  // No sign-in link button until a password is wrong; no "skapa konto".
+  await expect(page.getByRole("button", { name: /Skicka inloggningslänk/ })).toHaveCount(0);
+  await expect(page.getByText(/skapa konto/i)).toHaveCount(0);
 });
 
 test("an invalid email is rejected with a Swedish message", async ({ page }) => {
   await page.goto("/logga-in");
   await page.getByLabel("E-postadress").fill("inte-en-adress");
-  await page.getByRole("button", { name: "Skicka inloggningslänk" }).click();
+  await page.getByRole("button", { name: "Logga in", exact: true }).click();
   await expect(page.getByText("Skriv en giltig e-postadress.")).toHaveAttribute("role", "alert");
 });
 
@@ -78,9 +81,30 @@ test("a user sets a password under Mitt konto and then signs in with it", async 
   await page.getByLabel("Lösenord", { exact: true }).fill("fel-lösenord");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
   await expect(page.getByText("Fel e-postadress eller lösenord.")).toHaveAttribute("role", "alert");
+  await expect(page.getByRole("button", { name: "Skicka inloggningslänk i stället" })).toBeVisible();
 
   await page.getByLabel("Lösenord", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { name: "Du är inte med i någon klubb än" })).toBeVisible();
+});
+
+test("a wrong password offers a sign-in link instead", async ({ page }) => {
+  await page.goto("/logga-in");
+  await page.getByLabel("E-postadress").fill("demo-admin@example.com");
+  await page.getByLabel("Lösenord", { exact: true }).fill("inte-rätt");
+  await page.getByRole("button", { name: "Visa lösenord" }).click();
+  await expect(page.getByLabel("Lösenord", { exact: true })).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await expect(page.getByText("Fel e-postadress eller lösenord.")).toHaveAttribute("role", "alert");
+
+  // Supabase allows one email per address per second; the projects share the address.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Skicka inloggningslänk i stället" }).click();
+    await expect(page.getByText("Kolla din e-post")).toBeVisible({ timeout: 2000 });
+  }).toPass({ intervals: [1500], timeout: 10_000 });
+  await expect(page.getByText("demo-admin@example.com")).toBeVisible();
+
+  await page.getByRole("button", { name: "Använd en annan adress" }).click();
+  await expect(page.getByLabel("E-postadress")).toBeVisible();
 });

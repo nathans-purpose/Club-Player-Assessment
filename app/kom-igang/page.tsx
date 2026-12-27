@@ -43,7 +43,7 @@ async function AccountStep() {
         </p>
       </div>
 
-      <LoginForm next={NEXT_STEP} google={await isGoogleLoginEnabled()} copy={loginCopy()} />
+      <LoginForm next={NEXT_STEP} google={await isGoogleLoginEnabled()} offerLink copy={loginCopy()} />
 
       <aside className="card-muted p-4 text-sm">
         <p className="font-semibold">{t("login.invite.title", "Har du fått en inbjudan?")}</p>
