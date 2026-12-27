@@ -4,8 +4,8 @@ import type { CoachHome } from "@/lib/home/coach-data";
 import { InfoLine } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
 import { ABSENCE_LABELS } from "@/lib/staff-tabs/absences";
-import { AVAILABILITY_DOT, AVAILABILITY_LABELS } from "@/lib/staff-tabs/fitness";
 import { dayLabel } from "@/lib/marketing/model";
+import { AvailabilityChips } from "./availability-chips";
 import { Card, Empty, TileEmpty } from "./cards";
 import { TileValue } from "./tile";
 
@@ -16,7 +16,23 @@ import { TileValue } from "./tile";
 
 const heading = "text-xs font-semibold uppercase tracking-wide text-muted";
 
-export function AwayCard({ base, data, today }: { base: string; data: CoachHome; today: string }) {
+export function AwayCard({
+  base,
+  clubId,
+  data,
+  today,
+  canMedical = false,
+  canAbsence = false,
+}: {
+  base: string;
+  clubId: string;
+  data: CoachHome;
+  today: string;
+  /** May set Osäker/Borta as the medical status (admins, the medical role). */
+  canMedical?: boolean;
+  /** May record a holiday, studies … (admins, coaches, the sporting director). */
+  canAbsence?: boolean;
+}) {
   const players = data.players;
   const away = players.filter((p) => p.status === "unavailable");
   const doubtful = players.filter((p) => p.status === "limited");
@@ -79,39 +95,31 @@ export function AwayCard({ base, data, today }: { base: string; data: CoachHome;
           tabIndex={0}
           aria-label={t("home.away.title", "Tillgänglighet")}
         >
-          <ul className="flex flex-wrap gap-1.5" aria-label={t("home.away.list", "Alla spelare")}>
-            {players.map((p) => {
-              const extra = detail(p);
-              const coming = p.coming
-                ? t("home.availability.coming", "{reason} från {date}").replace("{reason}", ABSENCE_LABELS[p.coming.reason].toLowerCase()).replace("{date}", date(p.coming.fromOn))
-                : null;
-              return (
-                <li
-                  key={p.id}
-                  className={`flex min-h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm ${TINT[p.status]}`}
-                  data-status={p.status}
-                >
-                  <span className={`size-2 shrink-0 rounded-full ${AVAILABILITY_DOT[p.status]}`} aria-hidden="true" />
-                  <span className="min-w-0 truncate font-medium">{p.name}</span>
-                  <span className="sr-only">, {AVAILABILITY_LABELS[p.status].toLowerCase()}</span>
-                  {extra && <span className="shrink-0 text-xs text-muted">· {extra}</span>}
-                  {coming && <span className="shrink-0 text-xs text-muted">· {coming}</span>}
-                </li>
-              );
-            })}
-          </ul>
+          <AvailabilityChips
+            clubId={clubId}
+            base={base}
+            players={players}
+            notes={data.notes}
+            canMedical={canMedical}
+            canAbsence={canAbsence}
+            detail={Object.fromEntries(players.map((p) => [p.id, detail(p)]))}
+            coming={Object.fromEntries(
+              players.map((p) => [
+                p.id,
+                p.coming
+                  ? t("home.availability.coming", "{reason} från {date}")
+                      .replace("{reason}", ABSENCE_LABELS[p.coming.reason].toLowerCase())
+                      .replace("{date}", date(p.coming.fromOn))
+                  : null,
+              ]),
+            )}
+          />
         </div>
       )}
     </Card>
   );
 }
 
-/** A soft wash of the status colour behind each name. */
-const TINT = {
-  available: "bg-scale-high/15",
-  limited: "bg-scale-mid/25",
-  unavailable: "bg-scale-low/20",
-} as const;
 
 export function NextOpponentCard({ base, data, today }: { base: string; data: CoachHome; today: string }) {
   const next = data.next;

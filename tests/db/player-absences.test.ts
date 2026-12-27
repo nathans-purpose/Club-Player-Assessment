@@ -127,4 +127,28 @@ describe("Frånvaro", () => {
     const left = await db.query("select count(*)::int as n from player_absences");
     expect(left.rows[0].n).toBe(3);
   });
+
+  it("a note is read and written only by those who record absences", async () => {
+    const id = (
+      await asUser(db, u.coach, (q) => q<{ id: string }>("select id from player_absences where reason = 'vacation' limit 1"))
+    ).rows[0].id;
+    await asUser(db, u.coach, (q) => q("insert into player_absence_notes (absence_id, note) values ($1, 'Bröllop i Göteborg')", [id]), {
+      commit: true,
+    });
+    for (const who of [u.director, u.admin]) {
+      const { rows } = await asUser(db, who, (q) => q("select note from player_absence_notes"));
+      expect(rows).toEqual([{ note: "Bröllop i Göteborg" }]);
+    }
+    for (const who of [u.medical, u.scout, u.otherCoach]) {
+      const { rows } = await asUser(db, who, (q) => q("select note from player_absence_notes"));
+      expect(rows).toHaveLength(0);
+      await expect(asUser(db, who, (q) => q("update player_absence_notes set note = 'x' where absence_id = $1", [id]))).resolves.toMatchObject({
+        rowCount: 0,
+      });
+    }
+    await expect(asUser(db, u.viewer, (q) => q("update player_absence_notes set note = 'x' where absence_id = $1", [id]))).rejects.toThrow(
+      /read-only/,
+    );
+    await expect(asUser(db, u.coach, (q) => q("update player_absence_notes set note = repeat('a', 141) where absence_id = $1", [id]))).rejects.toThrow();
+  });
 });

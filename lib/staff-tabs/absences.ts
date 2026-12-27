@@ -55,6 +55,10 @@ export type PlayerAvailability = {
   until: string | null;
   /** An absence starting within two weeks, for a player who is still green or yellow. */
   coming: { reason: AbsenceReason; fromOn: string } | null;
+  /** The medical staff's own status, whatever the absences say. */
+  medical: Availability;
+  /** The absence going on today, if any. */
+  absence: Pick<Absence, "id" | "reason" | "fromOn" | "untilOn"> | null;
 };
 
 /**
@@ -74,13 +78,25 @@ export function playerAvailability(
     );
     const now = own.find((a) => isCurrent(a, today)) ?? null;
     const next = own.find((a) => isComing(a, today)) ?? null;
+    const base = {
+      id: p.id,
+      name: p.name,
+      medical: p.status,
+      absence: now ? { id: now.id, reason: now.reason, fromOn: now.fromOn, untilOn: now.untilOn } : null,
+    };
     if (p.status === "unavailable") {
-      return { ...p, status: "unavailable", reason: null, until: p.expectedBack, coming: null };
+      return { ...base, status: "unavailable", reason: null, until: p.expectedBack, coming: null };
     }
     if (now) {
-      return { ...p, status: "unavailable", reason: now.reason, until: now.untilOn, coming: null };
+      return { ...base, status: "unavailable", reason: now.reason, until: now.untilOn, coming: null };
     }
-    return { ...p, reason: null, until: p.status === "limited" ? p.expectedBack : null, coming: next ? { reason: next.reason, fromOn: next.fromOn } : null };
+    return {
+      ...base,
+      status: p.status,
+      reason: null,
+      until: p.status === "limited" ? p.expectedBack : null,
+      coming: next ? { reason: next.reason, fromOn: next.fromOn } : null,
+    };
   });
 }
 
