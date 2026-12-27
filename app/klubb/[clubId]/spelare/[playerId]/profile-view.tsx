@@ -8,7 +8,6 @@ import { type LeaderScale, scaleTops } from "@/lib/assessment/scale";
 import { type AttendanceValue, scaleColor } from "@/lib/calc";
 import { formatPercent, formatScore } from "@/lib/format";
 import {
-  averageOf,
   type FormMatch,
   groupFits,
   profileColumns,
@@ -20,7 +19,7 @@ import type { SquadGroup } from "@/lib/players/squad-groups";
 import type { PositionGroup } from "@/lib/playing-idea/attributes";
 import type { Profile } from "@/lib/playing-idea/fit";
 import type { StaffArea } from "@/lib/playing-idea/staff";
-import type { PositionCode, PositionLevel } from "@/lib/positions";
+import type { PositionCode } from "@/lib/positions";
 import { AVAILABILITY_DOT, type Availability } from "@/lib/staff-tabs/fitness";
 import { saveFromProfile } from "./actions";
 import { PositionPicker, type PositionPickerCopy } from "./assessment-form";
@@ -39,13 +38,12 @@ type Copy = PositionPickerCopy &
     | "legendGood"
     | "add"
     | "addInfo"
+    | "addSave"
+    | "more"
     | "remove"
     | "notRated"
     | "notYours"
     | "teamTop"
-    | "ageValue"
-    | "contract"
-    | "assessedByValue"
     | "yourComment"
     | "commentPlaceholder"
     | "staffComments"
@@ -68,7 +66,6 @@ type Copy = PositionPickerCopy &
     | "seasonStarts"
     | "seasonMinutes"
     | "seasonRating"
-    | "average"
     | "stepByStep"
     | "combined"
     | "saving"
@@ -102,7 +99,6 @@ export function ProfileView({
   groups,
   area,
   others,
-  staffCount,
   scale,
   positions,
   phases,
@@ -116,11 +112,7 @@ export function ProfileView({
   player: {
     shirtNumber: string | null;
     name: string;
-    squadGroup: string | null;
     squadGroupCode: SquadGroup | null;
-    age: number | null;
-    birthYear: number | null;
-    contractUntil: number | null;
   };
   seasonLabel: string;
   initial: FormState;
@@ -131,7 +123,6 @@ export function ProfileView({
   area: StaffArea | null;
   /** Other leaders' submitted scores per rating key. */
   others: Record<string, StaffStat>;
-  staffCount: number;
   /** The leader's own scores on other players, for "Högst i laget". */
   scale: LeaderScale;
   positions: PositionCode[];
@@ -191,19 +182,10 @@ export function ProfileView({
   // Rows added this visit stay on screen even before they have a score.
   const [added, setAdded] = useState<string[]>([]);
   const scored = new Set([...Object.keys(others), ...Object.keys(state.scores), ...added]);
-  const columns = profileColumns({ profile, form, group, area, scored });
-  const rows = columns.flatMap((c) => c.rows);
+  const allColumns = profileColumns({ profile, form, group, area, scored });
+  // A column with nothing rated yet stays hidden; its attributes are added from the plus menu.
+  const columns = allColumns.filter((c) => c.rows.length > 0);
   const fits = groupFits(profile, state.scores, others);
-  const fit = fits.find((f) => f.group === group) ?? null;
-  const myAverage = averageOf(rows.map((r) => state.scores[r.key]));
-  const staffAverage = averageOf(rows.map((r) => staffScore(others[r.key], state.scores[r.key])?.avg));
-
-  const positionLine = (Object.entries(state.positions) as [PositionCode, PositionLevel][])
-    .sort((a, b) => b[1] - a[1])
-    .filter(([, level], _, all) => level === all[0][1])
-    .map(([code]) => copy.positionLabels[code])
-    .join(" / ");
-
   const statusText =
     saveState === "saving" ? copy.saving : saveState === "saved" ? copy.saved : saveState === "error" ? copy.saveFailed : "";
 
@@ -251,13 +233,6 @@ export function ProfileView({
                   />
                 ))}
               </ul>
-              {column.addable.length > 0 && (
-                <AddAttribute
-                  options={column.addable}
-                  label={copy.add}
-                  onAdd={(key) => setAdded((a) => [...a, key])}
-                />
-              )}
             </section>
           ))}
         </div>
@@ -319,66 +294,31 @@ export function ProfileView({
 
   return (
     <div className="mx-auto flex w-full flex-col gap-3 px-4 py-3">
-      {/* Header: who the player is, and the headline numbers. */}
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-3 card card-glow px-4 py-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          {player.shirtNumber && (
-            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-xl num text-on-primary shadow-[0_8px_22px_-8px_var(--primary)]">
-              {player.shirtNumber}
-            </span>
-          )}
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold leading-tight">{player.name}</h1>
-            <p className="text-sm text-muted">
-              {[
-                positionLine || player.squadGroup,
-                player.age !== null && player.birthYear !== null
-                  ? copy.ageValue.replace("{age}", String(player.age)).replace("{year}", String(player.birthYear))
-                  : null,
-                player.contractUntil !== null ? `${copy.contract} ${player.contractUntil}` : null,
-                copy.assessedByValue.replace("{count}", String(staffCount)),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          {fit && (
-            <Headline
-              label={`${copy.fitTitle} · ${groups.find((g) => g.group === group)?.label ?? ""}`}
-              mine={fit.mine}
-              staff={fit.staff}
-              copy={copy}
-            />
-          )}
-          <Headline label={copy.average} mine={myAverage} staff={staffAverage} copy={copy} />
-          <div className="flex flex-col items-end gap-1">
-            <div className="flex flex-wrap justify-end gap-2">
-              <Link
-                href={links.list}
-                className={`inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted ${focusRing}`}
-              >
-                {copy.back}
-              </Link>
-              <Link
-                href={links.card}
-                className={`inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted ${focusRing}`}
-              >
-                {copy.stepByStep}
-              </Link>
-              <Link
-                href={links.combined}
-                className={`inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted ${focusRing}`}
-              >
-                {copy.combined}
-              </Link>
-            </div>
-            <p role="status" className={`min-h-4 text-xs ${saveState === "error" ? "text-danger" : "text-muted"}`}>
-              {notice || statusText}
-            </p>
-          </div>
-        </div>
+      {/* Header: back to the squad, the player's name and number, and the plus menu. */}
+      <header className="flex items-center gap-2 card card-glow px-2 py-2 sm:gap-3 sm:px-3">
+        <Link
+          href={links.list}
+          aria-label={copy.back}
+          title={copy.back}
+          className={`grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-on-primary shadow-[0_8px_22px_-8px_var(--primary)] transition-transform hover:-translate-x-0.5 ${focusRing}`}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </Link>
+        <h1 className="flex min-w-0 flex-1 items-baseline gap-2 text-lg font-semibold leading-tight sm:text-xl">
+          <span className="truncate">{player.name}</span>
+          {player.shirtNumber && <span className="num shrink-0 text-muted">{player.shirtNumber}</span>}
+        </h1>
+        <p role="status" className={`max-w-48 truncate text-xs empty:hidden ${saveState === "error" ? "text-danger" : "text-muted"}`}>
+          {notice || statusText}
+        </p>
+        <PlusMenu
+          addable={allColumns.flatMap((c) => c.addable.map((o) => ({ ...o, group: c.title })))}
+          onAdd={(keys) => setAdded((a) => [...a, ...keys])}
+          links={links}
+          copy={copy}
+        />
       </header>
 
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[19rem_minmax(0,1fr)]">
@@ -622,34 +562,6 @@ function Tile({ title, info, children }: { title: string; info?: string; childre
   );
 }
 
-function Headline({
-  label,
-  mine,
-  staff,
-  copy,
-}: {
-  label: string;
-  mine: number | null;
-  staff: number | null;
-  copy: Pick<Copy, "you" | "staff">;
-}) {
-  return (
-    <div className="flex flex-col">
-      <span className="text-xs text-muted">{label}</span>
-      <span className="flex items-baseline gap-3">
-        <span>
-          <span className="num text-2xl leading-none">{formatScore(mine)}</span>{" "}
-          <span className="text-xs text-muted">{copy.you}</span>
-        </span>
-        <span>
-          <span className="num text-lg text-muted">{formatScore(staff)}</span>{" "}
-          <span className="text-xs text-muted">{copy.staff}</span>
-        </span>
-      </span>
-    </div>
-  );
-}
-
 function FitBar({ value }: { value: number | null }) {
   return (
     <span aria-hidden="true" className="hidden h-1.5 w-12 rounded-full bg-surface-muted sm:block">
@@ -810,32 +722,146 @@ function RatingRow({
   );
 }
 
-function AddAttribute({
-  options,
-  label,
+/**
+ * The plus in the header's corner: the combined assessment, the step-by-step
+ * card, and adding attributes to rate beyond what the position asks.
+ */
+function PlusMenu({
+  addable,
   onAdd,
+  links,
+  copy,
 }: {
-  options: { key: string; name: string }[];
-  label: string;
-  onAdd: (key: string) => void;
+  addable: { key: string; name: string; group: string }[];
+  onAdd: (keys: string[]) => void;
+  links: { card: string; combined: string };
+  copy: Copy;
 }) {
+  const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    wrap.current?.querySelector<HTMLElement>("[role='menu'] a, [role='menu'] button, [role='dialog'] input")?.focus();
+    const onPointer = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) close(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    return () => document.removeEventListener("pointerdown", onPointer);
+  }, [open, adding]);
+
+  function close(focus = true) {
+    setOpen(false);
+    setAdding(false);
+    setPicked([]);
+    if (focus) trigger.current?.focus();
+  }
+
+  const groups = [...new Set(addable.map((o) => o.group))];
+  const item = `flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium hover:bg-surface-muted ${focusRing}`;
+
   return (
-    <label className="mt-1 flex items-center gap-2 text-sm text-muted">
-      <span className="sr-only">{label}</span>
-      <select
-        value=""
-        onChange={(e) => {
-          if (e.target.value) onAdd(e.target.value);
-        }}
-        className={`min-h-11 w-full rounded-lg border border-dashed border-border bg-transparent px-2 ${focusRing}`}
+    <div ref={wrap} className="relative shrink-0" onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          e.stopPropagation();
+          close();
+        }
+      }}>
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={copy.more}
+        title={copy.more}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => (open ? close() : setOpen(true))}
+        className={`grid size-11 place-items-center rounded-2xl border border-border text-foreground transition-transform hover:bg-surface-muted aria-expanded:rotate-45 ${focusRing}`}
       >
-        <option value="">+ {label}</option>
-        {options.map((o) => (
-          <option key={o.key} value={o.key}>
-            {o.name}
-          </option>
-        ))}
-      </select>
-    </label>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+      {open && !adding && (
+        <div
+          role="menu"
+          aria-label={copy.more}
+          className="absolute right-0 top-full z-30 mt-1 flex w-60 flex-col gap-0.5 rounded-xl border border-border bg-surface p-1.5 shadow-lg"
+        >
+          <Link role="menuitem" href={links.combined} className={item}>
+            {copy.combined}
+          </Link>
+          <Link role="menuitem" href={links.card} className={item}>
+            {copy.stepByStep}
+          </Link>
+          {addable.length > 0 && (
+            <button role="menuitem" type="button" onClick={() => setAdding(true)} className={item}>
+              {copy.add}
+            </button>
+          )}
+        </div>
+      )}
+      {open && adding && (
+        <div
+          role="dialog"
+          aria-label={copy.add}
+          className="absolute right-0 top-full z-30 mt-1 flex max-h-[70vh] w-72 flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-lg"
+        >
+          <div className="flex items-center gap-1 px-1 text-sm font-semibold">
+            {copy.add}
+            <InfoTip label={copy.add} align="right">
+              <p>{copy.addInfo}</p>
+            </InfoTip>
+          </div>
+          <div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
+            {groups.map((g) => (
+              <fieldset key={g} className="min-w-0">
+                {g && <legend className="px-1 text-xs font-medium text-muted">{g}</legend>}
+                {addable
+                  .filter((o) => o.group === g)
+                  .map((o) => (
+                    <label
+                      key={o.key}
+                      className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-1.5 text-sm hover:bg-surface-muted has-[:checked]:bg-primary/10 has-[:checked]:font-semibold"
+                    >
+                      <input
+                        type="checkbox"
+                        className="accent-[var(--primary)]"
+                        checked={picked.includes(o.key)}
+                        onChange={(e) =>
+                          setPicked((p) => (e.target.checked ? [...p, o.key] : p.filter((k) => k !== o.key)))
+                        }
+                      />
+                      {o.name}
+                    </label>
+                  ))}
+              </fieldset>
+            ))}
+          </div>
+          <div className="flex gap-1">
+            <button
+              type="button"
+              disabled={picked.length === 0}
+              onClick={() => {
+                onAdd(picked);
+                close();
+              }}
+              className={`min-h-11 flex-1 rounded-lg bg-primary px-3 text-sm font-semibold text-on-primary disabled:opacity-50 ${focusRing}`}
+            >
+              {copy.addSave}
+            </button>
+            <button
+              type="button"
+              onClick={() => close()}
+              className={`min-h-11 flex-1 rounded-lg px-3 text-sm text-muted hover:bg-surface-muted ${focusRing}`}
+            >
+              {copy.close}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
