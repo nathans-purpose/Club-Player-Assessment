@@ -127,4 +127,51 @@ describe("Frånvaro", () => {
     const left = await db.query("select count(*)::int as n from player_absences");
     expect(left.rows[0].n).toBe(3);
   });
+
+  it("a note is read and written only by those who record absences", async () => {
+    const id = (
+      await asUser(db, u.coach, (q) => q<{ id: string }>("select id from player_absences where reason = 'vacation' limit 1"))
+    ).rows[0].id;
+    await asUser(db, u.coach, (q) => q("insert into player_absence_notes (absence_id, note) values ($1, 'Bröllop i Göteborg')", [id]), {
+      commit: true,
+    });
+    for (const who of [u.director, u.admin]) {
+      const { rows } = await asUser(db, who, (q) => q("select note from player_absence_notes"));
+      expect(rows).toEqual([{ note: "Bröllop i Göteborg" }]);
+    }
+    for (const who of [u.medical, u.scout, u.otherCoach]) {
+      const { rows } = await asUser(db, who, (q) => q("select note from player_absence_notes"));
+      expect(rows).toHaveLength(0);
+      await expect(asUser(db, who, (q) => q("update player_absence_notes set note = 'x' where absence_id = $1", [id]))).resolves.toMatchObject({
+        rowCount: 0,
+      });
+    }
+    await expect(asUser(db, u.viewer, (q) => q("update player_absence_notes set note = 'x' where absence_id = $1", [id]))).rejects.toThrow(
+      /read-only/,
+    );
+    await expect(asUser(db, u.coach, (q) => q("update player_absence_notes set note = repeat('a', 141) where absence_id = $1", [id]))).rejects.toThrow();
+  });
+  it("a coach may set Osäker, but not Ej spelbar and not over the medical staff", async () => {
+    const p2 = (await db.query<{ id: string }>("insert into players (team_id, full_name) values ($1, 'Spelare Två') returning id", [teamId])).rows[0].id;
+    const upsert = (status: string) =>
+      `insert into player_availability (player_id, status) values ('${p2}', '${status}')
+       on conflict (player_id) do update set status = excluded.status`;
+    await asUser(db, u.coach, (q) => q(upsert("limited")), { commit: true });
+    expect((await db.query("select status, set_by_coach from player_availability where player_id = $1", [p2])).rows).toEqual([
+      { status: "limited", set_by_coach: true },
+    ]);
+    // Back to Spelbar is fine; Ej spelbar or an expected return is not.
+    await asUser(db, u.director, (q) => q(upsert("available")));
+    await expect(asUser(db, u.coach, (q) => q(upsert("unavailable")))).rejects.toThrow(/row-level security/);
+    await expect(
+      asUser(db, u.coach, (q) => q("update player_availability set expected_back = '2030-01-01' where player_id = $1", [p2])),
+    ).rejects.toThrow(/row-level security/);
+    // A scout may not at all.
+    await expect(asUser(db, u.scout, (q) => q(upsert("available")))).rejects.toThrow(/row-level security/);
+    // The medical staff take it over; then it is locked for the coach.
+    await asUser(db, u.medical, (q) => q(upsert("limited")), { commit: true });
+    expect((await db.query("select set_by_coach from player_availability where player_id = $1", [p2])).rows).toEqual([{ set_by_coach: false }]);
+    await expect(asUser(db, u.coach, (q) => q(upsert("available")))).rejects.toThrow(/row-level security/);
+    await expect(asUser(db, u.coach, (q) => q("delete from player_availability where player_id = $1", [p2]))).resolves.toMatchObject({ rowCount: 0 });
+  });
 });

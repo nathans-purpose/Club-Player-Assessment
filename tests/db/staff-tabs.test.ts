@@ -143,19 +143,21 @@ describe("Fys", () => {
     }
   });
 
-  it("only medical staff and admins set availability, and there is no field for a reason on it", async () => {
+  it("only medical staff and admins set Ej spelbar, and there is no field for a reason on it", async () => {
     await asUser(db, u.medical, (q) =>
       q("insert into player_availability (player_id, status) values ($1, 'limited')", [playerId]),
     );
-    for (const who of [u.gkCoach, u.analyst]) {
-      await expect(
-        asUser(db, who, (q) => q("insert into player_availability (player_id, status) values ($1, 'limited')", [playerId])),
-      ).rejects.toThrow();
-    }
+    await expect(
+      asUser(db, u.analyst, (q) => q("insert into player_availability (player_id, status) values ($1, 'limited')", [playerId])),
+    ).rejects.toThrow();
+    // Coaches may mark Osäker (TJ, 2026-12-27) but never Ej spelbar.
+    await expect(
+      asUser(db, u.gkCoach, (q) => q("insert into player_availability (player_id, status) values ($1, 'unavailable')", [playerId])),
+    ).rejects.toThrow();
     const { rows } = await db.query(
       "select column_name from information_schema.columns where table_name = 'player_availability' order by ordinal_position",
     );
-    expect(rows.map((r) => r.column_name)).toEqual(["player_id", "status", "updated_by", "created_at", "updated_at", "expected_back"]);
+    expect(rows.map((r) => r.column_name)).toEqual(["player_id", "status", "updated_by", "created_at", "updated_at", "expected_back", "set_by_coach"]);
   });
 
   it("coaches set birth year and contract year; the medical role cannot", async () => {

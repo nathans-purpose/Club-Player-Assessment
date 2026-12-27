@@ -281,3 +281,83 @@ export async function deleteAbsence(clubId: string, absenceId: string): Promise<
   revalidatePath(`/klubb/${clubId}`, "layout");
   return { ok: true };
 }
+
+// Ändra tillgänglighet direkt på Hem (TJ, 2026-12-27). The card says what to
+// change; the database decides who may: the medical status needs admin or
+// the medical role, an absence admin, coaching or the sporting director.
+const quickSchema = z.object({
+  playerId: z.string().refine(isUuid),
+  /** Set the medical status; left out, it stays. */
+  medical: z.enum(AVAILABILITY).optional(),
+  /** Today's absence: a reason to set it, null to end it; left out, it stays. */
+  absence: z
+    .object({
+      id: z.string().refine(isUuid).nullable(),
+      reason: z.enum(ABSENCE_REASONS),
+      untilOn: z.iso.date().nullable(),
+      note: z.string().max(140).nullable(),
+    })
+    .nullable()
+    .optional(),
+  /** The absence to end when absence is null. */
+  endAbsenceId: z.string().refine(isUuid).nullable().optional(),
+});
+
+export async function saveQuickAvailability(clubId: string, input: z.infer<typeof quickSchema>): Promise<ActionResult> {
+  const context = await teamContext(clubId);
+  if (!context) return SIGNED_OUT;
+  const parsed = quickSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Kontrollera datumet och texten (högst 140 tecken)." };
+  const q = parsed.data;
+  const db = context.supabase;
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
+  let absenceId: string | undefined;
+
+  if (q.medical) {
+    const { data: row } = await db.from("player_availability").select("expected_back").eq("player_id", q.playerId).maybeSingle();
+    const { error } = await db.from("player_availability").upsert({
+      player_id: q.playerId,
+      status: q.medical,
+      expected_back: q.medical === "available" ? null : ((row?.expected_back as string | null) ?? null),
+    });
+    if (error) return failed(error.message);
+  }
+
+  if (q.absence) {
+    const a = q.absence;
+    if (a.untilOn && a.untilOn < today) return { ok: false, message: "Sista dagen kan inte vara före idag." };
+    if (a.id) {
+      const { error } = await db.from("player_absences").update({ reason: a.reason, until_on: a.untilOn }).eq("id", a.id).eq("player_id", q.playerId);
+      if (error) return failed(error.message);
+      absenceId = a.id;
+    } else {
+      const { data, error } = await db
+        .from("player_absences")
+        .insert({ player_id: q.playerId, reason: a.reason, from_on: today, until_on: a.untilOn })
+        .select("id")
+        .single();
+      if (error) return failed(error.message);
+      absenceId = data.id as string;
+    }
+    const note = a.note?.trim() ?? "";
+    const { error } = note
+      ? await db.from("player_absence_notes").upsert({ absence_id: absenceId, note })
+      : await db.from("player_absence_notes").delete().eq("absence_id", absenceId);
+    if (error) return failed(error.message);
+  } else if (q.absence === null && q.endAbsenceId) {
+    // Back today: an absence that started today goes, an older one ends yesterday.
+    const { data: row } = await db.from("player_absences").select("from_on").eq("id", q.endAbsenceId).maybeSingle();
+    if (row) {
+      const yesterday = new Date(`${today}T00:00:00Z`);
+      yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+      const { error } =
+        (row.from_on as string) >= today
+          ? await db.from("player_absences").delete().eq("id", q.endAbsenceId)
+          : await db.from("player_absences").update({ until_on: yesterday.toISOString().slice(0, 10) }).eq("id", q.endAbsenceId);
+      if (error) return failed(error.message);
+    }
+  }
+
+  revalidatePath(`/klubb/${clubId}`, "layout");
+  return { ok: true, id: absenceId };
+}

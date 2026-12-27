@@ -135,6 +135,7 @@ export async function renderHomeCards({
   const boardCard = board && cards.has("board") ? boardSummary(board, context.userId, today) : null;
   const wheel = board && boardTiles ? wheelEntries({ items: board[2], meetings: board[0], seasonDates: seasonWheelDates(wheelCalendar) }, today) : [];
 
+  const access = staffAccess(nav?.areas ?? [], nav?.isAdmin ?? false);
   const out = new Map<string, ReactNode>();
   for (const slot of slots) {
     out.set(
@@ -154,7 +155,16 @@ export async function renderHomeCards({
       )}
       {slot.card === "trainingPlan" && <TrainingPlanCard base={base} data={plans} wide={slot.size === "wide"} />}
       {slot.card === "tactics" && <TacticsCard base={base} tactic={tactic} marks={marks} />}
-      {coach && slot.card === "away" && <AwayCard base={base} data={coach} today={today} />}
+      {coach && slot.card === "away" && (
+        <AwayCard
+          base={base}
+          clubId={clubId}
+          data={coach}
+          today={today}
+          canMedical={access.writeAvailability}
+          canAbsence={access.writeAbsence}
+        />
+      )}
       {coach && slot.card === "nextOpponent" && <NextOpponentCard base={base} data={coach} today={today} />}
       {finance && slot.card === "cash" && <CashCard clubId={clubId} data={finance} today={today} />}
       {finance && slot.card === "toBook" && <ToBookCard clubId={clubId} data={finance} today={today} />}

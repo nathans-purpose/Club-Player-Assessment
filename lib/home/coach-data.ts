@@ -33,7 +33,13 @@ export async function loadCoachHome(
     next ? loadOpponentReport(supabase, teamId, next) : null,
   ]);
   const players = sortByAvailability(available);
-  return { players, next, report };
+  // Notes on today's absences: only those who may record absences get any rows (RLS).
+  const absenceIds = players.flatMap((p) => (p.absence ? [p.absence.id] : []));
+  const { data: noteRows } = absenceIds.length
+    ? await supabase.from("player_absence_notes").select("absence_id, note").in("absence_id", absenceIds)
+    : { data: [] as { absence_id: string; note: string }[] };
+  const notes = new Map((noteRows ?? []).map((r) => [r.absence_id as string, r.note as string]));
+  return { players, notes: Object.fromEntries(notes), next, report };
 }
 export type CoachHome = Awaited<ReturnType<typeof loadCoachHome>>;
 
