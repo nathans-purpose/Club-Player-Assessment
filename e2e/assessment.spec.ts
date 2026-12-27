@@ -117,15 +117,15 @@ test("a leader assesses a player, sees the combined view and resubmits", async (
   // and the change is submitted right away.
   await page.getByRole("link", { name: "Din bedömning" }).click();
   await expect(page.getByRole("heading", { name: playerName })).toBeVisible();
-  await expect(page.getByText("Dina positioner")).toBeVisible();
-  await page.getByRole("button", { name: /: 7$/ }).first().click();
+  await expect(page.getByRole("group", { name: "Planen, välj positioner" })).toBeVisible();
+  await page.getByRole("button", { name: /, du 7$/ }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "9", exact: true }).click();
-  await expect(page.getByRole("button", { name: /: 9$/ }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /, du 9$/ }).first()).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Sparat och inskickat" })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await page.screenshot({ path: testInfo.outputPath("profile.png"), fullPage: true });
   await page.reload();
-  await expect(page.getByRole("button", { name: /: 9$/ }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /, du 9$/ }).first()).toBeVisible();
 
   // Resubmitting from the step-by-step card changes the answers but not the progress count.
   await page.getByRole("button", { name: "Fler val" }).click();
