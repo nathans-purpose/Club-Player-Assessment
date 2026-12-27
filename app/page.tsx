@@ -1,18 +1,32 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AmbientBackground } from "@/components/ambient-background";
 import { MetalSymbol } from "@/components/metal-logo";
+import { loadAppliedTheme } from "@/lib/identity/data";
 import { t } from "@/lib/i18n";
 import { canCreateClub, isPlatformAdmin } from "@/lib/platform";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./logga-in/actions";
 
-type Membership = { role: "admin" | "leader"; clubs: { id: string; name: string } | null };
+type Membership = {
+  role: "admin" | "leader";
+  staff_role_id: string | null;
+  clubs: { id: string; name: string; crest_url: string | null } | null;
+};
+
+/** "Solna FC" → "SF": shown in the tile when the club has no logo yet. */
+function initials(name: string) {
+  const words = name.split(/\s+/).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+}
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="border-b border-border bg-surface">
+    <div className="relative flex flex-1 flex-col">
+      {/* The same moving background and glass as inside the club. */}
+      <AmbientBackground />
+      <header>
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
           <MetalSymbol className="h-8 w-[2.1rem]" scale={1} speed={0.5} intro={false} />
           <span className="sr-only">Regia</span>
@@ -53,7 +67,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
 
   const [{ data: profile }, { data: memberships }, mayCreateClub, platformAdmin] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
-    supabase.from("club_members").select("role, clubs(id, name)").eq("user_id", userId).returns<Membership[]>(),
+    supabase.from("club_members").select("role, staff_role_id, clubs(id, name, crest_url)").eq("user_id", userId).returns<Membership[]>(),
     canCreateClub(supabase),
     isPlatformAdmin(supabase),
   ]);
@@ -67,7 +81,19 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
   if (!profile?.full_name) redirect("/konto/namn");
   const name = profile.full_name;
   const { raderad } = await searchParams;
-  const clubs = (memberships ?? []).filter((m) => m.clubs);
+  const clubs = (memberships ?? [])
+    .filter((m) => m.clubs)
+    .sort((a, b) => a.clubs!.name.localeCompare(b.clubs!.name, "sv"));
+  // Each club's own logo (Visuell identitet) and the person's role there.
+  const roleIds = clubs.flatMap((m) => (m.staff_role_id ? [m.staff_role_id] : []));
+  const [themes, { data: staffRoles }] = await Promise.all([
+    Promise.all(clubs.map((m) => loadAppliedTheme(supabase, m.clubs!.id))),
+    roleIds.length > 0
+      ? supabase.from("staff_roles").select("id, name").in("id", roleIds)
+      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+  ]);
+  const logos = new Map(clubs.flatMap((m, i) => (themes[i]?.logoUrl ? [[m.clubs!.id, themes[i]!.logoUrl!] as const] : [])));
+  const staffRoleNames = new Map((staffRoles ?? []).map((r) => [r.id as string, r.name as string]));
 
   return (
     <>
@@ -100,59 +126,59 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
       {clubs.length > 0 ? (
         <section aria-labelledby="clubs-heading" className="flex flex-col gap-3">
           <h2 id="clubs-heading" className="text-lg font-semibold">
-            {t("home.clubs.title", "Dina klubbar")}
+            {t("home.clubs.title", "Dina föreningar")}
           </h2>
-          <ul className="flex flex-col gap-2">
-            {clubs.map((m) => (
-              <li
-                key={m.clubs!.id}
-                className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-4 py-3"
-              >
-                <span className="font-medium">{m.clubs!.name}</span>
-                <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
+          {/*
+            One tile per club: the whole tile opens the club's Hem. Everything
+            else (assessing, adding players, a new club) is inside the club and
+            its switch button; admins keep Bjud in ledare here (TJ, 2026-12-27).
+          */}
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {clubs.map((m) => {
+              const club = m.clubs!;
+              const logo = logos.get(club.id) ?? club.crest_url;
+              const roleText = [staffRoleNames.get(m.staff_role_id ?? ""), m.role === "admin" ? t("role.admin", "Admin") : null]
+                .filter(Boolean)
+                .join(" · ") || t("role.leader", "Ledare");
+              return (
+                <li key={club.id} className="card card-glow relative flex min-h-32 flex-col justify-between gap-4 p-5">
                   <Link
-                    href={`/klubb/${m.clubs!.id}/hem`}
-                    className="inline-flex min-h-11 items-center font-semibold underline"
+                    href={`/klubb/${club.id}/hem`}
+                    className="flex min-h-11 items-center gap-4 rounded-lg after:absolute after:inset-0 after:rounded-[1.25rem] after:content-[''] focus-visible:outline-2 focus-visible:outline-primary-ink"
+                    data-testid="club-tile"
                   >
-                    {t("home.clubs.overview", "Hem")}
-                  </Link>
-                  <Link
-                    href={`/klubb/${m.clubs!.id}/spelare`}
-                    className="inline-flex min-h-11 items-center font-semibold underline"
-                  >
-                    {t("home.clubs.assess", "Bedöm spelare")}
+                    {logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- a club's own file from Storage, any size
+                      <img src={logo} alt="" className="h-12 w-12 shrink-0 object-contain" />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-tile text-lg font-bold"
+                      >
+                        {initials(club.name)}
+                      </span>
+                    )}
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="text-lg font-semibold [overflow-wrap:anywhere]">{club.name}</span>
+                      <span className="text-sm text-muted">{roleText}</span>
+                    </span>
+                    <span aria-hidden="true" className="text-2xl text-muted">
+                      ›
+                    </span>
                   </Link>
                   {m.role === "admin" && (
-                    <>
-                      <Link
-                        href={`/klubb/${m.clubs!.id}/trupp/lagg-till`}
-                        className="inline-flex min-h-11 items-center underline"
-                      >
-                        {t("home.clubs.players", "Lägg till spelare")}
-                      </Link>
-                      <Link
-                        href={`/kom-igang/${m.clubs!.id}/ledare`}
-                        className="inline-flex min-h-11 items-center underline"
-                      >
-                        {t("home.clubs.leaders", "Bjud in ledare")}
-                      </Link>
-                    </>
+                    <Link
+                      href={`/klubb/${club.id}/installningar/ledare`}
+                      className="relative z-10 inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-[var(--glass-edge)] bg-[var(--glass)] px-4 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+                    >
+                      <span aria-hidden="true">+</span>
+                      {t("home.clubs.leaders", "Bjud in ledare")}
+                    </Link>
                   )}
-                  <span className="text-muted">
-                    {m.role === "admin" ? t("role.admin", "Admin") : t("role.leader", "Ledare")}
-                  </span>
-                </span>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
-          {mayCreateClub && (
-            <Link
-              href="/kom-igang/klubb"
-              className="inline-flex min-h-11 items-center self-start text-sm font-medium underline"
-            >
-              {t("home.clubs.create", "Skapa en ny klubb")}
-            </Link>
-          )}
         </section>
       ) : (
         <section className="card p-6">

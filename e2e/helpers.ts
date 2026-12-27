@@ -126,3 +126,15 @@ export async function clickAccountLink(page: Page, name: string) {
   await openAccountMenu(page);
   await page.getByRole("link", { name, exact: true }).click();
 }
+
+/** From the start page after signing in: the club's tile opens its Hem (the seeded people are in one club). */
+export async function openClub(page: Page) {
+  await page.getByTestId("club-tile").first().click();
+  await expect(page).toHaveURL(/\/klubb\/[0-9a-f-]+\/hem$/);
+}
+
+/** From the start page: the club's Bedöm spelare list. */
+export async function openAssessList(page: Page) {
+  await openClub(page);
+  await page.goto(page.url().replace(/\/hem$/, "/spelare"));
+}

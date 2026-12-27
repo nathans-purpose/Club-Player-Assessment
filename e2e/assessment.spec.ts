@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "./test";
 import { Client } from "pg";
-import { signIn } from "./helpers";
+import { signIn, openAssessList } from "./helpers";
 
 // A demo leader assesses a player end to end: list → form with autosave →
 // submit → thank-you → combined view, then resubmits.
@@ -42,7 +42,7 @@ test("a leader assesses a player, sees the combined view and resubmits", async (
   await clearAssessment(email, playerName);
 
   await signIn(page, email);
-  await page.getByRole("link", { name: "Bedöm spelare" }).click();
+  await openAssessList(page);
 
   // Player list with status and search
   await expect(page.getByRole("heading", { name: "Bedöm spelare" })).toBeVisible();
@@ -165,7 +165,7 @@ test("a leader skips a player they can't assess, then assesses them anyway", asy
   }
 
   await signIn(page, email);
-  await page.getByRole("link", { name: "Bedöm spelare" }).click();
+  await openAssessList(page);
   await page.getByLabel("Sök spelare").fill(playerName.split(" ")[0].toLowerCase());
   const row = page.getByRole("link", { name: new RegExp(playerName) });
   const playerHref = (await row.getAttribute("href"))!;
@@ -206,7 +206,7 @@ test("a leader sets the bar and then sees their scale on the player card", async
   await clearAssessment(email, player);
 
   await signIn(page, email);
-  await page.getByRole("link", { name: "Bedöm spelare" }).click();
+  await openAssessList(page);
   await page.getByRole("link", { name: /Sätt ribban först/ }).click();
   await expect(page.getByRole("heading", { name: "Sätt ribban" })).toBeVisible();
 
