@@ -1,8 +1,13 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { ABSENCE_LABELS, isCurrent, type Absence } from "@/lib/staff-tabs/absences";
+import {
+  ABSENCE_LABELS,
+  isCurrent,
+  type Absence,
+} from "@/lib/staff-tabs/absences";
 import { AbsencePanel } from "./absence-panel";
+import { CenteredSticky } from "./centered-sticky";
 import { AvailabilityList, type AvailabilityRow } from "./availability-list";
 import { shortDate, todayIso } from "./dates";
 
@@ -31,14 +36,21 @@ export function AvailabilityWorkspace({
   const away = new Map(
     absences
       .filter((a) => isCurrent(a, today))
-      .map((a) => [a.playerId, a.untilOn ? `${ABSENCE_LABELS[a.reason]} till ${shortDate(a.untilOn)}` : ABSENCE_LABELS[a.reason]]),
+      .map((a) => [
+        a.playerId,
+        a.untilOn
+          ? `${ABSENCE_LABELS[a.reason]} till ${shortDate(a.untilOn)}`
+          : ABSENCE_LABELS[a.reason],
+      ]),
   );
 
   function pick(id: string) {
     setSelected(id);
     // On a phone the card sits under the long list: bring it into view.
     if (window.matchMedia("(max-width: 1023px)").matches) {
-      requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      requestAnimationFrame(() =>
+        panel.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      );
     }
   }
 
@@ -53,7 +65,7 @@ export function AvailabilityWorkspace({
         away={away}
         onAway={canEditAbsence || !readOnly ? pick : undefined}
       />
-      <div className="lg:sticky lg:top-4">
+      <CenteredSticky>
         <AbsencePanel
           ref={panel}
           clubId={clubId}
@@ -63,7 +75,7 @@ export function AvailabilityWorkspace({
           selected={selected}
           info={info}
         />
-      </div>
+      </CenteredSticky>
     </div>
   );
 }

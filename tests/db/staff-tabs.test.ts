@@ -150,10 +150,10 @@ describe("Fys", () => {
     await expect(
       asUser(db, u.analyst, (q) => q("insert into player_availability (player_id, status) values ($1, 'limited')", [playerId])),
     ).rejects.toThrow();
-    // Coaches may mark Osäker (TJ, 2026-12-27) but never Ej spelbar.
+    // Coaches may mark Osäker or Skada (TJ, 2026-12-27), but not change what the medical staff set.
     await expect(
-      asUser(db, u.gkCoach, (q) => q("insert into player_availability (player_id, status) values ($1, 'unavailable')", [playerId])),
-    ).rejects.toThrow();
+      asUser(db, u.gkCoach, (q) => q("update player_availability set status = 'available' where player_id = $1", [playerId])),
+    ).resolves.toMatchObject({ rowCount: 0 });
     const { rows } = await db.query(
       "select column_name from information_schema.columns where table_name = 'player_availability' order by ordinal_position",
     );
