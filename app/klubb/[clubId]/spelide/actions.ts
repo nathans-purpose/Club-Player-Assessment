@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { loadClubContext } from "@/lib/assessment/data";
 import { canEditAssessment } from "@/lib/assessment/setup";
-import { isAttributeKey, isPositionGroup, MAX_ATTRIBUTES_PER_GROUP } from "@/lib/playing-idea/attributes";
+import { isAttributeKey, isPositionGroup, MAX_PICKED_PER_GROUP } from "@/lib/playing-idea/attributes";
 import { loadStaff, myWritableParts } from "@/lib/playing-idea/data";
 import { findPreset, presetAnswers } from "@/lib/playing-idea/presets";
 import { validateAnswer } from "@/lib/playing-idea/questions";
@@ -138,7 +138,7 @@ export async function saveProfile(clubId: string, profile: unknown): Promise<Act
   for (const [group, entries] of Object.entries(profile as Record<string, unknown>)) {
     if (!isPositionGroup(group) || typeof entries !== "object" || entries === null) return { ok: false, message: FAILED };
     const list = Object.entries(entries as Record<string, unknown>);
-    if (list.length > MAX_ATTRIBUTES_PER_GROUP + 2) return { ok: false, message: FAILED };
+    if (list.length > MAX_PICKED_PER_GROUP) return { ok: false, message: FAILED };
     for (const [attribute, importance] of list) {
       if (!isAttributeKey(attribute) || (importance !== 2 && importance !== 3)) return { ok: false, message: FAILED };
       rows.push({ position_group: group, attribute_key: attribute, importance });

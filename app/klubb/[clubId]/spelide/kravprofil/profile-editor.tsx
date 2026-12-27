@@ -6,7 +6,7 @@ import {
   ATTRIBUTE_GROUPS,
   ATTRIBUTE_KEYS,
   ATTRIBUTES,
-  MAX_ATTRIBUTES_PER_GROUP,
+  MAX_PICKED_PER_GROUP,
   POSITION_GROUP_LABELS,
   POSITION_GROUPS,
   type AttributeKey,
@@ -157,7 +157,7 @@ export function ProfileEditor({ clubId, stored, suggestion, reasons, canEdit, st
   );
 }
 
-const MAX_PER_GROUP = MAX_ATTRIBUTES_PER_GROUP + 2;
+const MAX_PER_GROUP = MAX_PICKED_PER_GROUP;
 
 function GroupCard({
   group,

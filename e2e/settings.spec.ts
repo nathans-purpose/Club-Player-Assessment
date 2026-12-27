@@ -86,7 +86,7 @@ test("an admin changes categories, positions and display options", async ({ page
   await dialog.getByRole("button", { name: "Korta passningar", exact: true }).click();
   await dialog.getByRole("button", { name: "Korta passningar viktigt" }).click();
   await dialog.getByRole("button", { name: "Avslut", exact: true }).click();
-  await expect(dialog.getByText("2 av högst 8")).toBeVisible();
+  await expect(dialog.getByText("2 av högst 12")).toBeVisible();
   await expectNoHorizontalScroll(page);
   await dialog.getByRole("button", { name: "Spara" }).click();
   await expect(dialog).toBeHidden();

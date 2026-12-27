@@ -7,7 +7,7 @@ import {
   ATTRIBUTE_GROUPS,
   ATTRIBUTE_KEYS,
   ATTRIBUTES,
-  MAX_ATTRIBUTES_PER_GROUP,
+  MAX_PICKED_PER_GROUP,
   POSITION_GROUP_LABELS,
   POSITION_GROUPS,
   type AttributeKey,
@@ -36,7 +36,7 @@ export function PositionTiles({ clubId, initial, canEdit }: { clubId: string; in
       tiles={tiles}
       canEdit={canEdit}
       important
-      max={MAX_ATTRIBUTES_PER_GROUP + 2}
+      max={MAX_PICKED_PER_GROUP}
       onSave={async (id, selection) => {
         const next = { ...profile, [id]: selection } as Profile;
         const result = await saveProfile(clubId, next);
