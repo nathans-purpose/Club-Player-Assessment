@@ -86,5 +86,5 @@ test("an admin imports the squad from a file, reviews it and saves", async ({ pa
   await page.getByLabel("Lagdel, Spelare 1").selectOption("AN");
   await page.getByRole("button", { name: "Spara 1 spelare" }).click();
   await expect(page).toHaveURL(new RegExp(`/klubb/${clubId}/trupp$`));
-  await expect(page.getByRole("row", { name: /Ny Spelaresson/ })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Ny Spelaresson" })).toBeVisible();
 });
