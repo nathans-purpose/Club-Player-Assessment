@@ -53,6 +53,8 @@ export function AwayCard({
       title={t("home.away.title", "Tillgänglighet")}
       href={`${base}/fys/tillganglighet`}
       linkLabel={t("home.away.link", "Tillgänglighet")}
+      // TJ, 2026-12-27: Tillgänglighet keeps its corner link; the rest of Hem opens on a press anywhere.
+      whole={false}
       icon="training"
       compact={
         players.length ? (
