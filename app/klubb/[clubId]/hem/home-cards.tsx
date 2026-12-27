@@ -19,6 +19,8 @@ import { daysLabel, daysUntil, decisionCounts, filterDecisions, isLate, monthNam
 import { BoardCard, ClubCard, MatchCard, PitchCard, ReportsCard, ScoutingCard, SquadCard, TrainingCard, type ReportInbox } from "./cards";
 import { DecisionsCard, FinanceCard, MeetingsCard, UpcomingCard, WheelCard } from "./board-cards";
 import { TableCard, TacticsCard } from "./table-cards";
+import { TrainingPlanCard } from "./plan-card";
+import { loadHomePlans } from "@/lib/training-plan/data";
 import { AwayCard, NextOpponentCard } from "./coach-cards";
 import { loadCoachHome } from "@/lib/home/coach-data";
 import { loadFinanceHome, loadMarketingHome, loadMedicalHome, loadRecruitmentHome } from "@/lib/home/role-data";
@@ -122,6 +124,7 @@ export async function renderHomeCards({
         cards.has("finance") ? loadBudget(supabase, clubId, thisYear, today, boardYear?.startMonth) : null,
       ])
     : [null, null];
+  const plans = cards.has("trainingPlan") && team ? await loadHomePlans(supabase, team.id, today) : null;
   // Rapporter (TJ, 2026-12-26): what the recruitment team sent the sporting director.
   const inbox = anyOf("reports") && team ? await loadInbox(supabase, team.id, today) : null;
   // The coach's Hem (TJ, 2026-12-25): who is away, and the scouts' report on the next opponent.
@@ -149,6 +152,7 @@ export async function renderHomeCards({
           tall={slot.size === "tall"}
         />
       )}
+      {slot.card === "trainingPlan" && <TrainingPlanCard base={base} data={plans} wide={slot.size === "wide"} />}
       {slot.card === "tactics" && <TacticsCard base={base} tactic={tactic} marks={marks} />}
       {coach && slot.card === "away" && <AwayCard base={base} data={coach} today={today} />}
       {coach && slot.card === "nextOpponent" && <NextOpponentCard base={base} data={coach} today={today} />}
@@ -258,7 +262,7 @@ export async function renderHomeCards({
 }
 
 /** Cards that show a team's data; the board's cards don't need a team. */
-export const NEEDS_TEAM = new Set(["away", "nextOpponent", "squad", "pitch", "tactics", "match", "training", "scouting", "table", "club", "availability", "matchday", "returning", "load", "assignments", "priorities", "followed", "opponent", "reports"]);
+export const NEEDS_TEAM = new Set(["away", "nextOpponent", "squad", "pitch", "tactics", "match", "training", "scouting", "table", "club", "availability", "matchday", "returning", "load", "assignments", "priorities", "followed", "opponent", "reports", "trainingPlan"]);
 
 /** Möten on Hem: the coming meetings, nearest first, and the latest one held. */
 function meetingLists(meetings: Awaited<ReturnType<typeof loadMeetings>>, today: string) {

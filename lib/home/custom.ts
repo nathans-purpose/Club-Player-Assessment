@@ -38,6 +38,7 @@ export const CARD_CATALOG: readonly CatalogEntry[] = [
   { card: "followed", label: "Spelare vi följer", body: "Spelarna ni bevakar, senast ändrade först.", group: "scouting", two: "tall" },
   { card: "opponent", label: "Motståndarrapporter", body: "Nästa motståndare och om rapporten är klar.", group: "scouting", two: "wide" },
   // Träning
+  { card: "trainingPlan", label: "Träningsplan", body: "Nästa planerade pass med planen, minuter och fokus.", group: "training", two: "wide" },
   { card: "training", label: "Träning och tillgänglighet", body: "Närvaron på de senaste träningarna och vilka som kan spela.", group: "training", two: "wide" },
   { card: "away", label: "Tillgänglighet", body: "Alla spelare i grönt, gult eller rött, med skäl och återkomst.", group: "training", two: "tall" },
   { card: "availability", label: "Tillgänglighet", body: "Hela truppen per lagdel, där medicinskt ansvarig ändrar status direkt.", group: "training", two: "tall" },
