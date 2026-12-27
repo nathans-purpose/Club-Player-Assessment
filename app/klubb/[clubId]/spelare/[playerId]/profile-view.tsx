@@ -253,7 +253,7 @@ export function ProfileView({
   );
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-3 px-4 py-3 lg:min-h-[calc(100dvh-4.5rem)]">
+    <div className="mx-auto flex w-full flex-col gap-3 px-4 py-3 lg:min-h-[calc(100dvh-4.5rem)] [@media(max-height:760px)]:gap-2 [@media(max-height:760px)]:py-2">
       {/* Header: back to the squad, the player's name and number, and the plus menu. */}
       <header className="flex items-center gap-2 card card-glow px-2 py-2 sm:gap-3 sm:px-3">
         <Link
@@ -282,10 +282,18 @@ export function ProfileView({
       </header>
 
       <div
-        className="flex flex-col gap-3 lg:grid lg:flex-1 lg:grid-cols-[var(--pitch-col)_minmax(0,1fr)]"
+        className="flex flex-col gap-3 lg:grid lg:flex-1 lg:grid-cols-[var(--pitch-col)_minmax(0,1fr)] [@media(max-height:760px)]:gap-2"
         // The left tile is wide enough to read its text and the pitch fills it
         // (TJ 2026-12-27: the pitch was squeezed). About a quarter of the window.
-        style={{ "--pitch-col": "clamp(19rem, 26vw, 26rem)" } as CSSProperties}
+        // The pitch keeps its height within what the window has left, so the
+        // page never scrolls on a laptop (TJ: no scrolling); it is centred in the
+        // tile when that makes it narrower than the column.
+        style={
+          {
+            "--pitch-col": "clamp(19rem, 26vw, 26rem)",
+            "--pitch-w": `min(100%, max(12rem, calc((100dvh - ${PITCH_RESERVE_REM + (fits.length > 0 ? 2.25 + fits.length * 2 : 0)}rem) * 0.68)))`,
+          } as CSSProperties
+        }
       >
         {/* Left: positions on the pitch, and how well the player fits each position. */}
         {/* On the phone the pitch comes first, then the ratings. */}
@@ -294,7 +302,7 @@ export function ProfileView({
             positions={positions}
             value={state.positions}
             orientation="vertical"
-            pitchClassName="mx-auto w-full max-w-80 lg:max-w-none"
+            pitchClassName="mx-auto w-full max-w-80 lg:max-w-[var(--pitch-w)]"
             hideList
             onChange={(code, level) => {
               if (!level && Object.keys(state.positions).length <= 1) {
@@ -325,7 +333,7 @@ export function ProfileView({
                   return (
                     <label
                       key={f.group}
-                      className="group/fit relative flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-1.5 text-sm hover:bg-surface-muted has-[:checked]:bg-primary/10 has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-ink"
+                      className="group/fit relative flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1.5 text-sm hover:bg-surface-muted has-[:checked]:bg-primary/10 has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-ink"
                     >
                       <input
                         type="radio"
@@ -491,6 +499,10 @@ export function ProfileView({
     </div>
   );
 }
+
+/** Window height (rem) the profile needs besides the pitch and the fit list:
+ * top bar, header, tile padding and the bottom tiles. */
+const PITCH_RESERVE_REM = 21;
 
 function Panel({
   title,
