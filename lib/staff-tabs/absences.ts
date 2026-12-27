@@ -57,6 +57,8 @@ export type PlayerAvailability = {
   coming: { reason: AbsenceReason; fromOn: string } | null;
   /** The medical staff's own status, whatever the absences say. */
   medical: Availability;
+  /** The status was set by a coach (Osäker), not by the medical staff, so a coach may change it. */
+  setByCoach: boolean;
   /** The absence going on today, if any. */
   absence: Pick<Absence, "id" | "reason" | "fromOn" | "untilOn"> | null;
 };
@@ -67,7 +69,7 @@ export type PlayerAvailability = {
  * for a holiday or studies does.
  */
 export function playerAvailability(
-  players: readonly { id: string; name: string; status: Availability; expectedBack: string | null }[],
+  players: readonly { id: string; name: string; status: Availability; expectedBack: string | null; setByCoach?: boolean }[],
   absences: readonly Absence[],
   today: string,
 ): PlayerAvailability[] {
@@ -82,6 +84,7 @@ export function playerAvailability(
       id: p.id,
       name: p.name,
       medical: p.status,
+      setByCoach: Boolean(p.setByCoach),
       absence: now ? { id: now.id, reason: now.reason, fromOn: now.fromOn, untilOn: now.untilOn } : null,
     };
     if (p.status === "unavailable") {

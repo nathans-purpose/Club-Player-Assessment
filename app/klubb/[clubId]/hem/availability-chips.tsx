@@ -134,6 +134,8 @@ function Editor({
     note,
     more: Boolean(p.absence),
   };
+  // The medical staff's Borta or Osäker is theirs to change; a coach's Osäker is the coaches'.
+  const locked = !canMedical && p.medical !== "available" && !p.setByCoach;
   const [draft, setDraft] = useState<Draft>(start);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -146,7 +148,16 @@ function Editor({
   function payloadFor(d: Draft) {
     // Borta with a reason is an absence; without one it is the medical status.
     const asAbsence = canAbsence && d.status === "unavailable" && d.reason !== null;
-    const medical = canMedical ? (asAbsence ? p.medical : d.status) : p.medical;
+    // A coach may set Osäker and take it back; Ej spelbar stays the medical staff's.
+    const medical = canMedical
+      ? asAbsence
+        ? p.medical
+        : d.status
+      : !locked && d.status !== "unavailable"
+        ? d.status
+        : !locked && asAbsence
+          ? "available"
+          : p.medical;
     return {
       playerId: p.id,
       medical: medical !== p.medical ? medical : undefined,
@@ -182,7 +193,7 @@ function Editor({
     });
     // payloadFor reads only props that stay the same while the card is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clubId, canMedical]);
+  }, [clubId, canMedical, locked]);
 
   function change(next: Partial<Draft>) {
     const d = { ...latest.current, ...next };
@@ -217,15 +228,9 @@ function Editor({
   // Leaving the page saves too.
   useEffect(() => () => save(), [save]);
 
-  const options: Availability[] = [
-    "available",
-    ...(canMedical ? (["limited"] as const) : []),
-    "unavailable",
-  ];
+  const options: Availability[] = ["available", "limited", "unavailable"];
   const shown: Availability = draft.status;
   const away = shown === "unavailable";
-  // The medical staff's Borta or Osäker is theirs to change.
-  const locked = !canMedical && p.medical !== "available";
 
   return (
     <motion.li

@@ -182,9 +182,24 @@ export async function loadPlayerAvailability(
   today: string,
 ): Promise<PlayerAvailability[]> {
   const ids = players.map((p) => p.id);
-  const [status, back, absences] = await Promise.all([loadAvailability(supabase, ids), loadExpectedBack(supabase, ids), loadAbsences(supabase, ids, today)]);
+  const [rows, absences] = await Promise.all([
+    ids.length
+      ? supabase.from("player_availability").select("player_id, status, expected_back, set_by_coach").in("player_id", ids)
+      : Promise.resolve({ data: [] }),
+    loadAbsences(supabase, ids, today),
+  ]);
+  const row = new Map((rows.data ?? []).map((r) => [r.player_id as string, r]));
   return playerAvailability(
-    players.map((p) => ({ id: p.id, name: p.name, status: status.get(p.id) ?? "available", expectedBack: back.get(p.id) ?? null })),
+    players.map((p) => {
+      const r = row.get(p.id);
+      return {
+        id: p.id,
+        name: p.name,
+        status: r && isAvailability(r.status) ? r.status : "available",
+        expectedBack: (r?.expected_back as string | null) ?? null,
+        setByCoach: Boolean(r?.set_by_coach),
+      };
+    }),
     absences,
     today,
   );

@@ -64,3 +64,52 @@ grant select, insert, update, delete on public.player_absence_notes to authentic
 
 revoke execute on function public.absence_club_id(uuid), public.guard_absence_note_team_write() from public, anon;
 grant execute on function public.absence_club_id(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Coaches may mark a player Osäker (TJ, 2026-12-27). Those who record
+-- absences (admins, coaching staff, the sporting director) may set a player
+-- to Osäker and back to Spelbar, but never Ej spelbar and never an expected
+-- return: that stays with the medical staff. What the medical staff (or an
+-- admin) set is theirs: a coach cannot change it. set_by_coach tells the two
+-- apart and is filled in by the database, never by the caller.
+-- ---------------------------------------------------------------------------
+
+alter table public.player_availability
+  add column set_by_coach boolean not null default false;
+
+create or replace function public.mark_availability_writer()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    new.set_by_coach := coalesce(new.set_by_coach, false);
+  else
+    new.set_by_coach := not coalesce(public.can_write_availability(public.player_club_id(new.player_id)), false);
+  end if;
+  return new;
+end;
+$$;
+
+create trigger player_availability_writer before insert or update on public.player_availability
+  for each row execute function public.mark_availability_writer();
+
+create policy player_availability_coach_insert on public.player_availability for insert to authenticated
+  with check (
+    coalesce(public.can_write_absence(public.player_club_id(player_id)), false)
+    and set_by_coach and status in ('available', 'limited') and expected_back is null
+  );
+
+create policy player_availability_coach_update on public.player_availability for update to authenticated
+  using (coalesce(public.can_write_absence(public.player_club_id(player_id)), false) and set_by_coach)
+  with check (
+    coalesce(public.can_write_absence(public.player_club_id(player_id)), false)
+    and set_by_coach and status in ('available', 'limited') and expected_back is null
+  );
+
+create policy player_availability_coach_delete on public.player_availability for delete to authenticated
+  using (coalesce(public.can_write_absence(public.player_club_id(player_id)), false) and set_by_coach);
+
+revoke execute on function public.mark_availability_writer() from public, anon, authenticated;
