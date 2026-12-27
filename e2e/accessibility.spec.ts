@@ -89,6 +89,8 @@ async function check(page: Page, name: string) {
 }
 
 test("public pages", async ({ page }) => {
+  // Seven pages, several with the moving WebGL background (now Kom igång too), each scanned by axe.
+  test.setTimeout(60_000);
   // The start page's demo fades its parts in; check them at rest.
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [path, name] of [
