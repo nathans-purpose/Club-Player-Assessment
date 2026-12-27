@@ -14,9 +14,8 @@ import { SquadListView, type SquadListCopy } from "./squad-list";
 
 export const metadata: Metadata = { title: `Trupp – ${APP_NAME}` };
 
-// Trupp's first page: the whole squad as one list, goalkeepers at the top and
-// forwards at the bottom, with position, age, matches played and training
-// attendance. The data about the team as a whole lives in Datahub. The search
+// Trupp's first page: the whole squad as small tiles, goalkeepers first and
+// forwards last, with position, matches played and training sessions attended. The data about the team as a whole lives in Datahub. The search
 // box assesses (and, for admins, adds) players straight from here.
 export default function SquadPage({ params }: PageProps<"/klubb/[clubId]/trupp">) {
   return (
@@ -63,7 +62,6 @@ async function Squad({ params }: Pick<PageProps<"/klubb/[clubId]/trupp">, "param
 
   const copy: SquadListCopy = {
     caption: t("squad.list.caption", "Hela truppen, från målvakter till anfallare"),
-    trainingLink: t("squad.list.trainingLink", "träningsnärvaro, se i Fys"),
     count: t("squad.list.count", "{n} spelare"),
     countFiltered: t("squad.list.countFiltered", "{n} av {total} spelare"),
     about: t("squad.list.about", "Om listan"),
@@ -86,28 +84,34 @@ async function Squad({ params }: Pick<PageProps<"/klubb/[clubId]/trupp">, "param
       noMatch: t("squad.filter.noMatch", "Ingen spelare matchar filtret."),
     },
     aboutBody: t(
-      "squad.list.aboutBody",
-      "Listan går uppifrån och ner: målvakter, försvar, mittfält och anfall. Positionen är den naturliga position ledarna har gett i bedömningarna, annars lagdelen från spelarlistan. Tryck på en rubrik för att sortera, och på ett namn för att bedöma spelaren.",
+      "squad.list.aboutBody2",
+      "Spelarna står i ordning från målvakter till anfallare; en annan ordning väljs under Filtrera. Positionen är den naturliga position ledarna har gett i bedömningarna, annars lagdelen från spelarlistan. Tryck på en spelare för att bedöma, eller för att se profilen när din bedömning är inskickad. Personikonen öppnar profilen direkt.",
     ),
     matchesFrom: {
       reports: t("squad.list.matchesReports", "Matcher räknas från matchrapporterna i Match: startat eller fått speltid."),
       imported: t("squad.list.matchesImported", "Matcher kommer från den inlästa statistiken tills en matchrapport finns."),
     },
     trainingFrom: {
-      sessions: t("squad.list.trainingSessions", "Träning är andelen av säsongens {n} pass i Träning som spelaren var med på."),
+      sessions: t("squad.list.trainingSessions2", "Träningar är hur många av säsongens {n} pass i Träning spelaren var med på."),
       assessed: t(
         "squad.list.trainingAssessed",
         "Träning är ledarnas uppskattade närvaro i bedömningarna, tills pass registreras under Träning.",
       ),
     },
-    col: {
-      number: t("squad.list.colNumber", "Nr"),
-      name: t("squad.list.colName", "Namn"),
-      position: t("squad.list.colPosition", "Position"),
-      age: t("squad.list.colAge", "Ålder"),
-      matches: t("squad.list.colMatches", "Matcher"),
-      training: t("squad.list.colTraining", "Träning"),
-      status: t("squad.list.colStatus", "Din bedömning"),
+    tile: {
+      matches: t("squad.tile.matches", "Matcher"),
+      trainings: t("squad.tile.trainings", "Träningar"),
+      attendance: t("squad.tile.attendance", "Närvaro"),
+      of: t("squad.tile.of", "av {n}"),
+      profile: t("squad.tile.profile", "Visa profilen"),
+    },
+    sort: {
+      label: t("squad.sort.label", "Sortera"),
+      line: t("squad.sort.line", "Position, målvakter först"),
+      number: t("squad.sort.number", "Nummer"),
+      name: t("squad.sort.name", "Namn"),
+      matches: t("squad.sort.matches", "Flest matcher"),
+      training: t("squad.sort.training", "Flest träningar"),
     },
     empty: t("squad.list.empty", "Inga spelare i truppen än."),
     noPosition: t("squad.list.noPosition", "Ingen position än"),

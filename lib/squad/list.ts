@@ -44,6 +44,8 @@ export type SquadRow = {
   matches: number | null;
   /** Share of the sessions attended, in percent. */
   training: number | null;
+  /** Sessions attended, counted from Träning; null while attendance is only the leaders' estimate. */
+  trainingAttended: number | null;
   status: "none" | AssessmentStatus;
 };
 
@@ -114,6 +116,10 @@ export function buildSquadList(input: SquadListInput): SquadList {
           : trainingFrom === "assessed"
             ? roundOrNull(input.assessedAttendance.get(p.id) ?? null)
             : null,
+      trainingAttended:
+        trainingFrom === "sessions"
+          ? sessionIds.filter((id) => !(absentBy.get(p.id)?.has(id) ?? false)).length
+          : null,
       status: input.statuses.get(p.id) ?? "none",
     }),
   );

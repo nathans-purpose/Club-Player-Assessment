@@ -44,8 +44,8 @@ describe("buildSquadList", () => {
     const list = buildSquadList(base);
     expect(list).toMatchObject({ matchesFrom: "reports", trainingFrom: "sessions", sessionCount: 4 });
     const a = list.rows.find((r) => r.id === "a")!;
-    expect(a).toMatchObject({ matches: 4, training: 50, status: "submitted" });
-    expect(list.rows.find((r) => r.id === "m")!).toMatchObject({ matches: 0, training: 100, status: "none" });
+    expect(a).toMatchObject({ matches: 4, training: 50, trainingAttended: 2, status: "submitted" });
+    expect(list.rows.find((r) => r.id === "m")!).toMatchObject({ matches: 0, training: 100, trainingAttended: 4, status: "none" });
   });
 
   it("falls back on imported stats and the assessments' attendance while nothing is recorded", () => {
@@ -57,7 +57,7 @@ describe("buildSquadList", () => {
       assessedAttendance: new Map([["a", 82.6]]),
     });
     expect(list).toMatchObject({ matchesFrom: "imported", trainingFrom: "assessed" });
-    expect(list.rows.find((r) => r.id === "a")!).toMatchObject({ matches: 12, training: 83 });
+    expect(list.rows.find((r) => r.id === "a")!).toMatchObject({ matches: 12, training: 83, trainingAttended: null });
     expect(list.rows.find((r) => r.id === "b")!).toMatchObject({ matches: null, training: null });
   });
 
