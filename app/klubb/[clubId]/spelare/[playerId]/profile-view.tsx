@@ -674,16 +674,17 @@ function RatingRow({
           <div className={`flex items-center justify-between gap-2 ${row.editable && !editing ? "-my-2" : ""}`}>
             <p className="min-w-0 truncate text-xs font-semibold">{row.name}</p>
             {row.editable && !editing && (
-              // Discreet on purpose (TJ): only for a quick fix. Tiny text, 44 px touch area.
+              // Discreet on purpose (TJ): only a pencil icon, the word is the accessible name. 44 px touch area.
               <button
                 type="button"
+                aria-label={copy.edit}
+                title={copy.edit}
                 onClick={() => setEditing(true)}
-                className={`-mr-1 inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-1 text-[11px] text-muted hover:text-foreground ${focusRing}`}
+                className={`-mr-2 grid min-h-11 min-w-11 shrink-0 place-items-center rounded text-muted hover:text-foreground ${focusRing}`}
               >
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
                 </svg>
-                {copy.edit}
               </button>
             )}
           </div>
