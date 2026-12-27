@@ -195,8 +195,8 @@ export function ProfileView({
     <Panel className="order-2 lg:order-none" title={null}>
       <div className="flex h-full flex-col gap-3">
         <div
-          className={`grid flex-1 gap-x-5 gap-y-4 ${
-            columns.length >= 3 ? "md:grid-cols-3" : columns.length === 2 ? "md:grid-cols-2" : ""
+          className={`grid flex-1 content-start gap-x-5 gap-y-4 ${
+            columns.length >= 4 ? "md:grid-cols-2 xl:grid-cols-4" : columns.length === 3 ? "md:grid-cols-3" : columns.length === 2 ? "md:grid-cols-2" : ""
           }`}
         >
           {columns.map((column) => (
@@ -207,8 +207,7 @@ export function ProfileView({
               >
                 {column.title || "\u00a0"}
               </h2>
-              {/* Rows share the column's height, so a short list spreads out instead of leaving a gap. */}
-              <ul className="flex flex-1 flex-col">
+              <ul className="flex flex-col">
                 {column.rows.map((row) => (
                   <RatingRow
                     key={row.key}
@@ -608,7 +607,7 @@ function RatingRow({
   return (
     <li
       ref={wrap}
-      className="group relative flex min-h-11 items-center gap-2 border-b border-border/50 last:border-b-0 lg:max-h-24 lg:flex-1"
+      className="group relative flex min-h-11 items-center gap-2 border-b border-border/50 last:border-b-0"
     >
       <span aria-hidden="true" className={`h-4 w-0.5 shrink-0 rounded-full ${marker}`} />
       <span className="min-w-0 flex-1 truncate text-[13px] text-foreground/85" title={row.question ?? undefined}>

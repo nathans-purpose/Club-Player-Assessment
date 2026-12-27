@@ -79,3 +79,23 @@ export const MAX_ATTRIBUTES_PER_GROUP = 6;
 
 /** Most attributes a team picks for one position (TJ 2026-12-27: 12, e.g. four each of technique, game and physical). */
 export const MAX_PICKED_PER_GROUP = 12;
+
+/**
+ * Outfield attributes a goalkeeper is not rated on, because a goalkeeping
+ * attribute already covers them (TJ 2026-12-27): "Spelbar med fötterna" covers
+ * first touch, short passes and keeping the ball, "Långa utsparkar" the long
+ * passes, and "Styra försvaret" the communication.
+ */
+export const GOALKEEPER_OVERLAPS: ReadonlySet<AttributeKey> = new Set<AttributeKey>([
+  "first_touch",
+  "passing_short",
+  "ball_retention",
+  "passing_long",
+  "communication",
+]);
+
+/** Whether a position group is rated on an attribute at all (goalkeeping only for goalkeepers). */
+export function appliesTo(key: AttributeKey, group: PositionGroup): boolean {
+  if (group === "GK") return !GOALKEEPER_OVERLAPS.has(key);
+  return ATTRIBUTES[key].group !== "goalkeeping";
+}
