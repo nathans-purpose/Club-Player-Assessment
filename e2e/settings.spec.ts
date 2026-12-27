@@ -171,7 +171,7 @@ test("a leader reads Så räknas det but cannot open the admin settings", async 
   await clickAccountLink(page, "Så räknas det");
   await expect(page.getByRole("heading", { name: "Så räknas det", level: 1 })).toBeVisible();
   await expect(page.getByText(/Skiljer det 3 steg eller mer/)).toBeVisible();
-  await expect(page.getByText("Nästan alltid: 95 %")).toBeVisible();
+  await expect(page.getByText(/Närvaron räknas från passen som registreras under Träning/)).toBeVisible();
   await expectNoHorizontalScroll(page);
 
   const base = page.url().replace(/\/sa-raknas-det$/, "");
