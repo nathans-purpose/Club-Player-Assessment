@@ -15,6 +15,7 @@ import type { Profile } from "@/lib/playing-idea/fit";
 import { hasProfile, ideaCategories, ideaScoreRows } from "@/lib/playing-idea/rating";
 import { attributeRatingKey, type FormCategory, type FormState, fromPayload, type Payload, scoreKey } from "./form";
 import type { LeaderScale } from "./scale";
+import { type AssessmentList, type AssessmentMode, effectiveProfile, isAssessmentMode, parseAssessmentList } from "./mode";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -269,6 +270,18 @@ type CategoryRow = {
   subcategories: { id: string; name: string; is_active: boolean; sort_order: number }[];
 };
 
+/** How the team's players are assessed (Inställningar › Bedömning); see lib/assessment/mode.ts. */
+export async function loadAssessmentSetup(
+  supabase: Supabase,
+  teamId: string,
+): Promise<{ mode: AssessmentMode | null; list: AssessmentList }> {
+  const { data } = await supabase.from("teams").select("assessment_mode, assessment_list").eq("id", teamId).maybeSingle();
+  return {
+    mode: isAssessmentMode(data?.assessment_mode) ? data.assessment_mode : null,
+    list: parseAssessmentList(data?.assessment_list),
+  };
+}
+
 /** The team's requirement profile (Identitet › Kravprofil), or null when none is saved. */
 export async function loadProfile(supabase: Supabase, teamId: string): Promise<Profile | null> {
   const { data } = await supabase.from("position_profiles").select("position_group, attribute_key, importance").eq("team_id", teamId);
@@ -291,7 +304,7 @@ export async function loadCategories(
   supabase: Supabase,
   teamId: string,
 ): Promise<{ all: Category[]; form: FormCategory[]; profile: Profile | null }> {
-  const [{ data }, profile] = await Promise.all([
+  const [{ data }, stored, setup] = await Promise.all([
     supabase
       .from("categories")
       .select("id, name, question, is_active, sort_order, subcategories(id, name, is_active, sort_order)")
@@ -299,7 +312,10 @@ export async function loadCategories(
       .order("sort_order")
       .returns<CategoryRow[]>(),
     loadProfile(supabase, teamId),
+    loadAssessmentSetup(supabase, teamId),
   ]);
+  // Per position, all attributes or the team's own list (lib/assessment/mode.ts).
+  const profile = effectiveProfile(setup.mode, stored, setup.list);
   const rows = (data ?? []).map((c) => ({
     ...c,
     subcategories: [...c.subcategories].sort((a, b) => a.sort_order - b.sort_order),
@@ -313,7 +329,7 @@ export async function loadCategories(
         isActive: c.is_active,
         subcategories: c.subcategories.map((s) => ({ id: s.id, name: s.name, isActive: s.is_active })),
       })),
-      ...ideaCategories(profile),
+      ...ideaCategories(profile ?? stored),
     ],
     form: rows
       .filter((c) => c.is_active)

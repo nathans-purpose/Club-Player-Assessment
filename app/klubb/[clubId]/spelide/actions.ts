@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { loadClubContext } from "@/lib/assessment/data";
+import { canEditAssessment } from "@/lib/assessment/setup";
 import { isAttributeKey, isPositionGroup, MAX_ATTRIBUTES_PER_GROUP } from "@/lib/playing-idea/attributes";
 import { loadStaff, myWritableParts } from "@/lib/playing-idea/data";
 import { findPreset, presetAnswers } from "@/lib/playing-idea/presets";
@@ -119,8 +120,9 @@ export async function deleteNote(clubId: string, noteId: string): Promise<Action
   return { ok: true };
 }
 
+/** Head coach and sporting director (admins only where nobody holds either role). */
 function mayEditProfile(w: NonNullable<Awaited<ReturnType<typeof writer>>>) {
-  return w.context.role === "admin" || w.writes("game");
+  return canEditAssessment(w.context);
 }
 
 /**
@@ -130,7 +132,7 @@ function mayEditProfile(w: NonNullable<Awaited<ReturnType<typeof writer>>>) {
 export async function saveProfile(clubId: string, profile: unknown): Promise<ActionResult> {
   const w = await writer(clubId);
   if (!w) return { ok: false, message: FAILED };
-  if (!mayEditProfile(w)) return { ok: false, message: "Bara tränare och admins ändrar kravprofilen." };
+  if (!(await mayEditProfile(w))) return { ok: false, message: "Bara huvudtränaren och sportchefen ändrar kravprofilen." };
   if (typeof profile !== "object" || profile === null) return { ok: false, message: FAILED };
   const rows: { position_group: string; attribute_key: string; importance: 2 | 3 }[] = [];
   for (const [group, entries] of Object.entries(profile as Record<string, unknown>)) {

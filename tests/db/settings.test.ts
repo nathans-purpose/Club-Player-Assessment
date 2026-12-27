@@ -148,10 +148,20 @@ describe("save_categories", () => {
     expect((await subcategoriesOf(deepened.id!)).every((s) => !s.is_active)).toBe(true);
   });
 
-  it("is for admins only", async () => {
+  it("is for the head coach and the sporting director only", async () => {
     const input = await currentInput();
-    await expect(saveCategories(LEADER_A1, TEAM_A, input)).rejects.toThrow(/admins/);
-    await expect(saveCategories(B.admin, TEAM_A, input)).rejects.toThrow(/admins/);
+    await db.query(
+      `update club_members set staff_role_id = (select id from staff_roles where club_id = $1 and key = 'assistant_coach')
+       where club_id = $1 and user_id = $2`,
+      [CLUB_A, LEADER_A1],
+    );
+    await expect(saveCategories(LEADER_A1, TEAM_A, input)).rejects.toThrow(/head coach/);
+    await db.query(
+      `update club_members set staff_role_id = (select id from staff_roles where club_id = $1 and key = 'head_coach')
+       where club_id = $1 and user_id = $2`,
+      [CLUB_A, LEADER_A1],
+    );
+    await expect(saveCategories(B.admin, TEAM_A, input)).rejects.toThrow(/head coach/);
     await expect(
       asUser(db, null, (q) => q("select save_categories($1, $2)", [TEAM_A, JSON.stringify(input)])),
     ).rejects.toThrow(/permission denied/);

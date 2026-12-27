@@ -249,7 +249,7 @@ describe("writing the playing idea", () => {
     ).rejects.toThrow(/hidden from its own author/);
   });
 
-  it("only coaches and admins change the requirement profile", async () => {
+  it("only the head coach, the sporting director and admins write the requirement profile", async () => {
     await asUser(db, u.coach, (q) =>
       q("insert into position_profiles (team_id, position_group, attribute_key, importance) values ($1, 'CB', 'heading', 3)", [
         teamId,
@@ -373,7 +373,7 @@ describe("save_position_profile", () => {
 
   it("refuses others", async () => {
     await expect(asUser(db, u.board, (q) => q("select save_position_profile($1, $2::jsonb)", [teamId, rows]))).rejects.toThrow(
-      /Only coaches and admins/,
+      /Only the head coach and the sporting director/,
     );
   });
 });

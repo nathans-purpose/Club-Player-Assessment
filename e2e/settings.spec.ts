@@ -31,9 +31,14 @@ test("an admin changes categories, positions and display options", async ({ page
   await expect(page.getByRole("heading", { name: "Inställningar", level: 1 })).toBeVisible();
   await expectNoHorizontalScroll(page);
 
-  // Bedömningskategorier
-  await page.getByRole("link", { name: /^Bedömningskategorier/ }).click();
-  await expect(page.getByRole("heading", { name: "Bedömningskategorier", level: 1 })).toBeVisible();
+  // Bedömning: a new club without a requirement profile has chosen nothing yet and keeps its categories.
+  await page.getByRole("link", { name: /^Bedömning/ }).click();
+  await expect(page.getByRole("heading", { name: "Bedömning", level: 1 })).toBeVisible();
+  const way = page.getByRole("group", { name: "Hur spelarna bedöms" });
+  for (const name of ["Per position", "Alla punkter", "Egen lista"]) {
+    await expect(way.getByRole("button", { name })).toHaveAttribute("aria-pressed", "false");
+  }
+  await expect(page.getByRole("heading", { name: "Nuvarande kategorier" })).toBeVisible();
   const list = page.getByRole("list", { name: "Kategorier" });
   await expect(list.getByRole("listitem")).toHaveCount(6);
   await expect(page.getByText("6 betyg per spelare")).toBeVisible();
@@ -72,6 +77,49 @@ test("an admin changes categories, positions and display options", async ({ page
   const removed = page.getByRole("region", { name: "Borttagna kategorier" });
   await expect(removed).toContainText("Utveckling");
   await page.screenshot({ path: testInfo.outputPath("categories.png"), fullPage: true });
+
+  // Per position: passing for every outfield player at once, forwards included.
+  await way.getByRole("button", { name: "Per position" }).click();
+  await expect(way.getByRole("button", { name: "Per position" })).toHaveAttribute("aria-pressed", "true");
+  const shared = page.getByRole("region", { name: "Gemensamt för alla utespelare" });
+  await shared.getByLabel("Lägg till för alla utespelare").selectOption({ label: "Korta passningar" });
+  await shared.getByRole("group", { name: "Korta passningar" }).getByRole("button", { name: "Viktigt" }).click();
+  const forwards = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Anfallare" }) });
+  await expect(forwards.getByText("Korta passningar")).toBeVisible();
+  const keepers = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Målvakt" }) });
+  await expect(keepers.getByRole("group", { name: "Korta passningar" })).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  await page.getByRole("button", { name: "Spara ändringar" }).click();
+  await expect(page.getByText("Kravprofilen är sparad.")).toBeVisible();
+  await page.reload();
+  await expect(way.getByRole("button", { name: "Per position" })).toHaveAttribute("aria-pressed", "true");
+  await expect(forwards.getByText("Korta passningar")).toBeVisible();
+  await expect(shared.getByRole("group", { name: "Korta passningar" }).getByRole("button", { name: "Viktigt" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.screenshot({ path: testInfo.outputPath("assessment-per-position.png"), fullPage: true });
+
+  // Alla punkter: all 30, the goalkeeping ones for goalkeepers only.
+  await way.getByRole("button", { name: "Alla punkter" }).click();
+  await expect(page.getByText("24 betyg per utespelare, 30 per målvakt")).toBeVisible();
+
+  // Egen lista starts from all and is cut down.
+  await way.getByRole("button", { name: "Egen lista" }).click();
+  await expect(way.getByRole("button", { name: "Egen lista" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("24 betyg per utespelare, 30 per målvakt")).toBeVisible();
+  for (const name of ["Huvudspel", "Spänst", "Andrabollar"]) {
+    await page.getByRole("group", { name }).getByRole("button", { name: "Nej" }).click();
+  }
+  await page.getByRole("group", { name: "Korta passningar" }).getByRole("button", { name: "Viktigt" }).click();
+  await expect(page.getByText("21 betyg per utespelare, 27 per målvakt · Ändringar som inte är sparade ännu.")).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await page.getByRole("button", { name: "Spara ändringar" }).click();
+  await expect(page.getByText("Listan är sparad.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("21 betyg per utespelare, 27 per målvakt")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Huvudspel" }).getByRole("button", { name: "Nej" })).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: testInfo.outputPath("assessment-own-list.png"), fullPage: true });
 
   // Positioner på planen: a new 11-a-side club starts with 4-4-2.
   await page.goto(`/klubb/${clubId}/installningar/positioner`);
@@ -123,11 +171,14 @@ test("a leader reads Så räknas det but cannot open the admin settings", async 
   await expectNoHorizontalScroll(page);
 
   const base = page.url().replace(/\/sa-raknas-det$/, "");
-  for (const path of ["/kategorier", "/positioner", "/visuell-identitet"]) {
+  for (const path of ["/positioner", "/visuell-identitet"]) {
     // The page streams, so the 404 shows as the not-found page.
     await page.goto(`${base}${path}`);
     await expect(page.getByRole("heading", { name: "Sidan hittades inte" })).toBeVisible();
   }
+  // The demo leaders are head coaches, who set how players are assessed.
+  await page.goto(`${base}/kategorier`);
+  await expect(page.getByRole("heading", { name: "Bedömning", level: 1 })).toBeVisible();
   // The settings hub sends leaders to the one page they have.
   await page.goto(base);
   await expect(page).toHaveURL(/\/installningar\/sa-raknas-det$/);
