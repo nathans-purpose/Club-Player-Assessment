@@ -131,7 +131,7 @@ test("club pages for an admin", async ({ page }, testInfo) => {
     ["/installningar", "Inställningar"],
     ["/installningar/hem", "Anpassa Hem"],
     ["/installningar/meny", "Anpassa menyn"],
-    ["/installningar/kategorier", "Bedömningskategorier"],
+    ["/installningar/bedomning", "Bedömning"],
     ["/installningar/positioner", "Positioner på planen"],
     ["/installningar/sa-raknas-det", "Så räknas det"],
     ["/installningar/visuell-identitet", "Visuell identitet"],

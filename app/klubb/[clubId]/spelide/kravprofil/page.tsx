@@ -5,7 +5,8 @@ import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { InfoTip } from "@/components/info-tip";
 import { t } from "@/lib/i18n";
-import { loadPlayingIdea, loadStaff, loadStoredProfile, myWritableParts } from "@/lib/playing-idea/data";
+import { canEditAssessment } from "@/lib/assessment/setup";
+import { loadPlayingIdea, loadStaff, loadStoredProfile } from "@/lib/playing-idea/data";
 import { buildProfile } from "@/lib/playing-idea/profile";
 import { ownParts } from "@/lib/playing-idea/staff";
 import { FlowBack, FlowTrail, flowSteps, onboardingNextFrom } from "../flow";
@@ -32,8 +33,8 @@ async function Profile({ params, searchParams }: PageProps<"/klubb/[clubId]/spel
     loadStoredProfile(context.supabase, context.team.id),
   ]);
   const suggestion = buildProfile(idea.answers);
-  const writable = myWritableParts(context, staff);
-  const canEdit = context.role === "admin" || writable.includes("game");
+  // Head coach and sporting director (TJ 2026-12-27), as in Inställningar › Bedömning.
+  const canEdit = await canEditAssessment(context);
   // "Spara och fortsätt" follows only the role's own parts; a part filled in as a stand-in only closes.
   const steps = flowSteps(ownParts(staff.acting), Boolean(onboardingNext));
 

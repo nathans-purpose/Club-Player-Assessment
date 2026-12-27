@@ -74,5 +74,8 @@ export const POSITION_GROUP_LABELS: Record<PositionGroup, string> = {
 export type Importance = 2 | 3;
 export const IMPORTANCE_LABELS: Record<Importance, string> = { 3: "Viktigt", 2: "Bra" };
 
-/** Most attributes one position is assessed on, so the player card stays short. */
+/** Most attributes the suggestion from Identitet puts on one position, so it starts short. */
 export const MAX_ATTRIBUTES_PER_GROUP = 6;
+
+/** Most attributes a team picks for one position (TJ 2026-12-27: 12, e.g. four each of technique, game and physical). */
+export const MAX_PICKED_PER_GROUP = 12;

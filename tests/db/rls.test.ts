@@ -597,7 +597,6 @@ describe("admin and leader roles", () => {
 
     const changed = await asUser(db, users.aLeader, async (run) => ({
       club: (await run("update clubs set name = 'X' where id = $1", [A.clubId])).rowCount,
-      category: (await run("update categories set name = 'X' where id = $1", [A.categoryId])).rowCount,
       identity: (await run("update club_identity set is_applied = true where club_id = $1", [A.clubId])).rowCount,
       role: (
         await run("update club_members set role = 'admin' where club_id = $1 and user_id = $2", [
@@ -607,7 +606,9 @@ describe("admin and leader roles", () => {
       ).rowCount,
       invites: (await run("select * from invites where club_id = $1", [A.clubId])).rowCount,
     }));
-    expect(changed).toEqual({ club: 0, category: 0, identity: 0, role: 0, invites: 0 });
+    expect(changed).toEqual({ club: 0, identity: 0, role: 0, invites: 0 });
+    // Categories: members start as head coach, who sets how players are
+    // assessed (tests/db/assessment-setup.test.ts).
   });
 
   it("admins can manage the squad, settings and invites", async () => {
