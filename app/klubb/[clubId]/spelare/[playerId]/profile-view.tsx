@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { InfoTip } from "@/components/info-tip";
 import { type FormCategory, type FormState, isAttributeRatingKey, MAX_COMMENT_LENGTH, toPayload } from "@/lib/assessment/form";
 import { type LeaderScale, scaleTops } from "@/lib/assessment/scale";
-import { type AttendanceValue, scaleColor } from "@/lib/calc";
+import { scaleColor } from "@/lib/calc";
 import { formatPercent, formatScore } from "@/lib/format";
 import {
   type FormMatch,
@@ -57,8 +57,6 @@ type Copy = PositionPickerCopy &
     | "training"
     | "trainingValue"
     | "trainingNone"
-    | "yourEstimate"
-    | "unknown"
     | "fitness"
     | "fitnessNone"
     | "season"
@@ -73,7 +71,7 @@ type Copy = PositionPickerCopy &
     | "saveFailed"
     | "lastPosition",
     string
-  > & { attendanceOptions: { value: AttendanceValue; label: string }[] };
+  >;
 
 type Tiles = {
   availability: string | null;
@@ -101,7 +99,6 @@ export function ProfileView({
   others,
   scale,
   positions,
-  phases,
   comments,
   tiles,
   links,
@@ -126,7 +123,6 @@ export function ProfileView({
   /** The leader's own scores on other players, for "Högst i laget". */
   scale: LeaderScale;
   positions: PositionCode[];
-  phases: { id: string; name: string }[];
   comments: { by: string | null; text: string }[];
   tiles: Tiles;
   links: { list: string; card: string; combined: string };
@@ -436,39 +432,6 @@ export function ProfileView({
                 <span className="num text-2xl leading-none">{formatPercent(tiles.attendance)}</span>{" "}
                 <span className="text-sm text-muted">{copy.trainingValue.replace("{count}", String(tiles.sessions))}</span>
               </p>
-            )}
-            {phases.length > 0 && (
-              <details className="relative mt-1 text-sm">
-                <summary className={`flex min-h-11 cursor-pointer items-center font-medium text-primary-ink hover:underline ${focusRing}`}>
-                  {copy.yourEstimate}
-                </summary>
-                <div className="absolute bottom-full left-0 z-20 mb-1 flex w-60 flex-col gap-2 rounded-xl border border-border bg-surface p-3 shadow-lg">
-                  {phases.map((phase) => (
-                    <label key={phase.id} className="flex flex-col gap-1">
-                      <span className="font-medium">{phase.name}</span>
-                      <select
-                        value={state.attendance[phase.id] ?? ""}
-                        onChange={(e) =>
-                          update((s) => {
-                            const attendance = { ...s.attendance };
-                            if (e.target.value === "") delete attendance[phase.id];
-                            else attendance[phase.id] = Number(e.target.value) as AttendanceValue;
-                            return { ...s, attendance };
-                          })
-                        }
-                        className="min-h-11 rounded-lg border border-border bg-surface px-2"
-                      >
-                        {copy.attendanceOptions.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                        <option value="">{copy.unknown}</option>
-                      </select>
-                    </label>
-                  ))}
-                </div>
-              </details>
             )}
           </Tile>
         )}

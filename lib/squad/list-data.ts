@@ -1,9 +1,9 @@
 import "server-only";
 import { loadMyStatuses, type ClubContext } from "@/lib/assessment/data";
 import { loadOverview } from "@/lib/overview-data";
-import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { isMenuItemOff } from "@/lib/settings/features";
-import { loadMatchesPlayed, loadSessions, loadSquad, seasonWindow } from "@/lib/staff-tabs/data";
+import { loadMatchesPlayed, loadSquad } from "@/lib/staff-tabs/data";
+import { loadSeasonTraining } from "@/lib/staff-tabs/season-training";
 import { buildSquadList, type SquadList } from "./list";
 
 /**
@@ -18,18 +18,14 @@ export async function loadSquadList(
 ): Promise<SquadList> {
   const { supabase, userId, team, season, club } = context;
   const matchOn = !isMenuItemOff("match", club.features);
-  const trainingOn = !isMenuItemOff("training", club.features);
 
-  const [squad, overview, statuses, reported, calendar] = await Promise.all([
+  const [squad, overview, statuses, reported, sessions] = await Promise.all([
     loadSquad(supabase, team.id, null, season),
     season ? loadOverview({ ...context, team, season }) : Promise.resolve(null),
     season ? loadMyStatuses(supabase, season.id, userId) : Promise.resolve(new Map()),
     season && matchOn ? loadMatchesPlayed(supabase, season.id) : Promise.resolve(null),
-    trainingOn ? loadSeasonCalendar(supabase, season?.id) : Promise.resolve(null),
+    loadSeasonTraining({ ...context, team, season }),
   ]);
-  // The season began at the first date the club gave (pre-season, cup or league).
-  const { since, until } = seasonWindow(season, calendar?.dates.map((d) => d.date).sort()[0] ?? null);
-  const sessions = trainingOn ? await loadSessions(supabase, team.id, since, until) : null;
 
   const byId = new Map((overview?.players ?? []).map((p) => [p.id, p]));
   return buildSquadList({

@@ -17,7 +17,7 @@ export const MAX_QUESTION_LENGTH = 200;
 /** Above this many ratings per player the summary warns that it gets long. */
 export const RATINGS_WARNING_ABOVE = 16;
 
-// Rough timing for the estimate: each rating, plus positions, attendance and
+// Rough timing for the estimate: each rating, plus positions and
 // a short comment per player.
 export const SECONDS_PER_RATING = 10;
 export const SECONDS_PER_PLAYER_EXTRA = 40;

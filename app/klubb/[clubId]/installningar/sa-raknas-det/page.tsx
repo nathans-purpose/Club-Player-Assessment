@@ -3,8 +3,6 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
 import {
-  ATTENDANCE_LABELS,
-  ATTENDANCE_VALUES,
   DISAGREEMENT_SPREAD,
   FEW_ASSESSMENTS_BELOW,
   LOW_ATTENDANCE_BELOW,
@@ -126,23 +124,15 @@ async function HowItWorks({ params }: Pick<PageProps<"/klubb/[clubId]/installnin
       <Section title={t("howItWorks.attendance.title", "Träningsnärvaro")}>
         <p>
           {t(
-            "howItWorks.attendance.body",
-            "Ledarna uppskattar närvaron för varje del av säsongen. Svaren räknas om till procent:",
+            "howItWorks.attendance.sessions",
+            "Närvaron räknas från passen som registreras under Träning › Närvaro: andelen av säsongens träningspass som spelaren var med på. Gympass räknas inte. En del av säsongen med datum får en egen siffra.",
           )}
         </p>
-        <ul className="list-disc space-y-1 pl-5">
-          {ATTENDANCE_VALUES.map((v) => (
-            <li key={v}>
-              {t(`attendance.${v}`, ATTENDANCE_LABELS[v])}: {formatPercent(v)}
-            </li>
-          ))}
-          <li>{t("howItWorks.attendance.unknown", "Vet ej: räknas inte alls")}</li>
-        </ul>
         <p>
           {fill(
             t(
-              "howItWorks.attendance.average",
-              "Närvaron för en period är snittet av de ledare som svarade. Under {percent} visas den i varningsfärg.",
+              "howItWorks.attendance.low",
+              "Under {percent} visas den i varningsfärg. Innan något pass har registrerats visas ledarnas uppskattningar från tidigare bedömningar, om sådana finns.",
             ),
             { percent: formatPercent(LOW_ATTENDANCE_BELOW) },
           )}

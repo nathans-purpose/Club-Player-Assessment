@@ -342,13 +342,20 @@ export async function loadCategories(
   };
 }
 
-export async function loadPhases(supabase: Supabase, seasonId: string): Promise<{ id: string; name: string }[]> {
+export type Phase = { id: string; name: string; startsOn: string | null; endsOn: string | null };
+
+export async function loadPhases(supabase: Supabase, seasonId: string): Promise<Phase[]> {
   const { data } = await supabase
     .from("season_phases")
-    .select("id, name")
+    .select("id, name, starts_on, ends_on")
     .eq("season_id", seasonId)
     .order("sort_order");
-  return data ?? [];
+  return (data ?? []).map((p) => ({
+    id: p.id as string,
+    name: p.name as string,
+    startsOn: p.starts_on as string | null,
+    endsOn: p.ends_on as string | null,
+  }));
 }
 
 /** Positions shown on the team's pitch (spec: a target row means shown). */

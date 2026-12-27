@@ -6,7 +6,6 @@ import {
 } from "@/lib/assessment/data";
 import type { FormState } from "@/lib/assessment/form";
 import type { LeaderScale } from "@/lib/assessment/scale";
-import { ATTENDANCE_LABELS, ATTENDANCE_VALUES } from "@/lib/calc";
 import { t } from "@/lib/i18n";
 import { matchSummary, othersStats } from "@/lib/player-profile/profile";
 import type { SquadGroup } from "@/lib/players/squad-groups";
@@ -14,16 +13,14 @@ import { POSITION_GROUP_LABELS, POSITION_GROUPS } from "@/lib/playing-idea/attri
 import { playerGroups } from "@/lib/playing-idea/fit";
 import type { StaffArea } from "@/lib/playing-idea/staff";
 import { POSITION_LABELS, POSITION_LEVEL_LABELS, type PositionCode } from "@/lib/positions";
-import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { isMenuItemOff } from "@/lib/settings/features";
-import { AVAILABILITY_LABELS, attendancePercent, QUALITIES, QUALITY_LABELS } from "@/lib/staff-tabs/fitness";
+import { AVAILABILITY_LABELS, playerAttendance, QUALITIES, QUALITY_LABELS } from "@/lib/staff-tabs/fitness";
 import {
   loadAvailability,
   loadFitnessRatings,
   loadMatchesWithReports,
-  loadSessions,
-  seasonWindow,
 } from "@/lib/staff-tabs/data";
+import { loadSeasonTraining } from "@/lib/staff-tabs/season-training";
 import { ProfileView } from "./profile-view";
 
 type Categories = Awaited<ReturnType<typeof loadCategories>>;
@@ -38,7 +35,6 @@ export async function PlayerProfile({
   player,
   initial,
   categories,
-  phases,
   positions,
   area,
   scale,
@@ -47,17 +43,16 @@ export async function PlayerProfile({
   player: { id: string; shirt_number: string | null; full_name: string; squad_group: string | null };
   initial: FormState;
   categories: Categories;
-  phases: { id: string; name: string }[];
   positions: PositionCode[];
   area: StaffArea | null;
   scale: LeaderScale;
 }) {
-  const { supabase, userId, club, team, season } = context;
+  const { supabase, userId, club, season } = context;
   const clubId = club.id;
   const matchOn = !isMenuItemOff("match", club.features);
   const trainingOn = !isMenuItemOff("training", club.features);
 
-  const [{ data: rows }, availability, matches, calendar, fitness] =
+  const [{ data: rows }, availability, matches, sessions, fitness] =
     await Promise.all([
       supabase
         .from("assessments")
@@ -68,11 +63,9 @@ export async function PlayerProfile({
         .returns<AssessmentRow[]>(),
       loadAvailability(supabase, [player.id]),
       matchOn ? loadMatchesWithReports(supabase, season.id) : Promise.resolve(null),
-      trainingOn ? loadSeasonCalendar(supabase, season.id) : Promise.resolve(null),
+      loadSeasonTraining(context),
       trainingOn ? loadFitnessRatings(supabase, [player.id]) : Promise.resolve(null),
     ]);
-  const { since, until } = seasonWindow(season, calendar?.dates.map((d) => d.date).sort()[0] ?? null);
-  const sessions = trainingOn ? await loadSessions(supabase, team.id, since, until) : null;
 
   const assessments = rows ?? [];
   const others = assessments.filter((a) => a.leader_id !== userId);
@@ -102,9 +95,8 @@ export async function PlayerProfile({
 
   const status = availability.get(player.id) ?? null;
   const games = matches ? matchSummary(matches, player.id) : null;
-  const trainingIds = sessions?.filter((s) => s.kind === "training").map((s) => s.id) ?? [];
-  const absent = new Set((sessions ?? []).filter((s) => s.absent.includes(player.id)).map((s) => s.id));
-  const attendance = sessions && trainingIds.length > 0 ? attendancePercent(trainingIds, absent) : null;
+  // Attendance is counted from Träning's sessions only, never asked in the assessment.
+  const attendance = sessions ? playerAttendance(sessions, player.id) : null;
   const fit = fitness?.get(player.id) ?? {};
 
   return (
@@ -125,7 +117,6 @@ export async function PlayerProfile({
       scale={scale}
       others={othersStats(assessments, userId)}
       positions={positions}
-      phases={phases}
       comments={others
         .filter((a) => a.comment)
         .map((a) => ({ by: anonymous ? null : nameOf(a.leader_id), text: a.comment as string }))}
@@ -134,7 +125,7 @@ export async function PlayerProfile({
         availabilityCode: status,
         matches: games,
         attendance,
-        sessions: trainingIds.length,
+        sessions: sessions?.length ?? 0,
         fitness: trainingOn
           ? QUALITIES.flatMap((q) =>
               fit[q] ? [{ label: t(`quality.${q}`, QUALITY_LABELS[q]), rating: fit[q].rating }] : [],
@@ -187,8 +178,6 @@ export async function PlayerProfile({
         training: t("profile.training", "Träning"),
         trainingValue: t("profile.trainingValue", "närvaro, {count} pass"),
         trainingNone: t("profile.trainingNone", "Ingen närvaro registrerad"),
-        yourEstimate: t("profile.yourEstimate", "Din uppskattning"),
-        unknown: t("card.attendance.unknown", "Vet ej"),
         fitness: t("profile.fitness", "Fys"),
         fitnessNone: t("profile.fitnessNone", "Inga fystester än"),
         season: t("profile.season", "Säsongen"),
@@ -212,10 +201,6 @@ export async function PlayerProfile({
         positionLabels: Object.fromEntries(
           Object.entries(POSITION_LABELS).map(([k, v]) => [k, t(`position.${k}`, v)]),
         ) as typeof POSITION_LABELS,
-        attendanceOptions: ATTENDANCE_VALUES.map((value) => ({
-          value,
-          label: t(`attendance.${value}`, ATTENDANCE_LABELS[value]),
-        })),
       }}
     />
   );
