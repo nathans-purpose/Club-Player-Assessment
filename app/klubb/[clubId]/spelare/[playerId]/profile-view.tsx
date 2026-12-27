@@ -283,13 +283,9 @@ export function ProfileView({
 
       <div
         className="flex flex-col gap-3 lg:grid lg:flex-1 lg:grid-cols-[var(--pitch-col)_minmax(0,1fr)]"
-        // The pitch stands up and fills its tile: its column is as wide as the
-        // height left for it allows (the fit list under it takes some of that).
-        style={
-          {
-            "--pitch-col": `min(26rem, max(15rem, calc((100dvh - ${21 + (fits.length > 0 ? 2.5 + fits.length * 2.25 : 0)}rem) * 0.68)))`,
-          } as CSSProperties
-        }
+        // The left tile is wide enough to read its text and the pitch fills it
+        // (TJ 2026-12-27: the pitch was squeezed). About a quarter of the window.
+        style={{ "--pitch-col": "clamp(19rem, 26vw, 26rem)" } as CSSProperties}
       >
         {/* Left: positions on the pitch, and how well the player fits each position. */}
         {/* On the phone the pitch comes first, then the ratings. */}
@@ -298,7 +294,7 @@ export function ProfileView({
             positions={positions}
             value={state.positions}
             orientation="vertical"
-            pitchClassName="w-full max-w-60 lg:max-w-none"
+            pitchClassName="mx-auto w-full max-w-80 lg:max-w-none"
             hideList
             onChange={(code, level) => {
               if (!level && Object.keys(state.positions).length <= 1) {
@@ -316,25 +312,20 @@ export function ProfileView({
           />
           {fits.length > 0 && (
             <fieldset className="mt-3 min-w-0">
-              <legend className="flex w-full items-center justify-between gap-2 text-xs font-medium text-muted">
-                <span className="flex items-center gap-1">
-                  {copy.fitTitle}
-                  <InfoTip label={copy.fitTitle}>
-                    <p>{copy.fitInfo}</p>
-                  </InfoTip>
-                </span>
-                <span className="flex items-center gap-0 normal-case">
-                  <span className="w-9 text-center">{copy.you}</span>
-                  <span className="w-12 text-center">{copy.staff}</span>
-                </span>
+              <legend className="flex items-center gap-1 text-xs font-medium text-muted">
+                {copy.fitTitle}
+                <InfoTip label={copy.fitTitle}>
+                  <p>{copy.fitInfo}</p>
+                </InfoTip>
               </legend>
               <div className="mt-1 flex flex-col">
                 {fits.map((f) => {
                   const label = groups.find((g) => g.group === f.group)?.label ?? f.group;
+                  // One total, like the ratings; the split shows on hover (TJ 2026-12-27).
                   return (
                     <label
                       key={f.group}
-                      className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-1.5 text-sm hover:bg-surface-muted has-[:checked]:bg-primary/10 has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-ink"
+                      className="group/fit relative flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-1.5 text-sm hover:bg-surface-muted has-[:checked]:bg-primary/10 has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-ink"
                     >
                       <input
                         type="radio"
@@ -344,9 +335,26 @@ export function ProfileView({
                         onChange={() => setGroup(f.group)}
                       />
                       <span className="min-w-0 flex-1 truncate">{label}</span>
-                      <FitBar value={f.mine} />
-                      <span className="w-9 text-center font-semibold tabular-nums">{formatScore(f.mine)}</span>
-                      <span className="w-12 text-center text-muted tabular-nums">{formatScore(f.staff)}</span>
+                      <FitBar value={f.staff} />
+                      <span className="w-8 text-right font-semibold tabular-nums">
+                        {f.staff !== null ? Math.round(f.staff) : "–"}
+                      </span>
+                      <span className="sr-only">
+                        {`${copy.you} ${formatScore(f.mine)}, ${copy.staff} ${formatScore(f.others)}, ${copy.total} ${formatScore(f.staff)}`}
+                      </span>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-full right-0 z-20 mb-1 hidden w-36 rounded-lg border border-border bg-surface p-2 font-normal shadow-lg [@media(hover:hover)]:group-hover/fit:block"
+                      >
+                        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 text-xs">
+                          <dt className="text-muted">{copy.you}</dt>
+                          <dd className="text-right font-semibold tabular-nums">{formatScore(f.mine)}</dd>
+                          <dt className="text-muted">{copy.staff}</dt>
+                          <dd className="text-right font-semibold tabular-nums">{formatScore(f.others)}</dd>
+                          <dt className="border-t border-border pt-0.5 text-muted">{copy.total}</dt>
+                          <dd className="border-t border-border pt-0.5 text-right font-semibold tabular-nums">{formatScore(f.staff)}</dd>
+                        </dl>
+                      </div>
                     </label>
                   );
                 })}
@@ -646,13 +654,34 @@ function RatingRow({
         </span>
       </button>
 
-      {/* Hover: the split only. */}
+      {/* Hover: the split, plus the pencil so a mouse user can change their
+          score straight from here (TJ 2026-12-27). The box touches the score
+          and stays open while the pointer is on it. Keyboard and touch users
+          press the score instead, so the pencil here is out of the tab order. */}
       {!open && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-12 top-1/2 z-20 hidden w-36 -translate-y-1/2 rounded-lg border border-border bg-surface p-2 shadow-lg [@media(hover:hover)]:group-has-[button:hover]:block"
+          className="absolute right-11 top-1/2 z-20 hidden w-40 -translate-y-1/2 rounded-lg border border-border bg-surface py-1.5 pl-2 pr-1 shadow-lg [@media(hover:hover)]:group-has-[button:hover]:block [@media(hover:hover)]:hover:block"
         >
-          {split}
+          <div className="flex items-start gap-1">
+            <div className="min-w-0 flex-1 pt-0.5">{split}</div>
+            {row.editable && (
+              <button
+                type="button"
+                tabIndex={-1}
+                title={copy.edit}
+                onClick={() => {
+                  setOpen(true);
+                  setEditing(true);
+                }}
+                className="grid size-6 shrink-0 place-items-center rounded text-muted hover:bg-foreground/5 hover:text-foreground"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </button>
+            )}
+          </div>
         </div>
       )}
 

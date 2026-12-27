@@ -162,7 +162,7 @@ export function groupFits(
   profile: Profile | null,
   mine: Record<string, number>,
   others: Record<string, StaffStat>,
-): { group: PositionGroup; mine: number | null; staff: number | null }[] {
+): { group: PositionGroup; mine: number | null; others: number | null; staff: number | null }[] {
   if (!profile) return [];
   const attr = (scores: Record<string, number>) =>
     Object.fromEntries(
@@ -177,9 +177,15 @@ export function groupFits(
     const s = staffScore(others[k], mine[k]);
     if (s) staffAttr[k.slice(ATTRIBUTE_PREFIX.length)] = s.avg;
   }
+  // The other leaders alone, for the split shown on hover.
+  const othersAttr: Record<string, number> = {};
+  for (const [k, v] of Object.entries(others)) {
+    if (isAttributeRatingKey(k) && v.n > 0) othersAttr[k.slice(ATTRIBUTE_PREFIX.length)] = v.sum / v.n;
+  }
   return POSITION_GROUPS.filter((g) => Object.keys(profile[g]).length > 0).map((group) => ({
     group,
     mine: fitScore(profile[group], mineAttr)?.score ?? null,
+    others: fitScore(profile[group], othersAttr)?.score ?? null,
     staff: fitScore(profile[group], staffAttr)?.score ?? null,
   }));
 }
