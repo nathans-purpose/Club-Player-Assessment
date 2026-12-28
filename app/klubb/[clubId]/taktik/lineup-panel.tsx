@@ -16,7 +16,7 @@ import {
   MAX_BENCH,
   movePlayer,
   notPicked,
-  moveSpot,
+  moveSpotEverywhere,
   nameSpot,
   outOfPossession,
   placedSlots,
@@ -136,7 +136,7 @@ export function LineupPanel({
     const point = item.slotKey && phase && phase !== "mix" ? pitchPoint(phase, x, y) : null;
     if (item.slotKey && phase && phase !== "mix" && point) {
       const key = item.slotKey;
-      update((t) => moveSpot(t, key, phase, point));
+      update((t) => moveSpotEverywhere(t, key, phase, point));
       setEditSlot(key);
     }
   }

@@ -111,7 +111,7 @@ const DEFAULTS = {
   textPrompt: "Skriv en kort text",
   boardLabel: "Taktiktavlan",
   boardHelp: "Så ritar du",
-  boardHint: "Dra spelarna. Rita med verktygen: dra från start till slut. Varje steg börjar där förra slutade.",
+  boardHint: "Dra spelarna. Rita med verktygen: dra från start till slut. Varje steg börjar där förra slutade. Där du lämnar spelarna i första steget blir lagets uppställning, även i Laguppställning och på Hem.",
   ball: "Bollen",
   legendRun: "Löpning utan boll",
   legendPass: "Passning",

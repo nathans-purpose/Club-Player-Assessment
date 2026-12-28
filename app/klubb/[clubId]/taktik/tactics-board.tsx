@@ -7,6 +7,7 @@ import {
   MAX_SHAPES,
   MAX_SITUATIONS,
   MAX_STEPS,
+  boardStartToLineup,
   newSituation,
   placedSlots,
   startTokens,
@@ -14,6 +15,7 @@ import {
   type Point,
   type Shape,
   type ShapeKind,
+  type Layout,
   type Situation,
   type Step,
   type Tactic,
@@ -66,7 +68,8 @@ export function TacticsBoard({
   const [preview, setPreview] = useState<Shape | null>(null);
   const [textAt, setTextAt] = useState<Point | null>(null);
   const [playing, setPlaying] = useState<{ from: number; t: number } | null>(null);
-  const [history, setHistory] = useState<Situation[]>([]);
+  // Undo brings back the situations and the lineup's places: a move in the first step changes both.
+  const [history, setHistory] = useState<{ situations: Situation[]; layout: Layout }[]>([]);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ token?: string; start: Point } | null>(null);
   const markerId = useId().replace(/:/g, "");
@@ -135,9 +138,17 @@ export function TacticsBoard({
   // Changes
   // ---------------------------------------------------------------------------
 
-  function changeSituation(change: (s: Situation) => Situation) {
-    setHistory((h) => [...h.slice(-30), sit]);
-    update((t) => ({ ...t, situations: t.situations.map((s) => (s.id === sit.id ? change(s) : s)) }));
+  function remember() {
+    setHistory((h) => [...h.slice(-30), { situations: tactic.situations, layout: tactic.layout }]);
+  }
+
+  function changeSituation(change: (s: Situation) => Situation, followLineup = false) {
+    remember();
+    update((t) => {
+      const next = { ...t, situations: t.situations.map((s) => (s.id === sit.id ? change(s) : s)) };
+      // The first step is the team's shape: where our players are left there, the lineup and Hem follow.
+      return followLineup ? boardStartToLineup(next, sit.id) : next;
+    });
   }
 
   function changeStep(change: (s: Step) => Step) {
@@ -148,7 +159,7 @@ export function TacticsBoard({
     const last = history[history.length - 1];
     if (!last) return;
     setHistory((h) => h.slice(0, -1));
-    update((t) => ({ ...t, situations: t.situations.map((s) => (s.id === last.id ? last : s)) }));
+    update((t) => ({ ...t, situations: last.situations, layout: last.layout }));
   }
 
   function addSituation() {
@@ -248,7 +259,8 @@ export function TacticsBoard({
     if (current.token && draft) {
       const tokens = draft.tokens;
       setDraft(null);
-      changeStep((s) => ({ ...s, tokens }));
+      const ours = current.token.startsWith("h:") && stepIndex === 0;
+      changeSituation((s) => ({ ...s, steps: s.steps.map((st, i) => (i === stepIndex ? { ...st, tokens } : st)) }), ours);
     } else if (preview) {
       const shape = { ...preview, id: uid() };
       setPreview(null);

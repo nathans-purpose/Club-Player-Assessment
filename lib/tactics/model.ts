@@ -144,6 +144,59 @@ export function moveSpot(tactic: Tactic, key: string, phase: "in" | "out", point
   return { ...tactic, layout };
 }
 
+/** A point on the lying board → a spot on the standing pitch the lineup uses (the reverse of `boardPoint`). */
+export function slotPoint(p: Point): Point {
+  return { x: p.y, y: 100 - p.x };
+}
+
+/**
+ * Sets where our players stand in the first step of every situation that
+ * starts from `phase`, for the given slot keys, from the lineup. The first
+ * step is the team's shape; later steps are the play and are left alone.
+ */
+function followStartSteps(tactic: Tactic, phase: "in" | "out", keys: string[], skip?: string): Tactic {
+  if (keys.length === 0) return tactic;
+  const situations = tactic.situations.map((s) => {
+    if (s.phase !== phase || s.id === skip || !s.steps[0]) return s;
+    const start = startTokens(tactic, phase, s.opponentFormation);
+    const tokens = { ...s.steps[0].tokens };
+    for (const key of keys) {
+      const at = start[`h:${key}`];
+      if (at) tokens[`h:${key}`] = at;
+    }
+    return { ...s, steps: [{ ...s.steps[0], tokens }, ...s.steps.slice(1)] };
+  });
+  return { ...tactic, situations };
+}
+
+/** A position moved in the lineup: the tactics board's starting shape follows. */
+export function moveSpotEverywhere(tactic: Tactic, key: string, phase: "in" | "out", point: Point): Tactic {
+  return followStartSteps(moveSpot(tactic, key, phase, point), phase, [key]);
+}
+
+/**
+ * Players left somewhere in a situation's first step on the tactics board:
+ * the lineup (and so Hem) takes over those places, and the other situations
+ * that start from the same shape follow. Every player of ours that stands
+ * away from the lineup's place is taken over, so nobody jumps back.
+ */
+export function boardStartToLineup(tactic: Tactic, situationId: string): Tactic {
+  const sit = tactic.situations.find((s) => s.id === situationId);
+  const first = sit?.steps[0];
+  if (!sit || !first) return tactic;
+  const start = startTokens(tactic, sit.phase, sit.opponentFormation);
+  const moved: string[] = [];
+  let next = tactic;
+  for (const slot of slotsOf(tactic.formationIn)) {
+    const at = first.tokens[`h:${slot.key}`];
+    const was = start[`h:${slot.key}`];
+    if (!at || !was || Math.hypot(at.x - was.x, at.y - was.y) < 0.5) continue;
+    next = moveSpot(next, slot.key, sit.phase, slotPoint(at));
+    moved.push(slot.key);
+  }
+  return followStartSteps(next, sit.phase, moved, situationId);
+}
+
 /** Names a position by hand ("lw", "lm" …), or back to what the formation says when `kind` is empty. */
 export function nameSpot(tactic: Tactic, key: string, kind: string): Tactic {
   const slot = slotsOf(tactic.formationIn).find((s) => s.key === key);

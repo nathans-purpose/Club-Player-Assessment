@@ -83,4 +83,20 @@ test("a coach picks the lineup and draws a situation", async ({ page }, testInfo
   await page.getByRole("tab", { name: "Taktiktavla" }).click();
   await page.getByRole("button", { name: "2", exact: true }).click();
   await expect(page.getByLabel("Vad händer i steget?")).toHaveValue("Backen går upp");
+
+  // A player left somewhere in the first step is where the lineup (and Hem) has
+  // that place too: the left striker dropped deep becomes a midfielder there.
+  await page.getByRole("button", { name: "1", exact: true }).click();
+  const board = page.locator("svg:has([data-token])");
+  const striker = board.locator('[data-token="h:lst"]');
+  const at = (await striker.boundingBox())!;
+  const box = (await board.boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.62, box.y + box.height * 0.5, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.getByRole("status").filter({ hasText: /^Sparat$/ })).toBeVisible({ timeout: 10_000 });
+  await page.reload();
+  await page.getByRole("tab", { name: "Laguppställning" }).click();
+  await expect(page.getByRole("button", { name: /^Offensiv mittfältare:/ }).first()).toBeVisible();
 });
