@@ -64,6 +64,7 @@ const DEFAULTS = {
   colFits: "Position",
   colStatus: "Status",
   colMatches: "Matcher",
+  resizePitch: "Dra för att göra planen större eller listan bredare",
   abilityInfo:
     "Hur väl spelaren passar rollen, 1–10: ledarnas betyg på de egenskaper rollen kräver. Visas när spelaren är bedömd mot kravprofilen.",
   noPlayer: "Ingen vald",
