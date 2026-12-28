@@ -6,7 +6,7 @@
 import type { Slot } from "@/lib/playing-idea/formations";
 import { matchSlots, slotsOf } from "./formations";
 
-export const PITCH_VIEWS = ["in", "out", "mix", "both"] as const;
+export const PITCH_VIEWS = ["mix", "in", "out", "both"] as const;
 export type PitchView = (typeof PITCH_VIEWS)[number];
 
 export const PITCH_VIEW_LABELS: Record<PitchView, string> = {
