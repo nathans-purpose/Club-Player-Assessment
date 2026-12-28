@@ -180,13 +180,22 @@ function AvailabilityHalf({
   availability: PlayerAvailability[];
 }) {
   const byId = new Map(availability.map((a) => [a.id, a]));
-  // Goalkeepers to forwards, then by shirt number, the same order as Trupp.
+  // Within each status: goalkeepers to forwards, then by shirt number, as in Trupp.
   const order = (p: SquadPlayer) =>
     p.group ? POSITION_GROUPS.indexOf(p.group) : POSITION_GROUPS.length;
   const number = (p: SquadPlayer) =>
     p.shirtNumber && /^\d+$/.test(p.shirtNumber) ? Number(p.shirtNumber) : 999;
+  // TJ, 2026-12-28: those away first, then the doubtful, then the rest.
+  const rank: Record<Availability, number> = {
+    unavailable: 0,
+    limited: 1,
+    available: 2,
+  };
+  const statusRank = (p: SquadPlayer) =>
+    rank[byId.get(p.id)?.status ?? "available"];
   const players = [...squad].sort(
     (a, b) =>
+      statusRank(a) - statusRank(b) ||
       order(a) - order(b) ||
       number(a) - number(b) ||
       a.fullName.localeCompare(b.fullName, "sv"),
