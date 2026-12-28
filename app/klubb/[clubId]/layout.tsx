@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { TextEditBar, TextEditProvider, TextEditToggle } from "@/components/text-edit";
 import { AmbientBackground } from "@/components/ambient-background";
 import { PhoneIntroToggle } from "@/components/phone-intro";
-import { SideRail } from "@/components/side-rail";
+import { MenuPlaceToggle, SideRail } from "@/components/side-rail";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
 import { canEditAssessment } from "@/lib/assessment/setup";
@@ -18,7 +18,7 @@ import { todoCount } from "@/lib/navigation/notices";
 import { t } from "@/lib/i18n";
 import { signOut } from "../../logga-in/actions";
 import { AccountMenu } from "./account-menu";
-import { MobileMenu, SideMenu, type NavCopy, type NavGroups, type NavLink } from "./club-nav";
+import { MobileMenu, SideMenu, TopMenu, type NavCopy, type NavGroups, type NavLink } from "./club-nav";
 import { SeasonPicker } from "./season-picker";
 import { canCreateClub } from "@/lib/platform";
 import { TeamSwitcher } from "./team-switcher";
@@ -49,7 +49,13 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
           year and the gear are on the right.
         */}
         <header className="club-topbar sticky top-0 z-40 max-sm:static">
-          <div className="flex items-center justify-between gap-x-3 py-2 pr-4 pl-4 lg:pl-3 max-sm:block max-sm:h-0 max-sm:p-0">
+          <div className="club-topbar-row flex items-center justify-between gap-x-3 py-2 pr-4 pl-4 lg:pl-3 max-sm:block max-sm:h-0 max-sm:p-0">
+            {/* "Meny överst" (TJ, 2026-12-28): the menu's icons in the middle of the bar, between the logos. */}
+            <Suspense fallback={null}>
+              <div className="club-topmenu">
+                <Menu params={params} top />
+              </div>
+            </Suspense>
             <div className="flex min-w-0 items-center gap-3 lg:w-[4.25rem] lg:justify-center">
               {/* Reads the URL and the user's role, so it streams in after the static shell. */}
               <Suspense fallback={null}>
@@ -334,6 +340,7 @@ function AccountItems({
       )}
       {hasClub && <SettingsLink clubId={clubId} isAdmin={isAdmin} setsAssessment={setsAssessment} />}
       <ThemeToggle label={t("nav.darkMode", "Mörkt läge")} />
+      <MenuPlaceToggle label={t("nav.menuOnTop", "Meny överst")} className="menu-place-toggle" />
       <Link href="/konto" className={topLink}>
         {t("nav.account", "Mitt konto")}
       </Link>
@@ -372,8 +379,12 @@ function ServiceLinks() {
   );
 }
 
-/** The side menu (or, on small screens, the Meny button): follows the member's staff role. */
-async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId]">, "params"> & { mobile?: boolean }) {
+/** The side menu (or the row of icons in the top bar, or on small screens the Meny button): follows the member's staff role. */
+async function Menu({
+  params,
+  mobile = false,
+  top = false,
+}: Pick<LayoutProps<"/klubb/[clubId]">, "params"> & { mobile?: boolean; top?: boolean }) {
   const { clubId } = await params;
   const nav = await loadClubNav(clubId);
   if (!nav) return null;
@@ -410,6 +421,7 @@ async function Menu({ params, mobile = false }: Pick<LayoutProps<"/klubb/[clubId
     quick: t("nav.quick", "Snabbmeny"),
     fullMenu: t("nav.fullMenu", "Visa hela menyn"),
   };
+  if (top) return <TopMenu groups={groups} copy={copy} />;
   if (!mobile) return <SideMenu groups={groups} copy={copy} />;
   // On a phone the year sits inside the menu, so while a closed season is open
   // the Meny button carries it (amber, like the year chip): no line across the

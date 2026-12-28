@@ -5,6 +5,8 @@ import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MenuIcon as Icon } from "@/components/menu-icon";
 import { MetalSymbol } from "@/components/metal-logo";
+import GlassSurface from "@/components/glass-surface/GlassSurface";
+import "@/components/glass-surface/GlassSurface.css";
 import { SlidingMarker, usePendingHref } from "@/components/sliding-marker";
 import { currentSubPage, type MenuItem } from "@/lib/navigation/menu";
 
@@ -492,5 +494,298 @@ function QuickLink({ link: l, copy, nav }: { link: NavLink; copy: NavCopy; nav: 
       </span>
       {l.badge ? <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-danger ring-2 ring-surface" /> : null}
     </Link>
+  );
+}
+
+const LEAVE_MS = 150;
+const FADE_MS = 220;
+
+/**
+ * The menu as a clean row of icons in the middle of the top bar (TJ,
+ * 2026-12-28), for those who choose "Meny överst". Only the icons show; with
+ * the mouse on one, its name and its pages fold down below it, and stay while
+ * the mouse is on the icon or on that list. Once it leaves, only the icons are
+ * left. Keyboard focus opens it the same way and Escape closes it; on a touch
+ * screen the first press opens it and the next follows a link.
+ */
+export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) {
+  const { clubId, isCurrent, pending, press } = useCurrent();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const [open, setOpen] = useState<string | null>(null);
+  // The list that was just closed stays a moment while it fades out (TJ, 2026-12-28: nothing pops in or out).
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [lastOpen, setLastOpen] = useState<string | null>(null);
+  if (lastOpen !== open) {
+    setLastOpen(open);
+    setLeaving(lastOpen);
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => setLeaving(null), FADE_MS);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const swallowClick = useRef(false);
+  const nav = useRef<HTMLElement>(null);
+  // The glass bends only the page's own content, not the slowly moving
+  // background behind it: that would make it redraw on every frame.
+  // Found once, on the first render in the browser, so the glass has it when it starts.
+  const [backdrop] = useState<{ current: HTMLElement | null }>(() => ({
+    current: typeof document === "undefined" ? null : document.querySelector<HTMLElement>(".club-page"),
+  }));
+
+  // A new page folds the list away again.
+  const [openFor, setOpenFor] = useState(pathname);
+  if (openFor !== pathname) {
+    setOpenFor(pathname);
+    setOpen(null);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const item = nav.current?.querySelector<HTMLElement>(`[data-top-item="${open}"] > a`);
+      setOpen(null);
+      item?.focus();
+    };
+    // A touch outside the menu closes it.
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" && !nav.current?.contains(e.target as Node)) setOpen(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+
+  const subIndex = (l: NavLink) => {
+    if (!l.subs) return null;
+    const [path, query] = pending ? pending.split("?") : [pathname, search?.toString()];
+    return currentSubPage(l.subs, `/klubb/${clubId}`, path, new URLSearchParams(query ?? ""));
+  };
+
+  const enter = (key: string) => (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(leaveTimer.current);
+    setOpen(key);
+  };
+  const leave = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(leaveTimer.current);
+    leaveTimer.current = setTimeout(() => setOpen(null), LEAVE_MS);
+  };
+  const touchFirst = (key: string) => (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse" && open !== key) {
+      swallowClick.current = true;
+      setOpen(key);
+    }
+  };
+
+  /** One icon and the list that folds down under it. */
+  const entry = (key: string, button: ReactNode, list: ReactNode) => {
+    const shown = open === key;
+    const fading = !shown && leaving === key;
+    return (
+      <li
+        key={key}
+        data-top-item={key}
+        className="relative"
+        onPointerEnter={enter(key)}
+        onPointerLeave={leave}
+        onPointerDown={touchFirst(key)}
+        onClickCapture={(e) => {
+          if (swallowClick.current) {
+            swallowClick.current = false;
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
+        onFocus={(e) => {
+          if (e.target.matches(":focus-visible")) setOpen(key);
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen((o) => (o === key ? null : o));
+        }}
+      >
+        {button}
+        {/* pt-2 is a bridge: the mouse moves from the icon down to the list without leaving. */}
+        {/* Only in the page while open, so its names never stand beside the page's own. */}
+        {(shown || fading) && (
+          <div
+            data-open={shown ? "" : undefined}
+            data-leaving={fading ? "" : undefined}
+            aria-hidden={fading || undefined}
+            className="top-menu-drop absolute top-full left-1/2 z-50 -translate-x-1/2 pt-2.5"
+          >
+            {/* React Bits GlassSurface (TJ, 2026-12-28): the list is a pane of glass too, tinted enough to read over the page. */}
+            <GlassSurface
+              width="auto"
+              height="auto"
+              borderRadius={18}
+              tintOpacity={0.9}
+              shadow={0.7}
+              adaptive={false}
+              interactive={false}
+              intro={false}
+              backdrop={backdrop}
+              className="min-w-48"
+            >
+              <div className="w-full p-1.5">{list}</div>
+            </GlassSurface>
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  const subLink = (href: string, label: string, active: boolean, lead?: ReactNode) => (
+    <li key={href}>
+      <Link
+        href={href}
+        onClick={(e) => press(e, href)}
+        aria-current={active ? "page" : undefined}
+        className={`flex min-h-9 items-center gap-2.5 rounded-xl px-2.5 text-[13px] whitespace-nowrap pointer-coarse:min-h-11 focus-visible:outline-2 focus-visible:outline-primary-ink ${
+          active ? "font-semibold text-primary-ink" : "text-muted hover:bg-surface-muted hover:text-foreground"
+        }`}
+      >
+        {lead ?? <span aria-hidden="true" className={`rounded-full ${active ? "size-2 bg-primary" : "size-1.5 bg-current opacity-50"}`} />}
+        {label}
+      </Link>
+    </li>
+  );
+
+  const iconButton = (l: NavLink, current: boolean, sub: number | null) => (
+    <Link
+      href={`/klubb/${clubId}/${l.path}`}
+      onClick={(e) => press(e, `/klubb/${clubId}/${l.path}`)}
+      aria-current={current ? (sub !== null ? "true" : "page") : undefined}
+      data-marker-active={current ? "" : undefined}
+      className={`menu-link relative z-[1] flex size-11 items-center justify-center rounded-2xl border focus-visible:outline-2 focus-visible:outline-primary-ink ${
+        current
+          ? "border-[var(--glass-edge)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_18%,var(--surface)),color-mix(in_srgb,var(--accent)_8%,var(--surface)))]"
+          : "border-transparent hover:bg-surface-muted/70"
+      }`}
+    >
+      <span aria-hidden="true" className={`icon-tile relative size-9 ${current ? "" : "!text-muted"}`}>
+        <Icon item={l.item} />
+        {l.badge ? <span className="absolute top-1 right-1 size-2.5 rounded-full bg-danger ring-2 ring-surface" /> : null}
+      </span>
+      {/* The name as text, not aria-label: the row is in the page (hidden) also when the menu sits on the left. */}
+      <span className="sr-only">{l.badge ? `${l.label}, ${l.badge} ${copy.badge}` : l.label}</span>
+    </Link>
+  );
+
+  const item = (l: NavLink) => {
+    const current = isCurrent(l.path, l.also);
+    const sub = subIndex(l);
+        const href = `/klubb/${clubId}/${l.path}`;
+    const list = (
+      <div>
+        {/* The item's name heads the list and leads to its first page. */}
+        <Link
+          href={href}
+          onClick={(e) => press(e, href)}
+          tabIndex={-1}
+          className={`flex min-h-9 items-center justify-between gap-3 rounded-xl px-2.5 text-sm font-semibold whitespace-nowrap hover:bg-surface-muted ${
+            current && sub === null ? "text-primary-ink" : ""
+          }`}
+        >
+          {l.label}
+          {l.badge ? (
+            <span className="min-w-6 rounded-full bg-danger px-1.5 text-center text-xs font-bold tabular-nums text-white">
+              {l.badge}
+              <span className="sr-only"> {copy.badge}</span>
+            </span>
+          ) : null}
+        </Link>
+        {l.subs?.length ? (
+          <ul className="mt-0.5 flex flex-col border-t border-border pt-1">
+            {l.subs.map((s, i) => subLink(`/klubb/${clubId}/${s.path}`, s.label, current && i === sub))}
+          </ul>
+        ) : null}
+      </div>
+    );
+    return entry(l.item, iconButton(l, current, sub), list);
+  };
+
+  const moreCurrent = groups.more.some((l) => isCurrent(l.path, l.also));
+  const more =
+    groups.more.length > 0 &&
+    entry(
+      "more",
+      <button
+        type="button"
+        aria-expanded={open === "more"}
+        aria-controls={open === "more" ? "top-menu-more" : undefined}
+        onClick={() => setOpen((o) => (o === "more" ? null : "more"))}
+        data-marker-active={moreCurrent ? "" : undefined}
+        className="menu-link relative z-[1] flex size-11 items-center justify-center rounded-2xl border border-transparent text-base tracking-widest text-muted hover:bg-surface-muted/70 focus-visible:outline-2 focus-visible:outline-primary-ink"
+      >
+        <span aria-hidden="true">···</span>
+        <span className="sr-only">{copy.more}</span>
+      </button>,
+      <div id="top-menu-more">
+        <p className="px-2.5 pt-1 pb-1.5 text-xs font-medium text-muted">{copy.more}</p>
+        <ul className="flex flex-col">
+          {groups.more.map((l) =>
+            subLink(
+              `/klubb/${clubId}/${l.path}`,
+              l.label,
+              isCurrent(l.path, l.also),
+              <span aria-hidden="true" className={`icon-tile size-7 ${isCurrent(l.path, l.also) ? "" : "!text-muted"}`}>
+                <Icon item={l.item} />
+              </span>,
+            ),
+          )}
+        </ul>
+      </div>,
+    );
+
+  return (
+    <nav ref={nav} aria-label={copy.label} className="relative">
+      {/* The row of icons lies on one pill of glass (React Bits GlassSurface, TJ 2026-12-28), seen only while the mouse or focus is in the menu. */}
+      <GlassSurface
+        width="auto"
+        height="auto"
+        borderRadius={999}
+        tintOpacity={0.35}
+        frost={6}
+        shadow={0.4}
+        adaptive={false}
+        interactive={false}
+        backdrop={backdrop}
+        className="top-menu-pill"
+      >
+        <div className="relative isolate px-1.5 py-1">
+          {/* One marking that glides from the old page's icon to the new one. */}
+          <SlidingMarker
+            id="top-menu"
+            watch={pending ?? pathname}
+            className="pointer-events-none absolute top-0 left-0 z-0 rounded-2xl border border-[var(--glass-edge)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_18%,var(--surface)),color-mix(in_srgb,var(--accent)_8%,var(--surface)))]"
+          />
+          <ul className="relative flex items-center gap-0.5">
+        {groups.sections.map((section, i) => (
+          <li key={`${i}-${section.name}`} className="contents">
+            {/* The member's headings (Anpassa menyn) become thin lines between the groups. */}
+            {i > 0 && <span aria-hidden="true" className="mx-1.5 h-6 w-px bg-border" />}
+            <ul className="contents">
+              {section.links.map(item)}
+            </ul>
+          </li>
+        ))}
+        {more && (
+          <li className="contents">
+            <span aria-hidden="true" className="mx-1.5 h-6 w-px bg-border" />
+            <ul className="contents">{more}</ul>
+          </li>
+        )}
+          </ul>
+        </div>
+      </GlassSurface>
+    </nav>
   );
 }
