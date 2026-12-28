@@ -499,6 +499,41 @@ function QuickLink({ link: l, copy, nav }: { link: NavLink; copy: NavCopy; nav: 
 
 const LEAVE_MS = 150;
 const FADE_MS = 220;
+const PILL_FADE_MS = 320;
+
+/**
+ * How the menu's glass looks (TJ, 2026-12-28): no bending of the page at the
+ * edge (it pulled the text below into the glass), well frosted so whatever lies
+ * behind is only colour, and lightly tinted so the club's background shows through.
+ */
+const GLASS_LOOK = {
+  refraction: 0,
+  depth: 12,
+  frost: 22,
+  saturation: 1.6,
+  brightness: 0.88,
+  shine: 0.9,
+  adaptive: false,
+  interactive: false,
+  intro: false,
+} as const;
+
+/**
+ * The glass's colour: the club's glow colour mixed with the text colour, so it
+ * is a little darker than the page and in the club's colours, in light and
+ * dark mode alike. Read when the glass is put in, so a change of mode counts.
+ */
+function glassTint() {
+  const probe = document.createElement("span");
+  // Light mode: towards the dark text colour; dark mode: towards the dark background.
+  const base = document.documentElement.dataset.theme === "dark" ? "var(--background)" : "var(--foreground)";
+  probe.style.color = `color-mix(in srgb, var(--glow-1) 45%, ${base})`;
+  probe.style.display = "none";
+  document.body.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color || "auto";
+}
 
 /**
  * The menu as a clean row of icons in the middle of the top bar (TJ,
@@ -528,12 +563,26 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const swallowClick = useRef(false);
   const nav = useRef<HTMLElement>(null);
-  // The glass bends only the page's own content, not the slowly moving
-  // background behind it: that would make it redraw on every frame.
-  // Found once, on the first render in the browser, so the glass has it when it starts.
+  // The glass is only in the page while the mouse or the keyboard is in the
+  // menu (and while it fades out after), so it costs nothing the rest of the time.
+  // It sees the page's content, not the moving background (that would make it
+  // redraw on every frame); its tint carries the background's colour instead.
+  const [active, setActive] = useState(false);
   const [backdrop] = useState<{ current: HTMLElement | null }>(() => ({
     current: typeof document === "undefined" ? null : document.querySelector<HTMLElement>(".club-page"),
   }));
+  const [glassOn, setGlassOn] = useState(false);
+  const navLeave = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [tint, setTint] = useState("auto");
+  if (active && !glassOn) {
+    setGlassOn(true);
+    setTint(glassTint());
+  }
+  useEffect(() => {
+    if (active || !glassOn) return;
+    const timer = setTimeout(() => setGlassOn(false), PILL_FADE_MS);
+    return () => clearTimeout(timer);
+  }, [active, glassOn]);
 
   // A new page folds the list away again.
   const [openFor, setOpenFor] = useState(pathname);
@@ -621,21 +670,11 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
             aria-hidden={fading || undefined}
             className="top-menu-drop absolute top-full left-1/2 z-50 -translate-x-1/2 pt-2.5"
           >
-            {/* React Bits GlassSurface (TJ, 2026-12-28): the list is a pane of glass too, tinted enough to read over the page. */}
-            <GlassSurface
-              width="auto"
-              height="auto"
-              borderRadius={18}
-              tintOpacity={0.9}
-              shadow={0.7}
-              adaptive={false}
-              interactive={false}
-              intro={false}
-              backdrop={backdrop}
-              className="min-w-48"
-            >
-              <div className="w-full p-1.5">{list}</div>
-            </GlassSurface>
+            {/* React Bits GlassSurface (TJ, 2026-12-28): the list lies on a pane of frosted glass. */}
+            <div className="relative isolate min-w-48">
+              <GlassSurface {...GLASS_LOOK} backdrop={backdrop} tint={tint} width="100%" height="100%" borderRadius={18} tintOpacity={0.24} shadow={0.7} className="!absolute inset-0" />
+              <div className="relative p-1.5">{list}</div>
+            </div>
           </div>
         )}
       </li>
@@ -746,27 +785,38 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
     );
 
   return (
-    <nav ref={nav} aria-label={copy.label} className="relative">
-      {/* The row of icons lies on one pill of glass (React Bits GlassSurface, TJ 2026-12-28), seen only while the mouse or focus is in the menu. */}
-      <GlassSurface
-        width="auto"
-        height="auto"
-        borderRadius={999}
-        tintOpacity={0.35}
-        frost={6}
-        shadow={0.4}
-        adaptive={false}
-        interactive={false}
-        backdrop={backdrop}
-        className="top-menu-pill"
-      >
-        <div className="relative isolate px-1.5 py-1">
-          {/* One marking that glides from the old page's icon to the new one. */}
-          <SlidingMarker
-            id="top-menu"
-            watch={pending ?? pathname}
-            className="pointer-events-none absolute top-0 left-0 z-0 rounded-2xl border border-[var(--glass-edge)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_18%,var(--surface)),color-mix(in_srgb,var(--accent)_8%,var(--surface)))]"
-          />
+    <nav
+      ref={nav}
+      aria-label={copy.label}
+      className="relative"
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "mouse") return;
+        clearTimeout(navLeave.current);
+        setActive(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== "mouse") return;
+        clearTimeout(navLeave.current);
+        navLeave.current = setTimeout(() => setActive(false), LEAVE_MS);
+      }}
+      onFocus={() => setActive(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setActive(false);
+      }}
+    >
+      <div className="relative isolate px-1.5 py-1">
+        {/* The row of icons lies on frosted glass (React Bits GlassSurface, TJ 2026-12-28), only while the mouse or focus is in the menu. */}
+        {glassOn && (
+          <div data-leaving={active ? undefined : ""} className="top-menu-pill pointer-events-none absolute inset-0">
+            <GlassSurface {...GLASS_LOOK} backdrop={backdrop} tint={tint} width="100%" height="100%" borderRadius={999} tintOpacity={0.16} shadow={0.4} />
+          </div>
+        )}
+        {/* One marking that glides from the old page's icon to the new one. */}
+        <SlidingMarker
+          id="top-menu"
+          watch={pending ?? pathname}
+          className="pointer-events-none absolute top-0 left-0 z-0 rounded-2xl border border-[var(--glass-edge)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_18%,var(--surface)),color-mix(in_srgb,var(--accent)_8%,var(--surface)))]"
+        />
           <ul className="relative flex items-center gap-0.5">
         {groups.sections.map((section, i) => (
           <li key={`${i}-${section.name}`} className="contents">
@@ -784,8 +834,7 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
           </li>
         )}
           </ul>
-        </div>
-      </GlassSurface>
+      </div>
     </nav>
   );
 }
