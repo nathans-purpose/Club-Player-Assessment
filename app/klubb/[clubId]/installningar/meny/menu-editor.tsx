@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition, type DragEvent } from "react";
 import { MenuIcon as Icon } from "@/components/menu-icon";
+import { setMenuPlace, useMenuPlace, type MenuPlace } from "@/components/side-rail";
 import {
   MAX_SECTION_NAME,
   MAX_SECTIONS,
@@ -202,7 +203,8 @@ export function MenuEditor({
             status.text
           )}
         </p>
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <PlacePicker />
           <button
             type="button"
             onClick={reset}
@@ -223,7 +225,7 @@ export function MenuEditor({
       <div className="card flex flex-col gap-3 p-4">
         <p className="text-sm text-muted">
           Dra sidorna i den ordning du vill ha dem, eller använd pilarna. Lägg
-          dem under egna rubriker, eller ha allt tillsammans. Menyn till vänster
+          dem under egna rubriker, eller ha allt tillsammans. Menyn
           ändras direkt. Det gäller bara dig.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -458,5 +460,41 @@ function EyeIcon({ off }: { off: boolean }) {
       <circle cx="12" cy="12" r="3" />
       {off && <path d="M4 4l16 16" />}
     </svg>
+  );
+}
+
+/**
+ * Where the menu sits on a computer (TJ, 2026-12-28): down the left side or
+ * as icons in the middle of the top bar. Kept on this device, like Mörkt läge.
+ * Phones always have the Meny button, so the choice is not shown there.
+ */
+function PlacePicker() {
+  const place = useMenuPlace();
+  const options: { value: MenuPlace; label: string }[] = [
+    { value: "left", label: "Till vänster" },
+    { value: "top", label: "Överst" },
+  ];
+  return (
+    <div role="radiogroup" aria-label="Menyns plats" className="hidden items-center gap-2 lg:flex">
+      <span aria-hidden="true" className="text-sm text-muted">
+        Menyn
+      </span>
+      <div className="flex rounded-full bg-surface-muted p-0.5">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={place === o.value}
+            onClick={() => setMenuPlace(o.value)}
+            className={`inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary-ink ${
+              place === o.value ? "bg-surface shadow-sm" : "text-muted hover:text-foreground"
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

@@ -11,12 +11,16 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 // MENU_SCRIPT (app/layout.tsx), so the page never jumps when it loads.
 
 const KEY = "menu";
+// Where the menu sits on a computer (TJ, 2026-12-28): down the left side (the
+// standard) or as a row of icons in the middle of the top bar.
+const PLACE_KEY = "menu-place";
+export type MenuPlace = "left" | "top";
 const INTRO_KEY = "menu-intro-seen";
 const INTRO_MS = 3000;
 const LEAVE_MS = 150;
 
 /** Runs in <head> before the page paints. Kept tiny and free of user data. */
-export const MENU_SCRIPT = `try{if(localStorage.getItem("${KEY}")==="pinned")document.documentElement.dataset.menu="pinned"}catch(e){}`;
+export const MENU_SCRIPT = `try{var d=document.documentElement.dataset;if(localStorage.getItem("${KEY}")==="pinned")d.menu="pinned";if(localStorage.getItem("${PLACE_KEY}")==="top")d.menuPlace="top"}catch(e){}`;
 
 const listeners = new Set<() => void>();
 const isPinned = () => document.documentElement.dataset.menu === "pinned";
@@ -34,6 +38,51 @@ function setPinned(pinned: boolean) {
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+const placeOf = (): MenuPlace => (document.documentElement.dataset.menuPlace === "top" ? "top" : "left");
+export function setMenuPlace(place: MenuPlace) {
+  if (place === "top") document.documentElement.dataset.menuPlace = "top";
+  else delete document.documentElement.dataset.menuPlace;
+  try {
+    if (place === "top") localStorage.setItem(PLACE_KEY, "top");
+    else localStorage.removeItem(PLACE_KEY);
+  } catch {
+    // Storage off: the choice lasts until the page reloads.
+  }
+  listeners.forEach((l) => l());
+}
+/** Where the menu sits on this device: "left" or "top". */
+export function useMenuPlace(): MenuPlace {
+  return useSyncExternalStore(subscribe, placeOf, () => "left");
+}
+
+/** A switch for the gear menu: "Meny överst" on or off (only on a computer, where the side menu is). */
+export function MenuPlaceToggle({ label, className = "" }: { label: string; className?: string }) {
+  const top = useMenuPlace() === "top";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={top}
+      onClick={(e) => {
+        // Keep the menu open so the change can be seen.
+        e.stopPropagation();
+        setMenuPlace(top ? "left" : "top");
+      }}
+      className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink ${className}`}
+    >
+      <span className="flex-1">{label}</span>
+      <span
+        aria-hidden="true"
+        className={`relative h-6 w-10 rounded-full border border-border transition-colors ${top ? "bg-primary" : "bg-surface-muted"}`}
+      >
+        <span
+          className={`absolute top-0.5 size-[1.125rem] rounded-full bg-surface shadow transition-[left] ${top ? "left-[1.125rem]" : "left-0.5"}`}
+        />
+      </span>
+    </button>
+  );
 }
 
 export type SideRailCopy = { pin: string; unpin: string };
