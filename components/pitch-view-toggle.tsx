@@ -2,7 +2,7 @@
 
 import { PITCH_VIEW_HINTS, PITCH_VIEW_LABELS, PITCH_VIEWS, type PitchView } from "@/lib/tactics/phases";
 
-/** Med boll / Utan boll / Sammanlagt / Båda. `small` fits the compact Taktik toolbar. */
+/** Sammanlagt / Med boll / Utan boll / Båda. `small` fits the compact Taktik toolbar. */
 export function PitchViewToggle({
   value,
   onChange,

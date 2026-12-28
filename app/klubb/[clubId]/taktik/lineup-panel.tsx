@@ -84,7 +84,7 @@ export function LineupPanel({
   update: (change: (t: Tactic) => Tactic) => void;
   copy: TacticsCopy;
 }) {
-  const [view, setView] = useState<PitchView>("in");
+  const [view, setView] = useState<PitchView>("mix");
   const [selected, setSelected] = useState<string | null>(null);
   // On a phone the table starts closed: the pitch above already shows the lineup.
   const [listOpen, setListOpen] = useState(false);

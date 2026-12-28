@@ -23,6 +23,10 @@ test("a coach picks the lineup and draws a situation", async ({ page }, testInfo
   // The first tactic is made from the playing idea (4-4-2 when it has none) and saved.
   await expect(page.getByRole("status").filter({ hasText: "Sparat" })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole("combobox", { name: /^Med boll/ })).toHaveValue("4-4-2");
+  // The pitch opens on Sammanlagt, the first of the four views.
+  const views = page.getByRole("group", { name: "Formation" }).getByRole("button");
+  await expect(views.first()).toHaveText("Sammanlagt");
+  await expect(views.first()).toHaveAttribute("aria-pressed", "true");
 
   // A role is changed in the table and is still there after a reload. On a
   // phone the table starts closed under the pitch.
