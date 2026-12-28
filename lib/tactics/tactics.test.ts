@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { formationLabel, formatOf, formationsOf, matchSlots, slotsOf } from "./formations";
 import {
   autoPick,
+  boardStartToLineup,
   changeFormation,
   cleanTactic,
   emptyLayout,
   moveSpot,
+  moveSpotEverywhere,
   movePlayer,
   mainPosition,
   notPicked,
@@ -274,5 +276,33 @@ describe("not picked", () => {
   it("lists everyone left out from goalkeeper to forward, without position last", () => {
     const list = notPicked({ lineup: { gk: "d" }, bench: ["", "e"] }, players);
     expect(list.map((p) => p.id)).toEqual(["c", "a", "b"]);
+  });
+});
+
+describe("the tactics board's first step and the lineup", () => {
+  it("lets players left in the first step become the lineup's places, and other situations follow", () => {
+    const base = tactic();
+    const a = newSituation(base, "A");
+    const b = newSituation(base, "B");
+    const c = newSituation(base, "C", "out");
+    // The left winger dragged inside on the board in situation A.
+    a.steps[0]!.tokens["h:lw"] = { x: 53, y: 14 };
+    a.steps.push({ ...a.steps[0]!, id: "later", tokens: { ...a.steps[0]!.tokens, "h:lw": { x: 90, y: 10 } } });
+    const t = boardStartToLineup({ ...base, situations: [a, b, c] }, a.id);
+    // The lineup (and Hem, which reads it) has the winger where it was left, named after where it landed.
+    const lw = placedSlots(t).find((s) => s.key === "lw")!;
+    expect(lw).toMatchObject({ x: 14, y: 47, kind: "lm" });
+    // Situation B starts from the same shape and follows; C starts without the ball and does not.
+    expect(t.situations[1]!.steps[0]!.tokens["h:lw"]).toEqual({ x: 53, y: 14 });
+    expect(t.situations[2]!.steps[0]!.tokens["h:lw"]).toEqual(c.steps[0]!.tokens["h:lw"]);
+    // Players nobody moved stay where they were.
+    expect(t.layout.in.st).toBeUndefined();
+  });
+
+  it("moves the board's first step when a position is dragged in the lineup", () => {
+    const base = tactic();
+    const s = newSituation(base, "A", "out");
+    const t = moveSpotEverywhere({ ...base, situations: [s] }, "st", "out", { x: 50, y: 40 });
+    expect(t.situations[0]!.steps[0]!.tokens["h:st"]).toEqual({ x: 60, y: 50 });
   });
 });
