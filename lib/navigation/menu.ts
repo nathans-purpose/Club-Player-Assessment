@@ -9,6 +9,8 @@ import { ALL_FEATURES, isMenuItemOff, type ClubFeature } from "@/lib/settings/fe
 export const MENU_ITEMS = [
   "home",
   "notices",
+  // Meddelanden (TJ, 2026-12-28): messages between the club's staff, for every role.
+  "messages",
   // Kalender (TJ, 2026-12-26): the month for every role, with what the role may see.
   "calendar",
   // The board's own part: meetings, decisions, year wheel. Right after
@@ -37,6 +39,7 @@ export type MenuItem = (typeof MENU_ITEMS)[number];
 export const MENU_PATHS: Record<MenuItem, string> = {
   home: "hem",
   notices: "notiser",
+  messages: "meddelanden",
   calendar: "kalender",
   // The squad list is Trupp's first page.
   squad: "trupp",
@@ -62,6 +65,7 @@ export const MENU_ALSO: Partial<Record<MenuItem, readonly string[]>> = {
 export const MENU_LABELS: Record<MenuItem, string> = {
   home: "Hem",
   notices: "Notiser",
+  messages: "Meddelanden",
   calendar: "Kalender",
   squad: "Trupp",
   datahub: "Datahub",
@@ -184,16 +188,16 @@ export const CLUB_ITEMS: readonly MenuItem[] = ["playingIdea", "season", "market
 const BY_AREA: Record<StaffArea, readonly MenuItem[]> = {
   // The board's menu is its own work (TJ, 2026-12-23): the squad in numbers stays, the daily sporting pages go.
   // Tabell is for everyone in the club, the board too (TJ, 2026-12-24).
-  board: ["home", "notices", "calendar", "board", "finance", "staff", "datahub", "table", "playingIdea", "season", "marketing"],
-  sporting: ["home", "notices", "calendar", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea", "season"],
+  board: ["home", "notices", "messages", "calendar", "board", "finance", "staff", "datahub", "table", "playingIdea", "season", "marketing"],
+  sporting: ["home", "notices", "messages", "calendar", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea", "season"],
   coaching: MENU_ITEMS,
   // Rekryteringsteam (scouts and analysts, TJ 2026-12-24): coming opponents and match evaluations live under Match.
-  scouting: ["home", "notices", "calendar", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea"],
-  medical: ["home", "notices", "calendar", "training", "table"],
+  scouting: ["home", "notices", "messages", "calendar", "squad", "datahub", "tactics", "scouting", "match", "table", "playingIdea"],
+  medical: ["home", "notices", "messages", "calendar", "training", "table"],
   // Ekonom: the budget under Ekonomi (canSeeFinance) and the club's line.
-  finance: ["home", "notices", "calendar", "finance", "table", "playingIdea"],
+  finance: ["home", "notices", "messages", "calendar", "finance", "table", "playingIdea"],
   // Marknadsansvarig: the club's Instagram, the matches and the club's line.
-  marketing: ["home", "notices", "calendar", "marketing", "match", "table", "playingIdea"],
+  marketing: ["home", "notices", "messages", "calendar", "marketing", "match", "table", "playingIdea"],
   other: MENU_ITEMS,
 };
 

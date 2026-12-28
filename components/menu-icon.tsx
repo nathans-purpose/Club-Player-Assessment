@@ -21,6 +21,15 @@ const ICONS: Record<MenuItem, ReactNode> = {
       <path d="M10 20a2 2 0 004 0" />
     </>
   ),
+  // A speech bubble with three dots.
+  messages: (
+    <>
+      <path d="M4 6.5A2.5 2.5 0 016.5 4h11A2.5 2.5 0 0120 6.5v8a2.5 2.5 0 01-2.5 2.5H10l-4.5 3.5V17h0A1.5 1.5 0 014 15.5z" {...soft} />
+      <circle cx="8.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="10.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="15.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
+    </>
+  ),
   // A month page: the top band filled, two rings, a few days marked.
   calendar: (
     <>

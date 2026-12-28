@@ -396,7 +396,7 @@ async function Menu({
     path: MENU_PATHS[item],
     also: MENU_ALSO[item],
     label: t(`nav.menu.${item}`, MENU_LABELS[item]),
-    badge: item === "notices" && todo ? todo : undefined,
+    badge: item === "notices" && todo ? todo : item === "messages" && nav.unreadMessages ? nav.unreadMessages : undefined,
     subs: MENU_SUBPAGES[item]?.map((sub) => ({ path: sub.path, label: t(sub.key, sub.label) })),
   });
   // The member's own order, headings and hidden pages (Anpassa menyn), else the daily pages and then Klubben.
