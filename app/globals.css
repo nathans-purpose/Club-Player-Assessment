@@ -1303,18 +1303,28 @@ html[data-theme="dark"] {
     display: none;
   }
 }
-/* The glass behind the top menu's icons shows only while the mouse or the
-   keyboard is in the menu, and fades out again when it leaves (TJ, 2026-12-28). */
-.top-menu-pill > .glass-surface__stage {
-  opacity: 0;
-  transition: opacity 320ms ease;
+/* The glass behind the top menu's icons is put in when the mouse or the
+   keyboard comes into the menu and fades in, and fades out before it is taken
+   away again when they leave (TJ, 2026-12-28). */
+.top-menu-pill {
+  animation: top-menu-pill-in 320ms ease both;
 }
-.club-topmenu nav:hover .top-menu-pill > .glass-surface__stage,
-.club-topmenu nav:focus-within .top-menu-pill > .glass-surface__stage {
-  opacity: 1;
+.top-menu-pill[data-leaving] {
+  animation: top-menu-pill-out 320ms ease both;
+}
+@keyframes top-menu-pill-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes top-menu-pill-out {
+  to {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .top-menu-pill > .glass-surface__stage {
-    transition: none;
+  .top-menu-pill,
+  .top-menu-pill[data-leaving] {
+    animation-duration: 1ms;
   }
 }
