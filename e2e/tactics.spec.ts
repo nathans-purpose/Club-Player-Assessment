@@ -21,7 +21,8 @@ test("a coach picks the lineup and draws a situation", async ({ page }, testInfo
   await page.goto(`/klubb/${clubId}/taktik`);
   await expect(page.getByRole("heading", { name: "Taktik", level: 1 })).toBeVisible();
   // The first tactic is made from the playing idea (4-4-2 when it has none) and saved.
-  await expect(page.getByRole("status").filter({ hasText: "Sparat" })).toBeVisible({ timeout: 10_000 });
+  // (Exactly "Sparat": "Inte sparat" also contains it, and shows before the page has woken up.)
+  await expect(page.getByRole("status").filter({ hasText: /^Sparat$/ })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole("combobox", { name: /^Med boll/ })).toHaveValue("4-4-2");
   // The pitch opens on Sammanlagt, the first of the four views.
   const views = page.getByRole("group", { name: "Formation" }).getByRole("button");
@@ -103,4 +104,28 @@ test("a coach picks the lineup and draws a situation", async ({ page }, testInfo
   await page.reload();
   await page.getByRole("tab", { name: "Laguppställning" }).click();
   await expect(page.getByRole("button", { name: /^Offensiv mittfältare:/ }).first()).toBeVisible();
+
+  // On a desktop the bar between pitch and table makes the pitch bigger; the
+  // table then drops its extra columns but keeps position, role, ability and player.
+  const divider = page.getByRole("separator", { name: /planen större/ });
+  if (testInfo.project.name === "mobile") {
+    await expect(divider).toBeHidden();
+    return;
+  }
+  const pitch = page.getByRole("group", { name: /Planen med startelvan/ }).first();
+  const width = async () => (await pitch.boundingBox())?.width ?? 0;
+  const before = await width();
+  await expect(page.getByRole("columnheader", { name: "Positioner" })).toBeVisible();
+  await divider.focus();
+  await page.keyboard.press("End");
+  await expect.poll(width).toBeGreaterThan(before + 100);
+  await expect(page.getByRole("columnheader", { name: "Positioner" })).toBeHidden();
+  for (const name of ["Pos", "Roll", "Spelare"]) await expect(page.getByRole("columnheader", { name, exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: /Rollförmåga/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  // The size is remembered; a double click goes back.
+  await page.reload();
+  await expect.poll(width).toBeGreaterThan(before + 100);
+  await divider.dblclick();
+  await expect.poll(width).toBeLessThan(before + 5);
 });

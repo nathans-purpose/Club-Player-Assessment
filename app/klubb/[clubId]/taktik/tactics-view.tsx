@@ -142,7 +142,12 @@ export function TacticsView({
 
   useEffect(() => {
     const pending = timers.current;
-    return () => Object.values(pending).forEach(clearTimeout);
+    // Forget the timers too, so a remount (React's dev double mount) starts the first save again.
+    return () =>
+      Object.keys(pending).forEach((id) => {
+        clearTimeout(pending[id]);
+        delete pending[id];
+      });
   }, []);
 
   // Esc or a tap outside closes the "Mer" menu.
