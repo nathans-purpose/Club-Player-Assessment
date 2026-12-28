@@ -498,6 +498,7 @@ function QuickLink({ link: l, copy, nav }: { link: NavLink; copy: NavCopy; nav: 
 }
 
 const LEAVE_MS = 150;
+const FADE_MS = 220;
 
 /**
  * The menu as a clean row of icons in the middle of the top bar (TJ,
@@ -512,6 +513,18 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
   const pathname = usePathname();
   const search = useSearchParams();
   const [open, setOpen] = useState<string | null>(null);
+  // The list that was just closed stays a moment while it fades out (TJ, 2026-12-28: nothing pops in or out).
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [lastOpen, setLastOpen] = useState<string | null>(null);
+  if (lastOpen !== open) {
+    setLastOpen(open);
+    setLeaving(lastOpen);
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => setLeaving(null), FADE_MS);
+    return () => clearTimeout(timer);
+  }, [leaving]);
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const swallowClick = useRef(false);
   const nav = useRef<HTMLElement>(null);
@@ -575,6 +588,7 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
   /** One icon and the list that folds down under it. */
   const entry = (key: string, button: ReactNode, list: ReactNode) => {
     const shown = open === key;
+    const fading = !shown && leaving === key;
     return (
       <li
         key={key}
@@ -600,8 +614,13 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
         {button}
         {/* pt-2 is a bridge: the mouse moves from the icon down to the list without leaving. */}
         {/* Only in the page while open, so its names never stand beside the page's own. */}
-        {shown && (
-          <div data-open="" className="top-menu-drop absolute top-full left-1/2 z-50 -translate-x-1/2 pt-2.5">
+        {(shown || fading) && (
+          <div
+            data-open={shown ? "" : undefined}
+            data-leaving={fading ? "" : undefined}
+            aria-hidden={fading || undefined}
+            className="top-menu-drop absolute top-full left-1/2 z-50 -translate-x-1/2 pt-2.5"
+          >
             {/* React Bits GlassSurface (TJ, 2026-12-28): the list is a pane of glass too, tinted enough to read over the page. */}
             <GlassSurface
               width="auto"
