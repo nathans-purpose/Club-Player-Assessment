@@ -94,7 +94,8 @@ export async function createTrainingPlan(
     if (!data) return failure("Passet finns inte längre.");
     row = { ...data, parts: copyParts(readParts(data.parts)) };
   }
-  // Players who can't play start as away; the coach ticks the rest in Närvaro.
+  // Players who aren't Spelbar (Begränsad, Ej spelbar, away for a holiday …)
+  // start as away (TJ, 2026-12-28); the coach changes it by hand in Närvaro.
   const { data: squad } = await context.supabase
     .from("players")
     .select("id, full_name")
@@ -108,7 +109,7 @@ export async function createTrainingPlan(
     heldOn,
   );
   const absent = availability
-    .filter((a) => a.status === "unavailable")
+    .filter((a) => a.status !== "available")
     .map((a) => a.id)
     .slice(0, 80);
   const { data, error } = await context.supabase

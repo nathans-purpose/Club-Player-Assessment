@@ -6,7 +6,7 @@ import { EditableText } from "@/components/text-edit";
 import { InfoTip } from "@/components/info-tip";
 import { APP_NAME } from "@/lib/config";
 import { t, te } from "@/lib/i18n";
-import { daysAgo } from "@/lib/staff-tabs/fitness";
+import { AVAILABILITY_LABELS, daysAgo } from "@/lib/staff-tabs/fitness";
 import { ABSENCE_LABELS } from "@/lib/staff-tabs/absences";
 import {
   loadAbsences,
@@ -53,11 +53,7 @@ async function Attendance({
     loadSessions(context.supabase, context.team.id, null),
     loadAvailability(context.supabase, ids),
     // From a month back, so a session entered afterwards still knows who was away.
-    loadAbsences(
-      context.supabase,
-      ids,
-      daysAgo(31),
-    ),
+    loadAbsences(context.supabase, ids, daysAgo(31)),
   ]);
   const editing =
     typeof pass === "string" ? sessions.find((s) => s.id === pass) : undefined;
@@ -91,7 +87,13 @@ async function Attendance({
             players={squad.map((p) => ({
               id: p.id,
               name: p.fullName,
-              unavailable: availability.get(p.id) === "unavailable",
+              // Not Spelbar (Begränsad or Ej spelbar) starts as absent (TJ, 2026-12-28).
+              unavailable:
+                (availability.get(p.id) ?? "available") !== "available",
+              why:
+                (availability.get(p.id) ?? "available") === "available"
+                  ? null
+                  : AVAILABILITY_LABELS[availability.get(p.id)!],
               away: absences
                 .filter((a) => a.playerId === p.id)
                 .map((a) => ({

@@ -125,7 +125,7 @@ export function AttendanceDialog({
                         className="size-2 rounded-full bg-danger"
                         aria-hidden="true"
                       />
-                      Ej tillgänglig
+                      Inte spelbar
                     </span>
                   )}
                 </label>

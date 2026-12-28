@@ -83,7 +83,8 @@ async function TrainingPlan({
     short: shortName(p.fullName),
     shirtNumber: p.shirtNumber,
     line: lineOfGroup(p.group),
-    unavailable: (availability.get(p.id) ?? "available") === "unavailable",
+    // Not Spelbar: Begränsad or Ej spelbar (TJ, 2026-12-28).
+    unavailable: (availability.get(p.id) ?? "available") !== "available",
   }));
 
   return (
