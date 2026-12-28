@@ -728,7 +728,7 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
 
   return (
     <nav ref={nav} aria-label={copy.label} className="relative">
-      {/* The row of icons lies on one pill of glass (React Bits GlassSurface, TJ 2026-12-28). */}
+      {/* The row of icons lies on one pill of glass (React Bits GlassSurface, TJ 2026-12-28), seen only while the mouse or focus is in the menu. */}
       <GlassSurface
         width="auto"
         height="auto"
@@ -739,6 +739,7 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
         adaptive={false}
         interactive={false}
         backdrop={backdrop}
+        className="top-menu-pill"
       >
         <div className="relative isolate px-1.5 py-1">
           {/* One marking that glides from the old page's icon to the new one. */}

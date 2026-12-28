@@ -1290,3 +1290,18 @@ html[data-theme="dark"] {
     display: none;
   }
 }
+/* The glass behind the top menu's icons shows only while the mouse or the
+   keyboard is in the menu, and fades out again when it leaves (TJ, 2026-12-28). */
+.top-menu-pill > .glass-surface__stage {
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.club-topmenu nav:hover .top-menu-pill > .glass-surface__stage,
+.club-topmenu nav:focus-within .top-menu-pill > .glass-surface__stage {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-menu-pill > .glass-surface__stage {
+    transition: none;
+  }
+}
