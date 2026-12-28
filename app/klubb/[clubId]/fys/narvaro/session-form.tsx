@@ -16,7 +16,13 @@ import { deleteSession, saveSession } from "../actions";
 
 /** Absences (holiday, studies …) from Tillgänglighet, so a player away on the session's day starts as absent (TJ, 2026-12-27). */
 type Away = { label: string; fromOn: string; untilOn: string | null };
-type Row = { id: string; name: string; unavailable: boolean; away?: Away[] };
+type Row = {
+  id: string;
+  name: string;
+  unavailable: boolean;
+  why?: string | null;
+  away?: Away[];
+};
 
 const awayOn = (p: Row, day: string) =>
   p.away?.find(
@@ -211,9 +217,9 @@ export function SessionForm({
                   >
                     <span className="min-w-0">
                       {p.name}
-                      {awayOn(p, heldOn) && (
+                      {(awayOn(p, heldOn) ?? p.why) && (
                         <span className="ml-1.5 text-xs font-normal text-muted">
-                          · {awayOn(p, heldOn)}
+                          · {awayOn(p, heldOn) ?? p.why}
                         </span>
                       )}
                     </span>

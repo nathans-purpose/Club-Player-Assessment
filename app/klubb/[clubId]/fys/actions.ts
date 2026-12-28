@@ -140,13 +140,11 @@ export async function setAvailability(
   const back = z.iso.date().nullable().safeParse(expectedBack);
   if (!parsed.success || !back.success) return FAILED;
   // A spelbar player is not expected back from anything.
-  const { error } = await context.supabase
-    .from("player_availability")
-    .upsert({
-      player_id: playerId,
-      status: parsed.data,
-      expected_back: parsed.data === "available" ? null : back.data,
-    });
+  const { error } = await context.supabase.from("player_availability").upsert({
+    player_id: playerId,
+    status: parsed.data,
+    expected_back: parsed.data === "available" ? null : back.data,
+  });
   if (error) return failed(error.message);
   revalidatePath(`/klubb/${clubId}`, "layout");
   return { ok: true };
@@ -323,13 +321,11 @@ export async function markInjuryBack(
         .from("player_availability")
         .update({ expected_back: still.expected_back })
         .eq("player_id", playerId)
-    : await context.supabase
-        .from("player_availability")
-        .upsert({
-          player_id: playerId,
-          status: "available",
-          expected_back: null,
-        });
+    : await context.supabase.from("player_availability").upsert({
+        player_id: playerId,
+        status: "available",
+        expected_back: null,
+      });
   if (statusError) return failed(statusError.message);
   revalidatePath(`/klubb/${clubId}`, "layout");
   return { ok: true };
