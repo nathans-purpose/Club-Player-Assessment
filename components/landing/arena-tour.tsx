@@ -193,7 +193,7 @@ function buildScene(
   // shadows, one pixel per pixel and few frames, so the page stays responsive.
   const gl = renderer.getContext();
   const info = gl.getExtension("WEBGL_debug_renderer_info");
-  const gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+  const gpu = `${info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : ""} ${gl.getParameter(gl.RENDERER)}`;
   const software = /swiftshader|llvmpipe|software|basic render/i.test(gpu);
   renderer.setPixelRatio(software ? 1 : Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = !software;
@@ -472,6 +472,11 @@ function buildScene(
     return { id, p, m };
   });
 
+  // With reduced motion nothing moves by itself, so the arena is only drawn
+  // again after something changes (a place, a drag, the window, the theme).
+  let dirty = 3;
+  const redraw = () => (dirty = 3);
+
   // Camera
   const v3 = (a: readonly number[]) => new THREE.Vector3(a[0], a[1], a[2]);
   let cur = "oversikt";
@@ -490,6 +495,7 @@ function buildScene(
     if (id !== "oversikt" && !p) return;
     cur = id;
     look = { x: 0, y: 0 };
+    redraw();
     const tp = p ? v3(p.pos) : overPos();
     const tl = p ? v3(p.look) : v3(OVERVIEW.look);
     if (reduce) {
@@ -514,6 +520,7 @@ function buildScene(
     if (!drag || flight) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     drag = { x: e.clientX, y: e.clientY };
+    redraw();
     if (cur === "oversikt") {
       orbit.yaw -= dx * 0.005;
       orbit.h = Math.max(25, Math.min(150, orbit.h + dy * 0.3));
@@ -525,6 +532,7 @@ function buildScene(
   const onWheel = (e: WheelEvent) => {
     if (cur !== "oversikt") return;
     e.preventDefault();
+    redraw();
     orbit.r = Math.max(70, Math.min(230, orbit.r * (1 + e.deltaY * 0.001)));
   };
   el.addEventListener("pointerdown", onDown);
@@ -539,6 +547,7 @@ function buildScene(
     camera.aspect = w / h;
     camera.fov = w < h ? 60 : 44;
     camera.updateProjectionMatrix();
+    redraw();
   };
   const ro = new ResizeObserver(resize);
   ro.observe(stage);
@@ -557,6 +566,7 @@ function buildScene(
     postMat.color.set(dark ? 0x59626a : 0xdedcd7);
     hemi.intensity = dark ? 1.4 : 2.3;
     sun.intensity = dark ? 1.8 : 2.6;
+    redraw();
   };
   applyTheme();
   const mo = new MutationObserver(applyTheme);
@@ -571,9 +581,13 @@ function buildScene(
   let raf = 0;
   let last = 0, slow = 0, frames = 0;
   const minGap = software ? 250 : 0;
+  // However long a frame takes to draw, leave the page at least four times
+  // that much free time, so clicks and scrolling never wait behind the 3D.
+  let cost = 0;
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
-    if (!visible || document.hidden || now - last < minGap) return;
+    if (!visible || document.hidden || now - last < Math.max(minGap, cost * 4)) return;
+    if (reduce && dirty <= 0) return;
     // A slow device (frames over 45 ms on average) drops shadows and sharpness.
     if (last && !software && renderer.shadowMap.enabled) {
       slow += now - last;
@@ -592,7 +606,7 @@ function buildScene(
       }
     }
     last = now;
-    const t = now / 1000;
+    const t = reduce ? 0 : now / 1000;
     for (const p of players) p.g.position.set(p.bx + Math.sin(t * 0.45 + p.ph) * 4, 0, p.bz + Math.cos(t * 0.37 + p.ph * 1.3) * 3);
     ball.position.set(Math.sin(t * 0.5) * 18, 0.3, Math.sin(t * 0.8) * 9);
 
@@ -610,8 +624,9 @@ function buildScene(
     // Keep the pitch clear of the card: to the left on wide screens, up on phones.
     const w = stage.clientWidth, h = stage.clientHeight;
     const target = cur === "oversikt" ? { x: 0, y: 0 } : w > 760 ? { x: w * 0.17, y: 0 } : { x: 0, y: h * 0.2 };
-    off.x += (target.x - off.x) * 0.06;
-    off.y += (target.y - off.y) * 0.06;
+    const k = reduce ? 1 : 0.06;
+    off.x += (target.x - off.x) * k;
+    off.y += (target.y - off.y) * k;
     if (Math.abs(off.x) + Math.abs(off.y) > 0.5) camera.setViewOffset(w, h, off.x, off.y, w, h);
     else camera.clearViewOffset();
 
@@ -635,7 +650,10 @@ function buildScene(
       pin.style.opacity = tmp.z > 1 ? "0" : "";
       pin.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px) translate(-50%, -100%)`;
     }
+    const t0 = performance.now();
     renderer.render(scene, camera);
+    cost = cost * 0.7 + (performance.now() - t0) * 0.3;
+    if (dirty > 0) dirty--;
   };
   raf = requestAnimationFrame(frame);
 
