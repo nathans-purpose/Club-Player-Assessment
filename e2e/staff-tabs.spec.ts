@@ -131,13 +131,16 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await page.getByRole("button", { name: "Spara och nästa spelare" }).click();
   await expect(page).toHaveURL(/spelare=/);
 
+  // Träning › Översikt (TJ, 2026-12-28): the squad as tiles coloured by
+  // availability beside the coming training plan; each half opens its tab.
   await page.goto(`/klubb/${clubId}/fys`);
-  const backsson = page.getByRole("row", { name: /Test Backsson/ });
-  await expect(backsson).toContainText(String(year - 1990));
-  await expect(backsson).toContainText("100 %");
-  await expect(backsson).toContainText("90");
-  await expect(page.getByRole("row", { name: /Test Anfallsson/ })).toContainText("Ej spelbar");
+  const squadTiles = page.getByRole("list", { name: "Truppen" });
+  await expect(squadTiles.getByRole("listitem").filter({ hasText: "Test Anfallsson" })).toContainText("Borta");
+  await expect(squadTiles.getByRole("listitem").filter({ hasText: "Test Backsson" })).toContainText("Spelbar");
+  await expect(page.getByRole("region", { name: "Träningsplan" })).toBeVisible();
   await expectNoHorizontalScroll(page);
+  await page.getByRole("link", { name: "Öppna Tillgänglighet" }).click();
+  await expect(page).toHaveURL(/\/fys\/tillganglighet$/);
 
   // Scouting: a new player, a report and a target season.
   await page.goto(`/klubb/${clubId}/scouting`);
