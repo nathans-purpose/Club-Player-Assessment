@@ -517,8 +517,10 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
   const nav = useRef<HTMLElement>(null);
   // The glass bends only the page's own content, not the slowly moving
   // background behind it: that would make it redraw on every frame.
-  const backdrop = useRef<HTMLElement | null>(null);
-  if (typeof document !== "undefined" && !backdrop.current) backdrop.current = document.querySelector<HTMLElement>(".club-page");
+  // Found once, on the first render in the browser, so the glass has it when it starts.
+  const [backdrop] = useState<{ current: HTMLElement | null }>(() => ({
+    current: typeof document === "undefined" ? null : document.querySelector<HTMLElement>(".club-page"),
+  }));
 
   // A new page folds the list away again.
   const [openFor, setOpenFor] = useState(pathname);
