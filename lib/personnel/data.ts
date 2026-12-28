@@ -25,7 +25,7 @@ export type StaffRoleOption = { id: string; name: string; area: StaffArea | null
  */
 export async function loadStaff(supabase: Supabase, clubId: string, { withPay }: { withPay: boolean }) {
   const [{ data: members }, { data: rows }, { data: roles }, pay, { data: extraRoles }] = await Promise.all([
-    supabase.from("club_members").select("user_id, staff_roles(id, name, area, key)").eq("club_id", clubId),
+    supabase.from("club_members").select("user_id, staff_roles!club_members_staff_role_fk(id, name, area, key)").eq("club_id", clubId),
     supabase
       .from("club_staff")
       .select("id, user_id, name, staff_role_id, title, started_on, ended_on, engagement, extent, contract_until, note")

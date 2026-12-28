@@ -340,7 +340,7 @@ export async function loadPlans(supabase: Supabase, clubId: string): Promise<Fin
 /** Names of the club's members, by user id; never their addresses. */
 export async function loadMemberNames(supabase: Supabase, clubId: string) {
   const [{ data: members }, { data: extra }, { data: boardRoles }] = await Promise.all([
-    supabase.from("club_members").select("user_id, staff_roles(name, area)").eq("club_id", clubId),
+    supabase.from("club_members").select("user_id, staff_roles!club_members_staff_role_fk(name, area)").eq("club_id", clubId),
     supabase.from("club_member_roles").select("user_id, staff_role_id").eq("club_id", clubId),
     supabase.from("staff_roles").select("id").eq("club_id", clubId).eq("area", "board"),
   ]);
