@@ -591,15 +591,14 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
       >
         {button}
         {/* pt-2 is a bridge: the mouse moves from the icon down to the list without leaving. */}
-        <div
-          data-open={shown ? "" : undefined}
-          className="top-menu-drop absolute top-full left-1/2 z-50 -translate-x-1/2 pt-2"
-          hidden={!shown}
-        >
-          <div className="min-w-48 rounded-2xl border border-[var(--glass-edge)] bg-surface p-1.5 shadow-[0_18px_50px_-12px_rgb(0_0_0/0.35)]">
-            {list}
+        {/* Only in the page while open, so its names never stand beside the page's own. */}
+        {shown && (
+          <div data-open="" className="top-menu-drop absolute top-full left-1/2 z-50 -translate-x-1/2 pt-2">
+            <div className="min-w-48 rounded-2xl border border-[var(--glass-edge)] bg-surface p-1.5 shadow-[0_18px_50px_-12px_rgb(0_0_0/0.35)]">
+              {list}
+            </div>
           </div>
-        </div>
+        )}
       </li>
     );
   };
@@ -625,7 +624,6 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
       href={`/klubb/${clubId}/${l.path}`}
       onClick={(e) => press(e, `/klubb/${clubId}/${l.path}`)}
       aria-current={current ? (sub !== null ? "true" : "page") : undefined}
-      aria-label={l.badge ? `${l.label}, ${l.badge} ${copy.badge}` : l.label}
       data-marker-active={current ? "" : undefined}
       className={`menu-link relative z-[1] flex size-11 items-center justify-center rounded-2xl border focus-visible:outline-2 focus-visible:outline-primary-ink ${
         current
@@ -637,6 +635,8 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
         <Icon item={l.item} />
         {l.badge ? <span className="absolute top-1 right-1 size-2.5 rounded-full bg-danger ring-2 ring-surface" /> : null}
       </span>
+      {/* The name as text, not aria-label: the row is in the page (hidden) also when the menu sits on the left. */}
+      <span className="sr-only">{l.badge ? `${l.label}, ${l.badge} ${copy.badge}` : l.label}</span>
     </Link>
   );
 
@@ -680,14 +680,14 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
       "more",
       <button
         type="button"
-        aria-label={copy.more}
         aria-expanded={open === "more"}
-        aria-controls="top-menu-more"
+        aria-controls={open === "more" ? "top-menu-more" : undefined}
         onClick={() => setOpen((o) => (o === "more" ? null : "more"))}
         data-marker-active={moreCurrent ? "" : undefined}
         className="menu-link relative z-[1] flex size-11 items-center justify-center rounded-2xl border border-transparent text-base tracking-widest text-muted hover:bg-surface-muted/70 focus-visible:outline-2 focus-visible:outline-primary-ink"
       >
         <span aria-hidden="true">···</span>
+        <span className="sr-only">{copy.more}</span>
       </button>,
       <div id="top-menu-more">
         <p className="px-2.5 pt-1 pb-1.5 text-xs font-medium text-muted">{copy.more}</p>
@@ -719,7 +719,7 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
           <li key={`${i}-${section.name}`} className="contents">
             {/* The member's headings (Anpassa menyn) become thin lines between the groups. */}
             {i > 0 && <span aria-hidden="true" className="mx-1.5 h-6 w-px bg-border" />}
-            <ul className="contents" aria-label={section.name || undefined}>
+            <ul className="contents">
               {section.links.map(item)}
             </ul>
           </li>
