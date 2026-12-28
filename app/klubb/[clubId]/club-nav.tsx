@@ -5,6 +5,8 @@ import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MenuIcon as Icon } from "@/components/menu-icon";
 import { MetalSymbol } from "@/components/metal-logo";
+import GlassSurface from "@/components/glass-surface/GlassSurface";
+import "@/components/glass-surface/GlassSurface.css";
 import { SlidingMarker, usePendingHref } from "@/components/sliding-marker";
 import { currentSubPage, type MenuItem } from "@/lib/navigation/menu";
 
@@ -513,6 +515,10 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const swallowClick = useRef(false);
   const nav = useRef<HTMLElement>(null);
+  // The glass bends only the page's own content, not the slowly moving
+  // background behind it: that would make it redraw on every frame.
+  const backdrop = useRef<HTMLElement | null>(null);
+  if (typeof document !== "undefined" && !backdrop.current) backdrop.current = document.querySelector<HTMLElement>(".club-page");
 
   // A new page folds the list away again.
   const [openFor, setOpenFor] = useState(pathname);
@@ -593,10 +599,22 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
         {/* pt-2 is a bridge: the mouse moves from the icon down to the list without leaving. */}
         {/* Only in the page while open, so its names never stand beside the page's own. */}
         {shown && (
-          <div data-open="" className="top-menu-drop absolute top-full left-1/2 z-50 -translate-x-1/2 pt-2">
-            <div className="min-w-48 rounded-2xl border border-[var(--glass-edge)] bg-surface p-1.5 shadow-[0_18px_50px_-12px_rgb(0_0_0/0.35)]">
-              {list}
-            </div>
+          <div data-open="" className="top-menu-drop absolute top-full left-1/2 z-50 -translate-x-1/2 pt-2.5">
+            {/* React Bits GlassSurface (TJ, 2026-12-28): the list is a pane of glass too, tinted enough to read over the page. */}
+            <GlassSurface
+              width="auto"
+              height="auto"
+              borderRadius={18}
+              tintOpacity={0.9}
+              shadow={0.7}
+              adaptive={false}
+              interactive={false}
+              intro={false}
+              backdrop={backdrop}
+              className="min-w-48"
+            >
+              <div className="w-full p-1.5">{list}</div>
+            </GlassSurface>
           </div>
         )}
       </li>
@@ -707,14 +725,27 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
     );
 
   return (
-    <nav ref={nav} aria-label={copy.label} className="relative isolate">
-      {/* One marking that glides from the old page's icon to the new one. */}
-      <SlidingMarker
-        id="top-menu"
-        watch={pending ?? pathname}
-        className="pointer-events-none absolute top-0 left-0 z-0 rounded-2xl border border-[var(--glass-edge)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_18%,var(--surface)),color-mix(in_srgb,var(--accent)_8%,var(--surface)))]"
-      />
-      <ul className="relative flex items-center gap-0.5">
+    <nav ref={nav} aria-label={copy.label} className="relative">
+      {/* The row of icons lies on one pill of glass (React Bits GlassSurface, TJ 2026-12-28). */}
+      <GlassSurface
+        width="auto"
+        height="auto"
+        borderRadius={999}
+        tintOpacity={0.35}
+        frost={6}
+        shadow={0.4}
+        adaptive={false}
+        interactive={false}
+        backdrop={backdrop}
+      >
+        <div className="relative isolate px-1.5 py-1">
+          {/* One marking that glides from the old page's icon to the new one. */}
+          <SlidingMarker
+            id="top-menu"
+            watch={pending ?? pathname}
+            className="pointer-events-none absolute top-0 left-0 z-0 rounded-2xl border border-[var(--glass-edge)] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_18%,var(--surface)),color-mix(in_srgb,var(--accent)_8%,var(--surface)))]"
+          />
+          <ul className="relative flex items-center gap-0.5">
         {groups.sections.map((section, i) => (
           <li key={`${i}-${section.name}`} className="contents">
             {/* The member's headings (Anpassa menyn) become thin lines between the groups. */}
@@ -730,7 +761,9 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
             <ul className="contents">{more}</ul>
           </li>
         )}
-      </ul>
+          </ul>
+        </div>
+      </GlassSurface>
     </nav>
   );
 }
