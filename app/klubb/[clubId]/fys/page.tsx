@@ -342,19 +342,12 @@ function PlanSummary({
   const total = totalMinutes(plan.parts);
   const byFocus = minutesByFocus(plan.parts);
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div>
-        <p className="truncate text-base font-semibold">
-          {plan.title || t("home.plan.untitled", "Pass utan namn")}
-        </p>
-        <p className="text-sm text-muted tabular-nums first-letter:uppercase">
-          {whenLabel(plan)} · {total} min · {parts.length}{" "}
-          {parts.length === 1 ? "del" : "delar"}
-        </p>
-      </div>
-      {/* The first part's pitch fills what the squad half leaves over, so both halves end together. */}
-      <span className="block min-h-44 w-full flex-1 basis-0 overflow-hidden rounded-xl bg-[#1d5434]">
+    // TJ, 2026-12-28: on a computer the pitch stands upright beside the
+    // text, which suits the half's tall shape; the phone keeps it lying down.
+    <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-4">
+      <span className="hidden min-h-72 w-[42%] shrink-0 overflow-hidden rounded-xl bg-[#1d5434] lg:block">
         <TrainingPitch
+          orientation="vertical"
           view={viewOf(first ?? { exercises: [] })}
           exercises={first?.exercises ?? []}
           labels={false}
@@ -362,91 +355,112 @@ function PlanSummary({
           className="block h-full w-full"
         />
       </span>
-      {total > 0 && (
-        <span className="flex flex-col gap-1">
-          <span
-            className="flex h-2 overflow-hidden rounded-full bg-surface-muted"
-            aria-hidden="true"
-          >
-            {FOCUSES.map((f) =>
-              byFocus[f] ? (
-                <span
-                  key={f}
-                  style={{
-                    width: `${(byFocus[f] / total) * 100}%`,
-                    background: FOCUS_COLORS[f],
-                  }}
-                />
-              ) : null,
-            )}
-          </span>
-          <span className="flex flex-wrap gap-x-3 text-xs text-muted">
-            {FOCUSES.filter((f) => byFocus[f]).map((f) => (
-              <span key={f} className="whitespace-nowrap">
-                <span
-                  className="mr-1 inline-block size-2 rounded-full"
-                  style={{ background: FOCUS_COLORS[f] }}
-                  aria-hidden="true"
-                />
-                {FOCUS_LABELS[f]} {byFocus[f]} min
-              </span>
-            ))}
-          </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div>
+          <p className="truncate text-base font-semibold">
+            {plan.title || t("home.plan.untitled", "Pass utan namn")}
+          </p>
+          <p className="text-sm text-muted tabular-nums first-letter:uppercase">
+            {whenLabel(plan)} · {total} min · {parts.length}{" "}
+            {parts.length === 1 ? "del" : "delar"}
+          </p>
+        </div>
+        {/* On the phone the pitch lies down under the title. */}
+        <span className="block h-44 w-full overflow-hidden rounded-xl bg-[#1d5434] lg:hidden">
+          <TrainingPitch
+            view={viewOf(first ?? { exercises: [] })}
+            exercises={first?.exercises ?? []}
+            labels={false}
+            decorative
+            className="block h-full w-full"
+          />
         </span>
-      )}
-      {parts.length > 0 && (
-        <ol
-          aria-label={t("home.plan.parts", "Delar")}
-          className="flex flex-col"
-        >
-          {parts.map((part, i) => (
-            <li
-              key={part.id}
-              className="flex min-h-8 items-center gap-2 border-b border-border text-sm last:border-b-0"
+        {total > 0 && (
+          <span className="flex flex-col gap-1">
+            <span
+              className="flex h-2 overflow-hidden rounded-full bg-surface-muted"
+              aria-hidden="true"
             >
-              <span
-                className="size-2 shrink-0 rounded-full"
-                style={{ background: FOCUS_COLORS[part.focus] }}
-                aria-hidden="true"
-              />
-              <span className="w-20 shrink-0 text-xs text-muted tabular-nums">
-                {pad(part.from)}–{pad(part.to)}
-              </span>
-              <span className="min-w-0 flex-1 truncate">
-                {part.exercises
-                  .map((e) => e.name)
-                  .filter(Boolean)
-                  .join(" + ") || `Del ${i + 1}`}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {later.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-semibold tracking-wide text-muted uppercase">
-            {t("home.plan.later", "Sedan")}
+              {FOCUSES.map((f) =>
+                byFocus[f] ? (
+                  <span
+                    key={f}
+                    style={{
+                      width: `${(byFocus[f] / total) * 100}%`,
+                      background: FOCUS_COLORS[f],
+                    }}
+                  />
+                ) : null,
+              )}
+            </span>
+            <span className="flex flex-wrap gap-x-3 text-xs text-muted">
+              {FOCUSES.filter((f) => byFocus[f]).map((f) => (
+                <span key={f} className="whitespace-nowrap">
+                  <span
+                    className="mr-1 inline-block size-2 rounded-full"
+                    style={{ background: FOCUS_COLORS[f] }}
+                    aria-hidden="true"
+                  />
+                  {FOCUS_LABELS[f]} {byFocus[f]} min
+                </span>
+              ))}
+            </span>
           </span>
-          <ul className="flex flex-col">
-            {later.map((p) => (
+        )}
+        {parts.length > 0 && (
+          <ol
+            aria-label={t("home.plan.parts", "Delar")}
+            className="flex flex-col"
+          >
+            {parts.map((part, i) => (
               <li
-                key={p.id}
+                key={part.id}
                 className="flex min-h-8 items-center gap-2 border-b border-border text-sm last:border-b-0"
               >
-                <span className="w-28 shrink-0 text-xs text-muted tabular-nums">
-                  {whenLabel(p)}
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ background: FOCUS_COLORS[part.focus] }}
+                  aria-hidden="true"
+                />
+                <span className="w-20 shrink-0 text-xs text-muted tabular-nums">
+                  {pad(part.from)}–{pad(part.to)}
                 </span>
                 <span className="min-w-0 flex-1 truncate">
-                  {p.title || t("home.plan.untitled", "Pass utan namn")}
-                </span>
-                <span className="text-xs text-muted tabular-nums">
-                  {totalMinutes(p.parts)} min
+                  {part.exercises
+                    .map((e) => e.name)
+                    .filter(Boolean)
+                    .join(" + ") || `Del ${i + 1}`}
                 </span>
               </li>
             ))}
-          </ul>
-        </div>
-      )}
+          </ol>
+        )}
+        {later.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold tracking-wide text-muted uppercase">
+              {t("home.plan.later", "Sedan")}
+            </span>
+            <ul className="flex flex-col">
+              {later.map((p) => (
+                <li
+                  key={p.id}
+                  className="flex min-h-8 items-center gap-2 border-b border-border text-sm last:border-b-0"
+                >
+                  <span className="w-28 shrink-0 text-xs text-muted tabular-nums">
+                    {whenLabel(p)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {p.title || t("home.plan.untitled", "Pass utan namn")}
+                  </span>
+                  <span className="text-xs text-muted tabular-nums">
+                    {totalMinutes(p.parts)} min
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
