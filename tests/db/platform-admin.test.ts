@@ -211,6 +211,12 @@ describe("visiting a club", () => {
     expect(await asUser(db, u.admin, async (q) => (await q("select is_club_admin($1) as v", [clubId])).rows[0].v)).toBe(
       false,
     );
+    // Also the club's teams close at once, before the visit is cleared away.
+    expect(
+      await asUser(db, u.admin, async (q) =>
+        (await q("select count(*)::int as n from teams t where t.club_id = $1 and can_read_team(t.id)", [clubId])).rows[0].n,
+      ),
+    ).toBe(0);
     const clubs = await asUser(db, u.admin, async (q) => (await q("select * from platform_clubs()")).rows, {
       commit: true,
     });

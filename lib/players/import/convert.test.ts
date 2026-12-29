@@ -1,6 +1,13 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { decodeText, spreadsheetToText, UnreadableFileError, wordToText } from "./convert";
+import {
+  decodeText,
+  MAX_UNZIPPED_BYTES,
+  spreadsheetToText,
+  UnreadableFileError,
+  unzipsTooLarge,
+  wordToText,
+} from "./convert";
 
 function docx(body: string): Uint8Array {
   return zipSync({
@@ -86,5 +93,16 @@ describe("spreadsheetToText", () => {
 
   it("throws UnreadableFileError for broken files", async () => {
     await expect(spreadsheetToText(new TextEncoder().encode("nope"))).rejects.toThrow(UnreadableFileError);
+  });
+});
+
+describe("unzipsTooLarge", () => {
+  it("refuses a zip that would unpack to more than the limit", () => {
+    const big = zipSync({ "word/document.xml": new Uint8Array(2048) });
+    expect(unzipsTooLarge(big, 1024)).toBe(true);
+    expect(unzipsTooLarge(big, 4096)).toBe(false);
+    expect(() => wordToText(zipSync({ "word/document.xml": new Uint8Array(MAX_UNZIPPED_BYTES + 1) }))).toThrow(
+      UnreadableFileError,
+    );
   });
 });

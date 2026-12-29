@@ -8,7 +8,13 @@ export const MAX_NAME_LENGTH = 80;
  * addresses are refused: others only ever see the name, never the address.
  */
 export function cleanPersonName(raw: string): { name: string } | { error: string } {
-  const name = raw.replace(/\s+/g, " ").trim();
+  // Invisible characters and ones that turn the text around can make a name
+  // look like someone else's, so they go; the rest is stored composed (NFC).
+  const name = raw
+    .normalize("NFC")
+    .replace(/\s+/g, " ")
+    .replace(/[\p{Cc}\p{Cf}]/gu, "")
+    .trim();
   if (!name) return { error: "Skriv vad du vill kallas." };
   if (name.length > MAX_NAME_LENGTH) return { error: `Namnet får vara högst ${MAX_NAME_LENGTH} tecken.` };
   if (name.includes("@"))

@@ -6,6 +6,12 @@ describe("cleanPersonName", () => {
     expect(cleanPersonName("  Anna   Svensson ")).toEqual({ name: "Anna Svensson" });
   });
 
+  it("drops invisible and direction-turning characters", () => {
+    expect(cleanPersonName("An\u200Bna\u202E Svensson\u200D")).toEqual({ name: "Anna Svensson" });
+    expect(cleanPersonName("Anna\tSvensson")).toEqual({ name: "Anna Svensson" });
+    expect(cleanPersonName("\u200B\u200B")).toHaveProperty("error");
+  });
+
   it("refuses blank names, email addresses and very long names", () => {
     expect(cleanPersonName("   ")).toHaveProperty("error");
     expect(cleanPersonName("anna@example.se")).toHaveProperty("error");

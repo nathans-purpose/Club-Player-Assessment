@@ -6,7 +6,7 @@ describe("safeNextPath", () => {
     expect(safeNextPath("/inbjudan/abc?x=1")).toBe("/inbjudan/abc?x=1");
   });
 
-  it.each([null, undefined, "", "https://evil.example", "//evil.example", "/\\evil.example", "evil"])(
+  it.each([null, undefined, "", "https://evil.example", "//evil.example", "/\\evil.example", "evil", "/\t/evil.example", "/\n/evil.example", "/\r\n/evil.example", "/x\\..\\\\evil.example"])(
     "falls back for %s",
     (next) => {
       expect(safeNextPath(next)).toBe("/");
