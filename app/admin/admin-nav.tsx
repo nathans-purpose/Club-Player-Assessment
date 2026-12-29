@@ -32,6 +32,7 @@ const ICONS = {
       <path d="M12 8V5M3 13h4M17 13h4M4 19l3-2M20 19l-3-2M4 7l3 2M20 7l-3 2" />
     </>
   ),
+  chat: <path d="M4 5h16v11H9l-5 4z" />,
   chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   usage: (
     <>

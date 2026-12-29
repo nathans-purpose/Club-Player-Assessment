@@ -49,9 +49,11 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 
 async function Nav() {
   const { supabase, role } = await requireAdmin();
-  const [{ count: newRequests }, { count: openReports }] = await Promise.all([
+  const [{ count: newRequests }, { count: openReports }, { count: newAnswers }] = await Promise.all([
     supabase.from("contact_requests").select("id", { count: "exact", head: true }).eq("status", "new"),
     supabase.from("error_reports").select("id", { count: "exact", head: true }).is("handled_at", null),
+    // Answers from people that no administrator has read yet.
+    supabase.from("support_conversations").select("id", { count: "exact", head: true }).eq("admin_unread", true).is("closed_at", null),
   ]);
   return (
     <AdminNav
@@ -63,6 +65,7 @@ async function Nav() {
             { href: "/admin/forfragningar", label: "Förfrågningar", icon: "inbox", count: newRequests ?? 0 },
             { href: "/admin/inbjudningar", label: "Inbjudningar", icon: "send" },
             { href: "/admin/felanmalningar", label: "Felanmälningar", icon: "bug", count: openReports ?? 0, urgent: true },
+            { href: "/admin/meddelanden", label: "Meddelanden", icon: "chat", count: newAnswers ?? 0 },
           ],
         },
         ...(role === "superadmin"

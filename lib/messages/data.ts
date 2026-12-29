@@ -5,6 +5,7 @@ import { mentionPages, type MentionPage, type MentionPlayer } from "./tokens";
 import type { MenuItem } from "@/lib/navigation/menu";
 import { staffAccess } from "@/lib/staff-tabs/access";
 import { personReach, type Reach } from "./access";
+import { mySupportUnread } from "@/lib/support/data";
 
 type Supabase = ClubContext["supabase"];
 
@@ -134,10 +135,12 @@ export async function unreadCount(supabase: Supabase, clubId: string, userId: st
     .eq("club_id", clubId)
     .eq("message_thread_members.user_id", userId)
     .limit(200);
-  return (data ?? []).filter((r) => {
+  const club = (data ?? []).filter((r) => {
     const me = ((r.message_thread_members ?? []) as { last_read_at: string }[])[0];
     return me && (r.last_message_at as string) > me.last_read_at;
   }).length;
+  // Meddelanden från Regia count too.
+  return club + (await mySupportUnread(supabase, userId));
 }
 
 /** What the signed-in member may open from a message: the parts of their own menu. */

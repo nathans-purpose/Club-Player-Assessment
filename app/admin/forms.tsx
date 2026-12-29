@@ -13,7 +13,7 @@ export function AssignSelect({
   me,
 }: {
   id: string;
-  kind: "request" | "report";
+  kind: "request" | "report" | "conversation";
   current: string | null;
   admins: { userId: string; name: string }[];
   me: string;
