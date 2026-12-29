@@ -291,6 +291,10 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     leaderIds[0],
     clubId,
   ]);
+  await db.query("insert into notice_dismissals (user_id, club_id, notice_key, notice_count, notice_text) values ($1, $2, 'assess', 2, 'x')", [
+    leaderIds[0],
+    clubId,
+  ]);
   const threadId = (
     await db.query<{ id: string }>("insert into message_threads (club_id, created_by) values ($1, $2) returning id", [clubId, adminId])
   ).rows[0].id;
@@ -476,6 +480,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   fogis_links: (c) => ["select count(*) from fogis_links where club_id = $1", [c.clubId]],
   home_layouts: (c) => ["select count(*) from home_layouts where club_id = $1", [c.clubId]],
   menu_layouts: (c) => ["select count(*) from menu_layouts where club_id = $1", [c.clubId]],
+  notice_dismissals: (c) => ["select count(*) from notice_dismissals where club_id = $1", [c.clubId]],
   calendar_entries: (c) => ["select count(*) from calendar_entries where club_id = $1", [c.clubId]],
   league_tables: (c) => ["select count(*) from league_tables where season_id = $1", [c.seasonId]],
   marketing_accounts: (c) => ["select count(*) from marketing_accounts where club_id = $1", [c.clubId]],

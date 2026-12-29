@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffAccess } from "@/lib/staff-tabs/access";
-import { buildNotices, todoCount, type NoticeFacts } from "./notices";
+import { buildNotices, todoCount, withoutDismissed, type NoticeFacts } from "./notices";
 
 const facts = (over: Partial<NoticeFacts> = {}): NoticeFacts => ({
   clubId: "c1",
@@ -111,5 +111,34 @@ describe("season notices", () => {
   it("asks to start the next season first, linking to the start steps", () => {
     const notices = buildNotices(facts({ playersLeft: 2, seasonToStart: { current: "2026", next: "2027" } }));
     expect(notices[0]).toMatchObject({ key: "new-season", href: "/klubb/c1/ny-sasong", action: "Starta säsong 2027" });
+  });
+});
+
+describe("withoutDismissed (Rensa, TJ 2026-12-29)", () => {
+  const assess = (left: number) => buildNotices(facts({ playersLeft: left })).filter((n) => n.key === "assess");
+
+  it("hides a removed notice while its number stays the same or goes down", () => {
+    const [notice] = assess(5);
+    const removed = [{ key: "assess", count: 5, text: notice.text }];
+    expect(withoutDismissed(assess(5), removed)).toEqual([]);
+    expect(withoutDismissed(assess(3), removed)).toEqual([]);
+  });
+
+  it("brings it back when something new happens", () => {
+    const removed = [{ key: "assess", count: 5, text: assess(5)[0].text }];
+    expect(withoutDismissed(assess(6), removed).map((n) => n.key)).toEqual(["assess"]);
+  });
+
+  it("goes by the text for a notice without a number", () => {
+    const notices = buildNotices(facts({ unavailable: 1 }));
+    const text = notices.find((n) => n.key === "availability")!.text;
+    expect(withoutDismissed(notices, [{ key: "availability", count: null, text }])).toEqual([]);
+    const changed = buildNotices(facts({ unavailable: 1, limited: 1 }));
+    expect(withoutDismissed(changed, [{ key: "availability", count: null, text }]).map((n) => n.key)).toEqual(["availability"]);
+  });
+
+  it("leaves other notices alone", () => {
+    const notices = buildNotices(facts({ playersLeft: 2, unavailable: 1 }));
+    expect(withoutDismissed(notices, [{ key: "assess", count: 2, text: "" }]).map((n) => n.key)).toEqual(["availability"]);
   });
 });
