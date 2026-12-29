@@ -35,6 +35,8 @@ export type ClubContext = {
   supabase: Supabase;
   userId: string;
   role: "admin" | "leader";
+  /** Set while someone from Regia is inside the club to help (Admin › Föreningar): until when. */
+  supportUntil: string | null;
   /** Every team this member may open, in the club's order. */
   teams: TeamOption[];
   /** False when the member may only look at the team on screen. */
@@ -104,7 +106,7 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
 
   const [{ data: membership }, { data: club }, { data: teamRows }, { data: accessRows }, { data: texts }, cookieStore] =
     await Promise.all([
-      supabase.from("club_members").select("role, all_teams").eq("club_id", clubId).eq("user_id", userId).maybeSingle(),
+      supabase.from("club_members").select("role, all_teams, support_until").eq("club_id", clubId).eq("user_id", userId).maybeSingle(),
       supabase
         .from("clubs")
         .select("id, name, short_name, crest_url, anonymous_leader_view, screen_friendly, features, season_format, season_start_month")
@@ -171,6 +173,7 @@ export const loadClubContext = cache(async (clubId: string): Promise<ClubContext
     supabase,
     userId,
     role: membership.role as "admin" | "leader",
+    supportUntil: (membership.support_until as string | null) ?? null,
     teams,
     canEditTeam: teamAccess !== "viewer",
     club: {

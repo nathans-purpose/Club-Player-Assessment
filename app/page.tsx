@@ -73,7 +73,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
   ]);
   const newRequests = platformAdmin
     ? ((
-        await supabase.from("contact_requests").select("id", { count: "exact", head: true }).is("handled_at", null)
+        await supabase.from("contact_requests").select("id", { count: "exact", head: true }).eq("status", "new")
       ).count ?? 0)
     : 0;
 
@@ -109,15 +109,15 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
 
       {platformAdmin && (
         <Link
-          href="/forfragningar"
+          href="/admin"
           className="card flex min-h-11 items-center justify-between gap-3 px-4 py-3 font-medium hover:bg-surface-muted"
           data-testid="requests-link"
         >
-          {t("home.requests", "Förfrågningar från föreningar")}
+          {t("home.admin", "Admin")}
           <span className={newRequests > 0 ? "font-semibold text-primary-ink" : "text-muted"}>
             {newRequests > 0
-              ? t("home.requests.new", "{n} nya").replace("{n}", String(newRequests))
-              : t("home.requests.none", "Inga nya")}{" "}
+              ? t("home.requests.new", "{n} nya förfrågningar").replace("{n}", String(newRequests))
+              : t("home.requests.none", "Inga nya förfrågningar")}{" "}
             ›
           </span>
         </Link>

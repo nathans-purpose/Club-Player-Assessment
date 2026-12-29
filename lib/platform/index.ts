@@ -19,3 +19,9 @@ export async function isClubSignupOpen(supabase: SupabaseClient): Promise<boolea
   const { data } = await supabase.from("platform_settings").select("club_signup_open").maybeSingle();
   return data?.club_signup_open === true;
 }
+
+/** Superadmin: also sees visitors, usage, every administrator's work and the change log. */
+export async function isPlatformSuperadmin(supabase: SupabaseClient): Promise<boolean> {
+  const { data } = await supabase.rpc("is_platform_superadmin");
+  return data === true;
+}

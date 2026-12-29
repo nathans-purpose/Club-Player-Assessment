@@ -41,13 +41,8 @@ async function AccountContent() {
   return (
     <div className="flex flex-col gap-10">
       {platformAdmin && (
-        <Link href="/forfragningar" className="card flex min-h-11 items-center justify-between px-4 py-3 font-medium">
-          {t("home.requests", "Förfrågningar från föreningar")} <span aria-hidden="true">›</span>
-        </Link>
-      )}
-      {platformAdmin && (
-        <Link href="/felanmalningar" className="card -mt-8 flex min-h-11 items-center justify-between px-4 py-3 font-medium">
-          {t("home.errorReports", "Felanmälningar")} <span aria-hidden="true">›</span>
+        <Link href="/admin" className="card flex min-h-11 items-center justify-between px-4 py-3 font-medium">
+          {t("home.admin", "Admin")} <span aria-hidden="true">›</span>
         </Link>
       )}
       <section aria-labelledby="name-heading" className="flex flex-col gap-3">

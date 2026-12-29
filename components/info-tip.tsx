@@ -1,6 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
+import { trackInfoOpen } from "@/components/usage/usage-tracker";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
 const noSubscribe = () => () => {};
@@ -29,6 +30,12 @@ export function InfoTip({
   const wrap = useRef<HTMLDivElement>(null);
   const id = useId();
   const open = pinned || hovered || focused;
+  // Counted as read once it has stayed open a moment (a mouse passing by doesn't count).
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => trackInfoOpen(label), 700);
+    return () => window.clearTimeout(timer);
+  }, [open, label]);
   const button = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<CSSProperties>();

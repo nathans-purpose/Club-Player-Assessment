@@ -123,6 +123,28 @@ export default function PrivacyPage() {
           )}
         </p>
       </LegalSection>
+      <LegalSection id="matning" title={t("privacy.usage", "Besök och användning")}>
+        <p>
+          {t(
+            "privacy.usage.body",
+            "Regia räknar besök på den öppna hemsidan utan kakor och utan att spara något i din webbläsare. En besökare känns igen under ett dygn med en kod som görs av adress och webbläsare och en nyckel som byts varje dag; adressen sparas aldrig. Vi sparar sidan, varifrån du kom, om det är mobil eller dator, land och ungefär hur länge sidan syntes.",
+          )}
+        </p>
+        <p>
+          {t(
+            "privacy.usage.app",
+            "Inne i appen räknas vilka sidor som öppnas, på vilken sorts enhet, hur länge de syns och hur ofta i-texterna läses, tillsammans med vilken roll personen har. De som driver Regia ser bara summor per roll och sida, aldrig vad en viss person har gjort. Det används för att förstå vad som behöver bli bättre. Uppgifterna raderas efter två år.",
+          )}
+        </p>
+      </LegalSection>
+      <LegalSection id="regia-besok" title={t("privacy.supportVisits", "När Regia hjälper till")}>
+        <p>
+          {t(
+            "privacy.supportVisits.body",
+            "De som driver Regia kan gå in i en förening för att hjälpa till, till exempel med inställningar, roller eller truppen. De blir då tillfälligt admin i högst två timmar. Skador och sjukdom, styrelsens delar och meddelanden är alltid stängda för dem. Föreningens admins ser varje besök under Inställningar.",
+          )}
+        </p>
+      </LegalSection>
       <LegalSection title={t("privacy.retention", "Hur länge")}>
         <p>
           {t(

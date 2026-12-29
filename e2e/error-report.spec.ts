@@ -32,6 +32,8 @@ test("a leader reports a fault with a marked screenshot", async ({ page }) => {
   await dialog.getByTestId("report-send").click();
   await expect(dialog.getByTestId("report-sent")).toContainText("Tack!");
   // Ordinary leaders have no admin link and no reports page.
-  await page.goto("/felanmalningar");
+  // It sends them on to the admin page, which is not found for them.
+  await page.mainFrame().goto("/felanmalningar");
+  await expect(page.getByRole("heading", { name: "Sidan hittades inte" })).toBeVisible();
   await expect(page.getByTestId("error-report")).toHaveCount(0);
 });

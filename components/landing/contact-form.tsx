@@ -3,6 +3,7 @@
 import { useActionState, useRef } from "react";
 import { sendContactRequest, type ContactState } from "@/app/valkommen/actions";
 import { CONTACT_LIMITS, type ContactField } from "@/lib/platform/contact";
+import { trackSiteEvent } from "@/components/usage/usage-tracker";
 
 export type ContactCopy = {
   name: string;
@@ -27,7 +28,11 @@ export function ContactForm({ copy }: { copy: ContactCopy }) {
   // When the visitor started filling in (first focus); bots rarely focus fields.
   const startedAt = useRef<HTMLInputElement>(null);
   const markStart = () => {
-    if (startedAt.current && !startedAt.current.value) startedAt.current.value = String(Date.now());
+    if (startedAt.current && !startedAt.current.value) {
+      startedAt.current.value = String(Date.now());
+      // Counted once: someone began writing to Regia (Från besök till förfrågan).
+      trackSiteEvent("contact_open");
+    }
   };
 
   if (state.status === "sent") {
