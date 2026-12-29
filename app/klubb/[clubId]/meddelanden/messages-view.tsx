@@ -17,7 +17,10 @@ import { ATTACHMENT_KIND_LABEL, canOpenAttachment } from "@/lib/messages/access"
 import { attachmentKey, parseAttachmentKey, parseBody, plainText, type AttachmentRef } from "@/lib/messages/tokens";
 import { loadClubNav } from "@/lib/navigation/data";
 import { parseSnapshot, type Snapshot } from "@/lib/messages/snapshot-model";
+import { RegiaSymbol } from "@/components/brand";
+import { loadMySupport, loadSupportMessages, loadSupportPreviews } from "@/lib/support/data";
 import { SnapshotOpener } from "./snapshot-view";
+import { MarkRegiaRead, RegiaClosed, RegiaReply } from "./regia";
 import { AttachmentIcon, Composer, MarkRead, NewThread, RequestDoneButton, ThreadRefresh } from "./composer";
 
 // Meddelanden (TJ, 2026-12-28): conversations between the club's staff. A
@@ -61,12 +64,26 @@ export async function MessagesView({
   const [nav, people, players] = await Promise.all([loadClubNav(clubId), loadPeople(supabase, clubId), loadMentionPlayers(context)]);
   const pages = loadMentionPages(nav?.menu);
   const reach = readerReach(nav, Boolean(context.team));
-  const [threads, openRequests] = await Promise.all([loadThreads(supabase, clubId, userId, people), loadOpenRequests(supabase, clubId, userId)]);
+  const [threads, openRequests, regia] = await Promise.all([
+    loadThreads(supabase, clubId, userId, people),
+    loadOpenRequests(supabase, clubId, userId),
+    // Meddelanden från Regia: the person's own, in every club they are in.
+    loadMySupport(supabase, userId),
+  ]);
   const now = new Date();
 
+  const wantedRegia = typeof query.regia === "string" && UUID.test(query.regia) ? query.regia.toLowerCase() : null;
+  const openRegia = wantedRegia ? (regia.find((c) => c.id === wantedRegia) ?? null) : null;
   const wanted = typeof query.t === "string" && UUID.test(query.t) ? query.t.toLowerCase() : null;
-  const open = wanted ? (threads.find((th) => th.id === wanted) ?? null) : null;
-  const writing = !open && (query.ny === "1" || threads.length === 0);
+  const open = !openRegia && wanted ? (threads.find((th) => th.id === wanted) ?? null) : null;
+  const writing = !open && !openRegia && (query.ny === "1" || (threads.length === 0 && regia.length === 0));
+  const [regiaPreviews, regiaMessages] = await Promise.all([
+    loadSupportPreviews(
+      supabase,
+      regia.map((c) => c.id),
+    ),
+    openRegia ? loadSupportMessages(supabase, openRegia.id) : Promise.resolve([]),
+  ]);
   const to = typeof query.till === "string" && UUID.test(query.till) ? query.till.toLowerCase() : null;
   const [messages, attachables, requests] = await Promise.all([
     open ? loadMessages(supabase, open.id) : Promise.resolve([]),
@@ -116,7 +133,7 @@ export async function MessagesView({
       {/* The conversations. On a phone they give way to the open one. */}
       <section
         aria-labelledby="messages-title"
-        className={`card flex min-h-0 flex-col overflow-hidden rounded-2xl max-lg:flex-1 ${open || writing ? "max-lg:hidden" : ""}`}
+        className={`card flex min-h-0 flex-col overflow-hidden rounded-2xl max-lg:flex-1 ${open || writing || openRegia ? "max-lg:hidden" : ""}`}
       >
         <div data-overlay-head className="flex items-center gap-2 border-b border-border px-4 py-3 max-sm:pl-16">
           <h1 id="messages-title" className="text-lg font-bold">
@@ -134,6 +151,44 @@ export async function MessagesView({
             {t("messages.new", "Nytt")}
           </Link>
         </div>
+        {regia.length > 0 && (
+          <div className="max-h-[40%] shrink-0 overflow-y-auto border-b border-border" data-testid="regia-list">
+            <h2 className="px-4 pt-2 text-xs font-semibold text-muted">Från Regia</h2>
+            <ul>
+              {regia.map((c) => {
+                const last = regiaPreviews.get(c.id);
+                const current = openRegia?.id === c.id;
+                return (
+                  <li key={c.id}>
+                    <Link
+                      href={`${base}?regia=${c.id}`}
+                      replace={overlay}
+                      prefetch={overlay ? false : undefined}
+                      scroll={false}
+                      aria-current={current ? "page" : undefined}
+                      className={`flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink ${current ? "bg-primary/10" : ""}`}
+                    >
+                      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-foreground text-background">
+                        <RegiaSymbol className="h-5 w-auto [&_path]:fill-current" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline gap-2">
+                          <span className={`truncate text-sm ${c.userUnread ? "font-bold" : "font-semibold"}`}>{c.subject}</span>
+                          <span className="ml-auto shrink-0 text-xs text-muted">{when(c.lastMessageAt, now)}</span>
+                        </span>
+                        <span className={`block truncate text-xs ${c.userUnread ? "font-semibold text-foreground" : "text-muted"}`}>
+                          {c.closedAt ? "Stängt · " : ""}
+                          {last ? `${last.fromAdmin ? "" : "Du: "}${last.body}` : ""}
+                        </span>
+                      </span>
+                      {c.userUnread && <span className="size-2.5 shrink-0 rounded-full bg-danger" aria-label={t("messages.unread", "Oläst")} />}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
         <OpenRequests
           toDo={openRequests.toDo}
           waiting={openRequests.waiting}
@@ -180,16 +235,67 @@ export async function MessagesView({
               );
             })}
           </ul>
-        ) : (
+        ) : regia.length ? null : (
           <p className="p-4 text-sm text-muted">{t("messages.empty", "Inga meddelanden än.")}</p>
         )}
       </section>
 
       {/* The open conversation, or a new one. */}
       <section
-        className={`card flex flex-col overflow-hidden rounded-2xl max-lg:min-h-0 max-lg:flex-1 lg:min-h-0 ${open || writing ? "" : "max-lg:hidden"}`}
+        className={`card flex flex-col overflow-hidden rounded-2xl max-lg:min-h-0 max-lg:flex-1 lg:min-h-0 ${open || writing || openRegia ? "" : "max-lg:hidden"}`}
       >
-        {open ? (
+        {openRegia ? (
+          <>
+            <MarkRegiaRead clubId={clubId} id={openRegia.id} unread={openRegia.userUnread} />
+            <ThreadRefresh />
+            <div data-overlay-head className="flex items-center gap-2 border-b border-border px-3 py-2.5 max-sm:pl-14 sm:px-4">
+              <Link
+                href={base}
+                replace={overlay}
+                prefetch={overlay ? false : undefined}
+                scroll={false}
+                className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink lg:hidden"
+                aria-label={t("messages.back", "Tillbaka till meddelandena")}
+              >
+                ‹
+              </Link>
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background">
+                <RegiaSymbol className="h-4.5 w-auto [&_path]:fill-current" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-bold" data-testid="thread-title">
+                  {openRegia.subject}
+                </h2>
+                <p className="truncate text-xs text-muted">{openRegia.closedAt ? "Från Regia · stängt" : "Från Regia"}</p>
+              </div>
+            </div>
+            <ol className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-4 sm:px-4" data-testid="regia-messages">
+              {regiaMessages.map((m, i) => {
+                const mine = !m.fromAdmin;
+                const prev = regiaMessages[i - 1];
+                const showName = !mine && (!prev || !prev.fromAdmin || prev.authorId !== m.authorId);
+                return (
+                  <li key={m.id} className={`flex max-w-[85%] flex-col ${mine ? "items-end self-end" : "items-start self-start"}`}>
+                    {showName && (
+                      <span className="mb-0.5 px-1 text-xs font-semibold text-muted">{m.authorName ? `${m.authorName}, Regia` : "Regia"}</span>
+                    )}
+                    <div
+                      className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap ${
+                        mine ? "rounded-br-md bg-primary text-on-primary" : "rounded-bl-md bg-surface-muted"
+                      }`}
+                    >
+                      {m.body}
+                    </div>
+                    <time dateTime={m.createdAt} className="mt-0.5 px-1 text-[0.6875rem] text-muted">
+                      {when(m.createdAt, now)}
+                    </time>
+                  </li>
+                );
+              })}
+            </ol>
+            {openRegia.closedAt ? <RegiaClosed /> : <RegiaReply clubId={clubId} id={openRegia.id} />}
+          </>
+        ) : open ? (
           <>
             <MarkRead clubId={clubId} threadId={open.id} />
             <ThreadRefresh />
@@ -298,7 +404,7 @@ export async function MessagesView({
             players={players}
             pages={pages}
             initialTo={to && others.some((p) => p.id === to) ? [to] : []}
-            backHref={threads.length ? base : null}
+            backHref={threads.length || regia.length ? base : null}
             attachables={attachables}
             initialAttached={bifoga}
             replace={overlay}

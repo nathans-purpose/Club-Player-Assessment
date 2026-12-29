@@ -38,7 +38,7 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admin/adm
         title="Administratörer"
         info="Alla som driver Regia, vad var och en har på sitt bord och allt som har ändrats: förfrågningar, felanmälningar, inbjudningar, besök i föreningar och vem som är administratör. Det en administratör gör inne i en förening syns som ett besök, med det hen skrev när hen lämnade."
       />
-      <div className="grid flex-1 gap-4 xl:grid-cols-[1fr_1.7fr]">
+      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
         <div className="flex flex-col gap-4">
           {admins.map((a) => {
             const w = load.get(a.userId);

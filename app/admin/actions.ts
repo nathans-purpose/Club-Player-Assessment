@@ -23,7 +23,7 @@ export async function assignCase(formData: FormData) {
   if (!UUID.test(id) || (to && !UUID.test(to))) return;
   const supabase = await createClient();
   await supabase
-    .from(kind === "report" ? "error_reports" : "contact_requests")
+    .from(kind === "report" ? "error_reports" : kind === "conversation" ? "support_conversations" : "contact_requests")
     .update({ assigned_to: to || null })
     .eq("id", id);
   refresh();
@@ -170,4 +170,76 @@ export async function removeAdmin(formData: FormData) {
   const supabase = await createClient();
   await supabase.rpc("remove_platform_admin", { p_user_id: id });
   refresh();
+}
+
+// ---------------------------------------------------------------------------
+// Meddelanden från Regia (TJ, 2026-12-29): write to any person with an account.
+// ---------------------------------------------------------------------------
+
+export type PersonHit = { userId: string; name: string; clubs: string[] };
+
+/** People by name or club for "Till": names and clubs only, never addresses. */
+export async function findPeople(query: string): Promise<PersonHit[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("platform_people", { p_query: query.trim().slice(0, 80) });
+  return ((data ?? []) as { user_id: string; full_name: string; clubs: string[] | null }[]).map((r) => ({
+    userId: r.user_id,
+    name: r.full_name,
+    clubs: r.clubs ?? [],
+  }));
+}
+
+export type SupportFormState = { status: "idle" | "error"; message?: string };
+
+export async function startConversation(_: SupportFormState, formData: FormData): Promise<SupportFormState> {
+  const to = str(formData, "to");
+  const subject = str(formData, "subject").slice(0, 120);
+  const body = str(formData, "body").slice(0, 4000);
+  const report = str(formData, "report");
+  const request = str(formData, "request");
+  if (!UUID.test(to)) return { status: "error", message: "Välj vem meddelandet ska till." };
+  if (!subject || !body) return { status: "error", message: "Skriv ett ämne och ett meddelande." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("start_support_conversation", {
+    p_user_id: to,
+    p_subject: subject,
+    p_body: body,
+    p_error_report_id: UUID.test(report) ? report : null,
+    p_contact_request_id: UUID.test(request) ? request : null,
+  });
+  if (error || !data) return { status: "error", message: "Det gick inte att skicka. Försök igen." };
+  refresh();
+  redirect(`/admin/meddelanden?id=${data as string}`);
+}
+
+export async function sendSupportReply(_: SupportFormState, formData: FormData): Promise<SupportFormState> {
+  const id = str(formData, "id");
+  const body = str(formData, "body").slice(0, 4000);
+  if (!UUID.test(id) || !body) return { status: "error", message: "Skriv något först." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("send_support_message", { p_conversation_id: id, p_body: body });
+  if (error) {
+    return {
+      status: "error",
+      message: /closed/.test(error.message) ? "Ärendet är stängt. Öppna det igen för att skriva." : "Det gick inte att skicka. Försök igen.",
+    };
+  }
+  refresh();
+  return { status: "idle" };
+}
+
+/** Stänger ärendet (the person can then only read it), or opens it again. */
+export async function setConversationClosed(formData: FormData) {
+  const id = str(formData, "id");
+  if (!UUID.test(id)) return;
+  const supabase = await createClient();
+  await supabase.rpc("set_support_conversation_closed", { p_conversation_id: id, p_closed: formData.get("closed") === "1" });
+  refresh();
+}
+
+export async function markConversationRead(id: string) {
+  if (!UUID.test(id)) return;
+  const supabase = await createClient();
+  await supabase.rpc("mark_support_conversation_read", { p_conversation_id: id });
+  revalidatePath("/admin", "layout");
 }

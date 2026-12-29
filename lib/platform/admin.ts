@@ -115,6 +115,7 @@ export type ContactRequest = {
 export type ErrorReportRow = {
   id: string;
   created_at: string;
+  reporter_id?: string | null;
   reporter_name: string | null;
   club_id: string | null;
   club_name: string | null;

@@ -14,7 +14,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/fe
   const [{ data }, admins] = await Promise.all([
     supabase
       .from("error_reports")
-      .select("id, created_at, reporter_name, club_id, club_name, page, message, screenshot_path, client_errors, user_agent, viewport, handled_at, assigned_to")
+      .select("id, created_at, reporter_id, reporter_name, club_id, club_name, page, message, screenshot_path, client_errors, user_agent, viewport, handled_at, assigned_to")
       .order("created_at", { ascending: false })
       .limit(300)
       .returns<ErrorReportRow[]>(),
@@ -23,10 +23,23 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/fe
   const all = (data ?? []).filter((r) => (who === "mina" ? r.assigned_to === userId : who === "utan" ? !r.assigned_to : true));
   const shown = all.filter((r) => Boolean(r.handled_at) === done);
   const paths = shown.flatMap((r) => (r.screenshot_path ? [r.screenshot_path] : []));
-  const [{ data: signed }, history] = await Promise.all([
+  const [{ data: signed }, history, { data: talks }] = await Promise.all([
     paths.length ? supabase.storage.from(ERROR_REPORT_BUCKET).createSignedUrls(paths, 60 * 60) : Promise.resolve({ data: [] }),
     loadHistory(shown.map((r) => r.id)),
+    // Conversations already started from a report (Meddelanden).
+    shown.length
+      ? supabase
+          .from("support_conversations")
+          .select("id, error_report_id")
+          .in(
+            "error_report_id",
+            shown.map((r) => r.id),
+          )
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] as { id: string; error_report_id: string }[] }),
   ]);
+  const talkByReport = new Map<string, string>();
+  for (const c of talks ?? []) if (!talkByReport.has(c.error_report_id as string)) talkByReport.set(c.error_report_id as string, c.id as string);
   const urls = new Map((signed ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])));
   const href = (d: boolean, w: string) =>
     `/admin/felanmalningar?${new URLSearchParams({ ...(d ? { visa: "atgardade" } : {}), ...(w === "alla" ? {} : { vem: w }) })}`;
@@ -101,6 +114,17 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/fe
                   </ul>
                 )}
                 <div className="mt-auto flex flex-wrap gap-2 border-t border-surface-muted pt-3">
+                  {talkByReport.has(r.id) ? (
+                    <Link href={`/admin/meddelanden?id=${talkByReport.get(r.id)}`} className={btn}>
+                      Öppna samtalet
+                    </Link>
+                  ) : (
+                    r.reporter_id && (
+                      <Link href={`/admin/meddelanden?ny=1&felanmalan=${r.id}`} className={btn} data-testid="report-write">
+                        Skriv till {r.reporter_name ?? "personen"}
+                      </Link>
+                    )
+                  )}
                   <form action={setReportHandled}>
                     <input type="hidden" name="id" value={r.id} />
                     <input type="hidden" name="handled" value={r.handled_at ? "0" : "1"} />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { isClubSignupOpen } from "@/lib/platform";
 import { loadAdmins, loadHistory, logLine, requireAdmin, type ContactRequest, type RequestStatus } from "@/lib/platform/admin";
+import { loadRequestAccounts } from "@/lib/support/data";
 import { deleteRequest, setClubSignupOpen, setRequestStatus } from "../actions";
 import { AssignSelect } from "../forms";
 import { Choices, PageHead, Tile, btn, btnPrimary, btnQuiet, when } from "../ui";
@@ -30,7 +31,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/f
   const all = data ?? [];
   const forWho = all.filter((r) => (who === "mina" ? r.assigned_to === userId : who === "utan" ? !r.assigned_to : true));
   const shown = forWho.filter((r) => r.status === status);
-  const history = await loadHistory(shown.map((r) => r.id));
+  const [history, accounts] = await Promise.all([loadHistory(shown.map((r) => r.id)), loadRequestAccounts(supabase)]);
   const href = (s: string, w: string) => `/admin/forfragningar?status=${s}${w === "alla" ? "" : `&vem=${w}`}`;
 
   return (
@@ -91,6 +92,12 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/f
                 <a href={`mailto:${r.email}`} className={btn}>
                   Mejla
                 </a>
+                {/* The address has an account in Regia: answer inside Regia. */}
+                {accounts.has(r.id) && (
+                  <Link href={`/admin/meddelanden?ny=1&forfragan=${r.id}`} className={btn}>
+                    Skriv i Regia
+                  </Link>
+                )}
                 {(["new", "contacted", "declined"] as const)
                   .filter((s) => s !== r.status)
                   .map((s) => (

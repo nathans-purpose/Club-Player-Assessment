@@ -516,10 +516,11 @@ describe("club isolation", () => {
     const { rows } = await db.query<{ tablename: string }>(
       "select tablename from pg_tables where schemaname = 'public' and tablename <> 'profiles'" +
         // Platform-wide, not club data: covered by club-signup.test.ts, error-reports.test.ts
-        // and platform-admin.test.ts (which also covers the support visits and usage counts).
+        // and platform-admin.test.ts (which also covers the support visits and usage counts);
+        // Regia's conversations with one person are covered by support-conversations.test.ts.
         " and tablename not in ('platform_settings', 'platform_admins', 'contact_requests', 'error_reports'," +
         " 'platform_audit_log', 'platform_club_invites', 'club_support_visits', 'site_salts', 'site_views'," +
-        " 'site_events', 'app_views', 'info_opens')",
+        " 'site_events', 'app_views', 'info_opens', 'support_conversations', 'support_messages')",
     );
     expect(rows.map((r) => r.tablename).sort()).toEqual([...tables].sort());
   });

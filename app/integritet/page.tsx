@@ -145,6 +145,14 @@ export default function PrivacyPage() {
           )}
         </p>
       </LegalSection>
+      <LegalSection id="regia-meddelanden" title={t("privacy.regiaMessages", "Meddelanden från Regia")}>
+        <p>
+          {t(
+            "privacy.regiaMessages.body",
+            "De som driver Regia kan skriva till dig i Meddelanden, till exempel om en felanmälan eller en fråga. De ser ditt namn och vilka föreningar du är med i, aldrig din e-postadress. Du kan svara så länge ärendet är öppet. Bara du och Regias administratörer läser samtalet, och stängda ärenden raderas efter 12 månader.",
+          )}
+        </p>
+      </LegalSection>
       <LegalSection title={t("privacy.retention", "Hur länge")}>
         <p>
           {t(
