@@ -198,9 +198,9 @@ export async function MessagesView({
                           <span key={k}>{all[k + 1]?.kind === "attachment" ? s.text.replace(/\n+$/, "") : s.text}</span>
                         ) : s.kind === "player" ? (
                           myPlayers.has(s.id) ? (
-                            <a key={k} href={`${base}/oppna/spelare/${s.id}`} className={linkClass} data-testid="mention-player">
+                            <Link key={k} href={`${base}/oppna/spelare/${s.id}`} prefetch={false} className={linkClass} data-testid="mention-player">
                               @{s.name}
-                            </a>
+                            </Link>
                           ) : (
                             <span key={k} className="font-semibold">@{s.name}</span>
                           )
@@ -279,8 +279,10 @@ function AttachmentCard({
   const kindPath = attachment.type === "plan" ? "plan" : "taktik";
   const href = `/klubb/${clubId}/meddelanden/oppna/${kindPath}/${attachment.id}${attachment.sub ? `?s=${encodeURIComponent(attachment.sub)}` : ""}`;
   return (
-    <a href={href} className={`${box} hover:brightness-105 focus-visible:outline-2 focus-visible:outline-primary-ink`} data-testid="message-attachment">
+    // Through the router, not a plain link: the conversation refreshes itself, and a refresh cut off by a
+    // plain link leaving the page makes Next.js reload the conversation instead of following the link.
+    <Link href={href} prefetch={false} className={`${box} hover:brightness-105 focus-visible:outline-2 focus-visible:outline-primary-ink`} data-testid="message-attachment">
       {inner}
-    </a>
+    </Link>
   );
 }

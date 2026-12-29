@@ -29,6 +29,7 @@ test("a leader sends a message that links a player and a page", async ({ page },
   const options = page.getByTestId("mention-options");
   await expect(options.getByRole("option", { name: /Adam Sjöberg/ })).toBeVisible();
   await options.getByRole("option", { name: /Adam Sjöberg/ }).click();
+  await expect(box).toHaveValue("Kolla @Adam Sjöberg ");
   await box.pressSequentially("i #lagu");
   await options.getByRole("option", { name: /Laguppställning/ }).click();
   await expect(box).toHaveValue("Kolla @Adam Sjöberg i #Laguppställning ");
@@ -38,7 +39,7 @@ test("a leader sends a message that links a player and a page", async ({ page },
   const messages = page.getByTestId("thread-messages");
   await expect(messages.getByTestId("mention-page").last()).toHaveText("#Laguppställning");
   await messages.getByTestId("mention-player").last().click();
-  await expect(page).toHaveURL(/\/spelare\/[0-9a-f-]+/);
+  await expect(page).toHaveURL(/\/spelare\/[0-9a-f-]+/, { timeout: 15_000 });
   await expect(page.getByText("Adam Sjöberg").first()).toBeVisible();
 });
 

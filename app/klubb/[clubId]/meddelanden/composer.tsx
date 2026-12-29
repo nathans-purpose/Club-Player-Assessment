@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import {
   activeTrigger,
   matchPages,
@@ -82,6 +82,17 @@ function MentionBox({
   const [caret, setCaret] = useState(0);
   const [active, setActive] = useState(0);
   const [closed, setClosed] = useState<number | null>(null);
+  // Where the caret goes once a picked name or sign is in the box: set before the browser paints, so a
+  // letter typed right after a pick lands after the name instead of racing a later frame.
+  const pendingCaret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const at = pendingCaret.current;
+    const el = ref.current;
+    if (at === null || !el) return;
+    pendingCaret.current = null;
+    el.focus();
+    el.setSelectionRange(at, at);
+  }, [value]);
   const trigger = activeTrigger(value, caret);
   const options: Option[] = useMemo(() => {
     if (!trigger) return [];
@@ -117,10 +128,7 @@ function MentionBox({
     const at = before.length + insert.length;
     setCaret(at);
     setActive(0);
-    requestAnimationFrame(() => {
-      ref.current?.focus();
-      ref.current?.setSelectionRange(at, at);
-    });
+    pendingCaret.current = at;
   };
 
   const insertSign = (sign: "@" | "#") => {
@@ -132,10 +140,7 @@ function MentionBox({
     const pos = at + pre.length + 1;
     setCaret(pos);
     setClosed(null);
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(pos, pos);
-    });
+    pendingCaret.current = pos;
   };
 
   return (
