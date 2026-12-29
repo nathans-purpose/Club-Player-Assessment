@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { lookBackCookieOptions, lookBackCookiesToRenew } from "@/lib/season/look-back";
+import { CHANGE_PASSWORD_PATH, TEMP_PASSWORD_KEY } from "@/lib/temp-password";
 import { supabaseEnv } from "./env";
 
 // Paths reachable without signing in, with everything below them.
@@ -14,6 +15,15 @@ export function isPublicPath(pathname: string) {
     PUBLIC_EXACT_PATHS.includes(pathname.replace(/\/+$/, "")) ||
     PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
   );
+}
+
+/** Pages a person with a temporary password is sent away from (to choose their own). */
+export function mustStayOnPasswordPage(pathname: string) {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (path === CHANGE_PASSWORD_PATH || path.startsWith(`${CHANGE_PASSWORD_PATH}/`)) return false;
+  // Signing out, the sign-in callback and the public pages (privacy, terms) stay open.
+  if (path !== "/" && isPublicPath(path) && path !== "/kom-igang") return false;
+  return true;
 }
 
 /**
@@ -58,6 +68,18 @@ export async function updateSession(request: NextRequest) {
     const next = request.nextUrl.pathname + request.nextUrl.search;
     if (next !== "/") loginUrl.searchParams.set("next", next);
     const redirect = NextResponse.redirect(loginUrl);
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  }
+
+  // Signed in with a temporary password from an invitation: nothing but
+  // choosing an own password opens until that is done (TJ, 2026-12-29).
+  const path = request.nextUrl.pathname;
+  if (signedIn && data?.claims?.app_metadata?.[TEMP_PASSWORD_KEY] && mustStayOnPasswordPage(path)) {
+    const changeUrl = request.nextUrl.clone();
+    changeUrl.pathname = CHANGE_PASSWORD_PATH;
+    changeUrl.search = "";
+    const redirect = NextResponse.redirect(changeUrl);
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
   }

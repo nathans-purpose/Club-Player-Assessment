@@ -1,11 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { spendTemporaryPassword } from "@/lib/accounts";
 import { isValidEmail } from "@/lib/email";
 import { namePath, needsName } from "@/lib/profile";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { siteOrigin } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
+import { CHANGE_PASSWORD_PATH, tempPasswordState } from "@/lib/temp-password";
 
 export type MagicLinkState = {
   status: "idle" | "sent" | "error";
@@ -53,6 +55,21 @@ async function signInWithPassword(formData: FormData): Promise<MagicLinkState> {
       email,
       field: error.status === 429 ? undefined : "password",
     };
+  }
+  // A temporary password from an invitation: used once, then the person
+  // chooses their own before anything else opens (TJ, 2026-12-29).
+  const temp = tempPasswordState(data.user?.app_metadata);
+  if (temp === "expired") {
+    await supabase.auth.signOut();
+    return {
+      status: "error",
+      message: "Det tillfälliga lösenordet har gått ut. Be den som bjöd in dig om ett nytt.",
+      email,
+    };
+  }
+  if (temp === "active" && data.user) {
+    await spendTemporaryPassword(data.user.id);
+    redirect(CHANGE_PASSWORD_PATH);
   }
   if (data.user && (await needsName(supabase, data.user.id))) redirect(namePath(safeNextPath(next)));
   redirect(safeNextPath(next));

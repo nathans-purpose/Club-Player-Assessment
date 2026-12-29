@@ -1,8 +1,17 @@
 "use client";
 
 import { useActionState, useRef } from "react";
-import { addAdmin, assignCase, createClubInvite, type AdminFormState, type InviteFormState } from "./actions";
-import { btnPrimary, input } from "./ui";
+import { InviteOutcomes } from "@/components/invite-outcomes";
+import {
+  addAdmin,
+  assignCase,
+  createClubInvite,
+  renewClubInviteLogin,
+  type AdminFormState,
+  type InviteFormState,
+  type RenewClubLoginState,
+} from "./actions";
+import { btn, btnPrimary, input } from "./ui";
 
 /** Ansvarig: choosing a name saves at once. */
 export function AssignSelect({
@@ -50,6 +59,18 @@ export function InviteForm({
   defaults: { club?: string; contact?: string; email?: string; request?: string; requestLabel?: string };
 }) {
   const [state, action, pending] = useActionState<InviteFormState, FormData>(createClubInvite, { status: "idle" });
+  if (state.status === "done" && state.outcome) {
+    // Shown once: the temporary password is not kept anywhere.
+    return (
+      <div className="flex flex-1 flex-col gap-3.5" role="status">
+        <p className="font-medium">Inbjudan är klar. Skicka inloggningsuppgifterna, de visas bara nu.</p>
+        <InviteOutcomes outcomes={[state.outcome]} />
+        <a href="/admin/inbjudningar" className={`${btn} mt-auto self-start`}>
+          Ny inbjudan
+        </a>
+      </div>
+    );
+  }
   const field = (name: string, label: string, value?: string, type = "text") => (
     <label className="flex flex-col gap-1.5">
       <span className="text-sm font-medium text-muted">{label}</span>
@@ -92,7 +113,7 @@ export function AddAdminForm() {
   return (
     <form action={action} className="flex flex-col gap-3">
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-muted">E-post till personens konto i Regia</span>
+        <span className="text-sm font-medium text-muted">E-post</span>
         <input name="email" type="email" required className={input} autoComplete="off" />
       </label>
       <label className="flex flex-col gap-1.5">
@@ -107,8 +128,30 @@ export function AddAdminForm() {
           {state.message}
         </p>
       )}
+      {state.outcome && <InviteOutcomes outcomes={[state.outcome]} />}
       <button type="submit" disabled={pending} className={btnPrimary}>
         {pending ? "Lägger till …" : "Lägg till"}
+      </button>
+    </form>
+  );
+}
+
+/** "Nytt lösenord" on a waiting club invitation; the new details open below the table row. */
+export function RenewClubLogin({ id }: { id: string }) {
+  const [state, action, pending] = useActionState<RenewClubLoginState>(renewClubInviteLogin.bind(null, id), {
+    status: "idle",
+  });
+  if (state.outcome) {
+    return (
+      <div className="text-left">
+        <InviteOutcomes outcomes={[state.outcome]} />
+      </div>
+    );
+  }
+  return (
+    <form action={action}>
+      <button type="submit" disabled={pending} className={btn}>
+        {pending ? "Skapar …" : state.status === "error" ? "Gick inte" : "Nytt lösenord"}
       </button>
     </form>
   );

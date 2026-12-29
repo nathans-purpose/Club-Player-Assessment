@@ -1,5 +1,5 @@
 import { Client } from "pg";
-import { signIn, uniqueEmail } from "./helpers";
+import { signIn, signInWithTemporaryPassword, temporaryPasswordFor, uniqueEmail } from "./helpers";
 import { expect, test, type Page } from "./test";
 
 // The admin page for the people who run Regia (TJ, 2026-12-29): requests,
@@ -22,7 +22,7 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-test("a superadmin turns a request into an invitation and helps a club", async ({ page }, testInfo) => {
+test("a superadmin turns a request into an invitation and helps a club", async ({ page, browser }, testInfo) => {
   const email = uniqueEmail("regia-admin", testInfo.project.name);
   await signIn(page, email);
   await sql(
@@ -30,9 +30,10 @@ test("a superadmin turns a request into an invitation and helps a club", async (
     [email],
   );
   const club = `Testklubb ${testInfo.project.name} ${Date.now()}`;
+  const contactEmail = `kontakt-${testInfo.project.name}-${Date.now()}@example.com`;
   await sql("insert into public.contact_requests (name, email, club, message) values ($1, $2, $3, $4)", [
     "Anna Andersson",
-    `kontakt-${Date.now()}@example.com`,
+    contactEmail,
     club,
     "Vi vill prova.",
   ]);
@@ -56,7 +57,15 @@ test("a superadmin turns a request into an invitation and helps a club", async (
   await request.getByRole("link", { name: "Gör till inbjudan" }).click();
   await expect(page.getByLabel("Föreningens namn")).toHaveValue(club);
   await page.getByRole("button", { name: "Skapa inbjudan" }).click();
-  await expect(page.getByText(`Inbjudan till ${club} är klar.`)).toBeVisible();
+  await expect(page.getByText("Inbjudan är klar.")).toBeVisible();
+  const temporary = await temporaryPasswordFor(page, contactEmail);
+
+  // The contact person signs in with it, chooses a password and lands on creating the club.
+  const contactContext = await browser.newContext({ viewport: page.viewportSize() });
+  const contact = await contactContext.newPage();
+  await signInWithTemporaryPassword(contact, contactEmail, temporary);
+  await expect(contact).toHaveURL(/\/kom-igang\/klubb$/);
+  await contactContext.close();
   await page.goto("/admin/forfragningar");
   await expect(page.getByTestId("contact-request").filter({ hasText: club })).toHaveCount(0);
 

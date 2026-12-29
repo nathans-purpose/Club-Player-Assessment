@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { InviteOutcomes } from "@/components/invite-outcomes";
 import { isValidEmail } from "@/lib/email";
 import { createInvites, type CreateInvitesState } from "./actions";
 
@@ -217,6 +218,7 @@ export function LeadersForm({
           )}
         </div>
       )}
+      {state.status === "done" && <InviteOutcomes outcomes={state.outcomes ?? []} />}
 
       <button
         type="submit"
