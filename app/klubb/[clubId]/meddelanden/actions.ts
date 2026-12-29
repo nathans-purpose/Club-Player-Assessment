@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isUuid, loadClubContext } from "@/lib/assessment/data";
-import { loadMentionPages, loadMentionPlayers } from "@/lib/messages/data";
+import { loadMentionPages, loadMentionPlayers, loadPeopleReach, readerReach } from "@/lib/messages/data";
 import { loadAttachables } from "@/lib/messages/attachments";
-import { attachmentToken, encodeBody } from "@/lib/messages/tokens";
+import { ATTACHMENT_KIND_LABEL, canOpenAttachment } from "@/lib/messages/access";
+import { attachmentToken, encodeBody, parseAttachmentKey, requestToken } from "@/lib/messages/tokens";
 import { loadClubNav } from "@/lib/navigation/data";
 
 // Meddelanden (TJ, 2026-12-28): start a conversation, write in one, mark it read.
@@ -18,9 +19,23 @@ const FAILED = { ok: false, message: "Det gick inte att skicka. Försök igen." 
 const picked = z.array(z.object({ shown: z.string().min(2).max(90), token: z.string().min(5).max(220) })).max(50);
 const text = z.string().trim().max(3000);
 const attachments = z.array(z.string().max(120)).max(10).default([]);
+/** A förfrågan (TJ, 2026-12-29): who is asked, what to do, by when. */
+const request = z
+  .object({
+    assignee: z.string().uuid(),
+    task: z.string().trim().min(1).max(200),
+    dueOn: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .nullable()
+      .default(null),
+  })
+  .nullable()
+  .default(null);
+type RequestInput = z.infer<typeof request>;
 
 /** The text as it is stored: picked names and written-out ones become links the writer may give. */
-async function encode(clubId: string, body: string, picks: z.infer<typeof picked>, attached: string[]) {
+async function encode(clubId: string, body: string, picks: z.infer<typeof picked>, attached: string[], req: RequestInput) {
   const context = await loadClubContext(clubId);
   if (!context) return null;
   const [players, nav] = await Promise.all([loadMentionPlayers(context), loadClubNav(clubId)]);
@@ -35,14 +50,32 @@ async function encode(clubId: string, body: string, picks: z.infer<typeof picked
     return m && allowed.has(`${m[1]}:${m[2]}`);
   });
   // Attachments the writer may send: the plans and tactics they can open on the team on screen.
-  const attachables = attached.length ? await loadAttachables(context, [...(nav?.menu.main ?? []), ...(nav?.menu.more ?? [])]) : [];
+  const attachables = attached.length ? await loadAttachables(context, readerReach(nav, Boolean(context.team))) : [];
   const files = attached.flatMap((key) => {
     const a = attachables.find((x) => x.key === key);
     return a ? [attachmentToken(a)] : [];
   });
   const written = encodeBody(body, safe, players, pages).trim();
-  const full = [written, ...new Set(files)].filter(Boolean).join("\n");
-  return full ? { context, body: full } : null;
+  const requestId = req ? crypto.randomUUID() : null;
+  const full = [requestId && req ? requestToken({ id: requestId, task: req.task }) : null, written, ...new Set(files)].filter(Boolean).join("\n");
+  return full ? { context, body: full, requestId } : null;
+}
+
+/** Makes the message just sent a förfrågan. The database checks it is the writer's and that the one asked is in the conversation. */
+async function addRequest(
+  supabase: NonNullable<Awaited<ReturnType<typeof loadClubContext>>>["supabase"],
+  messageId: string,
+  requestId: string,
+  req: NonNullable<RequestInput>,
+) {
+  const { error } = await supabase.rpc("add_message_request", {
+    p_id: requestId,
+    p_message_id: messageId,
+    p_assignee: req.assignee,
+    p_task: req.task,
+    p_due_on: req.dueOn,
+  });
+  return !error;
 }
 
 export async function startThread(clubId: string, input: unknown): Promise<MessageResult> {
@@ -53,10 +86,13 @@ export async function startThread(clubId: string, input: unknown): Promise<Messa
       body: text,
       picked,
       attachments,
+      request,
     })
     .safeParse(input);
   if (!isUuid(clubId) || !parsed.success) return { ok: false, message: "Välj minst en mottagare." };
-  const encoded = await encode(clubId, parsed.data.body, parsed.data.picked, parsed.data.attachments);
+  const req = parsed.data.request;
+  if (req && !parsed.data.recipients.includes(req.assignee)) return { ok: false, message: "Den du frågar måste vara med i samtalet." };
+  const encoded = await encode(clubId, parsed.data.body, parsed.data.picked, parsed.data.attachments, req);
   if (!encoded) return { ok: false, message: "Skriv något eller bifoga något först." };
   const { data, error } = await encoded.context.supabase.rpc("start_message_thread", {
     p_club_id: clubId,
@@ -65,19 +101,36 @@ export async function startThread(clubId: string, input: unknown): Promise<Messa
     p_body: encoded.body.slice(0, 4000),
   });
   if (error || typeof data !== "string") return FAILED;
+  if (req && encoded.requestId) {
+    const { data: first } = await encoded.context.supabase
+      .from("messages")
+      .select("id")
+      .eq("thread_id", data)
+      .eq("author_id", encoded.context.userId)
+      .order("created_at")
+      .limit(1)
+      .maybeSingle();
+    if (!first || !(await addRequest(encoded.context.supabase, first.id as string, encoded.requestId, req))) return FAILED;
+  }
   revalidatePath(`/klubb/${clubId}/meddelanden`);
   return { ok: true, threadId: data };
 }
 
 export async function sendMessage(clubId: string, threadId: string, input: unknown): Promise<MessageResult> {
-  const parsed = z.object({ body: text, picked, attachments }).safeParse(input);
+  const parsed = z.object({ body: text, picked, attachments, request }).safeParse(input);
   if (!isUuid(clubId) || !isUuid(threadId) || !parsed.success) return { ok: false, message: "Skriv något först." };
-  const encoded = await encode(clubId, parsed.data.body, parsed.data.picked, parsed.data.attachments);
+  const req = parsed.data.request;
+  const encoded = await encode(clubId, parsed.data.body, parsed.data.picked, parsed.data.attachments, req);
   if (!encoded) return { ok: false, message: "Skriv något eller bifoga något först." };
-  const { error } = await encoded.context.supabase
+  const { data: sent, error } = await encoded.context.supabase
     .from("messages")
-    .insert({ thread_id: threadId, author_id: encoded.context.userId, body: encoded.body.slice(0, 4000) });
-  if (error) return FAILED;
+    .insert({ thread_id: threadId, author_id: encoded.context.userId, body: encoded.body.slice(0, 4000) })
+    .select("id")
+    .single();
+  if (error || !sent) return FAILED;
+  if (req && encoded.requestId && !(await addRequest(encoded.context.supabase, sent.id as string, encoded.requestId, req))) {
+    return { ok: false, message: "Meddelandet skickades, men förfrågan kunde inte sparas." };
+  }
   revalidatePath(`/klubb/${clubId}/meddelanden`);
   return { ok: true, threadId };
 }
@@ -92,4 +145,44 @@ export async function markRead(clubId: string, threadId: string): Promise<void> 
     .update({ last_read_at: new Date().toISOString() })
     .eq("thread_id", threadId)
     .eq("user_id", context.userId);
+}
+
+/** Klar, or open again: the one asked or the one asking (the database checks). */
+export async function setRequestDone(clubId: string, requestId: string, done: boolean): Promise<{ ok: boolean }> {
+  if (!isUuid(clubId) || !isUuid(requestId)) return { ok: false };
+  const context = await loadClubContext(clubId);
+  if (!context) return { ok: false };
+  const { error } = await context.supabase.rpc("set_message_request_done", { p_id: requestId, p_done: done });
+  revalidatePath(`/klubb/${clubId}`, "layout");
+  return { ok: !error };
+}
+
+export type ReachWarning = { name: string; items: string[] };
+
+/**
+ * Before sending (TJ, 2026-12-29): who among the recipients can't open what is
+ * sent along. The text reaches them anyway; the attachment shows greyed.
+ */
+export async function checkReach(clubId: string, recipients: unknown, attached: unknown): Promise<ReachWarning[]> {
+  const parsed = z.object({ recipients: z.array(z.string().uuid()).max(50), attached: z.array(z.string().max(120)).max(10) }).safeParse({ recipients, attached });
+  if (!isUuid(clubId) || !parsed.success || !parsed.data.attached.length || !parsed.data.recipients.length) return [];
+  const context = await loadClubContext(clubId);
+  if (!context) return [];
+  const refs = parsed.data.attached.flatMap((k) => {
+    const ref = parseAttachmentKey(k);
+    return ref ? [ref] : [];
+  });
+  const kinds = [...new Set(refs.map((r) => r.type))];
+  const others = parsed.data.recipients.filter((id) => id !== context.userId);
+  const [reach, { data: profiles }] = await Promise.all([
+    loadPeopleReach(context, others),
+    context.supabase.from("profiles").select("id, full_name").in("id", others),
+  ]);
+  const name = new Map((profiles ?? []).map((p) => [p.id as string, ((p.full_name as string | null) ?? "").trim()]));
+  return others.flatMap((id) => {
+    const r = reach.get(id);
+    if (!r) return [];
+    const items = kinds.filter((k) => !canOpenAttachment(k, r)).map((k) => ATTACHMENT_KIND_LABEL[k]);
+    return items.length ? [{ name: name.get(id) || "Ledare utan namn", items }] : [];
+  });
 }

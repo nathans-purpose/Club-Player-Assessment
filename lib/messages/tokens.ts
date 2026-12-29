@@ -8,20 +8,28 @@ import { MENU_ITEMS, MENU_LABELS, MENU_PATHS, MENU_SUBPAGES, type MenuItem } fro
 export type MentionPlayer = { id: string; name: string; number?: string | null; team?: string | null };
 export type MentionPage = { path: string; label: string; /** The menu item it sits under, e.g. "Taktik". */ parent: string | null };
 
-/** Something sent along with a message (TJ, 2026-12-28): a training plan, or a tactic (its lineup or one situation on the board). */
-export type AttachmentType = "plan" | "tactic";
+/**
+ * Something sent along with a message: a training plan, or a tactic (its
+ * lineup or one situation on the board) (TJ, 2026-12-28); a match, a player's
+ * assessment or an opponent report (TJ, 2026-12-29).
+ */
+export const ATTACHMENT_TYPES = ["plan", "tactic", "match", "assessment", "opponent"] as const;
+export type AttachmentType = (typeof ATTACHMENT_TYPES)[number];
+const isAttachmentType = (s: string): s is AttachmentType => (ATTACHMENT_TYPES as readonly string[]).includes(s);
 export type AttachmentRef = { type: AttachmentType; id: string; /** A situation on the tactics board. */ sub?: string | null };
 
 export type Segment =
   | { kind: "text"; text: string }
   | { kind: "player"; id: string; name: string }
   | { kind: "page"; path: string; label: string }
-  | ({ kind: "attachment"; label: string } & AttachmentRef);
+  | ({ kind: "attachment"; label: string } & AttachmentRef)
+  /** A förfrågan (TJ, 2026-12-29): who does what by when lives in message_requests; the text keeps what was asked. */
+  | { kind: "request"; id: string; task: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A page path inside the club: letters, digits, dashes and slashes, maybe one simple query. */
 const PAGE_PATH = /^[a-z0-9-]+(\/[a-z0-9-]+)*(\?[a-z]+=[a-z0-9-]+)?$/;
-const TOKEN = /([@#!])\[([^\]\n]{1,80})\]\((p|s|plan|tactic):([^)\s]{1,120})\)/g;
+const TOKEN = /([@#!?])\[([^\]\n]{1,200})\]\((p|s|plan|tactic|match|assessment|opponent|req):([^)\s]{1,120})\)/g;
 const SUB = /^[A-Za-z0-9_-]{1,40}$/;
 
 /** Square brackets and parentheses would break a link, so they leave the shown name. */
@@ -31,12 +39,13 @@ export const playerToken = (p: { id: string; name: string }) => `@[${clean(p.nam
 export const pageToken = (p: { path: string; label: string }) => `#[${clean(p.label)}](s:${p.path})`;
 export const attachmentToken = (a: AttachmentRef & { label: string }) =>
   `![${clean(a.label)}](${a.type}:${a.id}${a.sub ? `/${a.sub}` : ""})`;
+export const requestToken = (r: { id: string; task: string }) => `?[${clean(r.task).slice(0, 200)}](req:${r.id})`;
 export const attachmentKey = (a: AttachmentRef) => `${a.type}:${a.id}${a.sub ? `/${a.sub}` : ""}`;
 
-/** "plan:<id>" or "tactic:<id>/<situation>" from an address (?bifoga=…), or null. */
+/** "plan:<id>", "match:<id>" or "tactic:<id>/<situation>" from an address (?bifoga=…), or null. */
 export function parseAttachmentKey(key: string): AttachmentRef | null {
-  const m = /^(plan|tactic):([0-9a-f-]{36})(?:\/([A-Za-z0-9_-]{1,40}))?$/i.exec(key);
-  if (!m || !UUID.test(m[2]) || (m[1] === "plan" && m[3])) return null;
+  const m = /^([a-z]+):([0-9a-f-]{36})(?:\/([A-Za-z0-9_-]{1,40}))?$/i.exec(key);
+  if (!m || !isAttachmentType(m[1]) || !UUID.test(m[2]) || (m[1] !== "tactic" && m[3])) return null;
   return { type: m[1] as AttachmentType, id: m[2].toLowerCase(), sub: m[3] ?? null };
 }
 
@@ -47,9 +56,11 @@ export function parseBody(body: string): Segment[] {
   for (const m of body.matchAll(TOKEN)) {
     const [whole, sign, label, kind, target] = m;
     let seg: Segment | null = null;
+    if (label.length > 80 && sign !== "?") continue;
     if (sign === "@" && kind === "p" && UUID.test(target)) seg = { kind: "player", id: target.toLowerCase(), name: label };
+    else if (sign === "?" && kind === "req" && UUID.test(target)) seg = { kind: "request", id: target.toLowerCase(), task: label };
     else if (sign === "#" && kind === "s" && PAGE_PATH.test(target)) seg = { kind: "page", path: target, label };
-    else if (sign === "!" && (kind === "plan" || kind === "tactic")) {
+    else if (sign === "!" && isAttachmentType(kind)) {
       const [id, sub, ...rest] = target.split("/");
       if (UUID.test(id) && !rest.length && (sub === undefined || (kind === "tactic" && SUB.test(sub)))) {
         seg = { kind: "attachment", type: kind, id: id.toLowerCase(), sub: sub ?? null, label };
@@ -67,7 +78,17 @@ export function parseBody(body: string): Segment[] {
 /** The text as a person reads it, links shown as @Name and #Page: for previews in the list. */
 export function plainText(body: string): string {
   return parseBody(body)
-    .map((s) => (s.kind === "text" ? s.text : s.kind === "player" ? `@${s.name}` : s.kind === "page" ? `#${s.label}` : `📎 ${s.label}`))
+    .map((s) =>
+      s.kind === "text"
+        ? s.text
+        : s.kind === "player"
+          ? `@${s.name}`
+          : s.kind === "page"
+            ? `#${s.label}`
+            : s.kind === "request"
+              ? `Förfrågan: ${s.task}`
+              : `📎 ${s.label}`,
+    )
     .join("")
     .trim();
 }
@@ -159,7 +180,7 @@ export type Picked = { shown: string; token: string };
  */
 export function encodeBody(text: string, picked: readonly Picked[], players: readonly MentionPlayer[], pages: readonly MentionPage[]): string {
   // Strip anything that already looks like a stored link, so no one can write their own.
-  let body = text.replace(TOKEN, (_w, sign: string, label: string) => `${sign === "!" ? "" : sign}${label}`);
+  let body = text.replace(TOKEN, (_w, sign: string, label: string) => `${sign === "!" || sign === "?" ? "" : sign}${label}`);
   const placeholders: string[] = [];
   const hold = (token: string) => {
     placeholders.push(token);
