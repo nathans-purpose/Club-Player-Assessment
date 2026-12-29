@@ -32,5 +32,5 @@ test("the arena page shows what each role sees, and the start page is unchanged"
 
   // The start page still has its own heading.
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Klubbens sportsliga arbete, samlat." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Regia" })).toBeVisible();
 });

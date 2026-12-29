@@ -3,13 +3,14 @@ import { signIn } from "./helpers";
 
 test("signed-out visitors see the start page and reach the login page from it", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Klubbens sportsliga arbete, samlat." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Regia" })).toBeVisible();
   // Clubs come in by invitation: no "Skapa klubb", a contact form instead.
   await expect(page.getByRole("link", { name: /Skapa (en )?klubb/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Kontakta oss" })).toHaveAttribute("href", "/#kontakt");
   await expect(page.getByRole("heading", { level: 2, name: "Kontakta oss" })).toBeAttached();
 
-  // On phones the top bar has no room for it; the link at the end of the page is there.
+  // The menu waits for the visitor's first move (TJ, 2026-12-29), then stays at the top.
+  await page.mouse.wheel(0, 300);
   await page.getByRole("link", { name: "Så fungerar det" }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/sa-fungerar-det$/);
   await expect(page.getByRole("heading", { level: 1, name: "Från identitet till trupp" })).toBeVisible();
