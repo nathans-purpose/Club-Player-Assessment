@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { EditableText } from "@/components/text-edit";
+import { InfoTip } from "@/components/info-tip";
 import { t, te } from "@/lib/i18n";
 import { ClubShortName } from "./club-short-name";
 import { DisplayOptions } from "./display-options";
@@ -22,7 +23,7 @@ export default function SettingsPage({ params }: PageProps<"/klubb/[clubId]/inst
 
 async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installningar">, "params">) {
   const { clubId } = await params;
-  const { role, club, team } = await requireClubMember(clubId);
+  const { role, club, team, supabase } = await requireClubMember(clubId);
   if (role !== "admin") redirect(`/klubb/${clubId}/installningar/sa-raknas-det`);
 
   const base = `/klubb/${clubId}/installningar`;
@@ -157,6 +158,8 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
         }}
       />
 
+      <SupportVisits clubId={clubId} supabase={supabase} />
+
       <DisplayOptions
         clubId={clubId}
         initial={{ anonymousLeaderView: club.anonymousLeaderView, screenFriendly: club.screenFriendly }}
@@ -178,5 +181,43 @@ async function Settings({ params }: Pick<PageProps<"/klubb/[clubId]/installninga
         }}
       />
     </>
+  );
+}
+
+/** When someone from Regia has been inside the club to help (TJ, 2026-12-29). Hidden until it has happened. */
+async function SupportVisits({ clubId, supabase }: { clubId: string; supabase: Awaited<ReturnType<typeof requireClubMember>>["supabase"] }) {
+  const { data } = await supabase
+    .from("club_support_visits")
+    .select("id, admin_name, started_at, ended_at, note")
+    .eq("club_id", clubId)
+    .order("started_at", { ascending: false })
+    .limit(10);
+  if (!data?.length) return null;
+  const date = new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Stockholm" });
+  return (
+    <section aria-labelledby="support-visits" className="flex flex-col gap-2" data-testid="support-visits">
+      <div className="flex items-center gap-2">
+        <h2 id="support-visits" className="text-lg font-semibold">
+          {t("settings.supportVisits", "Regia har varit inne")}
+        </h2>
+        <InfoTip label={t("settings.supportVisits.about", "Om besöken")}>
+          {t(
+            "settings.supportVisits.info",
+            "När någon från Regia hjälper till i föreningen syns det här. De blir tillfälligt admin i två timmar och kommer aldrig åt skador, styrelsens delar eller meddelanden.",
+          )}
+        </InfoTip>
+      </div>
+      <ul className="flex flex-col rounded-lg border border-border bg-surface">
+        {data.map((v) => (
+          <li key={v.id} className="flex flex-wrap gap-x-3 border-t border-border px-4 py-2.5 text-sm first:border-0">
+            <span className="text-muted">{date.format(new Date(v.started_at))}</span>
+            <span>
+              <span className="font-medium">{v.admin_name}</span>
+              {v.note ? `: ${v.note}` : v.ended_at ? "" : ` (${t("settings.supportVisits.now", "inne nu")})`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

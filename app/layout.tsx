@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { UsageTracker } from "@/components/usage/usage-tracker";
 import type { Metadata } from "next";
 import { Archivo, Barlow, Geist_Mono, Sora } from "next/font/google";
 import { MENU_SCRIPT, THEME_SCRIPT } from "@/lib/boot-scripts";
@@ -61,6 +63,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans">
         <LiquidGlassFilter />
         {children}
+        {/* Counts pages and time on them, without cookies (app/api/matning). */}
+        <Suspense fallback={null}>
+          <UsageTracker />
+        </Suspense>
         <footer className="site-footer mt-auto border-t border-border">
           <nav
             aria-label={t("footer.label", "Om tjänsten")}

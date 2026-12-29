@@ -22,7 +22,8 @@ import { signOut } from "../../logga-in/actions";
 import { AccountMenu } from "./account-menu";
 import { MobileMenu, SideMenu, TopMenu, type NavCopy, type NavGroups, type NavLink } from "./club-nav";
 import { SeasonPicker } from "./season-picker";
-import { canCreateClub } from "@/lib/platform";
+import { canCreateClub, isPlatformAdmin } from "@/lib/platform";
+import { SupportBanner } from "./support-banner";
 import { TeamSwitcher } from "./team-switcher";
 import { loadBoardAccess } from "@/lib/board/data";
 import { MeetingReminder, type ReminderMeeting } from "./meeting-reminder";
@@ -102,6 +103,9 @@ export default function ClubLayout({ children, overlay, params }: LayoutProps<"/
           </SideRail>
           <div className="club-page flex min-w-0 flex-1 flex-col">
             <PhoneIntroToggle />
+            <Suspense fallback={null}>
+              <Support params={params} />
+            </Suspense>
             <Suspense fallback={null}>
               <ViewOnlyBanner params={params} />
             </Suspense>
@@ -234,6 +238,14 @@ function seasonPickerCopy() {
   };
 }
 
+/** While someone from Regia is inside the club to help. */
+async function Support({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
+  const { clubId } = await params;
+  const context = await loadClubContext(clubId);
+  if (!context?.supportUntil) return null;
+  return <SupportBanner clubId={clubId} clubName={context.club.name} until={context.supportUntil} />;
+}
+
 /** Shown on every page while the member may only look at the team on screen. */
 async function ViewOnlyBanner({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
   const { clubId } = await params;
@@ -355,12 +367,20 @@ async function TopLinks({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
   const { clubId } = await params;
   const context = await loadClubContext(clubId);
   const isAdmin = context?.role === "admin";
-  const setsAssessment = Boolean(context && !isAdmin && (await canEditAssessment(context)));
+  const [setsAssessment, platformAdmin] = await Promise.all([
+    context && !isAdmin ? canEditAssessment(context) : false,
+    context ? isPlatformAdmin(context.supabase) : false,
+  ]);
   return (
     <>
       <div className="max-sm:hidden">
         <AccountMenu label={t("nav.accountMenu", "Konto och inställningar")}>
-          <AccountItems clubId={clubId} isAdmin={isAdmin} setsAssessment={setsAssessment} hasClub={Boolean(context)} />
+          {platformAdmin && (
+            <Link href="/admin" className={topLink} data-testid="admin-link">
+              {t("nav.admin", "Admin")}
+            </Link>
+          )}
+          <AccountItems clubId={clubId} isAdmin={isAdmin} setsAssessment={Boolean(setsAssessment)} hasClub={Boolean(context)} />
           <div className="mt-1 border-t border-border">
             <ServiceLinks />
           </div>

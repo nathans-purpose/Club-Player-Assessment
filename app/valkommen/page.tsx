@@ -65,7 +65,7 @@ export default function LandingPage() {
         </section>
 
         {/* Clubs come in by invitation for now (TJ, 2026-12-23): no "Skapa klubb",
-            a contact form instead. Requests are read under /forfragningar. */}
+            a contact form instead. Requests are read under /admin/forfragningar. */}
         <section
           id="kontakt"
           aria-labelledby="contact-heading"

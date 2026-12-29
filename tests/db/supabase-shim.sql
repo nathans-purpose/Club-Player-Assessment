@@ -40,6 +40,9 @@ create table if not exists auth.users (
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
+-- Supabase keeps the last sign-in on the user (read by the admin page).
+alter table auth.users add column if not exists last_sign_in_at timestamptz;
+
 
 create table if not exists auth.identities (
   id uuid primary key default gen_random_uuid(),

@@ -12,5 +12,5 @@ export async function ErrorReport({ clubId = null, className, listen }: { clubId
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) return null;
   const admin = await isPlatformAdmin(supabase);
-  return <ReportButton clubId={clubId} adminHref={admin ? "/felanmalningar" : undefined} copy={errorReportCopy()} className={className} listen={listen} />;
+  return <ReportButton clubId={clubId} adminHref={admin ? "/admin/felanmalningar" : undefined} copy={errorReportCopy()} className={className} listen={listen} />;
 }
