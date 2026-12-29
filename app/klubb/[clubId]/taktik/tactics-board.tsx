@@ -52,14 +52,22 @@ export function TacticsBoard({
   canWrite,
   update,
   copy,
+  initialSituationId,
+  onSituation,
 }: {
   tactic: Tactic;
   playerById: ReadonlyMap<string, TacticPlayer>;
   canWrite: boolean;
   update: (change: (t: Tactic) => Tactic) => void;
   copy: TacticsCopy;
+  /** From a message that sent this situation (?situation=…). */
+  initialSituationId?: string | null;
+  /** The situation on screen, so it can be sent in a message. */
+  onSituation?: (id: string | null) => void;
 }) {
-  const [situationId, setSituationId] = useState(tactic.situations[0]?.id ?? "");
+  const [situationId, setSituationId] = useState(
+    (initialSituationId && tactic.situations.some((s) => s.id === initialSituationId) ? initialSituationId : null) ?? tactic.situations[0]?.id ?? "",
+  );
   const situation = tactic.situations.find((s) => s.id === situationId) ?? tactic.situations[0];
   const [rawStep, setStepIndex] = useState(0);
   const [tool, setTool] = useState<Tool>("move");
@@ -100,6 +108,7 @@ export function TacticsBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing?.from, situation]);
 
+  useEffect(() => onSituation?.(situation?.id ?? null), [situation?.id, onSituation]);
   if (!situation) return null;
   const sit = situation;
   // A step past the end (after one was removed elsewhere) falls back to the last.

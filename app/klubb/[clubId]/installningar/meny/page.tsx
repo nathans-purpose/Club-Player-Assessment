@@ -5,7 +5,7 @@ import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { loadClubNav } from "@/lib/navigation/data";
 import { arrangeMenu, standardSections } from "@/lib/navigation/layout";
-import { MENU_LABELS, type MenuItem } from "@/lib/navigation/menu";
+import { MENU_LABELS, type MenuItem, TOP_BAR_ITEMS } from "@/lib/navigation/menu";
 import { MenuEditor } from "./menu-editor";
 
 export const metadata: Metadata = { title: `Anpassa menyn – ${APP_NAME}` };
@@ -25,7 +25,8 @@ async function CustomizeMenu({ params }: Pick<PageProps<"/klubb/[clubId]/install
   const { clubId } = await params;
   await requireClubMember(clubId);
   const nav = await loadClubNav(clubId);
-  const items = nav?.menu.main ?? [];
+  // Notiser and Meddelanden are icons in the top bar (TJ, 2026-12-28), not in the menu.
+  const items = (nav?.menu.main ?? []).filter((i) => !TOP_BAR_ITEMS.includes(i));
   const clubName = t("nav.clubGroup", "Klubben");
   const labels = Object.fromEntries(items.map((i) => [i, t(`nav.menu.${i}`, MENU_LABELS[i])])) as Record<MenuItem, string>;
   return (

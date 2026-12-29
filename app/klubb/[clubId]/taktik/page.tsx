@@ -27,7 +27,7 @@ export default function TacticsPage({ params, searchParams }: PageProps<"/klubb/
 
 async function Tactics({ params, searchParams }: PageProps<"/klubb/[clubId]/taktik">) {
   const { clubId } = await params;
-  const { flik } = await searchParams;
+  const { flik, taktik, situation } = await searchParams;
   const context = await requireClubMember(clubId);
   const { team, season } = context;
   const copy = tacticsCopy();
@@ -42,5 +42,14 @@ async function Tactics({ params, searchParams }: PageProps<"/klubb/[clubId]/takt
     );
   }
   const data = await loadTacticsPage({ ...context, team, season });
-  return <TacticsView clubId={clubId} {...data} initialTab={flik === "tavla" ? "board" : "lineup"} copy={copy} />;
+  return (
+    <TacticsView
+      clubId={clubId}
+      {...data}
+      initialTab={flik === "tavla" ? "board" : "lineup"}
+      initialTacticId={typeof taktik === "string" ? taktik : null}
+      initialSituationId={typeof situation === "string" ? situation : null}
+      copy={copy}
+    />
+  );
 }

@@ -16,6 +16,7 @@ const DEFAULTS = {
   deleteConfirm: "Ta bort taktiken {name}? Uppställningen och taktiktavlan försvinner.",
   cancel: "Avbryt",
   more: "Mer",
+  send: "Skicka",
   formation: "Formation",
   formationIn: "Med boll",
   formationOut: "Utan boll",

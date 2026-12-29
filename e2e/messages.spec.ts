@@ -41,3 +41,21 @@ test("a leader sends a message that links a player and a page", async ({ page },
   await expect(page).toHaveURL(/\/spelare\/[0-9a-f-]+/);
   await expect(page.getByText("Adam Sjöberg").first()).toBeVisible();
 });
+
+// TJ, 2026-12-28: Meddelanden opens from the top bar as a layer over the page;
+// a training plan is sent from the plan itself; closing goes back.
+test("messages open over the page and carry a training plan", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await signIn(page, EMAIL_BY_PROJECT[testInfo.project.name]);
+  await openClub(page);
+  const clubId = page.url().match(/\/klubb\/([0-9a-f-]+)/)![1];
+  await page.goto(`/klubb/${clubId}/hem`);
+  await page.getByTestId("top-messages").click();
+  const layer = page.getByTestId("page-overlay");
+  await expect(layer.getByRole("heading", { name: "Meddelanden", level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/meddelanden$/);
+  await page.keyboard.press("Escape");
+  await expect(layer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/hem$/);
+  await expect(page.getByRole("navigation", { name: "Klubbens sidor" }).getByRole("link", { name: /^Meddelanden/ })).toHaveCount(0);
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeTrigger, encodeBody, matchPages, matchPlayers, mentionPages, parseBody, plainText, playerToken } from "./tokens";
+import { activeTrigger, encodeBody, matchPages, matchPlayers, mentionPages, parseAttachmentKey, parseBody, plainText, playerToken } from "./tokens";
 
 const adam = { id: "11111111-1111-4111-8111-111111111111", name: "Adam Berg" };
 const filip = { id: "22222222-2222-4222-8222-222222222222", name: "Filip Antonsson" };
@@ -68,5 +68,24 @@ describe("encodeBody and parseBody", () => {
     const forged = `@[Adam](p:${adam.id}) [x](s:../../logga-ut)`;
     expect(encodeBody(forged, [], [], [])).toBe("@Adam [x](s:../../logga-ut)");
     expect(parseBody("#[x](s:../evil)")).toEqual([{ kind: "text", text: "#[x](s:../evil)" }]);
+  });
+});
+
+describe("attachments", () => {
+  const plan = "55555555-5555-4555-8555-555555555555";
+  it("reads a training plan and a tactic situation, and never a hand-written one", () => {
+    expect(parseBody(`Se här\n![Tis 30 dec](plan:${plan})`)).toEqual([
+      { kind: "text", text: "Se här\n" },
+      { kind: "attachment", type: "plan", id: plan, sub: null, label: "Tis 30 dec" },
+    ]);
+    expect(parseBody(`![Uppspel](tactic:${plan}/s-1a)`)[0]).toMatchObject({ kind: "attachment", type: "tactic", sub: "s-1a" });
+    expect(parseBody(`![x](plan:${plan}/s1)`)).toEqual([{ kind: "text", text: `![x](plan:${plan}/s1)` }]);
+    expect(encodeBody(`![x](plan:${plan})`, [], [], [])).toBe("x");
+  });
+  it("reads keys from the address", () => {
+    expect(parseAttachmentKey(`plan:${plan}`)).toEqual({ type: "plan", id: plan, sub: null });
+    expect(parseAttachmentKey(`tactic:${plan}/abc`)).toEqual({ type: "tactic", id: plan, sub: "abc" });
+    expect(parseAttachmentKey(`plan:${plan}/abc`)).toBeNull();
+    expect(parseAttachmentKey("plan:../x")).toBeNull();
   });
 });

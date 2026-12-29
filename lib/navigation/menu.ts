@@ -35,6 +35,9 @@ export const MENU_ITEMS = [
 ] as const;
 export type MenuItem = (typeof MENU_ITEMS)[number];
 
+/** Shown as icons in the top bar, opening over the page, not as pages in the menu (TJ, 2026-12-28). */
+export const TOP_BAR_ITEMS: readonly MenuItem[] = ["notices", "messages"];
+
 /** Where each item leads, under /klubb/[clubId]/. */
 export const MENU_PATHS: Record<MenuItem, string> = {
   home: "hem",

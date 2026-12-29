@@ -1328,3 +1328,16 @@ html[data-theme="dark"] {
     animation-duration: 1ms;
   }
 }
+
+/* Meddelanden and Notiser as a layer over the page (TJ, 2026-12-28): the page fades, the panel rises softly. */
+@keyframes overlay-fade-in {
+  from { opacity: 0; }
+}
+@keyframes overlay-pop-in {
+  from { opacity: 0; transform: translateY(0.75rem) scale(0.985); }
+}
+.overlay-fade { animation: overlay-fade-in 200ms ease-out; }
+.overlay-pop { animation: overlay-pop-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .overlay-fade, .overlay-pop { animation: none; }
+}

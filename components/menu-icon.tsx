@@ -150,3 +150,8 @@ export function MenuIcon({ item, className = "h-[1.125rem] w-[1.125rem]" }: { it
     </svg>
   );
 }
+
+/** The icon's lines alone, for an svg of one's own (the top bar's Meddelanden and Notiser). */
+export function MenuIconPaths({ item }: { item: MenuItem }) {
+  return <>{ICONS[item]}</>;
+}
