@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AmbientBackground } from "@/components/ambient-background";
 import { ContactForm } from "@/components/landing/contact-form";
 import { AreaShowcase } from "@/components/landing/area-showcase";
+import { PhoneShowcase } from "@/components/landing/phone-showcase";
 import { MetalWordmark } from "@/components/metal-logo";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_NAME } from "@/lib/config";
@@ -66,6 +67,10 @@ export default function LandingPage() {
             {t("landing.features.title", "Planen och Kontoret")}
           </h2>
           <AreaShowcase />
+          {/* The phone, the next thing after the computer (TJ, 2026-12-29). */}
+          <div className="pt-10 sm:pt-16">
+            <PhoneShowcase />
+          </div>
         </section>
 
         {/* Clubs come in by invitation for now (TJ, 2026-12-23): no "Skapa klubb",
