@@ -26,10 +26,20 @@ const IMAGE_TYPES: Record<string, EmbeddedImage["contentType"]> = {
 };
 
 const MAX_UNZIPPED_FILE = 25 * 1024 * 1024;
+const MAX_UNZIPPED_TOTAL = 60 * 1024 * 1024;
 
 function unzip(bytes: Uint8Array, wanted: (name: string) => boolean): Unzipped {
+  let total = 0;
   try {
-    return unzipSync(bytes, { filter: (f) => wanted(f.name) && f.originalSize <= MAX_UNZIPPED_FILE });
+    return unzipSync(bytes, {
+      filter: (f) => {
+        if (!wanted(f.name) || f.originalSize > MAX_UNZIPPED_FILE) return false;
+        total += f.originalSize;
+        // All the wanted parts together, so many large slides can't add up to gigabytes.
+        if (total > MAX_UNZIPPED_TOTAL) throw new Error("too large");
+        return true;
+      },
+    });
   } catch {
     throw new UnreadablePresentationError("zip");
   }

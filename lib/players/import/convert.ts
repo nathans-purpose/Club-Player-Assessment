@@ -6,6 +6,25 @@ export const MAX_TEXT_CHARS = 100_000;
 
 export class UnreadableFileError extends Error {}
 
+/** A squad list unpacks to far less than this; more means a "zip bomb". */
+export const MAX_UNZIPPED_BYTES = 30 * 1024 * 1024;
+
+/** True when a zip file (xlsx, docx) would unpack to more than the limit, read from its directory without unpacking. */
+export function unzipsTooLarge(bytes: Uint8Array, max = MAX_UNZIPPED_BYTES): boolean {
+  let total = 0;
+  try {
+    unzipSync(bytes, {
+      filter: (file) => {
+        total += file.originalSize;
+        return false;
+      },
+    });
+  } catch {
+    return false; // Not a readable zip: the reader below says so.
+  }
+  return total > max;
+}
+
 /** Decodes text files as UTF-8, or Windows-1252 when that fails (CSV saved by Swedish Excel). */
 export function decodeText(bytes: Uint8Array): string {
   try {
@@ -17,6 +36,7 @@ export function decodeText(bytes: Uint8Array): string {
 
 /** Every sheet as tab-separated rows, each sheet under its name. */
 export async function spreadsheetToText(bytes: Uint8Array): Promise<string> {
+  if (unzipsTooLarge(bytes)) throw new UnreadableFileError("spreadsheet");
   let sheets;
   try {
     sheets = await readXlsxFile(Buffer.from(bytes));
@@ -64,7 +84,13 @@ function decodeXmlText(text: string): string {
 export function wordToText(bytes: Uint8Array): string {
   let xml: string;
   try {
-    const files = unzipSync(bytes, { filter: (file) => file.name === "word/document.xml" });
+    const files = unzipSync(bytes, {
+      filter: (file) => {
+        if (file.name !== "word/document.xml") return false;
+        if (file.originalSize > MAX_UNZIPPED_BYTES) throw new Error("too large");
+        return true;
+      },
+    });
     const doc = files["word/document.xml"];
     if (!doc) throw new Error("no document.xml");
     xml = strFromU8(doc);

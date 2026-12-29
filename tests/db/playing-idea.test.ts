@@ -56,6 +56,12 @@ afterAll(async () => {
 });
 
 describe("staff roles", () => {
+  it("can't be reset to the built-in roles by calling the setup function", async () => {
+    await expect(asUser(db, u.coach, (q) => q("select seed_staff_roles($1)", [clubId]))).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+
   it("a new club gets the built-in roles and its creator starts as head coach", async () => {
     const { rows } = await db.query("select key from staff_roles where club_id = $1 order by sort_order", [clubId]);
     expect(rows.map((r) => r.key)).toEqual([

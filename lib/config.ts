@@ -5,4 +5,4 @@
 export const APP_NAME = "Regia";
 
 /** Shortest password Supabase accepts (auth.minimum_password_length). */
-export const MIN_PASSWORD_LENGTH = 6;
+export const MIN_PASSWORD_LENGTH = 10;
