@@ -1,5 +1,6 @@
 "use server";
 
+import { keepVisitedPages } from "@/lib/supabase/visited-pages";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isUuid, loadClubContext } from "@/lib/assessment/data";
@@ -47,47 +48,49 @@ export type SyncInput = z.infer<typeof syncSchema>;
  * keeps sending until this answers ok.
  */
 export async function syncOpponentReport(clubId: string, input: SyncInput): Promise<ActionResult> {
-  const context = await loadClubContext(clubId);
-  if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in igen, det du noterat ligger kvar i telefonen." };
-  if (!context.team) return { ok: false, message: "Klubben har inget lag." };
-  const parsed = syncSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Rapporten kunde inte läsas. Ladda om sidan." };
-  const { head, events, deleted } = parsed.data;
-  const { error } = await context.supabase.rpc("sync_opponent_report", {
-    p_report: {
-      id: head.id,
-      team_id: context.team.id,
-      opponent: head.opponent,
-      against: head.against,
-      played_on: head.playedOn,
-      match_id: head.matchId,
-      half_minutes: head.halfMinutes,
-      status: head.status,
-      formation: head.formation,
-      summary: head.summary,
-    },
-    p_events: events.map((e) => ({
-      id: e.id,
-      half: e.half,
-      second: e.second,
-      kind: e.kind,
-      tag: e.tag,
-      label: e.label,
-      shirt: e.shirt,
-      shirt_in: e.shirtIn,
-      note: e.note,
-    })),
-    p_deleted: deleted,
-  });
-  if (error) {
-    if (error.message.includes("row-level security")) {
-      return { ok: false, message: "Din roll kan inte rapportera om motståndare. Be en admin om hjälp." };
+  return keepVisitedPages(async () => {
+    const context = await loadClubContext(clubId);
+    if (!context) return { ok: false, message: "Du är inte inloggad längre. Logga in igen, det du noterat ligger kvar i telefonen." };
+    if (!context.team) return { ok: false, message: "Klubben har inget lag." };
+    const parsed = syncSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, message: "Rapporten kunde inte läsas. Ladda om sidan." };
+    const { head, events, deleted } = parsed.data;
+    const { error } = await context.supabase.rpc("sync_opponent_report", {
+      p_report: {
+        id: head.id,
+        team_id: context.team.id,
+        opponent: head.opponent,
+        against: head.against,
+        played_on: head.playedOn,
+        match_id: head.matchId,
+        half_minutes: head.halfMinutes,
+        status: head.status,
+        formation: head.formation,
+        summary: head.summary,
+      },
+      p_events: events.map((e) => ({
+        id: e.id,
+        half: e.half,
+        second: e.second,
+        kind: e.kind,
+        tag: e.tag,
+        label: e.label,
+        shirt: e.shirt,
+        shirt_in: e.shirtIn,
+        note: e.note,
+      })),
+      p_deleted: deleted,
+    });
+    if (error) {
+      if (error.message.includes("row-level security")) {
+        return { ok: false, message: "Din roll kan inte rapportera om motståndare. Be en admin om hjälp." };
+      }
+      return { ok: false, message: "Det gick inte att spara just nu. Telefonen försöker igen.", retry: true };
     }
-    return { ok: false, message: "Det gick inte att spara just nu. Telefonen försöker igen.", retry: true };
-  }
-  // No revalidatePath here: it would re-render the live page on every tap.
-  // The list and report pages read fresh data on each visit.
-  return { ok: true };
+    // No revalidatePath here, and quiet (keepVisitedPages): it would re-render the live page on every tap.
+    // The list and report pages read fresh data on each visit.
+    return { ok: true };
+  });
 }
 
 export async function deleteOpponentReport(clubId: string, reportId: string): Promise<ActionResult> {

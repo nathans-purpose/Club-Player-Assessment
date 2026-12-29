@@ -13,6 +13,9 @@ import { card } from "../../../spelide/ui";
 import { ReportView } from "./report-view";
 import { SendInMessage } from "../../../meddelanden/send-link";
 
+/** Saves itself on every tap, so it is never kept in the browser: coming back always shows the latest (lib/supabase/visited-pages.ts). */
+export const unstable_dynamicStaleTime = 0;
+
 export const metadata: Metadata = { title: `Motståndarrapport – ${APP_NAME}` };
 
 export default function OpponentReportPage({ params }: PageProps<"/klubb/[clubId]/matcher/motstandare/[reportId]">) {

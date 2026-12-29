@@ -9,6 +9,9 @@ import { loadReport, loadUpcomingMatches } from "@/lib/opponent-scouting/data";
 import { card } from "../../../../spelide/ui";
 import { LiveReport } from "../../live-report";
 
+/** Saves itself on every tap, so it is never kept in the browser: coming back always shows the latest (lib/supabase/visited-pages.ts). */
+export const unstable_dynamicStaleTime = 0;
+
 export const metadata: Metadata = { title: `Livrapport – ${APP_NAME}` };
 
 export default function LiveOpponentReportPage({ params }: PageProps<"/klubb/[clubId]/matcher/motstandare/[reportId]/live">) {
