@@ -15,7 +15,8 @@ import {
 } from "@/lib/messages/tokens";
 import type { Person } from "@/lib/messages/data";
 import type { Attachable } from "@/lib/messages/attachments";
-import { markRead, sendMessage, startThread } from "./actions";
+import type { AttachmentType } from "@/lib/messages/tokens";
+import { checkReach, markRead, sendMessage, setRequestDone, startThread, type ReachWarning } from "./actions";
 
 const primary =
   "inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
@@ -241,28 +242,36 @@ export function Composer({
   players,
   pages,
   attachables,
+  people,
 }: {
   clubId: string;
   threadId: string;
   players: MentionPlayer[];
   pages: MentionPage[];
   attachables: Attachable[];
+  /** Everyone in the conversation but the writer: who a förfrågan can go to. */
+  people: Person[];
 }) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [attached, setAttached] = useState<string[]>([]);
+  const [request, setRequest] = useState<RequestDraft | null>(null);
+  const warnings = useReachWarnings(clubId, people.map((p) => p.id), attached);
   const toggle = (key: string) => setAttached((all) => (all.includes(key) ? all.filter((k) => k !== key) : [...all, key]));
   const [picked, setPicked] = useState<Picked[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const send = () => {
-    if ((!text.trim() && !attached.length) || pending) return;
+    if ((!text.trim() && !attached.length && !request) || pending) return;
+    const req = requestPayload(request);
+    if (request && typeof req === "string") return setError(req);
     start(async () => {
-      const r = await sendMessage(clubId, threadId, { body: text, picked, attachments: attached });
+      const r = await sendMessage(clubId, threadId, { body: text, picked, attachments: attached, request: req });
       if (!r.ok) return setError(r.message);
       setText("");
       setPicked([]);
       setAttached([]);
+      setRequest(null);
       setError(null);
       router.refresh();
     });
@@ -280,7 +289,9 @@ export function Composer({
           {error}
         </p>
       )}
+      {request && <RequestFields draft={request} onChange={setRequest} people={people} />}
       <AttachedChips attachables={attachables} chosen={attached} onRemove={toggle} />
+      <ReachNote warnings={warnings} />
       <div className="flex items-end gap-1.5">
         <MentionBox
           value={text}
@@ -290,12 +301,17 @@ export function Composer({
           players={players}
           pages={pages}
           onSubmit={send}
-          extra={<AttachButton attachables={attachables} chosen={attached} onToggle={toggle} />}
+          extra={
+            <>
+              <AttachButton attachables={attachables} chosen={attached} onToggle={toggle} />
+              <RequestButton on={Boolean(request)} onToggle={() => setRequest((r) => (r ? null : newDraft(people)))} disabled={!people.length} />
+            </>
+          }
           rows={1}
           label="Skriv ett meddelande"
           placeholder="Skriv … @ för spelare, # för sidor"
         />
-        <button type="submit" className={primary} disabled={pending || (!text.trim() && !attached.length)} data-testid="message-send">
+        <button type="submit" className={primary} disabled={pending || (!text.trim() && !attached.length && !request)} data-testid="message-send">
           Skicka
         </button>
       </div>
@@ -335,9 +351,12 @@ export function NewThread({
   const [picked, setPicked] = useState<Picked[]>([]);
   const [attached, setAttached] = useState<string[]>(initialAttached);
   const toggle = (key: string) => setAttached((all) => (all.includes(key) ? all.filter((k) => k !== key) : [...all, key]));
+  const [request, setRequest] = useState<RequestDraft | null>(null);
+  const warnings = useReachWarnings(clubId, to, attached);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const byId = new Map(people.map((p) => [p.id, p]));
+  const chosenPeople = to.flatMap((id) => (byId.get(id) ? [byId.get(id)!] : []));
   const q = search.trim().toLocaleLowerCase("sv");
   const choices = people.filter(
     (p) => !to.includes(p.id) && (!q || p.name.toLocaleLowerCase("sv").split(/\s+/).some((w) => w.startsWith(q)) || p.role?.toLocaleLowerCase("sv").includes(q)),
@@ -346,9 +365,12 @@ export function NewThread({
   const send = () => {
     if (pending) return;
     if (!to.length) return setError("Välj vem meddelandet ska till.");
-    if (!text.trim() && !attached.length) return setError("Skriv något först.");
+    if (!text.trim() && !attached.length && !request) return setError("Skriv något först.");
+    const req = requestPayload(request);
+    if (request && typeof req === "string") return setError(req);
+    if (request && typeof req !== "string" && req && !to.includes(req.assignee)) return setError("Den du frågar måste vara med bland mottagarna.");
     start(async () => {
-      const r = await startThread(clubId, { recipients: to, subject, body: text, picked, attachments: attached });
+      const r = await startThread(clubId, { recipients: to, subject, body: text, picked, attachments: attached, request: req });
       if (!r.ok) return setError(r.message);
       const next = `/klubb/${clubId}/meddelanden?t=${r.threadId}`;
       if (replace) router.replace(next, { scroll: false });
@@ -438,7 +460,9 @@ export function NewThread({
             {error}
           </p>
         )}
+        {request && <RequestFields draft={request} onChange={setRequest} people={chosenPeople} />}
         <AttachedChips attachables={attachables} chosen={attached} onRemove={toggle} />
+        <ReachNote warnings={warnings} />
         <div className="flex items-end gap-1.5">
           <MentionBox
             value={text}
@@ -447,7 +471,19 @@ export function NewThread({
             onPick={(p) => setPicked((all) => [...all, p])}
             players={players}
             pages={pages}
-            extra={<AttachButton attachables={attachables} chosen={attached} onToggle={toggle} />}
+            extra={
+              <>
+                <AttachButton attachables={attachables} chosen={attached} onToggle={toggle} />
+                <RequestButton
+                  on={Boolean(request)}
+                  onToggle={() => {
+                    if (!request && !chosenPeople.length) return setError("Välj först vem meddelandet ska till.");
+                    setError(null);
+                    setRequest((r) => (r ? null : newDraft(chosenPeople)));
+                  }}
+                />
+              </>
+            }
             rows={3}
             label="Meddelande"
             placeholder="Skriv … @ för spelare, # för sidor"
@@ -473,7 +509,26 @@ const BoardIcon = () => (
     <path d="M12 5v14M7 9l2 2M9 9l-2 2M15.5 13.5a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0M10 15c2-3 4-3 5.5-2" />
   </svg>
 );
-export const AttachmentIcon = ({ type }: { type: "plan" | "tactic" }) => (type === "plan" ? <PlanIcon /> : <BoardIcon />);
+const MatchIcon = () => (
+  <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5l3.3 2.4-1.3 3.9h-4l-1.3-3.9zM12 7.5V3.6M15.3 9.9l3.9-1.2M14 13.8l2.3 3.3M10 13.8l-2.3 3.3M8.7 9.9L4.8 8.7" />
+  </svg>
+);
+const AssessmentIcon = () => (
+  <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M15 10.5h5.5M15 14h5.5M17.5 17.5h3" />
+  </svg>
+);
+const OpponentIcon = () => (
+  <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" />
+    <circle cx="12" cy="12" r="2.8" />
+  </svg>
+);
+export const AttachmentIcon = ({ type }: { type: AttachmentType }) =>
+  type === "plan" ? <PlanIcon /> : type === "tactic" ? <BoardIcon /> : type === "match" ? <MatchIcon /> : type === "assessment" ? <AssessmentIcon /> : <OpponentIcon />;
 
 /**
  * The paper clip (TJ, 2026-12-28): a list of the team's training plans,
@@ -500,10 +555,17 @@ function AttachButton({ attachables, chosen, onToggle }: { attachables: Attachab
   if (!attachables.length) return null;
   const query = q.trim().toLocaleLowerCase("sv");
   const hit = (a: Attachable) => !query || `${a.label} ${a.detail}`.toLocaleLowerCase("sv").includes(query);
-  const groups = [
-    { name: "Träningsplaner", items: attachables.filter((a) => a.type === "plan" && hit(a)) },
-    { name: "Taktik", items: attachables.filter((a) => a.type === "tactic" && hit(a)) },
-  ].filter((g) => g.items.length);
+  const groups = (
+    [
+      ["Matcher", "match"],
+      ["Spelares bedömning", "assessment"],
+      ["Motståndarrapporter", "opponent"],
+      ["Träningsplaner", "plan"],
+      ["Taktik", "tactic"],
+    ] as const
+  )
+    .map(([name, type]) => ({ name, items: attachables.filter((a) => a.type === type && hit(a)) }))
+    .filter((g) => g.items.length);
   return (
     <div ref={ref} className="relative">
       <button
@@ -511,8 +573,8 @@ function AttachButton({ attachables, chosen, onToggle }: { attachables: Attachab
         className={quiet}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Bifoga träningsplan eller taktik"
-        title="Bifoga träningsplan eller taktik"
+        aria-label="Bifoga en match, en bedömning, en rapport, ett pass eller en taktik"
+        title="Bifoga"
         data-testid="attach-button"
         onClick={() => setOpen((o) => !o)}
       >
@@ -533,8 +595,8 @@ function AttachButton({ attachables, chosen, onToggle }: { attachables: Attachab
             className={`${field} mb-1`}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Sök pass eller taktik"
-            aria-label="Sök pass eller taktik"
+            placeholder="Sök match, spelare, pass …"
+            aria-label="Sök det du vill bifoga"
             autoFocus
           />
           <div className="min-h-0 flex-1 overflow-y-auto">
@@ -601,5 +663,164 @@ function AttachedChips({ attachables, chosen, onRemove }: { attachables: Attacha
         </li>
       ))}
     </ul>
+  );
+}
+
+type RequestDraft = { assignee: string; task: string; dueOn: string };
+const newDraft = (people: Person[]): RequestDraft => ({ assignee: people.length === 1 ? people[0].id : "", task: "", dueOn: "" });
+
+/** What is sent to the server, or what is missing. */
+function requestPayload(d: RequestDraft | null): { assignee: string; task: string; dueOn: string | null } | null | string {
+  if (!d) return null;
+  if (!d.assignee) return "Välj vem förfrågan går till.";
+  if (!d.task.trim()) return "Skriv vad som ska göras.";
+  return { assignee: d.assignee, task: d.task.trim(), dueOn: d.dueOn || null };
+}
+
+const RequestIcon = () => (
+  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+    <path d="M8 12.5l2.7 2.7L16.5 9" />
+  </svg>
+);
+
+/** The förfrågan button beside the paper clip (TJ, 2026-12-29). */
+function RequestButton({ on, onToggle, disabled = false }: { on: boolean; onToggle: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={`${quiet} ${on ? "border-primary bg-primary/12 text-primary-ink" : ""}`}
+      aria-pressed={on}
+      aria-label="Gör meddelandet till en förfrågan"
+      title="Förfrågan: vem ska göra vad, till när"
+      data-testid="request-button"
+      disabled={disabled}
+      onClick={onToggle}
+    >
+      <RequestIcon />
+    </button>
+  );
+}
+
+/** Who, what, by when. Above the text box while the förfrågan button is on. */
+function RequestFields({ draft, onChange, people }: { draft: RequestDraft; onChange: (d: RequestDraft) => void; people: Person[] }) {
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <fieldset className="mb-2 grid gap-2 rounded-2xl border border-primary/40 bg-primary/5 p-2.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]" data-testid="request-fields">
+      <legend className="sr-only">Förfrågan</legend>
+      <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        Till
+        <select
+          className={field}
+          value={draft.assignee}
+          onChange={(e) => onChange({ ...draft, assignee: e.target.value })}
+          data-testid="request-assignee"
+        >
+          {people.length !== 1 && <option value="">Välj person</option>}
+          {people.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        Vad ska göras
+        <input
+          className={field}
+          value={draft.task}
+          maxLength={200}
+          onChange={(e) => onChange({ ...draft, task: e.target.value })}
+          placeholder="Bedöm Adam"
+          data-testid="request-task"
+          autoFocus
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        Till när
+        <input
+          type="date"
+          className={field}
+          value={draft.dueOn}
+          min={today}
+          onChange={(e) => onChange({ ...draft, dueOn: e.target.value })}
+          data-testid="request-due"
+        />
+      </label>
+    </fieldset>
+  );
+}
+
+/** Asks the server who among the recipients can't open what is attached; shown before sending. */
+function useReachWarnings(clubId: string, recipients: string[], attached: string[]): ReachWarning[] {
+  // The answer is kept with what it was asked for, so a changed choice never shows an old answer.
+  const [answer, setAnswer] = useState<{ key: string; warnings: ReachWarning[] }>({ key: "", warnings: [] });
+  const key = recipients.length && attached.length ? `${[...recipients].sort().join(",")}|${[...attached].sort().join(",")}` : "";
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    const [r, a] = key.split("|").map((x) => x.split(","));
+    const id = window.setTimeout(() => {
+      void checkReach(clubId, r, a).then((warnings) => live && setAnswer({ key, warnings }));
+    }, 250);
+    return () => {
+      live = false;
+      window.clearTimeout(id);
+    };
+  }, [clubId, key]);
+  return key && answer.key === key ? answer.warnings : [];
+}
+
+const lower = (s: string) => s.charAt(0).toLocaleLowerCase("sv") + s.slice(1);
+
+/** "Mia Med kan inte öppna matchen. Texten kommer fram ändå." */
+function ReachNote({ warnings }: { warnings: ReachWarning[] }) {
+  if (!warnings.length) return null;
+  return (
+    <p role="status" className="mb-2 rounded-xl border border-accent/50 bg-accent/10 px-3 py-2 text-xs leading-snug" data-testid="reach-warning">
+      {warnings.map((w, i) => (
+        <span key={i} className="block">
+          <span className="font-semibold">{w.name}</span> kan inte öppna {w.items.map(lower).join(", ")}.
+        </span>
+      ))}
+      <span className="block text-muted">Texten kommer fram ändå, men bilagan visas grå för dem.</span>
+    </p>
+  );
+}
+
+/** Klar, or open again. */
+export function RequestDoneButton({
+  clubId,
+  requestId,
+  done,
+  onDark,
+  asker = false,
+}: {
+  clubId: string;
+  requestId: string;
+  done: boolean;
+  onDark: boolean;
+  /** The one who asked gets a quieter button: the one asked is meant to press Klar. */
+  asker?: boolean;
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      className={`inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-full px-4 text-sm font-semibold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink ${
+        done || asker ? (onDark ? "border border-white/40" : "border border-border hover:bg-surface-muted") : onDark ? "bg-white text-primary-ink" : "bg-primary text-on-primary hover:opacity-90"
+      }`}
+      data-testid="request-done"
+      onClick={() =>
+        start(async () => {
+          await setRequestDone(clubId, requestId, !done);
+          router.refresh();
+        })
+      }
+    >
+      {done ? "Öppna igen" : asker ? "Markera som klar" : "✓ Klar"}
+    </button>
   );
 }

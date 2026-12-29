@@ -295,7 +295,13 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     await db.query<{ id: string }>("insert into message_threads (club_id, created_by) values ($1, $2) returning id", [clubId, adminId])
   ).rows[0].id;
   await db.query("insert into message_thread_members (thread_id, user_id) values ($1, $2), ($1, $3)", [threadId, adminId, leaderIds[0]]);
-  await db.query("insert into messages (thread_id, author_id, body) values ($1, $2, 'Hej')", [threadId, adminId]);
+  const messageId = (
+    await db.query<{ id: string }>("insert into messages (thread_id, author_id, body) values ($1, $2, 'Hej') returning id", [threadId, adminId])
+  ).rows[0].id;
+  await db.query(
+    "insert into message_requests (id, message_id, thread_id, assignee_id, task, created_by) values (gen_random_uuid(), $1, $2, $3, 'Bedöm Adam', $4)",
+    [messageId, threadId, leaderIds[0], adminId],
+  );
   await db.query(
     "insert into club_member_roles (club_id, user_id, staff_role_id) select $1, $2, id from staff_roles where club_id = $1 and key = 'marketing'",
     [clubId, leaderIds[0]],
@@ -481,6 +487,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
     [c.clubId],
   ],
   messages: (c) => ["select count(*) from messages where thread_id in (select id from message_threads where club_id = $1)", [c.clubId]],
+  message_requests: (c) => ["select count(*) from message_requests where thread_id in (select id from message_threads where club_id = $1)", [c.clubId]],
 };
 
 async function countAs(userId: string | null, table: string, club: Club) {
