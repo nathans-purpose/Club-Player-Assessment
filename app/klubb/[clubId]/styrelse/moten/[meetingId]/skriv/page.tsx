@@ -8,6 +8,9 @@ import { MEETING_TYPES } from "@/lib/board/templates";
 import { t } from "@/lib/i18n";
 import { Writer } from "./writer";
 
+/** Saves itself while one writes, so it is never kept in the browser: coming back always shows the latest (lib/supabase/visited-pages.ts). */
+export const unstable_dynamicStaleTime = 0;
+
 export const metadata: Metadata = { title: `Starta mötet – ${APP_NAME}` };
 
 type Props = PageProps<"/klubb/[clubId]/styrelse/moten/[meetingId]/skriv">;

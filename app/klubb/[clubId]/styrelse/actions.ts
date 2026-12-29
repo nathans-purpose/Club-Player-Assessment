@@ -1,5 +1,6 @@
 "use server";
 
+import { keepVisitedPages } from "@/lib/supabase/visited-pages";
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -611,19 +612,23 @@ async function boardMeeting(clubId: string, meetingId: string) {
 }
 
 export async function saveLiveNotes(clubId: string, meetingId: string, itemId: string, notes: string): Promise<boolean> {
-  const context = await boardMeeting(clubId, meetingId);
-  if (!context || !uuid(itemId)) return false;
-  const value = notes.trim() ? notes.slice(0, 4000) : null;
-  const { error } = await context.supabase.from("board_agenda_items").update({ notes: value }).eq("id", itemId).eq("meeting_id", meetingId);
-  return !error;
+  return keepVisitedPages(async () => {
+    const context = await boardMeeting(clubId, meetingId);
+    if (!context || !uuid(itemId)) return false;
+    const value = notes.trim() ? notes.slice(0, 4000) : null;
+    const { error } = await context.supabase.from("board_agenda_items").update({ notes: value }).eq("id", itemId).eq("meeting_id", meetingId);
+    return !error;
+  });
 }
 
 export async function saveFreeNotes(clubId: string, meetingId: string, notes: string): Promise<boolean> {
-  const context = await boardMeeting(clubId, meetingId);
-  if (!context) return false;
-  const value = notes.trim() ? notes.slice(0, 20000) : null;
-  const { error } = await context.supabase.from("board_meetings").update({ free_notes: value }).eq("id", meetingId).eq("club_id", clubId);
-  return !error;
+  return keepVisitedPages(async () => {
+    const context = await boardMeeting(clubId, meetingId);
+    if (!context) return false;
+    const value = notes.trim() ? notes.slice(0, 20000) : null;
+    const { error } = await context.supabase.from("board_meetings").update({ free_notes: value }).eq("id", meetingId).eq("club_id", clubId);
+    return !error;
+  });
 }
 
 export async function setMinutesMode(clubId: string, meetingId: string, mode: "points" | "free"): Promise<boolean> {

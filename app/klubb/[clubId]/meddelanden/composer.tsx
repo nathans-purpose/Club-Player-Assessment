@@ -31,11 +31,11 @@ const field = "min-h-11 w-full rounded-xl border border-border bg-surface px-3 t
  * smoother switches, 2026-12-29).
  */
 export function MarkRead({ clubId, threadId, unread = true }: { clubId: string; threadId: string; unread?: boolean }) {
-  const router = useRouter();
   useEffect(() => {
     if (!unread) return;
-    void markRead(clubId, threadId).then(() => router.refresh());
-  }, [clubId, threadId, unread, router]);
+    // A save: the page is fetched again by itself (lib/supabase/visited-pages.ts).
+    void markRead(clubId, threadId);
+  }, [clubId, threadId, unread]);
   return null;
 }
 
