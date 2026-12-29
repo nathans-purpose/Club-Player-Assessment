@@ -589,6 +589,20 @@ function TopBar({
       >
         ‹ Alla
       </Link>
+      {/* Send this session's plan in a message (TJ, 2026-12-28). */}
+      <Link
+        href={`/klubb/${clubId}/meddelanden?ny=1&bifoga=${encodeURIComponent(`plan:${plan.id}`)}`}
+        scroll={false}
+        className={btn}
+        aria-label="Skicka passet i ett meddelande"
+        title="Skicka passet i ett meddelande"
+        data-testid="plan-send"
+      >
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" />
+        </svg>
+        <span className="ml-1 max-sm:sr-only">Skicka</span>
+      </Link>
       <select
         aria-label="Välj pass"
         value={plan.id}
@@ -1810,13 +1824,23 @@ function PhoneList({
           {[plan.title, `${total} min`].filter(Boolean).join(" · ")}
         </p>
         <FocusBar parts={plan.parts} className="h-2" />
-        <button
-          type="button"
-          className={`${btn} min-h-11 self-start`}
-          onClick={onAttendance}
-        >
-          ✓ Närvaro {present}/{squad}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={`${btn} min-h-11`}
+            onClick={onAttendance}
+          >
+            ✓ Närvaro {present}/{squad}
+          </button>
+          <Link
+            href={`/klubb/${clubId}/meddelanden?ny=1&bifoga=${encodeURIComponent(`plan:${plan.id}`)}`}
+            scroll={false}
+            className={`${btn} min-h-11`}
+            data-testid="plan-send-phone"
+          >
+            Skicka passet
+          </Link>
+        </div>
       </div>
       <ol className="flex flex-col gap-2">
         {parts.map((p, i) => (

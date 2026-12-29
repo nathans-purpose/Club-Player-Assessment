@@ -1,0 +1,288 @@
+import Link from "next/link";
+import { requireClubMember } from "@/lib/assessment/data";
+import { t } from "@/lib/i18n";
+import { loadAttachables, loadAttachmentViews } from "@/lib/messages/attachments";
+import { loadMentionPages, loadMentionPlayers, loadMessages, loadPeople, loadThreads } from "@/lib/messages/data";
+import { attachmentKey, parseAttachmentKey, parseBody, plainText, type AttachmentRef } from "@/lib/messages/tokens";
+import { loadClubNav } from "@/lib/navigation/data";
+import { AttachmentIcon, Composer, MarkRead, NewThread, ThreadRefresh } from "./composer";
+
+// Meddelanden (TJ, 2026-12-28): conversations between the club's staff. A
+// message can name a player with @ (pressing the name opens the player's
+// profile), a page with # (pressing it opens the page), and send a training
+// plan or a tactic along, so a colleague can jump straight to what needs
+// doing. Shown as its own page, or as a layer over the page one is on.
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const timeFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" });
+const dayFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", day: "numeric", month: "short" });
+const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** "14:05" today, else "3 jan." */
+function when(iso: string, now: Date) {
+  const d = new Date(iso);
+  return dayKey.format(d) === dayKey.format(now) ? timeFormat.format(d) : dayFormat.format(d);
+}
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+
+export async function MessagesView({
+  clubId,
+  query,
+  overlay = false,
+}: {
+  clubId: string;
+  query: Record<string, string | string[] | undefined>;
+  /** In the layer over a page: links change the address without a new history step, so closing goes back. */
+  overlay?: boolean;
+}) {
+  const context = await requireClubMember(clubId);
+  const { supabase, userId } = context;
+  const [nav, people, players] = await Promise.all([loadClubNav(clubId), loadPeople(supabase, clubId), loadMentionPlayers(context)]);
+  const pages = loadMentionPages(nav?.menu);
+  const menuItems = [...(nav?.menu.main ?? []), ...(nav?.menu.more ?? [])];
+  const threads = await loadThreads(supabase, clubId, userId, people);
+  const now = new Date();
+
+  const wanted = typeof query.t === "string" && UUID.test(query.t) ? query.t.toLowerCase() : null;
+  const open = wanted ? (threads.find((th) => th.id === wanted) ?? null) : null;
+  const writing = !open && (query.ny === "1" || threads.length === 0);
+  const to = typeof query.till === "string" && UUID.test(query.till) ? query.till.toLowerCase() : null;
+  const [messages, attachables] = await Promise.all([
+    open ? loadMessages(supabase, open.id) : Promise.resolve([]),
+    open || writing ? loadAttachables(context, menuItems) : Promise.resolve([]),
+  ]);
+  // What the messages on screen send along, as the reader may see it now.
+  const refs: AttachmentRef[] = messages.flatMap((m) => parseBody(m.body).flatMap((s) => (s.kind === "attachment" ? [s] : [])));
+  const attachmentViews = await loadAttachmentViews(context, refs);
+  const bifoga = (Array.isArray(query.bifoga) ? query.bifoga : query.bifoga ? [query.bifoga] : [])
+    .flatMap((k) => {
+      const ref = parseAttachmentKey(k);
+      return ref ? [attachmentKey(ref)] : [];
+    })
+    .filter((k) => attachables.some((a) => a.key === k));
+
+  // The reader's own links: players on teams they may open, pages in their menu.
+  const myPlayers = new Set(players.map((p) => p.id));
+  const myPages = new Set(pages.map((p) => p.path));
+  const names = new Map(people.map((p) => [p.id, p.name]));
+  const base = `/klubb/${clubId}/meddelanden`;
+  const others = people.filter((p) => p.id !== userId);
+  const title = (th: (typeof threads)[number]) => th.subject || th.people.map((p) => p.name).join(", ") || t("messages.onlyYou", "Bara du");
+
+  const linkClass =
+    "rounded-md bg-primary/12 px-1 font-semibold text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink";
+
+  return (
+    <div data-phone-full={overlay ? undefined : true} className={`${overlay ? "" : "max-sm:[&_[data-overlay-head]]:pr-[6.5rem] max-sm:[&_[data-overlay-head]]:pl-16 "}grid gap-(--home-gap) max-lg:flex max-lg:min-h-0 max-lg:flex-1 max-lg:flex-col lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]`}>
+      {/* The conversations. On a phone they give way to the open one. */}
+      <section
+        aria-labelledby="messages-title"
+        className={`card flex min-h-0 flex-col overflow-hidden rounded-2xl max-lg:flex-1 ${open || writing ? "max-lg:hidden" : ""}`}
+      >
+        <div data-overlay-head className="flex items-center gap-2 border-b border-border px-4 py-3 max-sm:pl-16">
+          <h1 id="messages-title" className="text-lg font-bold">
+            {t("messages.title", "Meddelanden")}
+          </h1>
+          <Link
+            href={`${base}?ny=1`}
+            replace={overlay}
+            prefetch={overlay ? false : undefined}
+            scroll={false}
+            className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-full bg-primary px-4 text-sm font-semibold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
+            data-testid="messages-new"
+          >
+            <span aria-hidden className="text-lg leading-none">+</span>
+            {t("messages.new", "Nytt")}
+          </Link>
+        </div>
+        {threads.length ? (
+          <ul className="min-h-0 flex-1 overflow-y-auto" data-testid="messages-list">
+            {threads.map((th) => {
+              const current = open?.id === th.id;
+              const preview = th.preview ? plainText(th.preview) : "";
+              const by = th.previewBy === userId ? t("messages.you", "Du") : null;
+              return (
+                <li key={th.id}>
+                  <Link
+                    href={`${base}?t=${th.id}`}
+                    replace={overlay}
+                    prefetch={overlay ? false : undefined}
+                    scroll={false}
+                    aria-current={current ? "page" : undefined}
+                    className={`flex min-h-16 items-center gap-3 border-b border-border/60 px-4 py-2.5 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink ${current ? "bg-primary/10" : ""}`}
+                  >
+                    <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-bold text-primary-ink">
+                      {th.people.length > 1 ? th.people.length + 1 : initials(th.people[0]?.name ?? "?")}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline gap-2">
+                        <span className={`truncate text-sm ${th.unread ? "font-bold" : "font-semibold"}`}>{title(th)}</span>
+                        <span className="ml-auto shrink-0 text-xs text-muted">{when(th.lastAt, now)}</span>
+                      </span>
+                      <span className={`block truncate text-xs ${th.unread ? "font-semibold text-foreground" : "text-muted"}`}>
+                        {by ? `${by}: ` : ""}
+                        {preview}
+                      </span>
+                    </span>
+                    {th.unread && (
+                      <span className="size-2.5 shrink-0 rounded-full bg-danger" aria-label={t("messages.unread", "Oläst")} />
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="p-4 text-sm text-muted">{t("messages.empty", "Inga meddelanden än.")}</p>
+        )}
+      </section>
+
+      {/* The open conversation, or a new one. */}
+      <section
+        className={`card flex flex-col overflow-hidden rounded-2xl max-lg:min-h-0 max-lg:flex-1 lg:min-h-0 ${open || writing ? "" : "max-lg:hidden"}`}
+      >
+        {open ? (
+          <>
+            <MarkRead clubId={clubId} threadId={open.id} />
+            <ThreadRefresh />
+            <div data-overlay-head className="flex items-center gap-2 border-b border-border px-3 py-2.5 max-sm:pl-14 sm:px-4">
+              <Link
+                href={base}
+                replace={overlay}
+                prefetch={overlay ? false : undefined}
+                scroll={false}
+                className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink lg:hidden"
+                aria-label={t("messages.back", "Tillbaka till meddelandena")}
+              >
+                ‹
+              </Link>
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-bold" data-testid="thread-title">
+                  {title(open)}
+                </h2>
+                <p className="truncate text-xs text-muted">
+                  {open.subject || open.people.length > 1
+                    ? open.people.map((p) => (p.role ? `${p.name} (${p.role})` : p.name)).join(", ")
+                    : open.people[0]?.role}
+                </p>
+              </div>
+            </div>
+            <ol className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-4 sm:px-4" data-testid="thread-messages">
+              {messages.map((m, i) => {
+                const mine = m.authorId === userId;
+                const prev = messages[i - 1];
+                const showName = !mine && prev?.authorId !== m.authorId;
+                return (
+                  <li key={m.id} className={`flex max-w-[85%] flex-col ${mine ? "items-end self-end" : "items-start self-start"}`}>
+                    {showName && (
+                      <span className="mb-0.5 px-1 text-xs font-semibold text-muted">
+                        {(m.authorId && names.get(m.authorId)) || t("messages.formerMember", "Tidigare ledare")}
+                      </span>
+                    )}
+                    <div
+                      className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap ${
+                        mine ? "rounded-br-md bg-primary text-on-primary [&_a]:bg-white/20 [&_a]:text-on-primary" : "rounded-bl-md bg-surface-muted"
+                      }`}
+                    >
+                      {parseBody(m.body).map((s, k, all) =>
+                        s.kind === "text" ? (
+                          // A card starts on its own line already.
+                          <span key={k}>{all[k + 1]?.kind === "attachment" ? s.text.replace(/\n+$/, "") : s.text}</span>
+                        ) : s.kind === "player" ? (
+                          myPlayers.has(s.id) ? (
+                            <Link key={k} href={`${base}/oppna/spelare/${s.id}`} prefetch={false} className={linkClass} data-testid="mention-player">
+                              @{s.name}
+                            </Link>
+                          ) : (
+                            <span key={k} className="font-semibold">@{s.name}</span>
+                          )
+                        ) : s.kind === "attachment" ? (
+                          <AttachmentCard key={k} clubId={clubId} attachment={s} view={attachmentViews.get(attachmentKey(s))} mine={mine} />
+                        ) : myPages.has(s.path) ? (
+                          <Link key={k} href={`/klubb/${clubId}/${s.path}`} className={linkClass} data-testid="mention-page">
+                            #{s.label}
+                          </Link>
+                        ) : (
+                          <span key={k} className="font-semibold">#{s.label}</span>
+                        ),
+                      )}
+                    </div>
+                    <time dateTime={m.createdAt} className="mt-0.5 px-1 text-[0.6875rem] text-muted">
+                      {when(m.createdAt, now)}
+                    </time>
+                  </li>
+                );
+              })}
+            </ol>
+            <Composer clubId={clubId} threadId={open.id} players={players} pages={pages} attachables={attachables} />
+          </>
+        ) : writing ? (
+          <NewThread
+            clubId={clubId}
+            people={others}
+            players={players}
+            pages={pages}
+            initialTo={to && others.some((p) => p.id === to) ? [to] : []}
+            backHref={threads.length ? base : null}
+            attachables={attachables}
+            initialAttached={bifoga}
+            replace={overlay}
+          />
+        ) : (
+          <div className="grid flex-1 place-items-center p-6 text-sm text-muted">{t("messages.pick", "Välj ett samtal till vänster.")}</div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/** A training plan or a tactic sent along: opens it on its team; greyed when gone or not the reader's. */
+function AttachmentCard({
+  clubId,
+  attachment,
+  view,
+  mine,
+}: {
+  clubId: string;
+  attachment: AttachmentRef & { label: string };
+  view: { label: string; detail: string } | undefined;
+  mine: boolean;
+}) {
+  const kind = attachment.type === "plan" ? "Träningsplan" : attachment.sub ? "Taktiktavla" : "Taktik";
+  const inner = (
+    <>
+      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${mine ? "bg-white/15" : "bg-primary/12 text-primary-ink"}`}>
+        <AttachmentIcon type={attachment.type} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={`block text-[0.6875rem] font-semibold tracking-wide uppercase ${mine ? "opacity-80" : "text-muted"}`}>{kind}</span>
+        <span className="block truncate font-semibold first-letter:uppercase">{view?.label ?? attachment.label}</span>
+        <span className={`block truncate text-xs ${mine ? "opacity-80" : "text-muted"}`}>
+          {view?.detail ?? "Finns inte längre, eller hör till ett lag du inte når"}
+        </span>
+      </span>
+      {view && <span aria-hidden className="text-lg">›</span>}
+    </>
+  );
+  const box = `my-1 flex w-72 max-w-full items-center gap-3 rounded-xl border p-2 text-left whitespace-normal no-underline ${
+    mine ? "border-white/25 bg-white/10" : "border-border bg-surface"
+  }`;
+  if (!view) return <span className={`${box} opacity-60`}>{inner}</span>;
+  const kindPath = attachment.type === "plan" ? "plan" : "taktik";
+  const href = `/klubb/${clubId}/meddelanden/oppna/${kindPath}/${attachment.id}${attachment.sub ? `?s=${encodeURIComponent(attachment.sub)}` : ""}`;
+  return (
+    // Through the router, not a plain link: the conversation refreshes itself, and a refresh cut off by a
+    // plain link leaving the page makes Next.js reload the conversation instead of following the link.
+    <Link href={href} prefetch={false} className={`${box} hover:brightness-105 focus-visible:outline-2 focus-visible:outline-primary-ink`} data-testid="message-attachment">
+      {inner}
+    </Link>
+  );
+}

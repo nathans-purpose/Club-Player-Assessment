@@ -14,7 +14,7 @@ describe("parseFeatures", () => {
 
 describe("isMenuItemOff", () => {
   it("never turns off the core", () => {
-    for (const item of ["home", "notices", "squad", "playingIdea"] as const) expect(isMenuItemOff(item, [])).toBe(false);
+    for (const item of ["home", "notices", "messages", "squad", "playingIdea"] as const) expect(isMenuItemOff(item, [])).toBe(false);
   });
   it("turns off parts the club didn't choose", () => {
     expect(isMenuItemOff("scouting", ["match"])).toBe(true);
@@ -29,7 +29,7 @@ describe("clubMenu with the club's parts", () => {
     expect(clubMenu({ ...base, area: null, features: ALL_FEATURES }).main).toEqual([
       "home",
       "notices",
-      "calendar",
+      "messages", "calendar",
       "squad",
       "datahub",
       "tactics",
@@ -42,7 +42,7 @@ describe("clubMenu with the club's parts", () => {
   });
   it("hides parts that are off, also from an admin's Fler sidor", () => {
     const menu = clubMenu({ ...base, area: "board", features: ["season"] });
-    expect(menu.main).toEqual(["home", "notices", "calendar", "datahub", "playingIdea", "season"]);
+    expect(menu.main).toEqual(["home", "notices", "messages", "calendar", "datahub", "playingIdea", "season"]);
     expect(menu.more).toEqual(["squad"]);
   });
 });

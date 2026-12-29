@@ -9,9 +9,10 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
 import { canEditAssessment } from "@/lib/assessment/setup";
 import { MetalSymbol } from "@/components/metal-logo";
+import { MenuIconPaths } from "@/components/menu-icon";
 import { loadAppliedTheme } from "@/lib/identity/data";
 import { arrangeMenu, withoutHidden } from "@/lib/navigation/layout";
-import { MENU_ALSO, MENU_LABELS, MENU_PATHS, MENU_SUBPAGES, type MenuItem } from "@/lib/navigation/menu";
+import { MENU_ALSO, MENU_LABELS, MENU_PATHS, MENU_SUBPAGES, TOP_BAR_ITEMS, type MenuItem } from "@/lib/navigation/menu";
 import { loadClubNav } from "@/lib/navigation/data";
 import { namePath } from "@/lib/profile";
 import { todoCount } from "@/lib/navigation/notices";
@@ -25,8 +26,9 @@ import { TeamSwitcher } from "./team-switcher";
 import { loadBoardAccess } from "@/lib/board/data";
 import { MeetingReminder, type ReminderMeeting } from "./meeting-reminder";
 import { ScrollMark } from "./scroll-mark";
+import { OverlayGate, RouteMemory } from "./overlay";
 
-export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[clubId]">) {
+export default function ClubLayout({ children, overlay, params }: LayoutProps<"/klubb/[clubId]">) {
   return (
     <TextEditProvider>
       {/* Room at the bottom only while the Spara / Ångra bar (fixed at the bottom) shows. */}
@@ -69,6 +71,10 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
             </div>
             {/* On a phone only the Spara / Ångra bar (fixed at the bottom) shows from here. */}
             <div className="flex min-w-0 items-center justify-end gap-1">
+              {/* Meddelanden and Notiser (TJ, 2026-12-28): icons left of the club's logo, opening as a layer over the page. */}
+              <Suspense fallback={null}>
+                <TopIcons params={params} />
+              </Suspense>
               <Suspense fallback={null}>
                 <div className="min-w-0 max-sm:hidden">
                   <ClubBadge params={params} />
@@ -99,6 +105,12 @@ export default function ClubLayout({ children, params }: LayoutProps<"/klubb/[cl
         </div>
         <Suspense fallback={null}>
           <Reminder params={params} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <RouteMemory />
+        </Suspense>
+        <Suspense fallback={null}>
+          <OverlayGate>{overlay}</OverlayGate>
         </Suspense>
       </div>
     </TextEditProvider>
@@ -282,6 +294,53 @@ function SignOut({ className = topLink }: { className?: string }) {
 }
 
 /** The top bar holds one gear button that opens Redigera texter (admins), Inställningar, Mitt konto and Logga ut. */
+/**
+ * Notiser and Meddelanden as icons in the top bar, each with its count. A
+ * press opens a layer over the page (the page's address is intercepted by
+ * @overlay); closing it goes back to where one was. On a phone they sit in
+ * the top right corner.
+ */
+async function TopIcons({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
+  const { clubId } = await params;
+  const nav = await loadClubNav(clubId);
+  if (!nav) return null;
+  const todo = todoCount(nav.notices);
+  const items = [
+    {
+      key: "messages",
+      href: `/klubb/${clubId}/meddelanden`,
+      label: t("nav.menu.messages", "Meddelanden"),
+      count: nav.unreadMessages,
+      countLabel: t("nav.unread", "olästa"),
+    },
+    { key: "notices", href: `/klubb/${clubId}/notiser`, label: t("nav.menu.notices", "Notiser"), count: todo, countLabel: t("nav.badge", "att göra") },
+  ] as const;
+  return (
+    <div className="flex items-center gap-1 max-sm:absolute max-sm:top-2.5 max-sm:right-3 max-sm:z-30" data-testid="top-icons">
+      {items.map((i) => (
+        <Link
+          key={i.key}
+          href={i.href}
+          scroll={false}
+          aria-label={i.count ? `${i.label}, ${i.count} ${i.countLabel}` : i.label}
+          title={i.label}
+          data-testid={`top-${i.key}`}
+          className="relative grid size-11 place-items-center rounded-full text-foreground/80 hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink max-sm:bg-surface/80 max-sm:shadow-sm max-sm:backdrop-blur"
+        >
+          <svg viewBox="0 0 24 24" className="size-[1.35rem]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <MenuIconPaths item={i.key} />
+          </svg>
+          {i.count > 0 && (
+            <span aria-hidden className="absolute top-1 right-0.5 grid min-w-[1.1rem] place-items-center rounded-full bg-danger px-1 text-[0.625rem] leading-[1.1rem] font-bold text-white ring-2 ring-background">
+              {i.count > 9 ? "9+" : i.count}
+            </span>
+          )}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 async function TopLinks({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
   const { clubId } = await params;
   const context = await loadClubContext(clubId);
@@ -396,16 +455,18 @@ async function Menu({
     path: MENU_PATHS[item],
     also: MENU_ALSO[item],
     label: t(`nav.menu.${item}`, MENU_LABELS[item]),
-    badge: item === "notices" && todo ? todo : undefined,
+    badge: item === "notices" && todo ? todo : item === "messages" && nav.unreadMessages ? nav.unreadMessages : undefined,
     subs: MENU_SUBPAGES[item]?.map((sub) => ({ path: sub.path, label: t(sub.key, sub.label) })),
   });
   // The member's own order, headings and hidden pages (Anpassa menyn), else the daily pages and then Klubben.
+  // Notiser and Meddelanden are icons in the top bar (TJ, 2026-12-28), not pages in the menu.
+  const inMenu = (items: MenuItem[]) => items.filter((i) => !TOP_BAR_ITEMS.includes(i));
   const groups: NavGroups = {
-    sections: withoutHidden(arrangeMenu(nav.menu.main, nav.menuLayout, t("nav.clubGroup", "Klubben")), nav.menuHidden).map((s) => ({
+    sections: withoutHidden(arrangeMenu(inMenu(nav.menu.main), nav.menuLayout, t("nav.clubGroup", "Klubben")), nav.menuHidden).map((s) => ({
       name: s.name,
       links: s.items.map(toLink),
     })),
-    more: nav.menu.more.map(toLink),
+    more: inMenu(nav.menu.more).map(toLink),
   };
   const copy: NavCopy = {
     label: t("nav.club", "Klubbens sidor"),

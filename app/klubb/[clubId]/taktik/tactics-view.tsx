@@ -41,6 +41,8 @@ export function TacticsView({
   canWrite,
   format,
   initialTab = "lineup",
+  initialTacticId = null,
+  initialSituationId = null,
   copy,
 }: {
   clubId: string;
@@ -51,6 +53,9 @@ export function TacticsView({
   format: Format;
   /** From the address (?flik=tavla), so the menu's Taktiktavla opens the board. */
   initialTab?: Tab;
+  /** From a message that sent a tactic (?taktik=…&situation=…). */
+  initialTacticId?: string | null;
+  initialSituationId?: string | null;
   copy: TacticsCopy;
 }) {
   const playerById = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
@@ -83,7 +88,11 @@ export function TacticsView({
   const [tactics, setTactics] = useState<Tactic[]>(() =>
     initial.length ? initial : [fromIdea(copy.newTacticName.replace("{n}", "1"))],
   );
-  const [currentId, setCurrentId] = useState(tactics[0]!.id);
+  const [currentId, setCurrentId] = useState(
+    (initialTacticId && tactics.some((t) => t.id === initialTacticId) ? initialTacticId : null) ?? tactics[0]!.id,
+  );
+  // The situation on the board, so "Skicka" sends what is on screen.
+  const [boardSituation, setBoardSituation] = useState<string | null>(null);
   const tactic = tactics.find((t) => t.id === currentId) ?? tactics[0]!;
   const [tab, setTab] = useState<Tab>(initialTab);
   // A link in the side menu changes the address while the page stays: follow it.
@@ -228,7 +237,7 @@ export function TacticsView({
       {/* The top bar: which tactic, its shape and mentality, and how well the eleven fit. */}
       {/* On a phone the card uses the whole width; only its first row makes room for the menu button. */}
       <section aria-label={copy.title} data-phone-full className="flex flex-col gap-2 card p-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-sm:pr-[5.5rem]">
           <h1 className="px-1 text-xl font-bold max-sm:ml-10">{copy.title}</h1>
           <label className="flex items-center gap-1">
             <span className="sr-only">{copy.tactic}</span>
@@ -293,6 +302,22 @@ export function TacticsView({
             </>
           )}
 
+          {/* Send the lineup, or the situation on the board, in a message (TJ, 2026-12-28). */}
+          {save[tactic.id] !== "dirty" && (
+            <Link
+              href={`/klubb/${clubId}/meddelanden?ny=1&bifoga=${encodeURIComponent(
+                `tactic:${tactic.id}${tab === "board" && boardSituation ? `/${boardSituation}` : ""}`,
+              )}`}
+              scroll={false}
+              aria-label={copy.send}
+              title={copy.send}
+              data-testid="tactic-send"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-muted lg:min-h-9"
+            >
+              <SendIcon />
+              <span className="max-sm:sr-only">{copy.send}</span>
+            </Link>
+          )}
           <span className="mx-1 hidden h-7 w-px bg-border md:block" />
 
           <label className="flex items-center gap-1.5 text-xs font-semibold text-muted max-sm:w-[calc((100%-1rem)/3)] max-sm:flex-col max-sm:items-stretch max-sm:gap-0.5 max-sm:text-[11px] max-sm:[&>select]:w-full max-sm:[&>select]:px-1 max-sm:[&>select]:text-[13px]">
@@ -419,7 +444,15 @@ export function TacticsView({
       </div>
       <div role="tabpanel" id={`${baseId}-panel-board`} aria-labelledby={`${baseId}-tab-board`} hidden={tab !== "board"}>
         {tab === "board" && (
-          <TacticsBoard tactic={tactic} playerById={playerById} canWrite={canWrite} update={update} copy={copy} />
+          <TacticsBoard
+            tactic={tactic}
+            playerById={playerById}
+            canWrite={canWrite}
+            update={update}
+            copy={copy}
+            initialSituationId={tactic.id === initialTacticId ? initialSituationId : null}
+            onSituation={setBoardSituation}
+          />
         )}
       </div>
 
@@ -464,5 +497,13 @@ export function Meter({ value }: { value: number | null }) {
         />
       ))}
     </span>
+  );
+}
+
+function SendIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" />
+    </svg>
   );
 }

@@ -96,14 +96,15 @@ export function MonthView({
 
   return (
     <>
-      <div className="flex items-center gap-x-3 gap-y-2 max-sm:pl-14 sm:flex-wrap">
+      <div className="flex items-center gap-x-3 gap-y-2 sm:flex-wrap">
         <h1 className="sr-only">Kalender</h1>
         <div className="flex min-w-0 items-center gap-1.5">
           <Link href={`${base}?manad=${shiftMonth(month, -1)}`} className={navButton} aria-label="Föregående månad" scroll={false}>
             ‹
           </Link>
           <p className="text-center text-base font-semibold whitespace-nowrap first-letter:uppercase sm:min-w-[9.5rem] sm:text-xl" aria-live="polite" data-testid="calendar-month">
-            {monthTitle(month)}
+            <span className="max-sm:hidden">{monthTitle(month)}</span>
+            <span className="sm:hidden">{monthTitle(month).slice(0, 3)} {month.slice(0, 4)}</span>
           </p>
           <Link href={`${base}?manad=${shiftMonth(month, 1)}`} className={navButton} aria-label="Nästa månad" scroll={false}>
             ›
@@ -124,7 +125,7 @@ export function MonthView({
         </ul>
         <button
           type="button"
-          className={`${primary} ml-auto max-sm:size-11 max-sm:px-0 md:ml-0`}
+          className={`${primary} ml-auto max-sm:fixed max-sm:right-4 max-sm:bottom-[calc(1rem+env(safe-area-inset-bottom))] max-sm:z-30 max-sm:size-14 max-sm:px-0 max-sm:shadow-lg md:ml-0`}
           aria-label="Lägg till"
           onClick={() => setOpen({ mode: "day", date: month === thisMonth ? today : `${month}-01` })}
         >

@@ -1,7 +1,6 @@
-import { expect, test, type Page } from "./test";
+import { expect, test } from "./test";
 import { goToClubPage, openClubMenu, signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
 
-const visible = (page: Page, text: string) => page.getByText(text).filter({ visible: true }).first();
 
 // The side menu follows the member's staff role. The creator of a club is
 // admin and head coach: every page is in the menu. As Styrelse the
@@ -75,19 +74,31 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await expect(nav.getByText("Huvudtränare", { exact: true })).toBeVisible();
   const links = nav.getByRole("link");
   await expect(links.first()).toHaveText("Hem");
-  for (const name of ["Notiser", "Kalender", "Trupp", "Datahub", "Scouting", "Träning", "Match", "Identitet", "Säsong"]) {
+  for (const name of ["Kalender", "Trupp", "Datahub", "Scouting", "Träning", "Match", "Identitet", "Säsong"]) {
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
   }
   await expect(nav.getByText("Fler sidor")).toHaveCount(0);
   // Admin rights alone never open the board's page.
   await expect(nav.getByRole("link", { name: "Styrelse", exact: true })).toHaveCount(0);
 
-  await nav.getByRole("link", { name: /^Notiser/ }).click();
-  await expect(page.getByRole("heading", { name: "Notiser", level: 1 })).toBeVisible();
-  // The previous page stays in the DOM, hidden, after a client-side navigation.
-  await expect(visible(page, "Du har 2 spelare kvar att bedöma den här säsongen.")).toBeVisible();
-  await page.getByRole("link", { name: "Bedöm spelare" }).filter({ visible: true }).first().click();
+  // Notiser and Meddelanden are icons in the top bar, not in the menu (TJ, 2026-12-28).
+  await expect(nav.getByRole("link", { name: /^Notiser/ })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: /^Meddelanden/ })).toHaveCount(0);
+  await page.goto(`/klubb/${clubId}/hem`);
+  // Notiser opens as a layer over Hem; closing it goes back to Hem.
+  await page.getByTestId("top-notices").click();
+  const layer = page.getByTestId("page-overlay");
+  await expect(layer.getByRole("heading", { name: "Notiser", level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/notiser$/);
+  await layer.getByTestId("overlay-close").click();
+  await expect(layer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/hem$/);
+  await page.getByTestId("top-notices").click();
+  await expect(layer.getByText("Du har 2 spelare kvar att bedöma den här säsongen.")).toBeVisible();
+  // A notice's link goes on to its page, and the layer closes.
+  await layer.getByRole("link", { name: "Bedöm spelare" }).first().click();
   await expect(page).toHaveURL(/\/spelare$/);
+  await expect(layer).toHaveCount(0);
 
   // Switch to Styrelse: Träning and Match leave the menu for Fler sidor.
   await page.goto(`/klubb/${clubId}/installningar/roller`);

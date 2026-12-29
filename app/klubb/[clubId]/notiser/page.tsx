@@ -24,6 +24,11 @@ export default function NoticesPage({ params }: PageProps<"/klubb/[clubId]/notis
 
 async function Notices({ params }: Pick<PageProps<"/klubb/[clubId]/notiser">, "params">) {
   const { clubId } = await params;
+  return <NoticesView clubId={clubId} />;
+}
+
+/** The notices, as a page or as the layer over a page from the top bar. */
+export async function NoticesView({ clubId }: { clubId: string }) {
   await requireClubMember(clubId);
   const nav = await loadClubNav(clubId);
   const notices = nav?.notices ?? [];
