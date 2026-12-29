@@ -622,6 +622,11 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
     clearTimeout(leaveTimer.current);
     setOpen(key);
   };
+  const closeNow = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(leaveTimer.current);
+    setOpen(null);
+  };
   const leave = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse") return;
     clearTimeout(leaveTimer.current);
@@ -636,16 +641,17 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
 
   /** One icon and the list that folds down under it. */
   const entry = (key: string, button: ReactNode, list: ReactNode) => {
-    const shown = open === key;
+    const hasList = list != null;
+    const shown = hasList && open === key;
     const fading = !shown && leaving === key;
     return (
       <li
         key={key}
         data-top-item={key}
         className="relative"
-        onPointerEnter={enter(key)}
+        onPointerEnter={hasList ? enter(key) : closeNow}
         onPointerLeave={leave}
-        onPointerDown={touchFirst(key)}
+        onPointerDown={hasList ? touchFirst(key) : undefined}
         onClickCapture={(e) => {
           if (swallowClick.current) {
             swallowClick.current = false;
@@ -654,7 +660,7 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
           }
         }}
         onFocus={(e) => {
-          if (e.target.matches(":focus-visible")) setOpen(key);
+          if (e.target.matches(":focus-visible")) setOpen(hasList ? key : null);
         }}
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen((o) => (o === key ? null : o));
@@ -721,33 +727,13 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
   const item = (l: NavLink) => {
     const current = isCurrent(l.path, l.also);
     const sub = subIndex(l);
-        const href = `/klubb/${clubId}/${l.path}`;
-    const list = (
-      <div>
-        {/* The item's name heads the list and leads to its first page. */}
-        <Link
-          href={href}
-          onClick={(e) => press(e, href)}
-          tabIndex={-1}
-          className={`flex min-h-9 items-center justify-between gap-3 rounded-xl px-2.5 text-sm font-semibold whitespace-nowrap hover:bg-surface-muted ${
-            current && sub === null ? "text-primary-ink" : ""
-          }`}
-        >
-          {l.label}
-          {l.badge ? (
-            <span className="min-w-6 rounded-full bg-danger px-1.5 text-center text-xs font-bold tabular-nums text-white">
-              {l.badge}
-              <span className="sr-only"> {copy.badge}</span>
-            </span>
-          ) : null}
-        </Link>
-        {l.subs?.length ? (
-          <ul className="mt-0.5 flex flex-col border-t border-border pt-1">
-            {l.subs.map((s, i) => subLink(`/klubb/${clubId}/${s.path}`, s.label, current && i === sub))}
-          </ul>
-        ) : null}
-      </div>
-    );
+    // Only the sub-pages fold down; the icon itself says what the item is (TJ, 2026-12-29).
+    // An item without sub-pages (Hem) opens no list at all.
+    const list = l.subs?.length ? (
+      <ul className="flex flex-col">
+        {l.subs.map((s, i) => subLink(`/klubb/${clubId}/${s.path}`, s.label, current && i === sub))}
+      </ul>
+    ) : null;
     return entry(l.item, iconButton(l, current, sub), list);
   };
 
@@ -768,7 +754,6 @@ export function TopMenu({ groups, copy }: { groups: NavGroups; copy: NavCopy }) 
         <span className="sr-only">{copy.more}</span>
       </button>,
       <div id="top-menu-more">
-        <p className="px-2.5 pt-1 pb-1.5 text-xs font-medium text-muted">{copy.more}</p>
         <ul className="flex flex-col">
           {groups.more.map((l) =>
             subLink(
