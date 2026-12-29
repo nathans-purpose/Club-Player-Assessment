@@ -49,6 +49,18 @@ export function HomeTile({
   const sheet = useRef<HTMLDialogElement>(null);
   const sheetTitleId = useId();
   const router = useRouter();
+  const tile = useRef<HTMLElement>(null);
+
+  // A new place for the tile's light spot on every visit, so Hem doesn't
+  // light the same corner of every tile. Set after the first paint (the
+  // server can't pick at random without a mismatch); the glow then fades in.
+  useEffect(() => {
+    const el = tile.current;
+    if (!el) return;
+    for (const [name, value] of Object.entries(randomGlow(Math.random))) el.style.setProperty(name, value);
+    const frame = requestAnimationFrame(() => el.setAttribute("data-glow", ""));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   function openPage(e: MouseEvent<HTMLElement>) {
     if (!whole || e.defaultPrevented || e.button !== 0) return;
@@ -84,10 +96,11 @@ export function HomeTile({
       data-testid="home-tile"
       data-whole={whole || undefined}
       onClick={openPage}
-      className={`card card-glow relative flex min-w-0 flex-col gap-2 p-3 ${bare ? "sm:p-2" : "sm:gap-3 sm:p-4"} ${
+      ref={tile}
+      className={`card card-glow-random relative flex min-w-0 flex-col gap-2 p-3 ${bare ? "sm:p-2" : "sm:gap-3 sm:p-4"} ${
         whole
-          ? "transition-[box-shadow,transform] duration-200 sm:cursor-pointer sm:hover:-translate-y-px sm:hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-          : ""
+          ? "[transition:box-shadow_200ms,transform_200ms,--glow-on_700ms_ease-out] sm:cursor-pointer sm:hover:-translate-y-px sm:hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          : "[transition:--glow-on_700ms_ease-out] motion-reduce:transition-none"
       }`}
     >
       {whole && (
@@ -210,3 +223,36 @@ export function TileValue({ value, label, children }: { value: ReactNode; label:
   );
 }
 
+/**
+ * Where a tile's glow goes: the main spot somewhere along the tile's edge (any
+ * side, corners included), a softer second one on roughly the opposite side,
+ * and which of the club's two colours leads. Spots sit on the edge so the
+ * glow fades out before the middle, where the numbers are.
+ */
+export function randomGlow(random: () => number): Record<string, string> {
+  const between = (min: number, max: number) => min + random() * (max - min);
+  const pct = (n: number) => `${Math.round(n)}%`;
+  // A point on the edge: pick a side, then a place along it.
+  const side = Math.floor(random() * 4);
+  const along = between(-5, 105);
+  const out = between(-12, 2);
+  const [x, y] =
+    side === 0 ? [along, out] : side === 1 ? [100 - out, along] : side === 2 ? [along, 100 - out] : [out, along];
+  // The second spot: across the tile, nudged a little so it isn't a mirror.
+  const x2 = Math.min(110, Math.max(-10, 100 - x + between(-25, 25)));
+  const y2 = Math.min(110, Math.max(-10, 100 - y + between(-25, 25)));
+  const firstLeads = random() < 0.5;
+  return {
+    "--glow-x": pct(x),
+    "--glow-y": pct(y),
+    "--glow-w": `${between(11, 17).toFixed(1)}rem`,
+    "--glow-h": `${between(6.5, 9.5).toFixed(1)}rem`,
+    "--glow-x2": pct(x2),
+    "--glow-y2": pct(y2),
+    "--glow-w2": `${between(8, 12).toFixed(1)}rem`,
+    "--glow-h2": `${between(5, 8).toFixed(1)}rem`,
+    "--glow-k2": between(0.35, 0.7).toFixed(2),
+    "--glow-c1": firstLeads ? "var(--glow-1)" : "var(--glow-2)",
+    "--glow-c2": firstLeads ? "var(--glow-2)" : "var(--glow-1)",
+  };
+}

@@ -212,6 +212,36 @@ h3 {
   }
 }
 
+/*
+ * Hem's tiles: the glow lands somewhere new on every visit (TJ, 2026-12-28),
+ * so the light spot isn't always in the same top-right corner. The tile picks
+ * a spot along its edge, a size and which club colour leads (tile.tsx), and
+ * the glow fades in once placed (the transition is on the tile, tile.tsx), so
+ * it never jumps. Until then it is hidden.
+ */
+@property --glow-on {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@utility card-glow-random {
+  --glow-on: 0;
+  background-image:
+    radial-gradient(
+      var(--glow-w, 14rem) var(--glow-h, 8rem) at var(--glow-x, 100%) var(--glow-y, 0%),
+      color-mix(in srgb, var(--glow-c1, var(--glow-2)) calc(var(--glow-strength) * var(--glow-on)), transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      var(--glow-w2, 10rem) var(--glow-h2, 6rem) at var(--glow-x2, 0%) var(--glow-y2, 0%),
+      color-mix(in srgb, var(--glow-c2, var(--glow-1)) calc(var(--glow-strength) * var(--glow-k2, 0.6) * var(--glow-on)), transparent),
+      transparent 70%
+    );
+  &[data-glow] {
+    --glow-on: 1;
+  }
+}
+
 /* A smaller inner box (rows, list items, inputs grouped in a card). */
 @utility card-inset {
   border-radius: 0.875rem;
