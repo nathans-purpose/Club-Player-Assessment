@@ -5,10 +5,11 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type KeyboardEv
 /** The pitch column's width when nobody has dragged the divider (as before the divider). */
 export const PITCH_MIN = 296;
 /**
- * Where the bar starts for everyone who hasn't moved it: this share of the way
- * from the narrowest pitch to the biggest one the window allows (TJ's choice).
+ * Where the bar starts for everyone who hasn't moved it (TJ's choice, 2026-12-29):
+ * the pitch as big as the window's height allows with the bench still under it.
+ * On TJ's 1512 × 982 screen that is a column of about 400 px. A few pixels to spare.
  */
-const DEFAULT_SHARE = 1;
+const STANDARD_SLACK = 5;
 /** The table keeps at least this much, in rem: position, role, ability and player still fit. */
 const TABLE_MIN_REM = 33.5;
 /** The divider's own column, the same as the gap between tiles. */
@@ -73,7 +74,7 @@ export function usePitchWidth(container: RefObject<HTMLElement | null>) {
   const stackedCap = Math.max(0, Math.floor((bounds.height - RESERVED_STACKED) * PITCH_RATIO));
   const tallCap = Math.max(0, Math.floor((bounds.height - RESERVED_SIDE) * PITCH_RATIO));
   const max = Math.floor(Math.max(PITCH_MIN, Math.min(bounds.container - DIVIDER - TABLE_MIN_REM * bounds.rem, tallCap + SIDE + CARD_PADDING)));
-  const standard = Math.round(PITCH_MIN + DEFAULT_SHARE * (max - PITCH_MIN));
+  const standard = Math.min(max, Math.max(PITCH_MIN, stackedCap + CARD_PADDING + STANDARD_SLACK));
   const width = Math.min(Math.max(live ?? (saved || standard), PITCH_MIN), max);
   const stacked = Math.min(width - CARD_PADDING, stackedCap);
   const beside = Math.min(width - CARD_PADDING - SIDE, tallCap);
