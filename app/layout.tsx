@@ -6,6 +6,7 @@ import { LiquidGlassFilter, REFRACT_SCRIPT } from "@/components/liquid-glass-fil
 import Link from "next/link";
 import { RegiaLogo } from "@/components/brand";
 import { APP_NAME } from "@/lib/config";
+import { ERROR_CAPTURE_SCRIPT } from "@/lib/error-report";
 import { t } from "@/lib/i18n";
 import "./globals.css";
 
@@ -49,6 +50,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="sv" suppressHydrationWarning className={`${sora.variable} ${barlow.variable} ${geistMono.variable} ${archivo.variable} h-full antialiased`}>
       <head>
+        {/* First: notes errors on the page for Felanmälan, also those before the app has loaded. */}
+        <script dangerouslySetInnerHTML={{ __html: ERROR_CAPTURE_SCRIPT }} />
         {/* Light or dark before the first paint, from the choice stored on this device. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* The side menu kept open or folded to icons, from the choice stored on this device. */}

@@ -9,6 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
 import { canEditAssessment } from "@/lib/assessment/setup";
 import { MetalSymbol } from "@/components/metal-logo";
+import { ErrorReport } from "@/components/error-report/error-report";
 import { MenuIconPaths } from "@/components/menu-icon";
 import { loadAppliedTheme } from "@/lib/identity/data";
 import { arrangeMenu, withoutHidden } from "@/lib/navigation/layout";
@@ -58,7 +59,7 @@ export default function ClubLayout({ children, overlay, params }: LayoutProps<"/
                 <Menu params={params} top />
               </div>
             </Suspense>
-            <div className="flex min-w-0 items-center gap-3 lg:w-[4.25rem] lg:justify-center">
+            <div className="relative flex min-w-0 items-center gap-3 lg:w-[4.25rem] lg:justify-center">
               {/* Reads the URL and the user's role, so it streams in after the static shell. */}
               <Suspense fallback={null}>
                 <div className="lg:hidden max-sm:absolute max-sm:top-2.5 max-sm:left-3 max-sm:z-30">
@@ -68,9 +69,17 @@ export default function ClubLayout({ children, overlay, params }: LayoutProps<"/
               <Link href="/" aria-label="Regia" className="hidden min-h-11 items-center sm:inline-flex">
                 <MetalSymbol className="h-8 w-[2.1rem]" scale={1} speed={0.5} intro={false} />
               </Link>
+              {/* Felanmälan (TJ, 2026-12-29): small and faintly red, right of the logo. On a computer it hangs outside the logo's column, so the logo stays above the folded menu. */}
+              <Suspense fallback={null}>
+                <ClubErrorReport params={params} className="max-sm:hidden lg:absolute lg:left-[calc(100%-0.125rem)]" />
+              </Suspense>
             </div>
             {/* On a phone only the Spara / Ångra bar (fixed at the bottom) shows from here. */}
             <div className="flex min-w-0 items-center justify-end gap-1">
+              {/* On a phone there is no logo in the bar: Felanmälan sits first among the icons in the top right corner. */}
+              <Suspense fallback={null}>
+                <ClubErrorReport params={params} className="sm:hidden max-sm:absolute max-sm:top-2.5 max-sm:right-[6.75rem] max-sm:z-30 max-sm:size-11 max-sm:bg-surface/80 max-sm:shadow-sm max-sm:backdrop-blur" />
+              </Suspense>
               {/* Meddelanden and Notiser (TJ, 2026-12-28): icons left of the club's logo, opening as a layer over the page. */}
               <Suspense fallback={null}>
                 <TopIcons params={params} />
@@ -115,6 +124,11 @@ export default function ClubLayout({ children, overlay, params }: LayoutProps<"/
       </div>
     </TextEditProvider>
   );
+}
+
+async function ClubErrorReport({ params, className }: Pick<LayoutProps<"/klubb/[clubId]">, "params"> & { className?: string }) {
+  const { clubId } = await params;
+  return <ErrorReport clubId={clubId} className={className} />;
 }
 
 /** Meetings whose reminder goes to the member's role, for the pop-up before they start. */

@@ -115,6 +115,14 @@ export default function PrivacyPage() {
           )}
         </p>
       </LegalSection>
+      <LegalSection id="felanmalan" title={t("privacy.errorReports", "Felanmälan")}>
+        <p>
+          {t(
+            "privacy.errorReports.body",
+            "Den som skickar en felanmälan med den röda knappen bredvid loggan skickar sitt namn, sin förening, sidan hen var på, webbläsare och skärmstorlek, fel som sidan visade och det hen skriver. Den som tar en skärmbild ser och beskär den innan den skickas; den kan visa det som syntes på sidan, till exempel spelare. Bara de som driver Regia kan läsa felanmälningar, inte klubben. De används bara för att rätta fel och raderas när felet är åtgärdat, senast efter 12 månader.",
+          )}
+        </p>
+      </LegalSection>
       <LegalSection title={t("privacy.retention", "Hur länge")}>
         <p>
           {t(
