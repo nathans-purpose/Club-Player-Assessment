@@ -16,7 +16,7 @@ import {
 import type { Person } from "@/lib/messages/data";
 import type { Attachable } from "@/lib/messages/attachments";
 import type { AttachmentType } from "@/lib/messages/tokens";
-import { checkReach, markRead, sendMessage, setRequestDone, startThread, type ReachWarning } from "./actions";
+import { checkReach, latestMessageAt, markRead, sendMessage, setRequestDone, startThread, type ReachWarning } from "./actions";
 
 const primary =
   "inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink";
@@ -24,24 +24,39 @@ const quiet =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink";
 const field = "min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary-ink";
 
-/** Opening a conversation marks it read; the menu's number follows on the next page. */
-export function MarkRead({ clubId, threadId }: { clubId: string; threadId: string }) {
-  const router = useRouter();
+/**
+ * Opening a conversation marks it read; the menu's number follows. Only an
+ * unread one asks the server for the page again: that redraws everything
+ * behind the layer too, so it is kept for when something changed (TJ wanted
+ * smoother switches, 2026-12-29).
+ */
+export function MarkRead({ clubId, threadId, unread = true }: { clubId: string; threadId: string; unread?: boolean }) {
   useEffect(() => {
-    void markRead(clubId, threadId).then(() => router.refresh());
-  }, [clubId, threadId, router]);
+    if (!unread) return;
+    // A save: the page is fetched again by itself (lib/supabase/visited-pages.ts).
+    void markRead(clubId, threadId);
+  }, [clubId, threadId, unread]);
   return null;
 }
 
-/** While a conversation is open and on screen, new messages come in by themselves. */
-export function ThreadRefresh() {
+/**
+ * While a conversation is open and on screen, new messages come in by
+ * themselves. Given the newest time on screen, it first asks only whether
+ * anything newer has come (one small question) and fetches the page only then.
+ */
+export function ThreadRefresh({ clubId, lastAt }: { clubId?: string; lastAt?: string } = {}) {
   const router = useRouter();
   useEffect(() => {
-    const id = window.setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+    const id = window.setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      if (clubId && lastAt) {
+        const latest = await latestMessageAt(clubId);
+        if (!latest || latest <= lastAt) return;
+      }
+      router.refresh();
     }, 20000);
     return () => window.clearInterval(id);
-  }, [router]);
+  }, [router, clubId, lastAt]);
   return null;
 }
 

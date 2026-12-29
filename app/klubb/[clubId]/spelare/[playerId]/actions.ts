@@ -1,5 +1,6 @@
 "use server";
 
+import { keepVisitedPages } from "@/lib/supabase/visited-pages";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -101,7 +102,9 @@ async function persist(
 
 /** Autosave for drafts. */
 export async function saveDraft(clubId: string, playerId: string, input: unknown): Promise<SaveResult> {
-  return persist(clubId, playerId, input, false);
+  return keepVisitedPages(async () => {
+    return persist(clubId, playerId, input, false);
+  });
 }
 
 /** Submits (or resubmits) and continues to the thank-you screen. */

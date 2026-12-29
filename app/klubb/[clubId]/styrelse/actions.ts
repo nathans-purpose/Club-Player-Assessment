@@ -1,5 +1,6 @@
 "use server";
 
+import { keepVisitedPages } from "@/lib/supabase/visited-pages";
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -611,44 +612,52 @@ async function boardMeeting(clubId: string, meetingId: string) {
 }
 
 export async function saveLiveNotes(clubId: string, meetingId: string, itemId: string, notes: string): Promise<boolean> {
-  const context = await boardMeeting(clubId, meetingId);
-  if (!context || !uuid(itemId)) return false;
-  const value = notes.trim() ? notes.slice(0, 4000) : null;
-  const { error } = await context.supabase.from("board_agenda_items").update({ notes: value }).eq("id", itemId).eq("meeting_id", meetingId);
-  return !error;
+  return keepVisitedPages(async () => {
+    const context = await boardMeeting(clubId, meetingId);
+    if (!context || !uuid(itemId)) return false;
+    const value = notes.trim() ? notes.slice(0, 4000) : null;
+    const { error } = await context.supabase.from("board_agenda_items").update({ notes: value }).eq("id", itemId).eq("meeting_id", meetingId);
+    return !error;
+  });
 }
 
 export async function saveFreeNotes(clubId: string, meetingId: string, notes: string): Promise<boolean> {
-  const context = await boardMeeting(clubId, meetingId);
-  if (!context) return false;
-  const value = notes.trim() ? notes.slice(0, 20000) : null;
-  const { error } = await context.supabase.from("board_meetings").update({ free_notes: value }).eq("id", meetingId).eq("club_id", clubId);
-  return !error;
+  return keepVisitedPages(async () => {
+    const context = await boardMeeting(clubId, meetingId);
+    if (!context) return false;
+    const value = notes.trim() ? notes.slice(0, 20000) : null;
+    const { error } = await context.supabase.from("board_meetings").update({ free_notes: value }).eq("id", meetingId).eq("club_id", clubId);
+    return !error;
+  });
 }
 
 export async function setMinutesMode(clubId: string, meetingId: string, mode: "points" | "free"): Promise<boolean> {
-  const context = await boardMeeting(clubId, meetingId);
-  if (!context || (mode !== "points" && mode !== "free")) return false;
-  const { error } = await context.supabase.from("board_meetings").update({ minutes_mode: mode }).eq("id", meetingId).eq("club_id", clubId);
-  return !error;
+  return keepVisitedPages(async () => {
+    const context = await boardMeeting(clubId, meetingId);
+    if (!context || (mode !== "points" && mode !== "free")) return false;
+    const { error } = await context.supabase.from("board_meetings").update({ minutes_mode: mode }).eq("id", meetingId).eq("club_id", clubId);
+    return !error;
+  });
 }
 
 /** A point of the board's own, added before "Övriga frågor" and the closing points. */
 export async function addLivePoint(clubId: string, meetingId: string, title: string) {
-  const context = await boardMeeting(clubId, meetingId);
-  const name = title.trim().slice(0, 120);
-  if (!context || !name) return null;
-  const { data: items } = await context.supabase.from("board_agenda_items").select("position").eq("meeting_id", meetingId);
-  const below = (items ?? []).map((i) => i.position as number).filter((p) => p < 90);
-  const { data } = await context.supabase
-    .from("board_agenda_items")
-    .insert({ meeting_id: meetingId, title: name, position: Math.min(89, (below.length ? Math.max(...below) : 0) + 1) })
-    .select("id")
-    .single();
-  if (!data) return null;
-  // The whole agenda back, in order, so the page shows the point where it landed.
-  const { data: all } = await context.supabase.from("board_agenda_items").select("id, title").eq("meeting_id", meetingId).order("position").order("created_at");
-  return { id: data.id as string, order: (all ?? []).map((i) => ({ id: i.id as string, title: i.title as string })) };
+  return keepVisitedPages(async () => {
+    const context = await boardMeeting(clubId, meetingId);
+    const name = title.trim().slice(0, 120);
+    if (!context || !name) return null;
+    const { data: items } = await context.supabase.from("board_agenda_items").select("position").eq("meeting_id", meetingId);
+    const below = (items ?? []).map((i) => i.position as number).filter((p) => p < 90);
+    const { data } = await context.supabase
+      .from("board_agenda_items")
+      .insert({ meeting_id: meetingId, title: name, position: Math.min(89, (below.length ? Math.max(...below) : 0) + 1) })
+      .select("id")
+      .single();
+    if (!data) return null;
+    // The whole agenda back, in order, so the page shows the point where it landed.
+    const { data: all } = await context.supabase.from("board_agenda_items").select("id, title").eq("meeting_id", meetingId).order("position").order("created_at");
+    return { id: data.id as string, order: (all ?? []).map((i) => ({ id: i.id as string, title: i.title as string })) };
+  });
 }
 
 /** A decision taken at the meeting goes straight into Beslut, tied to the meeting and its point. */
@@ -657,30 +666,34 @@ export async function addLiveDecision(
   meetingId: string,
   input: { itemId: string | null; text: string; ownerId: string | null; dueOn: string | null; boardOnly: boolean },
 ) {
-  const context = await boardMeeting(clubId, meetingId);
-  const text = input.text.trim().slice(0, 300);
-  if (!context || !text) return null;
-  const { data } = await context.supabase
-    .from("board_decisions")
-    .insert({
-      club_id: clubId,
-      meeting_id: meetingId,
-      agenda_item_id: uuid(input.itemId),
-      text,
-      owner_id: uuid(input.ownerId),
-      due_on: input.dueOn && /^\d{4}-\d{2}-\d{2}$/.test(input.dueOn) ? input.dueOn : null,
-      board_only: input.boardOnly,
-    })
-    .select("id")
-    .single();
-  return data ? { id: data.id as string } : null;
+  return keepVisitedPages(async () => {
+    const context = await boardMeeting(clubId, meetingId);
+    const text = input.text.trim().slice(0, 300);
+    if (!context || !text) return null;
+    const { data } = await context.supabase
+      .from("board_decisions")
+      .insert({
+        club_id: clubId,
+        meeting_id: meetingId,
+        agenda_item_id: uuid(input.itemId),
+        text,
+        owner_id: uuid(input.ownerId),
+        due_on: input.dueOn && /^\d{4}-\d{2}-\d{2}$/.test(input.dueOn) ? input.dueOn : null,
+        board_only: input.boardOnly,
+      })
+      .select("id")
+      .single();
+    return data ? { id: data.id as string } : null;
+  });
 }
 
 export async function removeLiveDecision(clubId: string, meetingId: string, decisionId: string): Promise<boolean> {
-  const context = await boardMeeting(clubId, meetingId);
-  if (!context || !uuid(decisionId)) return false;
-  const { error } = await context.supabase.from("board_decisions").delete().eq("id", decisionId).eq("meeting_id", meetingId).eq("club_id", clubId);
-  return !error;
+  return keepVisitedPages(async () => {
+    const context = await boardMeeting(clubId, meetingId);
+    if (!context || !uuid(decisionId)) return false;
+    const { error } = await context.supabase.from("board_decisions").delete().eq("id", decisionId).eq("meeting_id", meetingId).eq("club_id", clubId);
+    return !error;
+  });
 }
 
 export type PolishResult =
@@ -689,28 +702,30 @@ export type PolishResult =
 
 /** Asks Claude for cleaned-up minutes. Nothing is saved here; the board reads it first. */
 export async function polishLiveMinutes(clubId: string, meetingId: string): Promise<PolishResult> {
-  const context = await boardMeeting(clubId, meetingId);
-  if (!context) return { ok: false, message: "Bara styrelsen kan skriva protokollet." };
-  const { supabase } = context;
-  const [{ data: items }, { data: meeting }, { data: decisions }] = await Promise.all([
-    supabase.from("board_agenda_items").select("id, title, notes").eq("meeting_id", meetingId).order("position").order("created_at"),
-    supabase.from("board_meetings").select("minutes_mode, free_notes").eq("id", meetingId).single(),
-    supabase.from("board_decisions").select("text").eq("meeting_id", meetingId),
-  ]);
-  const { polishMinutes, PolishNotConfiguredError } = await import("@/lib/board/polish");
-  try {
-    const result = await polishMinutes({
-      meetingTitle: context.meetingTitle,
-      points: (items ?? []).map((i) => ({ id: i.id as string, title: i.title as string, notes: (i.notes as string | null) ?? null })),
-      freeText: meeting?.minutes_mode === "free" ? ((meeting.free_notes as string | null) ?? null) : null,
-      decisions: (decisions ?? []).map((d) => d.text as string),
-    });
-    return { ok: true, points: result.points, decisions: result.decisions.map((d) => ({ pointId: d.point_id, text: d.text })) };
-  } catch (error) {
-    if (error instanceof PolishNotConfiguredError) return { ok: false, message: "Finskrivningen är inte påslagen på den här sidan ännu. Du kan skriva om texten själv nedan." };
-    console.error("polishLiveMinutes", error);
-    return { ok: false, message: "Det gick inte att finskriva just nu. Försök igen om en stund, eller skriv om texten själv nedan." };
-  }
+  return keepVisitedPages(async () => {
+    const context = await boardMeeting(clubId, meetingId);
+    if (!context) return { ok: false, message: "Bara styrelsen kan skriva protokollet." };
+    const { supabase } = context;
+    const [{ data: items }, { data: meeting }, { data: decisions }] = await Promise.all([
+      supabase.from("board_agenda_items").select("id, title, notes").eq("meeting_id", meetingId).order("position").order("created_at"),
+      supabase.from("board_meetings").select("minutes_mode, free_notes").eq("id", meetingId).single(),
+      supabase.from("board_decisions").select("text").eq("meeting_id", meetingId),
+    ]);
+    const { polishMinutes, PolishNotConfiguredError } = await import("@/lib/board/polish");
+    try {
+      const result = await polishMinutes({
+        meetingTitle: context.meetingTitle,
+        points: (items ?? []).map((i) => ({ id: i.id as string, title: i.title as string, notes: (i.notes as string | null) ?? null })),
+        freeText: meeting?.minutes_mode === "free" ? ((meeting.free_notes as string | null) ?? null) : null,
+        decisions: (decisions ?? []).map((d) => d.text as string),
+      });
+      return { ok: true, points: result.points, decisions: result.decisions.map((d) => ({ pointId: d.point_id, text: d.text })) };
+    } catch (error) {
+      if (error instanceof PolishNotConfiguredError) return { ok: false, message: "Finskrivningen är inte påslagen på den här sidan ännu. Du kan skriva om texten själv nedan." };
+      console.error("polishLiveMinutes", error);
+      return { ok: false, message: "Det gick inte att finskriva just nu. Försök igen om en stund, eller skriv om texten själv nedan." };
+    }
+  });
 }
 
 /** Saves the reviewed minutes: every point's notes, the free text, and whether the minutes are done. */

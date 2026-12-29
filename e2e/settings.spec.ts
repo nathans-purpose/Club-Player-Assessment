@@ -25,6 +25,8 @@ async function createClub(page: Page, project: string): Promise<string> {
 }
 
 test("an admin changes categories, positions and display options", async ({ page }, testInfo) => {
+  // Many saves in one test; each save now also fetches the page again (lib/supabase/visited-pages.ts).
+  test.setTimeout(60_000);
   const clubId = await createClub(page, testInfo.project.name);
   await page.goto(`/klubb/${clubId}/spelare`);
   await clickAccountLink(page, "Inställningar");

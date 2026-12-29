@@ -8,19 +8,40 @@ import { openClub, signIn } from "./helpers";
 
 const DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
 const WRITER: Record<string, string> = { mobile: "demo-ledare2@example.com", desktop: "demo-admin@example.com" };
-const ASKED = "demo-ledare3@example.com";
+const CLUB = "00000000-0000-4000-a000-000000000001";
 
 let db: Client;
 let matchId: string;
+// The one asked is a board member made for this run only. Changing a seeded
+// leader's role here changed their menu for the tests running beside this file.
+let ASKED: string;
+let NAME: string;
 
-test.beforeAll(async () => {
+test.beforeAll(async ({}, testInfo) => {
   db = new Client({ connectionString: DATABASE_URL });
   await db.connect();
-  // Demo Ledare Tre sits on the board: no Match in the menu, so a match can't be opened.
+  const project = testInfo.project.name;
+  ASKED = `styrelse-meddelande-${project}-${Date.now()}@example.com`;
+  NAME = `Styrelse ${project === "mobile" ? "Mobil" : "Dator"}`;
+  // Sits on the board: no Match in the menu, so a match can't be opened.
   await db.query(
-    `update club_members m set staff_role_id = (select id from staff_roles r where r.club_id = m.club_id and r.key = 'board')
-     where m.user_id = (select id from auth.users where email = $1)`,
-    [ASKED],
+    `with u as (
+       insert into auth.users (
+         instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+         raw_app_meta_data, raw_user_meta_data, confirmation_token, recovery_token,
+         email_change_token_new, email_change, created_at, updated_at
+       ) values (
+         '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+         $1, '', now(), '{"provider": "email", "providers": ["email"]}', jsonb_build_object('full_name', $2::text),
+         '', '', '', '', now(), now()
+       ) returning id
+     ), i as (
+       insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+       select id::text, id, jsonb_build_object('sub', id::text, 'email', $1::text), 'email', now(), now(), now() from u
+     )
+     insert into club_members (club_id, user_id, role, staff_role_id)
+     select $3, u.id, 'leader', (select r.id from staff_roles r where r.club_id = $3 and r.key = 'board') from u`,
+    [ASKED, NAME, CLUB],
   );
   matchId = (
     await db.query<{ id: string }>(
@@ -31,7 +52,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  await db.query("update club_members set staff_role_id = null where user_id = (select id from auth.users where email = $1)", [ASKED]);
+  await db.query("delete from club_members where club_id = $1 and user_id = (select id from auth.users where email = $2)", [CLUB, ASKED]);
   await db.query("delete from season_matches where id = $1", [matchId]);
   await db.end();
 });
@@ -42,7 +63,7 @@ test("a leader sends a match as a förfrågan, and the one asked marks it Klar",
   await openClub(page);
   const clubId = page.url().match(/\/klubb\/([0-9a-f-]+)/)![1];
   await page.goto(`/klubb/${clubId}/meddelanden?ny=1`);
-  await page.getByRole("button", { name: /Demo Ledare Tre/ }).click();
+  await page.getByRole("button", { name: new RegExp(NAME) }).click();
 
   // The match, from the paper clip.
   await page.getByTestId("attach-button").click();
@@ -50,7 +71,7 @@ test("a leader sends a match as a förfrågan, and the one asked marks it Klar",
   await picker.getByRole("button", { name: /Testlaget IF/ }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("attached")).toContainText("Testlaget IF");
-  await expect(page.getByTestId("reach-warning")).toContainText("Demo Ledare Tre kan inte öppna match");
+  await expect(page.getByTestId("reach-warning")).toContainText(`${NAME} kan inte öppna match`);
 
   // The förfrågan.
   const task = `Kolla motståndaren ${testInfo.project.name} ${Date.now()}`;
@@ -64,12 +85,12 @@ test("a leader sends a match as a förfrågan, and the one asked marks it Klar",
   const messages = page.getByTestId("thread-messages");
   const card = messages.getByTestId("message-request").last();
   await expect(card).toContainText(task);
-  await expect(card).toContainText("Förfrågan till Demo Ledare Tre");
+  await expect(card).toContainText(`Förfrågan till ${NAME}`);
   await expect(card).toContainText("Senast");
   await expect(messages.getByTestId("message-attachment").last()).toContainText("Testlaget IF");
   await expect(page.getByTestId("open-requests").first()).toContainText(task);
 
-  // Demo Ledare Tre sees it to do, can't open the match, and marks it Klar.
+  // The board member sees it to do, can't open the match, and marks it Klar.
   const other = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
   const asked = await other.newPage();
   await signIn(asked, ASKED);
@@ -87,7 +108,7 @@ test("a leader sends a match as a förfrågan, and the one asked marks it Klar",
   await other.close();
 
   await page.reload();
-  await expect(page.getByTestId("thread-messages").getByTestId("message-request").filter({ hasText: task })).toContainText("Klar · Demo Ledare Tre");
+  await expect(page.getByTestId("thread-messages").getByTestId("message-request").filter({ hasText: task })).toContainText(`Klar · ${NAME}`);
 });
 
 // TJ, 2026-12-29: "Skicka som bild" lets someone who can't open the match see
@@ -98,7 +119,7 @@ test("a match sent as a picture opens read-only for someone who can't open match
   await openClub(page);
   const clubId = page.url().match(/\/klubb\/([0-9a-f-]+)/)![1];
   await page.goto(`/klubb/${clubId}/meddelanden?ny=1`);
-  await page.getByRole("button", { name: /Demo Ledare Tre/ }).click();
+  await page.getByRole("button", { name: new RegExp(NAME) }).click();
   await page.getByTestId("attach-button").click();
   await page.getByTestId("attach-picker").getByRole("button", { name: /Testlaget IF/ }).click();
   await page.keyboard.press("Escape");

@@ -9,6 +9,9 @@ import { loadAreas, loadOwnEvaluation, requireSeason } from "@/lib/season/data";
 import { nextSeasonLabel } from "@/lib/season/summary";
 import { EvaluationForm } from "./evaluation-form";
 
+/** Saves itself while one writes, so it is never kept in the browser: coming back always shows the latest (lib/supabase/visited-pages.ts). */
+export const unstable_dynamicStaleTime = 0;
+
 export const metadata: Metadata = { title: `Min utvärdering – ${APP_NAME}` };
 
 // The leader's own evaluation of the season, filled in alone. Drafts are

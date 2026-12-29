@@ -1,5 +1,6 @@
 "use server";
 
+import { keepVisitedPages } from "@/lib/supabase/visited-pages";
 import { redirect } from "next/navigation";
 import { isUuid, loadClubContext } from "@/lib/assessment/data";
 import { DEFAULT_PHASES } from "@/lib/onboarding/defaults";
@@ -90,7 +91,9 @@ async function persistEvaluation(clubId: string, seasonId: string, input: unknow
 }
 
 export async function saveEvaluationDraft(clubId: string, seasonId: string, input: unknown): Promise<ActionResult> {
-  return persistEvaluation(clubId, seasonId, input, false);
+  return keepVisitedPages(async () => {
+    return persistEvaluation(clubId, seasonId, input, false);
+  });
 }
 
 export async function submitEvaluation(clubId: string, seasonId: string, input: unknown): Promise<ActionResult> {

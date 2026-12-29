@@ -297,8 +297,8 @@ export async function MessagesView({
           </>
         ) : open ? (
           <>
-            <MarkRead clubId={clubId} threadId={open.id} />
-            <ThreadRefresh />
+            <MarkRead clubId={clubId} threadId={open.id} unread={open.unread} />
+            <ThreadRefresh clubId={clubId} lastAt={threads.reduce((max, th) => (th.lastAt > max ? th.lastAt : max), open.lastAt)} />
             <div data-overlay-head className="flex items-center gap-2 border-b border-border px-3 py-2.5 max-sm:pl-14 sm:px-4">
               <Link
                 href={base}

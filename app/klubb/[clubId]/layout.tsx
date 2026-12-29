@@ -28,7 +28,7 @@ import { TeamSwitcher } from "./team-switcher";
 import { loadBoardAccess } from "@/lib/board/data";
 import { MeetingReminder, type ReminderMeeting } from "./meeting-reminder";
 import { ScrollMark } from "./scroll-mark";
-import { OverlayGate, RouteMemory } from "./overlay";
+import { LayerLink, OverlayGate, PendingLayer, RouteMemory } from "./overlay";
 
 export default function ClubLayout({ children, overlay, params }: LayoutProps<"/klubb/[clubId]">) {
   return (
@@ -117,6 +117,9 @@ export default function ClubLayout({ children, overlay, params }: LayoutProps<"/
         </Suspense>
         <Suspense fallback={null}>
           <RouteMemory />
+        </Suspense>
+        <Suspense fallback={null}>
+          <PendingLayer />
         </Suspense>
         <Suspense fallback={null}>
           <OverlayGate>{overlay}</OverlayGate>
@@ -340,9 +343,11 @@ async function TopIcons({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
   return (
     <div className="flex items-center gap-1 max-sm:absolute max-sm:top-2.5 max-sm:right-3 max-sm:z-30" data-testid="top-icons">
       {items.map((i) => (
-        <Link
+        <LayerLink
           key={i.key}
           href={i.href}
+          size={i.key === "notices" ? "small" : "large"}
+          label={i.label}
           scroll={false}
           aria-label={i.count ? `${i.label}, ${i.count} ${i.countLabel}` : i.label}
           title={i.label}
@@ -357,7 +362,7 @@ async function TopIcons({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params
               {i.count > 9 ? "9+" : i.count}
             </span>
           )}
-        </Link>
+        </LayerLink>
       ))}
     </div>
   );

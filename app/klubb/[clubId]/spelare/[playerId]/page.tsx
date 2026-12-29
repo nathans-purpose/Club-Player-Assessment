@@ -27,6 +27,9 @@ import { AssessmentForm, type IdeaRatings } from "./assessment-form";
 import { PlayerProfile } from "./profile";
 import { SkippedNotice } from "./skipped-notice";
 
+/** Saves itself while one writes, so it is never kept in the browser: coming back always shows the latest (lib/supabase/visited-pages.ts). */
+export const unstable_dynamicStaleTime = 0;
+
 export const metadata: Metadata = { title: `Spelarkort – ${APP_NAME}` };
 
 // Spelarkort, step 1: the leader's own assessment of one player.
