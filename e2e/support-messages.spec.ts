@@ -71,8 +71,13 @@ test("an administrator writes to a person, who answers until the case is closed"
   const list = user.getByTestId("regia-list");
   await list.getByRole("link", { name: /Om din felanmälan/ }).first().click();
   await expect(user.getByTestId("regia-messages")).toContainText("Vi har rättat Spara-knappen");
-  await user.getByTestId("regia-reply").fill("Ja, nu fungerar det. Tack!");
-  await user.getByRole("button", { name: "Skicka" }).click();
+  // Typed before the page has woken up, the text is lost: type until Skicka can be pressed.
+  const send = user.getByRole("button", { name: "Skicka", exact: true });
+  await expect(async () => {
+    await user.getByTestId("regia-reply").fill("Ja, nu fungerar det. Tack!");
+    await expect(send).toBeEnabled({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await send.click();
   await expect(user.getByTestId("regia-messages")).toContainText("Ja, nu fungerar det", { timeout: 15_000 });
   await snap(user, `${project}-2-anvandare-svarar`);
 
