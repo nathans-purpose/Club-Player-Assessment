@@ -80,7 +80,7 @@ export function StartSeasonWizard({
       data-testid="start-season"
       data-phone-full
     >
-      <div className="flex gap-2 max-sm:ml-13 max-sm:min-h-11 max-sm:items-center" aria-hidden>
+      <div className="flex gap-2 max-sm:mr-[5.75rem] max-sm:ml-13 max-sm:min-h-11 max-sm:items-center" aria-hidden>
         {[1, 2, 3].map((s) => (
           <span key={s} className={`h-1.5 flex-1 rounded-full ${s <= step ? "bg-primary" : "bg-surface-muted"}`} />
         ))}

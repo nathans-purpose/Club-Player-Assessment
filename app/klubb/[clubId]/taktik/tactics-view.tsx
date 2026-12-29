@@ -237,7 +237,7 @@ export function TacticsView({
       {/* The top bar: which tactic, its shape and mentality, and how well the eleven fit. */}
       {/* On a phone the card uses the whole width; only its first row makes room for the menu button. */}
       <section aria-label={copy.title} data-phone-full className="flex flex-col gap-2 card p-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-sm:pr-[5.5rem]">
           <h1 className="px-1 text-xl font-bold max-sm:ml-10">{copy.title}</h1>
           <label className="flex items-center gap-1">
             <span className="sr-only">{copy.tactic}</span>

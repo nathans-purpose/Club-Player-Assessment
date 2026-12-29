@@ -81,7 +81,7 @@ export async function MessagesView({
     "rounded-md bg-primary/12 px-1 font-semibold text-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary-ink";
 
   return (
-    <div className="grid gap-(--home-gap) max-lg:flex max-lg:min-h-0 max-lg:flex-1 max-lg:flex-col lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
+    <div data-phone-full={overlay ? undefined : true} className={`${overlay ? "" : "max-sm:[&_[data-overlay-head]]:pr-[6.5rem] max-sm:[&_[data-overlay-head]]:pl-16 "}grid gap-(--home-gap) max-lg:flex max-lg:min-h-0 max-lg:flex-1 max-lg:flex-col lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]`}>
       {/* The conversations. On a phone they give way to the open one. */}
       <section
         aria-labelledby="messages-title"
