@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AmbientBackground } from "@/components/ambient-background";
 import { ContactForm } from "@/components/landing/contact-form";
-import { FeatureShowcase } from "@/components/landing/feature-showcase";
+import { AreaShowcase } from "@/components/landing/area-showcase";
 import { MetalWordmark } from "@/components/metal-logo";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_NAME } from "@/lib/config";
@@ -11,7 +11,7 @@ import { t } from "@/lib/i18n";
 export const metadata: Metadata = {
   title: APP_NAME,
   description:
-    "Klubbens sportsliga arbete, samlat.",
+    "Planen och kontoret i samma verktyg: truppen, träningen, styrelsen och ekonomin.",
 };
 
 // The public start page. Signed-out visitors see it at "/" (lib/supabase/proxy.ts
@@ -23,19 +23,23 @@ export default function LandingPage() {
     <div className="relative flex flex-1 flex-col overflow-x-clip">
       {/* The same slow movement in the background as inside the app. */}
       <AmbientBackground />
-      <SiteHeader />
+      <SiteHeader plain reveal />
+      {/* Without JavaScript the menu never waits for a first move. */}
+      <noscript>
+        <style>{`.site-header[data-hidden]{opacity:1;transform:none;pointer-events:auto}`}</style>
+      </noscript>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6">
-        {/* The first screen: only the wordmark, the heading and a soft arrow
-            down to the app's parts (TJ, 2026-12-23). The window's height minus the top bar. */}
-        <section className="relative flex min-h-[calc(100svh-3.75rem)] flex-col items-center justify-center gap-6 pt-10 pb-28 [&>h1]:mt-4 text-center">
-          <MetalWordmark height={150} />
-          <h1 className="max-w-2xl text-3xl leading-[1.15] font-bold text-balance sm:text-4xl lg:text-5xl">
-            {t("landing.title", "Klubbens sportsliga arbete, samlat.")}
-          </h1>
+        {/* The first screen: the logo alone and a soft arrow down (TJ,
+            2026-12-29: no heading under it). The heading is for screen readers. */}
+        <section className="relative flex min-h-svh flex-col items-center justify-center pt-10 pb-28 text-center">
+          <h1 className="sr-only">{APP_NAME}</h1>
+          <div className="hero-fade">
+            <MetalWordmark height={150} />
+          </div>
           <a
             href="#funktioner"
-            aria-label={t("landing.scroll", "Visa delarna i appen")}
+            aria-label={t("landing.scroll", "Visa Planen och Kontoret")}
             className="scroll-hint absolute bottom-8 left-1/2 inline-flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
           >
             <svg
@@ -56,12 +60,12 @@ export default function LandingPage() {
         <section
           id="funktioner"
           aria-labelledby="features-heading"
-          className="flex scroll-mt-6 flex-col gap-8 pt-6 pb-20"
+          className="flex scroll-mt-20 flex-col gap-8 pt-6 pb-20"
         >
           <h2 id="features-heading" className="sr-only">
-            {t("landing.features.title", "Delarna i Regia")}
+            {t("landing.features.title", "Planen och Kontoret")}
           </h2>
-          <FeatureShowcase />
+          <AreaShowcase />
         </section>
 
         {/* Clubs come in by invitation for now (TJ, 2026-12-23): no "Skapa klubb",
@@ -69,7 +73,7 @@ export default function LandingPage() {
         <section
           id="kontakt"
           aria-labelledby="contact-heading"
-          className="grid scroll-mt-6 gap-8 border-t border-border py-16 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-x-12 lg:gap-y-8"
+          className="grid scroll-mt-20 gap-8 border-t border-border py-16 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-x-12 lg:gap-y-8"
         >
           <div className="flex max-w-md flex-col gap-3">
             <h2 id="contact-heading" className="text-2xl font-semibold sm:text-3xl">
