@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef } from "react";
 import { DeviceMockup } from "./device-mockup";
+import { SlideArrow, useRotation } from "./rotation";
 import { Shot } from "./shot";
 
 // The start page's show of the app, in two parts (TJ, 2026-12-29):
@@ -72,75 +73,10 @@ const AREAS: { id: string; label: string; views: View[] }[] = [
 const ALL = AREAS.flatMap((area, a) => area.views.map((view) => ({ ...view, area: a })));
 const FIRST = AREAS.map((_, a) => ALL.findIndex((v) => v.area === a));
 
-const VIEW_MS = 6000;
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-function Chevron({ dir }: { dir: "left" | "right" }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-7 w-7 sm:h-9 sm:w-9"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={dir === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
-    </svg>
-  );
-}
-
 export function AreaShowcase() {
-  const [index, setIndex] = useState(0);
-  // Bumped on every change, so the timer starts over after an arrow press.
-  const [run, setRun] = useState(0);
-  const [seen, setSeen] = useState(false);
-  const [resting, setResting] = useState(false);
-  const reducedMotion = useSyncExternalStore(
-    subscribeReducedMotion,
-    () => window.matchMedia(REDUCED_MOTION).matches,
-    () => false,
-  );
   const box = useRef<HTMLDivElement>(null);
-  const touch = useRef<number | null>(null);
+  const { index, go, restProps, swipeProps } = useRotation(ALL.length, box);
   const area = ALL[index].area;
-
-  // It starts when it scrolls into view, so Planen's first picture comes first.
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setSeen(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.4 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const running = seen && !resting && !reducedMotion;
-  useEffect(() => {
-    if (!running) return;
-    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % ALL.length), VIEW_MS);
-    return () => window.clearTimeout(timer);
-  }, [running, index, run]);
-
-  const go = (i: number) => {
-    setIndex((i + ALL.length) % ALL.length);
-    setRun((r) => r + 1);
-  };
 
   return (
     <div ref={box} className="flex flex-col items-center gap-6">
@@ -171,28 +107,14 @@ export function AreaShowcase() {
 
       <div
         className="relative w-full max-w-4xl"
-        onPointerEnter={(e) => e.pointerType === "mouse" && setResting(true)}
-        onPointerLeave={(e) => e.pointerType === "mouse" && setResting(false)}
-        onFocus={() => setResting(true)}
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setResting(false);
-        }}
+        {...restProps}
       >
         <div
           id="area-panel"
           role="tabpanel"
           aria-labelledby={`area-tab-${AREAS[area].id}`}
           aria-roledescription="bildspel"
-          onTouchStart={(e) => {
-            touch.current = e.touches[0].clientX;
-          }}
-          onTouchEnd={(e) => {
-            const start = touch.current;
-            touch.current = null;
-            if (start === null) return;
-            const dx = e.changedTouches[0].clientX - start;
-            if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
-          }}
+          {...swipeProps}
         >
           <DeviceMockup device="macbook">
             {ALL.map((v, i) => (
@@ -218,22 +140,8 @@ export function AreaShowcase() {
 
         {/* The faint arrows: beside the computer where there is room,
             over its edges on a phone. */}
-        <button
-          type="button"
-          onClick={() => go(index - 1)}
-          aria-label="Föregående bild"
-          className="area-arrow absolute top-[45%] left-0 flex h-14 w-11 -translate-y-1/2 items-center justify-center lg:-left-16"
-        >
-          <Chevron dir="left" />
-        </button>
-        <button
-          type="button"
-          onClick={() => go(index + 1)}
-          aria-label="Nästa bild"
-          className="area-arrow absolute top-[45%] right-0 flex h-14 w-11 -translate-y-1/2 items-center justify-center lg:-right-16"
-        >
-          <Chevron dir="right" />
-        </button>
+        <SlideArrow dir="left" onClick={() => go(index - 1)} className="left-0 lg:-left-16" />
+        <SlideArrow dir="right" onClick={() => go(index + 1)} className="right-0 lg:-right-16" />
       </div>
     </div>
   );
