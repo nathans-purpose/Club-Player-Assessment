@@ -89,3 +89,36 @@ test("a leader sends a match as a förfrågan, and the one asked marks it Klar",
   await page.reload();
   await expect(page.getByTestId("thread-messages").getByTestId("message-request").filter({ hasText: task })).toContainText("Klar · Demo Ledare Tre");
 });
+
+// TJ, 2026-12-29: "Skicka som bild" lets someone who can't open the match see
+// just that match, read-only, and nothing else.
+test("a match sent as a picture opens read-only for someone who can't open matches", async ({ page, browser }, testInfo) => {
+  test.setTimeout(120_000);
+  await signIn(page, WRITER[testInfo.project.name]);
+  await openClub(page);
+  const clubId = page.url().match(/\/klubb\/([0-9a-f-]+)/)![1];
+  await page.goto(`/klubb/${clubId}/meddelanden?ny=1`);
+  await page.getByRole("button", { name: /Demo Ledare Tre/ }).click();
+  await page.getByTestId("attach-button").click();
+  await page.getByTestId("attach-picker").getByRole("button", { name: /Testlaget IF/ }).click();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("send-as-image").check();
+  const note = `Som bild ${testInfo.project.name} ${Date.now()}`;
+  await page.getByTestId("message-input").fill(note);
+  await page.getByTestId("message-start").click();
+  await expect(page).toHaveURL(/meddelanden\?t=/);
+  const threadUrl = page.url().replace(/^https?:\/\/[^/]+/, "");
+
+  const other = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
+  const asked = await other.newPage();
+  await signIn(asked, ASKED);
+  await asked.goto(threadUrl);
+  const card = asked.getByTestId("thread-messages").getByTestId("message-snapshot").last();
+  await expect(card).toContainText("Skickad som bild");
+  await card.click();
+  const dialog = asked.getByTestId("snapshot-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Testlaget IF");
+  await expect(dialog.getByRole("link")).toHaveCount(0);
+  await other.close();
+});

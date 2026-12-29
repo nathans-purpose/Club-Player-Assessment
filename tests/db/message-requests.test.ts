@@ -132,4 +132,35 @@ describe("message requests", () => {
     // Someone outside the club learns nothing.
     expect(await reach(u.outsider, teamId)).toHaveLength(0);
   });
+
+  it("keeps a read-only copy that only the conversation reads, written only with one's own message", async () => {
+    const key = `match:${randomUUID()}`;
+    const insert = (userId: string, message: string) =>
+      asUser(db, userId, (q) =>
+        q("insert into message_snapshots (message_id, thread_id, attachment_key, data, created_by) values ($1, $2, $3, '{\"title\":\"Match\"}', $4)", [
+          message,
+          threadId,
+          key,
+          userId,
+        ]),
+      );
+    // Not with someone else's message.
+    await expect(insert(u.medical, messageId)).rejects.toThrow();
+    await asUser(
+      db,
+      u.coach,
+      (q) =>
+        q("insert into message_snapshots (message_id, thread_id, attachment_key, data, created_by) values ($1, $2, $3, '{\"title\":\"Match\"}', $4)", [
+          messageId,
+          threadId,
+          key,
+          u.coach,
+        ]),
+      { commit: true },
+    );
+    const seen = (userId: string) => asUser(db, userId, async (q) => (await q("select 1 from message_snapshots")).rowCount);
+    expect(await seen(u.medical)).toBe(1);
+    expect(await seen(u.board)).toBe(0);
+    expect(await seen(u.outsider)).toBe(0);
+  });
 });

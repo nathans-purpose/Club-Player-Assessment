@@ -257,6 +257,8 @@ export function Composer({
   const [attached, setAttached] = useState<string[]>([]);
   const [request, setRequest] = useState<RequestDraft | null>(null);
   const warnings = useReachWarnings(clubId, people.map((p) => p.id), attached);
+  const [asImage, setAsImage] = useState(false);
+  const snapshots = asImage ? [...new Set(warnings.flatMap((w) => w.keys))] : [];
   const toggle = (key: string) => setAttached((all) => (all.includes(key) ? all.filter((k) => k !== key) : [...all, key]));
   const [picked, setPicked] = useState<Picked[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -266,12 +268,13 @@ export function Composer({
     const req = requestPayload(request);
     if (request && typeof req === "string") return setError(req);
     start(async () => {
-      const r = await sendMessage(clubId, threadId, { body: text, picked, attachments: attached, request: req });
+      const r = await sendMessage(clubId, threadId, { body: text, picked, attachments: attached, request: req, snapshots });
       if (!r.ok) return setError(r.message);
       setText("");
       setPicked([]);
       setAttached([]);
       setRequest(null);
+      setAsImage(false);
       setError(null);
       router.refresh();
     });
@@ -291,7 +294,7 @@ export function Composer({
       )}
       {request && <RequestFields draft={request} onChange={setRequest} people={people} />}
       <AttachedChips attachables={attachables} chosen={attached} onRemove={toggle} />
-      <ReachNote warnings={warnings} />
+      <ReachNote warnings={warnings} asImage={asImage} onAsImage={setAsImage} />
       <div className="flex items-end gap-1.5">
         <MentionBox
           value={text}
@@ -353,6 +356,8 @@ export function NewThread({
   const toggle = (key: string) => setAttached((all) => (all.includes(key) ? all.filter((k) => k !== key) : [...all, key]));
   const [request, setRequest] = useState<RequestDraft | null>(null);
   const warnings = useReachWarnings(clubId, to, attached);
+  const [asImage, setAsImage] = useState(false);
+  const snapshots = asImage ? [...new Set(warnings.flatMap((w) => w.keys))] : [];
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const byId = new Map(people.map((p) => [p.id, p]));
@@ -370,7 +375,7 @@ export function NewThread({
     if (request && typeof req === "string") return setError(req);
     if (request && typeof req !== "string" && req && !to.includes(req.assignee)) return setError("Den du frågar måste vara med bland mottagarna.");
     start(async () => {
-      const r = await startThread(clubId, { recipients: to, subject, body: text, picked, attachments: attached, request: req });
+      const r = await startThread(clubId, { recipients: to, subject, body: text, picked, attachments: attached, request: req, snapshots });
       if (!r.ok) return setError(r.message);
       const next = `/klubb/${clubId}/meddelanden?t=${r.threadId}`;
       if (replace) router.replace(next, { scroll: false });
@@ -462,7 +467,7 @@ export function NewThread({
         )}
         {request && <RequestFields draft={request} onChange={setRequest} people={chosenPeople} />}
         <AttachedChips attachables={attachables} chosen={attached} onRemove={toggle} />
-        <ReachNote warnings={warnings} />
+        <ReachNote warnings={warnings} asImage={asImage} onAsImage={setAsImage} />
         <div className="flex items-end gap-1.5">
           <MentionBox
             value={text}
@@ -773,18 +778,35 @@ function useReachWarnings(clubId: string, recipients: string[], attached: string
 
 const lower = (s: string) => s.charAt(0).toLocaleLowerCase("sv") + s.slice(1);
 
-/** "Mia Med kan inte öppna matchen. Texten kommer fram ändå." */
-function ReachNote({ warnings }: { warnings: ReachWarning[] }) {
+/**
+ * "Mia Med kan inte öppna match." With "Skicka som bild" (TJ, 2026-12-29) they
+ * see just that thing, as it looks now, and nothing else in the app.
+ */
+function ReachNote({ warnings, asImage, onAsImage }: { warnings: ReachWarning[]; asImage: boolean; onAsImage: (on: boolean) => void }) {
   if (!warnings.length) return null;
   return (
-    <p role="status" className="mb-2 rounded-xl border border-accent/50 bg-accent/10 px-3 py-2 text-xs leading-snug" data-testid="reach-warning">
+    <div role="status" className="mb-2 rounded-xl border border-accent/50 bg-accent/10 px-3 py-2 text-xs leading-snug" data-testid="reach-warning">
       {warnings.map((w, i) => (
         <span key={i} className="block">
           <span className="font-semibold">{w.name}</span> kan inte öppna {w.items.map(lower).join(", ")}.
         </span>
       ))}
-      <span className="block text-muted">Texten kommer fram ändå, men bilagan visas grå för dem.</span>
-    </p>
+      <label className="mt-1.5 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg bg-surface/70 px-2.5 font-semibold">
+        <input
+          type="checkbox"
+          checked={asImage}
+          onChange={(e) => onAsImage(e.target.checked)}
+          className="size-5 shrink-0 accent-[var(--primary)]"
+          data-testid="send-as-image"
+        />
+        <span>
+          Skicka som bild
+          <span className="block font-normal text-muted">
+            {asImage ? "De ser just det här som det ser ut nu, inget annat i appen." : "Utan bild kommer texten fram, men bilagan visas grå för dem."}
+          </span>
+        </span>
+      </label>
+    </div>
   );
 }
 
