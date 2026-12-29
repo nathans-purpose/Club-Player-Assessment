@@ -114,18 +114,20 @@ test("a coach picks the lineup and draws a situation", async ({ page }, testInfo
   }
   const pitch = page.getByRole("group", { name: /Planen med startelvan/ }).first();
   const width = async () => (await pitch.boundingBox())?.width ?? 0;
+  // It starts at the standard size: as big as the height allows with the bench under it.
+  await expect.poll(width).toBeGreaterThan(260);
   const before = await width();
   await expect(page.getByRole("columnheader", { name: "Positioner" })).toBeVisible();
   await divider.focus();
   await page.keyboard.press("End");
-  await expect.poll(width).toBeGreaterThan(before + 100);
+  await expect.poll(width).toBeGreaterThan(before + 40);
   await expect(page.getByRole("columnheader", { name: "Positioner" })).toBeHidden();
   for (const name of ["Pos", "Roll", "Spelare"]) await expect(page.getByRole("columnheader", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: /Rollförmåga/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-  // The size is remembered; a double click goes back.
+  // The size is remembered; a double click goes back to the standard size.
   await page.reload();
-  await expect.poll(width).toBeGreaterThan(before + 100);
+  await expect.poll(width).toBeGreaterThan(before + 40);
   await divider.dblclick();
   await expect.poll(width).toBeLessThan(before + 5);
 });

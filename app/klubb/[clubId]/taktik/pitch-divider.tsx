@@ -4,6 +4,12 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type KeyboardEv
 
 /** The pitch column's width when nobody has dragged the divider (as before the divider). */
 export const PITCH_MIN = 296;
+/**
+ * Where the bar starts for everyone who hasn't moved it (TJ's choice, 2026-12-29):
+ * the pitch as big as the window's height allows with the bench still under it.
+ * On TJ's 1512 × 982 screen that is a column of about 400 px. A few pixels to spare.
+ */
+const STANDARD_SLACK = 5;
 /** The table keeps at least this much, in rem: position, role, ability and player still fit. */
 const TABLE_MIN_REM = 33.5;
 /** The divider's own column, the same as the gap between tiles. */
@@ -27,7 +33,8 @@ function subscribe(onChange: () => void) {
     window.removeEventListener("storage", onChange);
   };
 }
-const savedWidth = () => Number(window.localStorage.getItem(KEY)) || PITCH_MIN;
+/** The width this browser chose, or 0 when it hasn't moved the bar. */
+const savedWidth = () => Number(window.localStorage.getItem(KEY)) || 0;
 
 /** Pitch width over height (68 × 100 m, standing). */
 const PITCH_RATIO = 0.68;
@@ -38,11 +45,10 @@ const PITCH_RATIO = 0.68;
  * the table gets narrower than its four main columns. Remembered per browser.
  */
 export function usePitchWidth(container: RefObject<HTMLElement | null>) {
-  const saved = useSyncExternalStore(subscribe, savedWidth, () => PITCH_MIN);
+  const saved = useSyncExternalStore(subscribe, savedWidth, () => 0);
   // While the divider is being dragged; saved when it is let go.
   const [live, setLive] = useState<number | null>(null);
   const [bounds, setBounds] = useState({ container: 0, height: 0, rem: 16 });
-  const stored = live ?? saved;
 
   useEffect(() => {
     const el = container.current;
@@ -68,7 +74,8 @@ export function usePitchWidth(container: RefObject<HTMLElement | null>) {
   const stackedCap = Math.max(0, Math.floor((bounds.height - RESERVED_STACKED) * PITCH_RATIO));
   const tallCap = Math.max(0, Math.floor((bounds.height - RESERVED_SIDE) * PITCH_RATIO));
   const max = Math.floor(Math.max(PITCH_MIN, Math.min(bounds.container - DIVIDER - TABLE_MIN_REM * bounds.rem, tallCap + SIDE + CARD_PADDING)));
-  const width = Math.min(Math.max(stored, PITCH_MIN), max);
+  const standard = Math.min(max, Math.max(PITCH_MIN, stackedCap + CARD_PADDING + STANDARD_SLACK));
+  const width = Math.min(Math.max(live ?? (saved || standard), PITCH_MIN), max);
   const stacked = Math.min(width - CARD_PADDING, stackedCap);
   const beside = Math.min(width - CARD_PADDING - SIDE, tallCap);
   const side = width > PITCH_MIN && beside > stacked;
@@ -77,6 +84,12 @@ export function usePitchWidth(container: RefObject<HTMLElement | null>) {
     const value = Math.round(Math.max(PITCH_MIN, next));
     if (!save) return setLive(value);
     window.localStorage.setItem(KEY, String(value));
+    window.dispatchEvent(new Event(CHANGED));
+    setLive(null);
+  }, []);
+  /** Back to the standard width (and it follows the window again). */
+  const reset = useCallback(() => {
+    window.localStorage.removeItem(KEY);
     window.dispatchEvent(new Event(CHANGED));
     setLive(null);
   }, []);
@@ -89,6 +102,8 @@ export function usePitchWidth(container: RefObject<HTMLElement | null>) {
     /** The bench (and hints) sit beside the pitch instead of under it. */
     side,
     widened: width > PITCH_MIN,
+    standard,
+    reset,
     canResize: max > PITCH_MIN,
     set,
   };
@@ -96,18 +111,20 @@ export function usePitchWidth(container: RefObject<HTMLElement | null>) {
 
 /**
  * The bar between the pitch and the table: drag it (mouse, finger or pen) or use
- * the arrow keys. A double click goes back to the narrow pitch.
+ * the arrow keys. A double click goes back to the standard size.
  */
 export function PitchDivider({
   width,
   max,
   label,
   onChange,
+  onReset,
 }: {
   width: number;
   max: number;
   label: string;
   onChange: (width: number, save?: boolean) => void;
+  onReset: () => void;
 }) {
   const [dragging, setDragging] = useState(false);
 
@@ -160,7 +177,7 @@ export function PitchDivider({
       tabIndex={0}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
-      onDoubleClick={() => onChange(PITCH_MIN)}
+      onDoubleClick={onReset}
       data-testid="pitch-divider"
       className="group/divider relative hidden cursor-col-resize touch-none justify-center outline-none lg:flex"
     >

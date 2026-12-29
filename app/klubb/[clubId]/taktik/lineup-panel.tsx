@@ -407,7 +407,7 @@ export function LineupPanel({
         {!side && sideParts}
       </section>
 
-      {resizable && <PitchDivider width={split.width} max={split.max} label={copy.resizePitch} onChange={split.set} />}
+      {resizable && <PitchDivider width={split.width} max={split.max} label={copy.resizePitch} onChange={split.set} onReset={split.reset} />}
 
       {/* The table: one row per place, then the bench. Columns beyond position, role,
           ability and player give way as the table gets narrower (container width). */}
