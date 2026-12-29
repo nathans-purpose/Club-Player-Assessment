@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo, Barlow, Geist_Mono, Sora } from "next/font/google";
-import { MENU_SCRIPT } from "@/components/side-rail";
-import { THEME_SCRIPT } from "@/components/theme-toggle";
+import { MENU_SCRIPT, THEME_SCRIPT } from "@/lib/boot-scripts";
 import { LiquidGlassFilter, REFRACT_SCRIPT } from "@/components/liquid-glass-filter";
 import Link from "next/link";
 import { RegiaLogo } from "@/components/brand";
