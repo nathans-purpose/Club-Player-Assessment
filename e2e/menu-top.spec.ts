@@ -40,7 +40,7 @@ test("the menu can sit as icons at the top, with its pages folding down on hover
   const list = top.locator('[data-top-item="squad"] .top-menu-drop');
   await expect(list).toBeHidden();
 
-  // Hover: the name and the pages fold down, and stay while the mouse moves down to them.
+  // Hover: the pages fold down, and stay while the mouse moves down to them.
   await trupp.hover();
   await expect(list).toBeVisible();
   const sub = list.getByRole("link").nth(1);
@@ -49,6 +49,16 @@ test("the menu can sit as icons at the top, with its pages folding down on hover
   await page.mouse.move(iconBox.x + iconBox.width / 2, iconBox.y + iconBox.height + 4, { steps: 3 });
   await page.mouse.move(subBox.x + subBox.width / 2, subBox.y + subBox.height / 2, { steps: 5 });
   await expect(list).toBeVisible();
+
+  // Only the pages fold down, not the item's own name (TJ, 2026-12-29).
+  await expect(list.getByText("Trupp", { exact: true })).toHaveCount(0);
+  await expect(list.getByRole("link").first()).toHaveText("Truppen");
+
+  // Hem has no pages under it, so hovering it opens no list.
+  const hem = top.locator('[data-top-item="home"]');
+  await hem.locator("> a").hover();
+  await expect(list).toBeHidden();
+  await expect(hem.locator(".top-menu-drop")).toHaveCount(0);
 
   // Leaving the menu folds it away: only the icons are left.
   await page.mouse.move(width / 2, 600, { steps: 3 });
