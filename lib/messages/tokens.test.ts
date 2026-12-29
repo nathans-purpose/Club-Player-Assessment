@@ -89,3 +89,22 @@ describe("attachments", () => {
     expect(parseAttachmentKey("plan:../x")).toBeNull();
   });
 });
+
+describe("förfrågan and the new attachments (TJ, 2026-12-29)", () => {
+  const id = "55555555-5555-4555-8555-555555555555";
+  it("reads a request and a match, an assessment and an opponent report", () => {
+    const body = `?[Bedöm Adam före fredag](req:${id})\nKolla\n![Solna FC – AIK](match:${id})\n![Adam Berg](assessment:${id})\n![IFK](opponent:${id})`;
+    const segs = parseBody(body);
+    expect(segs[0]).toEqual({ kind: "request", id, task: "Bedöm Adam före fredag" });
+    expect(segs.filter((s) => s.kind === "attachment").map((s) => (s.kind === "attachment" ? s.type : null))).toEqual(["match", "assessment", "opponent"]);
+    expect(plainText(body)).toContain("Förfrågan: Bedöm Adam före fredag");
+  });
+  it("parses the new kinds from an address, never with a situation", () => {
+    expect(parseAttachmentKey(`match:${id}`)).toEqual({ type: "match", id, sub: null });
+    expect(parseAttachmentKey(`opponent:${id}/x`)).toBeNull();
+    expect(parseAttachmentKey(`secret:${id}`)).toBeNull();
+  });
+  it("doesn't let a writer type their own request or attachment", () => {
+    expect(encodeBody(`?[Fejk](req:${id}) ![X](match:${id})`, [], [], [])).toBe("Fejk X");
+  });
+});

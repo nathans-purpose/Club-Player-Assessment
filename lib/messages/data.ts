@@ -3,6 +3,8 @@ import type { ClubContext } from "@/lib/assessment/data";
 import { t } from "@/lib/i18n";
 import { mentionPages, type MentionPage, type MentionPlayer } from "./tokens";
 import type { MenuItem } from "@/lib/navigation/menu";
+import { staffAccess } from "@/lib/staff-tabs/access";
+import { personReach, type Reach } from "./access";
 
 type Supabase = ClubContext["supabase"];
 
@@ -136,4 +138,75 @@ export async function unreadCount(supabase: Supabase, clubId: string, userId: st
     const me = ((r.message_thread_members ?? []) as { last_read_at: string }[])[0];
     return me && (r.last_message_at as string) > me.last_read_at;
   }).length;
+}
+
+/** What the signed-in member may open from a message: the parts of their own menu. */
+export function readerReach(
+  nav: { menu: { main: MenuItem[]; more: MenuItem[] }; areas: readonly string[]; isAdmin: boolean } | null | undefined,
+  hasTeam: boolean,
+): Reach {
+  const items = new Set<MenuItem>([...(nav?.menu.main ?? []), ...(nav?.menu.more ?? [])]);
+  const access = staffAccess((nav?.areas ?? []) as Parameters<typeof staffAccess>[0], nav?.isAdmin ?? false);
+  return { items, opponents: hasTeam && access.opponents };
+}
+
+/** Each given person's reach on the team on screen, from their roles; people outside the club are left out. */
+export async function loadPeopleReach(context: ClubContext, userIds: string[]): Promise<Map<string, Reach>> {
+  const out = new Map<string, Reach>();
+  if (!userIds.length || !context.team) return out;
+  const { data } = await context.supabase.rpc("message_people_reach", {
+    p_club_id: context.club.id,
+    p_team_id: context.team.id,
+    p_user_ids: userIds,
+  });
+  for (const r of (data ?? []) as { user_id: string; is_admin: boolean; areas: string[] | null; reaches_team: boolean }[]) {
+    out.set(r.user_id, personReach({ isAdmin: r.is_admin, areas: r.areas ?? [], reachesTeam: r.reaches_team, features: context.club.features }));
+  }
+  return out;
+}
+
+export type Request = {
+  id: string;
+  threadId: string;
+  assigneeId: string | null;
+  task: string;
+  dueOn: string | null;
+  createdBy: string | null;
+  doneAt: string | null;
+  doneBy: string | null;
+};
+
+const REQUEST_SELECT = "id, thread_id, assignee_id, task, due_on, created_by, done_at, done_by";
+const toRequest = (r: Record<string, unknown>): Request => ({
+  id: r.id as string,
+  threadId: r.thread_id as string,
+  assigneeId: (r.assignee_id as string | null) ?? null,
+  task: r.task as string,
+  dueOn: (r.due_on as string | null) ?? null,
+  createdBy: (r.created_by as string | null) ?? null,
+  doneAt: (r.done_at as string | null) ?? null,
+  doneBy: (r.done_by as string | null) ?? null,
+});
+
+/** The förfrågningar in one conversation. */
+export async function loadThreadRequests(supabase: Supabase, threadId: string): Promise<Request[]> {
+  const { data } = await supabase.from("message_requests").select(REQUEST_SELECT).eq("thread_id", threadId).order("created_at");
+  return (data ?? []).map(toRequest);
+}
+
+/** Open förfrågningar in the club that the member is asked to do, or has asked someone else to do; nearest date first. */
+export async function loadOpenRequests(supabase: Supabase, clubId: string, userId: string): Promise<{ toDo: Request[]; waiting: Request[] }> {
+  const { data } = await supabase
+    .from("message_requests")
+    .select(`${REQUEST_SELECT}, message_threads!inner(club_id)`)
+    .eq("message_threads.club_id", clubId)
+    .is("done_at", null)
+    .or(`assignee_id.eq.${userId},created_by.eq.${userId}`)
+    .order("due_on", { nullsFirst: false })
+    .limit(100);
+  const rows = (data ?? []).map(toRequest);
+  return {
+    toDo: rows.filter((r) => r.assigneeId === userId),
+    waiting: rows.filter((r) => r.createdBy === userId && r.assigneeId !== userId),
+  };
 }

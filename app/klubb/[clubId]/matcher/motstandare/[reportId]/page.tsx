@@ -11,6 +11,7 @@ import { requireStaffTab } from "@/lib/staff-tabs/data";
 import { loadReportSide } from "@/lib/staff-tabs/report-view";
 import { card } from "../../../spelide/ui";
 import { ReportView } from "./report-view";
+import { SendInMessage } from "../../../meddelanden/send-link";
 
 export const metadata: Metadata = { title: `Motståndarrapport – ${APP_NAME}` };
 
@@ -40,5 +41,12 @@ async function Report({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/motsta
   const linked = report.head.matchId
     ? (await context.supabase.from("season_matches").select("id, round").eq("id", report.head.matchId).maybeSingle()).data
     : null;
-  return <ReportView clubId={clubId} head={report.head} events={report.events} linked={linked} sendHref={sendHref} />;
+  return (
+    <>
+      <div className="-mb-3 flex justify-end">
+        <SendInMessage clubId={clubId} attach={`opponent:${reportId}`} />
+      </div>
+      <ReportView clubId={clubId} head={report.head} events={report.events} linked={linked} sendHref={sendHref} />
+    </>
+  );
 }

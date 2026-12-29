@@ -34,6 +34,7 @@ import { averageScores, fitScore, playerGroups, profileAttributes } from "@/lib/
 import { POSITION_CODES, POSITION_LABELS, POSITION_LEVEL_LABELS, type PositionCode } from "@/lib/positions";
 import { playerAttendance, sessionsInPhase } from "@/lib/staff-tabs/fitness";
 import { loadSeasonTraining } from "@/lib/staff-tabs/season-training";
+import { SendInMessage } from "../../../meddelanden/send-link";
 
 export const metadata: Metadata = { title: `Samlad bedömning – ${APP_NAME}` };
 
@@ -151,6 +152,9 @@ async function Combined({ params }: Pick<PageProps<"/klubb/[clubId]/spelare/[pla
           <Link href={cardHref} className="inline-flex min-h-11 items-center text-sm underline">
             {t("combined.yourAssessment", "Din bedömning")}
           </Link>
+          <span className="ml-auto">
+            <SendInMessage clubId={clubId} attach={`assessment:${playerId}`} />
+          </span>
         </div>
         <EditableText as="p" className="text-sm text-muted" {...te("combined.kicker", "Samlad bedömning")} />
         <h1 className="text-2xl font-bold">

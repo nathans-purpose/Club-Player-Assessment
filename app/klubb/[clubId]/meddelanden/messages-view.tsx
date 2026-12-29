@@ -2,10 +2,21 @@ import Link from "next/link";
 import { requireClubMember } from "@/lib/assessment/data";
 import { t } from "@/lib/i18n";
 import { loadAttachables, loadAttachmentViews } from "@/lib/messages/attachments";
-import { loadMentionPages, loadMentionPlayers, loadMessages, loadPeople, loadThreads } from "@/lib/messages/data";
+import {
+  loadMentionPages,
+  loadMentionPlayers,
+  loadMessages,
+  loadOpenRequests,
+  loadPeople,
+  loadThreadRequests,
+  loadThreads,
+  readerReach,
+  type Request,
+} from "@/lib/messages/data";
+import { ATTACHMENT_KIND_LABEL, canOpenAttachment } from "@/lib/messages/access";
 import { attachmentKey, parseAttachmentKey, parseBody, plainText, type AttachmentRef } from "@/lib/messages/tokens";
 import { loadClubNav } from "@/lib/navigation/data";
-import { AttachmentIcon, Composer, MarkRead, NewThread, ThreadRefresh } from "./composer";
+import { AttachmentIcon, Composer, MarkRead, NewThread, RequestDoneButton, ThreadRefresh } from "./composer";
 
 // Meddelanden (TJ, 2026-12-28): conversations between the club's staff. A
 // message can name a player with @ (pressing the name opens the player's
@@ -47,21 +58,24 @@ export async function MessagesView({
   const { supabase, userId } = context;
   const [nav, people, players] = await Promise.all([loadClubNav(clubId), loadPeople(supabase, clubId), loadMentionPlayers(context)]);
   const pages = loadMentionPages(nav?.menu);
-  const menuItems = [...(nav?.menu.main ?? []), ...(nav?.menu.more ?? [])];
-  const threads = await loadThreads(supabase, clubId, userId, people);
+  const reach = readerReach(nav, Boolean(context.team));
+  const [threads, openRequests] = await Promise.all([loadThreads(supabase, clubId, userId, people), loadOpenRequests(supabase, clubId, userId)]);
   const now = new Date();
 
   const wanted = typeof query.t === "string" && UUID.test(query.t) ? query.t.toLowerCase() : null;
   const open = wanted ? (threads.find((th) => th.id === wanted) ?? null) : null;
   const writing = !open && (query.ny === "1" || threads.length === 0);
   const to = typeof query.till === "string" && UUID.test(query.till) ? query.till.toLowerCase() : null;
-  const [messages, attachables] = await Promise.all([
+  const [messages, attachables, requests] = await Promise.all([
     open ? loadMessages(supabase, open.id) : Promise.resolve([]),
-    open || writing ? loadAttachables(context, menuItems) : Promise.resolve([]),
+    open || writing ? loadAttachables(context, reach) : Promise.resolve([]),
+    open ? loadThreadRequests(supabase, open.id) : Promise.resolve([] as Request[]),
   ]);
+  const requestById = new Map(requests.map((r) => [r.id, r]));
+  const today = dayKey.format(now);
   // What the messages on screen send along, as the reader may see it now.
   const refs: AttachmentRef[] = messages.flatMap((m) => parseBody(m.body).flatMap((s) => (s.kind === "attachment" ? [s] : [])));
-  const attachmentViews = await loadAttachmentViews(context, refs);
+  const attachmentViews = await loadAttachmentViews(context, refs, reach);
   const bifoga = (Array.isArray(query.bifoga) ? query.bifoga : query.bifoga ? [query.bifoga] : [])
     .flatMap((k) => {
       const ref = parseAttachmentKey(k);
@@ -103,6 +117,15 @@ export async function MessagesView({
             {t("messages.new", "Nytt")}
           </Link>
         </div>
+        <OpenRequests
+          toDo={openRequests.toDo}
+          waiting={openRequests.waiting}
+          names={new Map(people.map((p) => [p.id, p.name]))}
+          base={base}
+          overlay={overlay}
+          today={today}
+          current={open?.id ?? null}
+        />
         {threads.length ? (
           <ul className="min-h-0 flex-1 overflow-y-auto" data-testid="messages-list">
             {threads.map((th) => {
@@ -204,8 +227,26 @@ export async function MessagesView({
                           ) : (
                             <span key={k} className="font-semibold">@{s.name}</span>
                           )
+                        ) : s.kind === "request" ? (
+                          <RequestCard
+                            key={k}
+                            clubId={clubId}
+                            task={s.task}
+                            request={requestById.get(s.id)}
+                            names={names}
+                            userId={userId}
+                            mine={mine}
+                            today={today}
+                          />
                         ) : s.kind === "attachment" ? (
-                          <AttachmentCard key={k} clubId={clubId} attachment={s} view={attachmentViews.get(attachmentKey(s))} mine={mine} />
+                          <AttachmentCard
+                            key={k}
+                            clubId={clubId}
+                            attachment={s}
+                            view={attachmentViews.get(attachmentKey(s))}
+                            roleMay={canOpenAttachment(s.type, reach)}
+                            mine={mine}
+                          />
                         ) : myPages.has(s.path) ? (
                           <Link key={k} href={`/klubb/${clubId}/${s.path}`} className={linkClass} data-testid="mention-page">
                             #{s.label}
@@ -222,7 +263,14 @@ export async function MessagesView({
                 );
               })}
             </ol>
-            <Composer clubId={clubId} threadId={open.id} players={players} pages={pages} attachables={attachables} />
+            <Composer
+              clubId={clubId}
+              threadId={open.id}
+              players={players}
+              pages={pages}
+              attachables={attachables}
+              people={open.people.filter((p) => people.some((q) => q.id === p.id))}
+            />
           </>
         ) : writing ? (
           <NewThread
@@ -249,14 +297,17 @@ function AttachmentCard({
   clubId,
   attachment,
   view,
+  roleMay,
   mine,
 }: {
   clubId: string;
   attachment: AttachmentRef & { label: string };
   view: { label: string; detail: string } | undefined;
+  /** Whether the reader's roles open this kind at all. */
+  roleMay: boolean;
   mine: boolean;
 }) {
-  const kind = attachment.type === "plan" ? "Träningsplan" : attachment.sub ? "Taktiktavla" : "Taktik";
+  const kind = attachment.type === "tactic" && attachment.sub ? "Taktiktavla" : ATTACHMENT_KIND_LABEL[attachment.type];
   const inner = (
     <>
       <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${mine ? "bg-white/15" : "bg-primary/12 text-primary-ink"}`}>
@@ -266,7 +317,7 @@ function AttachmentCard({
         <span className={`block text-[0.6875rem] font-semibold tracking-wide uppercase ${mine ? "opacity-80" : "text-muted"}`}>{kind}</span>
         <span className="block truncate font-semibold first-letter:uppercase">{view?.label ?? attachment.label}</span>
         <span className={`block truncate text-xs ${mine ? "opacity-80" : "text-muted"}`}>
-          {view?.detail ?? "Finns inte längre, eller hör till ett lag du inte når"}
+          {view?.detail ?? (roleMay ? "Finns inte längre, eller hör till ett lag du inte når" : "Din roll kan inte öppna det här")}
         </span>
       </span>
       {view && <span aria-hidden className="text-lg">›</span>}
@@ -276,7 +327,7 @@ function AttachmentCard({
     mine ? "border-white/25 bg-white/10" : "border-border bg-surface"
   }`;
   if (!view) return <span className={`${box} opacity-60`}>{inner}</span>;
-  const kindPath = attachment.type === "plan" ? "plan" : "taktik";
+  const kindPath = { plan: "plan", tactic: "taktik", match: "match", assessment: "bedomning", opponent: "motstandare" }[attachment.type];
   const href = `/klubb/${clubId}/meddelanden/oppna/${kindPath}/${attachment.id}${attachment.sub ? `?s=${encodeURIComponent(attachment.sub)}` : ""}`;
   return (
     // Through the router, not a plain link: the conversation refreshes itself, and a refresh cut off by a
@@ -284,5 +335,137 @@ function AttachmentCard({
     <Link href={href} prefetch={false} className={`${box} hover:brightness-105 focus-visible:outline-2 focus-visible:outline-primary-ink`} data-testid="message-attachment">
       {inner}
     </Link>
+  );
+}
+
+const dueFormat = new Intl.DateTimeFormat("sv-SE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+/** "fre 2 jan" */
+const dueLabel = (d: string) => dueFormat.format(new Date(`${d}T12:00:00Z`)).replace(/\./g, "");
+
+const CheckIcon = ({ className = "size-5" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={`${className} shrink-0`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+    <path d="M8 12.5l2.7 2.7L16.5 9" />
+  </svg>
+);
+
+/**
+ * A förfrågan in the conversation (TJ, 2026-12-29): who is asked, what, by
+ * when, and a Klar button for the one asked (the one asking can also mark it).
+ */
+function RequestCard({
+  clubId,
+  task,
+  request,
+  names,
+  userId,
+  mine,
+  today,
+}: {
+  clubId: string;
+  task: string;
+  request: Request | undefined;
+  names: Map<string, string>;
+  userId: string;
+  mine: boolean;
+  today: string;
+}) {
+  const who = request?.assigneeId ? (request.assigneeId === userId ? "dig" : (names.get(request.assigneeId) ?? "Tidigare ledare")) : null;
+  const done = Boolean(request?.doneAt);
+  const late = Boolean(request && !done && request.dueOn && request.dueOn < today);
+  const canMark = Boolean(request && (request.assigneeId === userId || request.createdBy === userId));
+  return (
+    <span
+      className={`my-1 flex w-80 max-w-full flex-col gap-1.5 rounded-xl border p-2.5 text-left whitespace-normal ${
+        mine ? "border-white/25 bg-white/10" : "border-border bg-surface"
+      }`}
+      data-testid="message-request"
+      data-done={done ? "true" : "false"}
+    >
+      <span className="flex items-start gap-2.5">
+        <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${done ? "bg-scale-high/25 text-scale-high" : mine ? "bg-white/15" : "bg-primary/12 text-primary-ink"}`}>
+          <CheckIcon />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={`block text-[0.6875rem] font-semibold tracking-wide uppercase ${mine ? "opacity-80" : "text-muted"}`}>
+            Förfrågan{who ? ` till ${who}` : ""}
+          </span>
+          <span className={`block font-semibold ${done ? "line-through opacity-70" : ""}`}>{task}</span>
+          <span className={`block text-xs ${late ? "font-semibold text-danger" : mine ? "opacity-80" : "text-muted"}`}>
+            {done
+              ? `Klar${request?.doneBy ? ` · ${request.doneBy === userId ? "du" : (names.get(request.doneBy) ?? "")}` : ""}`
+              : request?.dueOn
+                ? `${late ? "Försenad, skulle vara klar" : "Senast"} ${dueLabel(request.dueOn)}`
+                : request
+                  ? "Ingen sista dag"
+                  : "Finns inte längre"}
+          </span>
+        </span>
+      </span>
+      {request && canMark && (
+        <RequestDoneButton clubId={clubId} requestId={request.id} done={done} onDark={mine} asker={request.assigneeId !== userId} />
+      )}
+    </span>
+  );
+}
+
+/** Above the conversations: what the member is asked to do, and what they wait for from others. */
+function OpenRequests({
+  toDo,
+  waiting,
+  names,
+  base,
+  overlay,
+  today,
+  current,
+}: {
+  toDo: Request[];
+  waiting: Request[];
+  names: Map<string, string>;
+  base: string;
+  overlay: boolean;
+  today: string;
+  current: string | null;
+}) {
+  if (!toDo.length && !waiting.length) return null;
+  const row = (r: Request, who: string | null) => {
+    const late = Boolean(r.dueOn && r.dueOn < today);
+    return (
+      <li key={r.id}>
+        <Link
+          href={`${base}?t=${r.threadId}`}
+          replace={overlay}
+          prefetch={overlay ? false : undefined}
+          scroll={false}
+          aria-current={current === r.threadId ? "page" : undefined}
+          className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
+        >
+          <span className="text-primary-ink">
+            <CheckIcon className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-semibold">{r.task}</span>
+            {who && <span className="text-muted"> · {who}</span>}
+          </span>
+          {r.dueOn && <span className={`shrink-0 text-xs ${late ? "font-semibold text-danger" : "text-muted"}`}>{dueLabel(r.dueOn)}</span>}
+        </Link>
+      </li>
+    );
+  };
+  return (
+    <div className="max-h-[40%] shrink-0 overflow-y-auto border-b border-border px-2 py-2" data-testid="open-requests">
+      {toDo.length > 0 && (
+        <section>
+          <h2 className="px-2 pb-0.5 text-xs font-semibold text-muted">Att göra ({toDo.length})</h2>
+          <ul>{toDo.map((r) => row(r, r.createdBy ? `från ${names.get(r.createdBy) ?? "tidigare ledare"}` : null))}</ul>
+        </section>
+      )}
+      {waiting.length > 0 && (
+        <section className={toDo.length ? "mt-1" : ""}>
+          <h2 className="px-2 pb-0.5 text-xs font-semibold text-muted">Väntar på ({waiting.length})</h2>
+          <ul>{waiting.map((r) => row(r, r.assigneeId ? (names.get(r.assigneeId) ?? "tidigare ledare") : null))}</ul>
+        </section>
+      )}
+    </div>
   );
 }
