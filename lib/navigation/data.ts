@@ -13,7 +13,7 @@ import { nextSeason, startState } from "@/lib/season/chapter";
 import type { StaffArea } from "@/lib/playing-idea/staff";
 import { cleanHidden, cleanSections, type MenuSection } from "./layout";
 import { clubMenu, type Menu, type MenuItem } from "./menu";
-import { buildNotices, type Notice } from "./notices";
+import { buildNotices, withoutDismissed, type Notice } from "./notices";
 import { unreadCount } from "@/lib/messages/data";
 
 export type ClubNavData = {
@@ -44,6 +44,8 @@ export type ClubNavData = {
    */
   homeRoles: { area: StaffArea; name: string; menu: Menu["main"] }[];
   notices: Notice[];
+  /** Notices the member removed (Rensa) that would otherwise show: "Visa rensade" brings them back. */
+  clearedNotices: number;
   /** Conversations in Meddelanden with something the member hasn't read: the number on the menu item. */
   unreadMessages: number;
 };
@@ -71,7 +73,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   const canMarket = (await supabase.rpc("can_manage_marketing", { p_club_id: clubId })).data === true;
   const players = team ? await loadPlayers(supabase, team.id) : [];
   const playerIds = players.map((p) => p.id);
-  const [me, mine, availability, matches, targets, profile, invites, calendar, myDecisions, ownMenu, unreadMessages] = await Promise.all([
+  const [me, mine, availability, matches, targets, profile, invites, calendar, myDecisions, ownMenu, unreadMessages, dismissed] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     season
       ? supabase.from("assessments").select("player_id, status").eq("season_id", season.id).eq("leader_id", userId)
@@ -112,6 +114,8 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     // The member's own order and headings in the side menu (Anpassa menyn).
     supabase.from("menu_layouts").select("sections, hidden").eq("club_id", clubId).eq("user_id", userId).maybeSingle(),
     unreadCount(supabase, clubId, userId),
+    // Notices the member removed after reading them (Rensa, TJ 2026-12-29).
+    supabase.from("notice_dismissals").select("notice_key, notice_count, notice_text").eq("club_id", clubId).eq("user_id", userId),
   ]);
 
   // Scouting assignments: the head scout passes new ones on, scouts do theirs,
@@ -214,7 +218,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
 
   // Parts the club has turned off give no notices either.
   const on = (item: Parameters<typeof isMenuItemOff>[0]) => !isMenuItemOff(item, context.club.features);
-  const notices = buildNotices({
+  const allNotices = buildNotices({
     clubId,
     area,
     areas,
@@ -241,6 +245,15 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
         }
       : null,
   });
+
+  const notices = withoutDismissed(
+    allNotices,
+    (dismissed.data ?? []).map((d) => ({
+      key: d.notice_key as string,
+      count: d.notice_count as number | null,
+      text: d.notice_text as string,
+    })),
+  );
 
   const menuInput = {
     isAdmin,
@@ -281,6 +294,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     homeRoles,
     // Someone who may only look at this team has nothing to do here.
     notices: context.canEditTeam ? notices : [],
+    clearedNotices: context.canEditTeam ? allNotices.length - notices.length : 0,
     unreadMessages,
   };
 });

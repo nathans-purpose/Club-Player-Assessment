@@ -12,7 +12,16 @@ export type Notice = {
   text: string;
   href: string;
   action: string;
+  /**
+   * The number the notice is about (players left, new reports, …). A removed
+   * notice stays away while this stays the same or goes down, and comes back
+   * when it goes up. Without a number the notice comes back when its text changes.
+   */
+  count?: number;
 };
+
+/** A notice the person removed (Rensa, TJ 2026-12-29), as stored in notice_dismissals. */
+export type NoticeDismissal = { key: string; count: number | null; text: string };
 
 export type NoticeFacts = {
   clubId: string;
@@ -87,6 +96,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     const { open, late } = f.boardDecisions;
     notices.push({
       key: "board-decisions",
+      count: open,
       kind: "todo",
       text:
         `Du är ansvarig för ${plural(open, "beslut", "beslut")} från styrelsen som inte är klara` +
@@ -99,6 +109,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     const { left, total, leagueStart } = f.squadToConfirm;
     notices.push({
       key: "squad",
+      count: left,
       kind: "todo",
       text: `Serien börjar ${leagueStart}. Markera vilka spelare som är kvar i truppen: ${left} av ${total} återstår.`,
       href: `${club}/faststall`,
@@ -117,6 +128,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
   if (areas.some(ASSESSES) && f.playersLeft) {
     notices.push({
       key: "assess",
+      count: f.playersLeft,
       kind: "todo",
       text: f.previousSeason
         ? `Ny säsong, nya betyg: du har ${plural(f.playersLeft, "spelare", "spelare")} kvar att bedöma. Du ser föregående års betyg (${f.previousSeason}).`
@@ -128,6 +140,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
   if (f.access.writeMatches && f.matchesWithoutReport) {
     notices.push({
       key: "matches",
+      count: f.matchesWithoutReport,
       kind: "todo",
       text: `${plural(f.matchesWithoutReport, "spelad match saknar", "spelade matcher saknar")} utvärdering.`,
       href: `${club}/matcher`,
@@ -179,6 +192,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     if (unreadReplies) {
       notices.push({
         key: "scout-replies",
+        count: unreadReplies,
         kind: "todo",
         text: `${plural(unreadReplies, "nytt svar", "nya svar")} på era rapporter.`,
         href: `${club}/scouting/rapporter`,
@@ -188,6 +202,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     if (unreadReports) {
       notices.push({
         key: "scout-reports",
+        count: unreadReports,
         kind: "todo",
         text: `${plural(unreadReports, "ny rapport", "nya rapporter")} från rekryteringsteamet.`,
         href: `${club}/scouting/rapporter`,
@@ -198,6 +213,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     if (toDistribute) {
       notices.push({
         key: "assign-distribute",
+        count: toDistribute,
         kind: "todo",
         text: `${plural(toDistribute, "nytt uppdrag", "nya uppdrag")} från sportchefen väntar på att du fördelar ${toDistribute === 1 ? "det" : "dem"}.`,
         href,
@@ -207,6 +223,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     if (mine) {
       notices.push({
         key: "assign-mine",
+        count: mine,
         kind: "todo",
         text: `Du har ${plural(mine, "scoutinguppdrag", "scoutinguppdrag")} att göra.`,
         href,
@@ -216,6 +233,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     if (free) {
       notices.push({
         key: "assign-free",
+        count: free,
         kind: "info",
         text: `${plural(free, "uppdrag", "uppdrag")} till hela rekryteringsteamet ${free === 1 ? "väntar" : "väntar"} på att någon tar ${free === 1 ? "det" : "dem"}.`,
         href,
@@ -225,6 +243,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
     if (doneForMe) {
       notices.push({
         key: "assign-done",
+        count: doneForMe,
         kind: "info",
         text: `${plural(doneForMe, "uppdrag", "uppdrag")} du skickade till scouterna ${doneForMe === 1 ? "är" : "är"} klara.`,
         href,
@@ -235,6 +254,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
   if (f.access.scouting && f.signingTargets) {
     notices.push({
       key: "targets",
+      count: f.signingTargets,
       kind: "info",
       text: `${plural(f.signingTargets, "spelare är", "spelare är")} aktuella för värvning.`,
       href: `${club}/scouting`,
@@ -244,6 +264,7 @@ export function buildNotices(f: NoticeFacts): Notice[] {
   if (f.isAdmin && f.openInvites) {
     notices.push({
       key: "invites",
+      count: f.openInvites,
       kind: "info",
       text: `${plural(f.openInvites, "inbjudan", "inbjudningar")} väntar på svar.`,
       href: `/kom-igang/${f.clubId}/ledare`,
@@ -256,4 +277,18 @@ export function buildNotices(f: NoticeFacts): Notice[] {
 /** The number on Notiser in the menu: only things to do. */
 export function todoCount(notices: Notice[]): number {
   return notices.filter((n) => n.kind === "todo").length;
+}
+
+/**
+ * The notices the person hasn't removed. A removed notice comes back once
+ * something new happens: its number goes up, or (without a number) its text changes.
+ */
+export function withoutDismissed(notices: Notice[], dismissals: readonly NoticeDismissal[]): Notice[] {
+  const byKey = new Map(dismissals.map((d) => [d.key, d]));
+  return notices.filter((n) => {
+    const d = byKey.get(n.key);
+    if (!d) return true;
+    if (n.count !== undefined && d.count !== null) return n.count > d.count;
+    return n.text !== d.text;
+  });
 }

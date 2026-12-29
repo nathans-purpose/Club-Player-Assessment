@@ -1,15 +1,21 @@
 import Link from "next/link";
 import type { Notice } from "@/lib/navigation/notices";
+import { dismissNotices } from "./actions";
 
 /** Notices as rows with one action each; also used at the top of Hem. */
 export function NoticeList({
+  clubId,
   notices,
   todoLabel,
   infoLabel,
+  removeLabel,
 }: {
+  clubId: string;
   notices: Notice[];
   todoLabel: string;
   infoLabel: string;
+  /** "Ta bort", followed by the notice's text for screen readers. */
+  removeLabel: string;
 }) {
   return (
     <ul className="flex flex-col divide-y divide-border card-inset">
@@ -35,6 +41,18 @@ export function NoticeList({
             {n.action}
             <span className="sm:hidden" aria-hidden="true">&nbsp;›</span>
           </Link>
+          {/* Ta bort a read notice (TJ, 2026-12-29); it comes back if something new happens. */}
+          <form action={dismissNotices.bind(null, clubId, [n.key])} className="-mr-1 shrink-0 sm:-mr-2">
+            <button
+              type="submit"
+              aria-label={`${removeLabel}: ${n.text}`}
+              title={removeLabel}
+              data-testid="notice-remove"
+              className="grid size-11 place-items-center rounded-full text-xl text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          </form>
         </li>
       ))}
     </ul>

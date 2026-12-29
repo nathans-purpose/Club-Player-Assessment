@@ -94,7 +94,13 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await expect(layer).toHaveCount(0);
   await expect(page).toHaveURL(/\/hem$/);
   await page.getByTestId("top-notices").click();
-  await expect(layer.getByText("Du har 2 spelare kvar att bedöma den här säsongen.")).toBeVisible();
+  const assess = layer.getByText("Du har 2 spelare kvar att bedöma den här säsongen.");
+  await expect(assess).toBeVisible();
+  // A read notice can be removed (TJ, 2026-12-29) and brought back with Visa rensade.
+  await layer.getByRole("button", { name: /^Ta bort: Du har 2 spelare kvar/ }).click();
+  await expect(assess).toHaveCount(0);
+  await layer.getByTestId("notices-restore").click();
+  await expect(assess).toBeVisible();
   // A notice's link goes on to its page, and the layer closes.
   await layer.getByRole("link", { name: "Bedöm spelare" }).first().click();
   await expect(page).toHaveURL(/\/spelare$/);
