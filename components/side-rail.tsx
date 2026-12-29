@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { MENU_KEY as KEY, MENU_PLACE_KEY as PLACE_KEY } from "@/lib/boot-scripts";
 
 // The side menu on a computer is a narrow row of icons. It opens over the page
 // while the mouse is on it (or keyboard focus is in it, or it is pressed on a
@@ -8,19 +9,14 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 // visit it starts open for a few seconds, so the names are seen once. It can
 // also be kept open ("Håll menyn öppen"); the page then makes room for it.
 // The choice is stored on this device and applied before the first paint by
-// MENU_SCRIPT (app/layout.tsx), so the page never jumps when it loads.
+// MENU_SCRIPT (lib/boot-scripts.ts, run from app/layout.tsx), so the page never jumps when it loads.
 
-const KEY = "menu";
 // Where the menu sits on a computer (TJ, 2026-12-28): down the left side (the
 // standard) or as a row of icons in the middle of the top bar.
-const PLACE_KEY = "menu-place";
 export type MenuPlace = "left" | "top";
 const INTRO_KEY = "menu-intro-seen";
 const INTRO_MS = 3000;
 const LEAVE_MS = 150;
-
-/** Runs in <head> before the page paints. Kept tiny and free of user data. */
-export const MENU_SCRIPT = `try{var d=document.documentElement.dataset;if(localStorage.getItem("${KEY}")==="pinned")d.menu="pinned";if(localStorage.getItem("${PLACE_KEY}")==="top")d.menuPlace="top"}catch(e){}`;
 
 const listeners = new Set<() => void>();
 const isPinned = () => document.documentElement.dataset.menu === "pinned";
