@@ -43,6 +43,9 @@ const subscribe = (fn: () => void) => {
   return () => window.removeEventListener("regia-error", fn);
 };
 
+/** Sent by a button elsewhere (the phone's menu) to open Felanmälan. */
+export const OPEN_REPORT_EVENT = "regia-open-report";
+
 const action =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink disabled:opacity-50";
 
@@ -57,8 +60,11 @@ export function ReportButton({
   adminHref,
   copy,
   className = "",
+  listen = false,
 }: {
   clubId?: string | null;
+  /** Opens when another button sends OPEN_REPORT_EVENT (the phone's menu). */
+  listen?: boolean;
   /** For Regia's administrators: where the reports are read. */
   adminHref?: string;
   copy: ReportCopy;
@@ -104,6 +110,23 @@ export function ReportButton({
     setError(null);
     setSent(false);
   };
+  const openForm = () => {
+    reset();
+    setOpen(true);
+  };
+  // The phone's menu has its own Felanmälan button, which asks this one to open.
+  useEffect(() => {
+    if (!listen) return;
+    const onAsk = () => {
+      setMessage("");
+      setShot(null);
+      setError(null);
+      setSent(false);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_REPORT_EVENT, onAsk);
+    return () => window.removeEventListener(OPEN_REPORT_EVENT, onAsk);
+  }, [listen]);
 
   async function capture() {
     setError(null);
@@ -191,23 +214,23 @@ export function ReportButton({
 
   return (
     <>
+      {/* 44 px to press, a 32 px circle to see: discreet, but easy to hit on a phone. */}
       <button
         ref={opener}
         type="button"
-        onClick={() => {
-          reset();
-          setOpen(true);
-        }}
+        onClick={openForm}
         aria-label={count ? `${copy.button}, ${count === 1 ? copy.foundOne : copy.found.replace("{count}", String(count))}` : copy.button}
         title={copy.button}
         data-testid="report-button"
         data-report-ignore
-        className={`relative grid size-8 shrink-0 place-items-center rounded-full bg-danger/10 text-danger/80 ring-1 ring-danger/20 transition-colors hover:bg-danger/15 hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger ${className}`}
+        className={`group/report grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-danger ${className}`}
       >
-        <svg viewBox="0 0 24 24" className="size-[1.05rem]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
-        </svg>
-        {count > 0 && <span aria-hidden className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-danger ring-2 ring-background" />}
+        <span className="relative grid size-8 place-items-center rounded-full bg-danger/10 text-danger/80 ring-1 ring-danger/20 transition-colors group-hover/report:bg-danger/15 group-hover/report:text-danger">
+          <svg viewBox="0 0 24 24" className="size-[1.05rem]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+          </svg>
+          {count > 0 && <span aria-hidden className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-danger ring-2 ring-background" />}
+        </span>
       </button>
 
       <dialog

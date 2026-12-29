@@ -7,7 +7,13 @@ test("a leader reports a fault with a marked screenshot", async ({ page }) => {
   await signIn(page, "demo-ledare3@example.com");
   await openClub(page);
 
-  await page.locator("[data-testid=report-button]:visible").click();
+  // On a phone there is no logo in the bar: the button is beside the logo in the menu.
+  if ((page.viewportSize()?.width ?? 0) < 640) {
+    await page.getByRole("button", { name: /^Meny/ }).click();
+    await page.getByTestId("menu-report-button").click();
+  } else {
+    await page.locator("[data-testid=report-button]:visible").click();
+  }
   const dialog = page.getByTestId("report-dialog");
   await dialog.getByTestId("report-message").fill("Spara-knappen gör ingenting.");
 

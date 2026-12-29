@@ -69,17 +69,13 @@ export default function ClubLayout({ children, overlay, params }: LayoutProps<"/
               <Link href="/" aria-label="Regia" className="hidden min-h-11 items-center sm:inline-flex">
                 <MetalSymbol className="h-8 w-[2.1rem]" scale={1} speed={0.5} intro={false} />
               </Link>
-              {/* Felanmälan (TJ, 2026-12-29): small and faintly red, right of the logo. On a computer it hangs outside the logo's column, so the logo stays above the folded menu. */}
+              {/* Felanmälan (TJ, 2026-12-29): small and faintly red, right of the logo. On a computer it hangs outside the logo's column, so the logo stays above the folded menu. On a phone (no logo in the bar) it sits next to the logo in the menu, which opens this one's form. */}
               <Suspense fallback={null}>
-                <ClubErrorReport params={params} className="max-sm:hidden lg:absolute lg:left-[calc(100%-0.125rem)]" />
+                <ClubErrorReport params={params} className="max-sm:hidden lg:absolute lg:left-[calc(100%-0.5rem)]" listen />
               </Suspense>
             </div>
             {/* On a phone only the Spara / Ångra bar (fixed at the bottom) shows from here. */}
             <div className="flex min-w-0 items-center justify-end gap-1">
-              {/* On a phone there is no logo in the bar: Felanmälan sits first among the icons in the top right corner. */}
-              <Suspense fallback={null}>
-                <ClubErrorReport params={params} className="sm:hidden max-sm:absolute max-sm:top-2.5 max-sm:right-[6.75rem] max-sm:z-30 max-sm:size-11 max-sm:bg-surface/80 max-sm:shadow-sm max-sm:backdrop-blur" />
-              </Suspense>
               {/* Meddelanden and Notiser (TJ, 2026-12-28): icons left of the club's logo, opening as a layer over the page. */}
               <Suspense fallback={null}>
                 <TopIcons params={params} />
@@ -126,9 +122,9 @@ export default function ClubLayout({ children, overlay, params }: LayoutProps<"/
   );
 }
 
-async function ClubErrorReport({ params, className }: Pick<LayoutProps<"/klubb/[clubId]">, "params"> & { className?: string }) {
+async function ClubErrorReport({ params, className, listen }: Pick<LayoutProps<"/klubb/[clubId]">, "params"> & { className?: string; listen?: boolean }) {
   const { clubId } = await params;
-  return <ErrorReport clubId={clubId} className={className} />;
+  return <ErrorReport clubId={clubId} className={className} listen={listen} />;
 }
 
 /** Meetings whose reminder goes to the member's role, for the pop-up before they start. */
@@ -495,6 +491,7 @@ async function Menu({
     hideSubs: t("nav.hideSubs", "Dölj sidorna under {name}"),
     quick: t("nav.quick", "Snabbmeny"),
     fullMenu: t("nav.fullMenu", "Visa hela menyn"),
+    report: t("report.button", "Felanmälan"),
   };
   if (top) return <TopMenu groups={groups} copy={copy} />;
   if (!mobile) return <SideMenu groups={groups} copy={copy} />;

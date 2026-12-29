@@ -5,6 +5,7 @@ import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MenuIcon as Icon } from "@/components/menu-icon";
 import { MetalSymbol } from "@/components/metal-logo";
+import { OPEN_REPORT_EVENT } from "@/components/error-report/report-button";
 import GlassSurface from "@/components/glass-surface/GlassSurface";
 import "@/components/glass-surface/GlassSurface.css";
 import { SlidingMarker, usePendingHref } from "@/components/sliding-marker";
@@ -39,7 +40,37 @@ export type NavCopy = {
   /** The phone's narrow bar of symbols, and its arrow to the whole menu. */
   quick: string;
   fullMenu: string;
+  /** Felanmälan, next to the logo in the phone's menu. */
+  report?: string;
 };
+
+/**
+ * Felanmälan in the phone's menu, beside the logo (there is no logo in the
+ * phone's top bar). Closes the menu and opens the form of the button in the
+ * top bar, so the screenshot shows the page and not the menu.
+ */
+function MenuReportButton({ label, onClick, className = "" }: { label: string; onClick: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      data-testid="menu-report-button"
+      onClick={() => {
+        onClick();
+        // After the menu has left the screen.
+        requestAnimationFrame(() => window.dispatchEvent(new Event(OPEN_REPORT_EVENT)));
+      }}
+      className={`grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-danger ${className}`}
+    >
+      <span className="grid size-8 place-items-center rounded-full bg-danger/10 text-danger/80 ring-1 ring-danger/20">
+        <svg viewBox="0 0 24 24" className="size-[1.05rem]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+        </svg>
+      </span>
+    </button>
+  );
+}
 
 function useCurrent() {
   const pathname = usePathname();
@@ -389,7 +420,8 @@ export function MobileMenu({
             aria-label={copy.quick}
             className="sheet-in absolute top-2 bottom-2 left-2 flex w-[4.75rem] flex-col items-start rounded-[1.25rem] border border-border bg-surface py-3 pl-2 shadow-xl"
           >
-            <MetalSymbol className="mb-3 ml-[0.4rem] h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
+            <MetalSymbol className="mb-1 ml-[0.4rem] h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
+            {copy.report && <MenuReportButton label={copy.report} onClick={() => setMode("closed")} className="mb-2 ml-[0.15rem]" />}
             <nav aria-label={copy.quick} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
               {all.map((l) => (
                 <QuickLink key={l.item} link={l} copy={copy} nav={current} />
@@ -428,7 +460,10 @@ export function MobileMenu({
           >
             {/* The logo and a round close button on one row; the club, team and season get their own full row below, so no name is squeezed. */}
             <div className="mb-1 flex items-center justify-between gap-2">
-              <MetalSymbol className="ml-1 h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
+              <span className="flex items-center gap-1">
+                <MetalSymbol className="ml-1 h-8 w-[2.1rem] shrink-0" scale={1} speed={0.5} intro={false} />
+                {copy.report && <MenuReportButton label={copy.report} onClick={() => setOpen(false)} />}
+              </span>
               <button
                 type="button"
                 aria-label={copy.close}
