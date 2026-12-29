@@ -1,16 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { THEME_KEY as KEY } from "@/lib/boot-scripts";
 
 // Light or dark mode, chosen per device. Light is the default; the choice is
 // kept in localStorage and set on <html data-theme> before the first paint by
-// THEME_SCRIPT (in app/layout.tsx), so the page never flashes the other mode.
+// THEME_SCRIPT (lib/boot-scripts.ts, run from app/layout.tsx), so the page never flashes the other mode.
 
-const KEY = "theme";
 export type ThemeMode = "light" | "dark";
-
-/** Runs in <head> before the page paints. Kept tiny and free of user data. */
-export const THEME_SCRIPT = `try{if(localStorage.getItem("${KEY}")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
 
 const listeners = new Set<() => void>();
 
