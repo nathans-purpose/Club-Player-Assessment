@@ -55,6 +55,8 @@ export type NoticeFacts = {
   scoutAssignments?: { toDistribute: number; mine: number; free: number; doneForMe: number; unreadReports?: number; unreadReplies?: number } | null;
   /** Board decisions this member is responsible for and that are not done. */
   boardDecisions?: { open: number; late: number } | null;
+  /** Förfrågningar in Meddelanden this member is asked to do and has not marked Klar (TJ, 2026-12-29). */
+  messageRequests?: { open: number; late: number } | null;
 };
 
 // The board, medical staff, the Ekonom and marketing don't rate players (lib/playing-idea).
@@ -103,6 +105,18 @@ export function buildNotices(f: NoticeFacts): Notice[] {
         (late ? `, varav ${late} har passerat sitt datum.` : "."),
       href: `${club}/styrelse/beslut?visa=mina`,
       action: "Se besluten",
+    });
+  }
+  if (f.messageRequests && f.messageRequests.open > 0) {
+    const { open, late } = f.messageRequests;
+    notices.push({
+      key: "message-requests",
+      count: open,
+      kind: "todo",
+      text:
+        `Du har ${plural(open, "förfrågan", "förfrågningar")} i Meddelanden att göra` + (late ? `, varav ${late} har passerat sitt datum.` : "."),
+      href: `${club}/meddelanden`,
+      action: "Se förfrågningarna",
     });
   }
   if (f.squadToConfirm && f.squadToConfirm.left > 0) {

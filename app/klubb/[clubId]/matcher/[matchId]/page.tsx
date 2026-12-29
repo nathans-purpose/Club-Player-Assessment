@@ -10,6 +10,7 @@ import { t } from "@/lib/i18n";
 import { loadReportsForMatch } from "@/lib/opponent-scouting/data";
 import { loadAvailability, loadMatchesWithReports, loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
 import { MatchReportForm } from "./match-report-form";
+import { SendInMessage } from "../../meddelanden/send-link";
 
 export const metadata: Metadata = { title: `Matchutvärdering – ${APP_NAME}` };
 
@@ -67,6 +68,9 @@ async function MatchReport({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/[
                 ? t("matches.form.introPrefilled", "Laguppställningen är förifylld från förra utvärderade matchen, så du ändrar bara det som skiljer.")
                 : t("matches.form.intro", "Resultatet kommer från Säsong › Resultat. Fyll i det du hann se, allt är valfritt.")}
           </InfoTip>
+          <span className="ml-auto">
+            <SendInMessage clubId={clubId} attach={`match:${matchId}`} />
+          </span>
         </div>
         {scouting.length > 0 && (
           <p className="mt-2 flex flex-wrap gap-x-3 text-sm">

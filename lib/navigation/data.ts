@@ -73,7 +73,7 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   const canMarket = (await supabase.rpc("can_manage_marketing", { p_club_id: clubId })).data === true;
   const players = team ? await loadPlayers(supabase, team.id) : [];
   const playerIds = players.map((p) => p.id);
-  const [me, mine, availability, matches, targets, profile, invites, calendar, myDecisions, ownMenu, unreadMessages, dismissed] = await Promise.all([
+  const [me, mine, availability, matches, targets, profile, invites, calendar, myDecisions, ownMenu, unreadMessages, requestRows, dismissed] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     season
       ? supabase.from("assessments").select("player_id, status").eq("season_id", season.id).eq("leader_id", userId)
@@ -114,9 +114,18 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     // The member's own order and headings in the side menu (Anpassa menyn).
     supabase.from("menu_layouts").select("sections, hidden").eq("club_id", clubId).eq("user_id", userId).maybeSingle(),
     unreadCount(supabase, clubId, userId),
+    // Förfrågningar in Meddelanden this member is asked to do.
+    supabase
+      .from("message_requests")
+      .select("due_on, message_threads!inner(club_id)")
+      .eq("message_threads.club_id", clubId)
+      .eq("assignee_id", userId)
+      .is("done_at", null)
+      .limit(200),
     // Notices the member removed after reading them (Rensa, TJ 2026-12-29).
     supabase.from("notice_dismissals").select("notice_key, notice_count, notice_text").eq("club_id", clubId).eq("user_id", userId),
   ]);
+  const myRequests = requestRows.data;
 
   // Scouting assignments: the head scout passes new ones on, scouts do theirs,
   // and the sender hears when they come back done.
@@ -238,6 +247,9 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
     seasonToStart,
     boardYearToReview,
     scoutAssignments,
+    messageRequests: myRequests
+      ? { open: myRequests.length, late: myRequests.filter((r) => r.due_on && (r.due_on as string) < today).length }
+      : null,
     boardDecisions: myDecisions.data
       ? {
           open: myDecisions.data.length,
