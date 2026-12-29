@@ -13,7 +13,7 @@ export function SendInMessage({ clubId, attach, label = "Skicka" }: { clubId: st
       aria-label={`${label} i ett meddelande`}
       title={`${label} i ett meddelande`}
       data-testid="send-in-message"
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink lg:min-h-9"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink"
     >
       <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" />
