@@ -1,20 +1,18 @@
 import Link from "next/link";
-import { CopyButton } from "@/components/copy-button";
 import { InfoTip } from "@/components/info-tip";
-import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { personName } from "@/lib/profile";
-import { formatInviteExpiry, inviteMailto, invitePath } from "@/lib/invites";
+import { accountStates } from "@/lib/accounts";
+import { formatInviteExpiry } from "@/lib/invites";
 import { requireAdminClub } from "@/lib/onboarding/club";
-import { siteOrigin } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
-import { createLinkInvite } from "./actions";
 import { LeadersForm } from "./leaders-form";
+import { RenewLogin } from "./renew-login";
 
 const roleLabel = (role: string) => (role === "admin" ? t("role.admin", "Admin") : t("role.leader", "Ledare"));
 
 /**
- * Inviting leaders: by email, with a shared link, and who is in the club.
+ * Inviting leaders: by email with a temporary password, and who is in the club.
  * Kom igång step 7 shows it with the next steps beside it; Inställningar ›
  * Bjud in ledare shows the same lists on their own.
  */
@@ -23,16 +21,15 @@ export async function LeadersManager({ clubId, inSettings = false }: { clubId: s
 
   const supabase = await createClient();
   const now = new Date().toISOString();
-  const [{ data: members }, { data: invites }, origin, { data: staffRoles }, { data: teamRows }] = await Promise.all([
+  const [{ data: members }, { data: invites }, { data: staffRoles }, { data: teamRows }] = await Promise.all([
     supabase.from("club_members").select("user_id, role, staff_role_id").eq("club_id", clubId).order("joined_at"),
     supabase
       .from("invites")
-      .select("id, email, role, staff_role_id, token, expires_at")
+      .select("id, email, role, staff_role_id, expires_at")
       .eq("club_id", clubId)
       .is("accepted_at", null)
       .gt("expires_at", now)
       .order("created_at", { ascending: false }),
-    siteOrigin(),
     supabase.from("staff_roles").select("id, key, name").eq("club_id", clubId).order("sort_order").order("name"),
     supabase.from("teams").select("id, name").eq("club_id", clubId).order("sort_order").order("created_at"),
   ]);
@@ -49,14 +46,10 @@ export async function LeadersManager({ clubId, inSettings = false }: { clubId: s
     );
   const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
 
+  // Links are no longer handed out (TJ, 2026-12-29); old shared links keep
+  // working until they run out but are not shown.
   const emailInvites = (invites ?? []).filter((i) => i.email);
-  const linkInvite = (invites ?? []).find((i) => !i.email && i.role === "leader");
-  const linkUrl = linkInvite ? origin + invitePath(linkInvite.token) : null;
-
-  const copyLabels = {
-    label: t("onboarding.leaders.copyLink", "Kopiera länk"),
-    copiedLabel: t("onboarding.leaders.copied", "Kopierad!"),
-  };
+  const accounts = await accountStates(emailInvites.map((i) => i.email!));
 
   return (
     <div className={inSettings ? "flex flex-col gap-8" : "grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]"}>
@@ -108,8 +101,8 @@ export async function LeadersManager({ clubId, inSettings = false }: { clubId: s
               submit: t("onboarding.leaders.submit", "Skapa inbjudningar"),
               submitting: t("onboarding.leaders.submitting", "Skapar …"),
               invalidEmail: t("onboarding.leaders.invalidEmail", "Skriv en giltig e-postadress."),
-              created: t("onboarding.leaders.created", "{count} inbjudningar är skapade. Skicka länkarna nedan."),
-              createdOne: t("onboarding.leaders.createdOne", "Inbjudan är skapad. Skicka länken nedan."),
+              created: t("onboarding.leaders.created", "{count} inbjudningar är skapade. Skicka inloggningsuppgifterna nedan, de visas bara nu."),
+              createdOne: t("onboarding.leaders.createdOne", "Inbjudan är skapad. Skicka inloggningsuppgifterna nedan, de visas bara nu."),
               skipped: t("onboarding.leaders.skipped", "Redan inbjudna eller med i klubben: {emails}."),
               staffRole: t("onboarding.leaders.staffRole", "Roll i klubben"),
             }}
@@ -118,99 +111,50 @@ export async function LeadersManager({ clubId, inSettings = false }: { clubId: s
 
         {emailInvites.length > 0 && (
           <section aria-labelledby="pending-invites" className="flex flex-col gap-3">
-            <h2 id="pending-invites" className="text-lg font-semibold">
-              {t("onboarding.leaders.pending", "Väntar på svar")}
-            </h2>
-            <p className="text-sm text-muted">
-              {t(
-                "onboarding.leaders.pendingHint",
-                "Skicka länken till var och en, till exempel med knappen Skicka e-post som öppnar ditt e-postprogram. Länken fungerar bara för den adressen.",
-              )}
-            </p>
+            <div className="flex items-center gap-2">
+              <h2 id="pending-invites" className="text-lg font-semibold">
+                {t("onboarding.leaders.pending", "Väntar på svar")}
+              </h2>
+              <InfoTip label={t("onboarding.leaders.pendingAbout", "Om inbjudningarna")}>
+                <p>
+                  {t(
+                    "onboarding.leaders.pendingHint",
+                    "Var och en loggar in med sin e-postadress och ett tillfälligt lösenord, och väljer sedan ett eget. Lösenordet visas bara när det skapas. Har någon tappat bort det, skapa ett nytt. Den som redan har ett konto behöver inget lösenord: klubben finns där nästa gång hen loggar in.",
+                  )}
+                </p>
+              </InfoTip>
+            </div>
             <ul className="flex flex-col gap-2">
               {emailInvites.map((invite) => {
-                const link = origin + invitePath(invite.token);
                 const expires = formatInviteExpiry(invite.expires_at);
+                const account = accounts?.get(invite.email!.toLowerCase());
                 return (
-                  <li
-                    key={invite.id}
-                    className="flex flex-col gap-3 card p-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
+                  <li key={invite.id} className="flex flex-col gap-3 card p-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
                       <p className="truncate font-medium">{invite.email}</p>
                       <p className="text-sm text-muted">
                         {[staffRoleName(invite.staff_role_id), roleLabel(invite.role)].filter(Boolean).join(", ")} ·{" "}
                         {t("onboarding.leaders.expires", "gäller till {date}").replace("{date}", expires)}
+                        {account === "active" && <> · {t("onboarding.leaders.hasAccount", "har redan ett konto")}</>}
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      <CopyButton value={link} {...copyLabels} />
-                      <a
-                        href={inviteMailto({
-                          email: invite.email!,
-                          clubName: club.name,
-                          appName: APP_NAME,
-                          link,
-                          expires,
-                          role: invite.role as "admin" | "leader",
-                        })}
-                        className="flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:opacity-90"
-                      >
-                        {t("onboarding.leaders.sendEmail", "Skicka e-post")}
-                      </a>
-                    </div>
+                    {account !== "active" && (
+                      <RenewLogin
+                        clubId={clubId}
+                        inviteId={invite.id}
+                        label={
+                          account === "pending"
+                            ? t("onboarding.leaders.newPassword", "Nytt lösenord")
+                            : t("onboarding.leaders.makePassword", "Skapa lösenord")
+                        }
+                      />
+                    )}
                   </li>
                 );
               })}
             </ul>
           </section>
         )}
-
-        <section
-          aria-labelledby="link-invite"
-          className="flex flex-col gap-3 card p-4"
-        >
-          <h2 id="link-invite" className="text-lg font-semibold">
-            {t("onboarding.leaders.link.title", "Inbjudningslänk")}
-          </h2>
-          <p className="text-sm text-muted">
-            {t(
-              "onboarding.leaders.link.body",
-              "Dela länken i till exempel ledargruppens chatt. Alla som öppnar den blir ledare i klubben. Den gäller i 7 dagar.",
-            )}
-          </p>
-          {linkUrl && linkInvite ? (
-            <>
-              <label htmlFor="invite-link" className="sr-only">
-                {t("onboarding.leaders.link.title", "Inbjudningslänk")}
-              </label>
-              <input
-                id="invite-link"
-                readOnly
-                value={linkUrl}
-                className="min-h-11 w-full rounded-lg border border-border bg-surface-muted px-3 font-mono text-sm"
-              />
-              <div className="flex flex-wrap items-center gap-3">
-                <CopyButton value={linkUrl} {...copyLabels} />
-                <span className="text-sm text-muted">
-                  {t("onboarding.leaders.expires", "gäller till {date}").replace(
-                    "{date}",
-                    formatInviteExpiry(linkInvite.expires_at),
-                  )}
-                </span>
-              </div>
-            </>
-          ) : (
-            <form action={createLinkInvite.bind(null, clubId)}>
-              <button
-                type="submit"
-                className="min-h-11 rounded-lg border border-border bg-surface px-4 font-medium hover:bg-surface-muted"
-              >
-                {t("onboarding.leaders.link.create", "Skapa inbjudningslänk")}
-              </button>
-            </form>
-          )}
-        </section>
 
         <section aria-labelledby="members" className="flex flex-col gap-3">
           <h2 id="members" className="text-lg font-semibold">

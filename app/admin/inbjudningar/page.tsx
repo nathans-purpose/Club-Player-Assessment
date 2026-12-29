@@ -1,16 +1,14 @@
 import Link from "next/link";
-import { CopyButton } from "@/components/copy-button";
 import { inviteState, requireAdmin, type ClubInvite, type ContactRequest } from "@/lib/platform/admin";
-import { siteOrigin } from "@/lib/site-url";
 import { renewInvite, revokeInvite } from "../actions";
-import { InviteForm } from "../forms";
+import { InviteForm, RenewClubLogin } from "../forms";
 import { daysLeft } from "../period";
 import { PageHead, Tag, Tile, btn, btnQuiet, shortDate, when } from "../ui";
 
 /** Invitations for new clubs: create one (from a request or by hand) and follow them. */
 export default async function InvitesPage({ searchParams }: PageProps<"/admin/inbjudningar">) {
   const { supabase } = await requireAdmin("/admin/inbjudningar");
-  const sp = (await searchParams) as { forfragan?: string; ny?: string };
+  const sp = (await searchParams) as { forfragan?: string };
   const [{ data }, { data: request }] = await Promise.all([
     supabase.from("platform_club_invites").select("*").order("created_at", { ascending: false }).returns<ClubInvite[]>(),
     sp.forfragan
@@ -22,22 +20,13 @@ export default async function InvitesPage({ searchParams }: PageProps<"/admin/in
       : Promise.resolve({ data: null }),
   ]);
   const invites = data ?? [];
-  const base = await siteOrigin();
-  const link = (i: ClubInvite) => `${base}/inbjudan/forening/${i.token}`;
-  const fresh = sp.ny ? invites.find((i) => i.id === sp.ny) : undefined;
 
   return (
     <>
       <PageHead
         title="Inbjudningar"
-        info="En inbjudan låter en person starta en ny förening i Regia, fast att det annars är stängt. Inget mejl skickas automatiskt: kopiera länken och skicka den själv. Personen loggar in med adressen inbjudan gäller och skapar föreningen."
+        info="En inbjudan låter en person starta en ny förening i Regia, fast att det annars är stängt. Personen får ett tillfälligt lösenord, som bara visas när det skapas. Inget mejl skickas automatiskt: kopiera texten eller öppna den i ditt mejlprogram. Personen loggar in, väljer ett eget lösenord och skapar föreningen. Har personen redan ett konto behövs inget lösenord."
       />
-      {fresh && (
-        <div role="status" className="card flex flex-wrap items-center gap-3 border-primary/30 p-4">
-          <p className="flex-1 font-medium">Inbjudan till {fresh.club_name} är klar. Kopiera länken och skicka den till {fresh.contact_name}.</p>
-          <CopyButton value={link(fresh)} label="Kopiera länk" copiedLabel="Kopierad" className={btn} />
-        </div>
-      )}
       <div className="grid flex-1 gap-4 lg:grid-cols-[1fr_2fr]">
         <Tile title="Bjud in en förening">
           <InviteForm
@@ -85,7 +74,7 @@ export default async function InvitesPage({ searchParams }: PageProps<"/admin/in
                         <div className="flex justify-end gap-1">
                           {state === "waiting" && (
                             <>
-                              <CopyButton value={link(i)} label="Kopiera länk" copiedLabel="Kopierad" className={btn} />
+                              <RenewClubLogin id={i.id} />
                               <form action={revokeInvite}>
                                 <input type="hidden" name="id" value={i.id} />
                                 <button type="submit" className={`${btnQuiet} text-muted`} title="Dra tillbaka">

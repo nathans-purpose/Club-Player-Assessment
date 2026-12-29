@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "./test";
-import { nameFor, signInHere, skipPlayingIdea, uniqueEmail } from "./helpers";
+import { chooseName, nameFor, signInHere, skipPlayingIdea, temporaryPasswordFor, uniqueEmail } from "./helpers";
 
 // Every step must fit a 375 px screen without sideways scrolling.
 async function expectNoHorizontalScroll(page: Page) {
@@ -99,13 +99,17 @@ test("an admin creates a club, adds players and invites a leader who joins", asy
   await firstEmail.fill(leaderEmail);
   await page.getByRole("button", { name: "Skapa inbjudningar" }).click();
   await expect(page.getByText("Inbjudan är skapad.")).toBeVisible();
+  // A temporary password instead of a link, shown this once with the text to send.
+  const temporary = await temporaryPasswordFor(page, leaderEmail);
+  const mailto = await page.getByTestId("invite-outcome").getByRole("link", { name: "Skicka e-post" }).getAttribute("href");
+  const body = new URL(mailto!).searchParams.get("body")!;
+  expect(body).toContain(`Tillfälligt lösenord: ${temporary}`);
+  expect(body).not.toContain("/inbjudan/");
 
   const pending = page.getByRole("region", { name: "Väntar på svar" }).getByRole("listitem");
   await expect(pending).toHaveCount(1);
   await expect(pending).toContainText(leaderEmail);
   await expect(pending).toContainText("Ledare");
-  const mailto = await pending.getByRole("link", { name: "Skicka e-post" }).getAttribute("href");
-  const inviteLink = new URL(mailto!).searchParams.get("body")!.match(/https?:\/\/\S+\/inbjudan\/\S+/)![0];
 
   // Inviting the same address again does not create a second invite.
   await page.getByLabel("E-postadress, Ledare 1").fill(leaderEmail);
@@ -113,22 +117,38 @@ test("an admin creates a club, adds players and invites a leader who joins", asy
   await expect(page.getByText("Redan inbjudna eller med i klubben")).toBeVisible();
   await expect(pending).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Skapa inbjudningslänk" }).click();
-  await expect(page.getByRole("textbox", { name: "Inbjudningslänk" })).toHaveValue(/\/inbjudan\/[0-9a-f]+$/);
+  // No shared links any more.
+  await expect(page.getByRole("button", { name: "Skapa inbjudningslänk" })).toHaveCount(0);
   await expectNoHorizontalScroll(page);
   await page.screenshot({ path: testInfo.outputPath("leaders.png"), fullPage: true });
 
-  // The invited leader signs in through the invite link and joins.
+  // The invited leader signs in with the temporary password, chooses their own and is in the club.
   const leaderContext = await browser.newContext();
   const leaderPage = await leaderContext.newPage();
-  await leaderPage.goto(inviteLink);
-  await expect(leaderPage).toHaveURL(/\/logga-in\?next=/);
-  await expect(leaderPage.getByText("Logga in för att gå med i klubben")).toBeVisible();
-  await signInHere(leaderPage, leaderEmail);
-  await expect(leaderPage.getByRole("heading", { name: `Gå med i ${clubName}` })).toBeVisible();
-  await leaderPage.getByRole("button", { name: `Gå med i ${clubName}` }).click();
+  await leaderPage.goto("/logga-in");
+  await leaderPage.getByLabel("E-postadress").fill(leaderEmail);
+  await leaderPage.getByRole("textbox", { name: "Lösenord" }).fill(temporary);
+  await leaderPage.getByRole("button", { name: "Logga in", exact: true }).click();
+  await expect(leaderPage).toHaveURL(/\/byt-losenord$/);
+  // Nothing else opens before the own password is chosen.
+  await leaderPage.goto("/konto");
+  await expect(leaderPage).toHaveURL(/\/byt-losenord$/);
+  await leaderPage.getByLabel("Nytt lösenord").fill("eget-losenord-123");
+  await leaderPage.getByLabel("Upprepa lösenordet").fill("eget-losenord-123");
+  await leaderPage.getByRole("button", { name: "Spara och fortsätt" }).click();
+  await chooseName(leaderPage, nameFor(leaderEmail));
   // The start page names the club and the role the invite gave (Hjälptränare is the default).
   await expect(leaderPage.getByRole("listitem").filter({ hasText: clubName })).toContainText("Hjälptränare");
+  // The temporary password worked once; the own password works from now on.
+  await leaderContext.clearCookies();
+  await leaderPage.goto("/logga-in");
+  await leaderPage.getByLabel("E-postadress").fill(leaderEmail);
+  await leaderPage.getByRole("textbox", { name: "Lösenord" }).fill(temporary);
+  await leaderPage.getByRole("button", { name: "Logga in", exact: true }).click();
+  await expect(leaderPage.getByText("Fel e-postadress eller lösenord")).toBeVisible();
+  await leaderPage.getByRole("textbox", { name: "Lösenord" }).fill("eget-losenord-123");
+  await leaderPage.getByRole("button", { name: "Logga in", exact: true }).click();
+  await expect(leaderPage.getByRole("listitem").filter({ hasText: clubName })).toBeVisible();
   await leaderContext.close();
 
   // Back with the admin: the leader is now a member and the invite is gone.

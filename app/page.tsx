@@ -65,6 +65,13 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
   const userId = claimsData?.claims?.sub;
   if (!userId) redirect("/logga-in");
 
+  // Invitations are no longer links (TJ, 2026-12-29): any open invitation to
+  // this address is taken here, the first time the person opens Regia.
+  const [, { data: newClub }] = await Promise.all([
+    supabase.rpc("accept_my_invites"),
+    supabase.rpc("claim_my_club_invite"),
+  ]);
+
   const [{ data: profile }, { data: memberships }, mayCreateClub, platformAdmin] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     supabase.from("club_members").select("role, staff_role_id, clubs(id, name, crest_url)").eq("user_id", userId).returns<Membership[]>(),
@@ -79,6 +86,8 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
 
   // Others see the name a person chose, never their address: ask for it first.
   if (!profile?.full_name) redirect("/konto/namn");
+  // Invited by Regia to start a club that does not exist yet: straight to it.
+  if (newClub && !(memberships ?? []).some((m) => m.role === "admin")) redirect("/kom-igang/klubb");
   const name = profile.full_name;
   const { raderad } = await searchParams;
   const clubs = (memberships ?? [])
@@ -186,7 +195,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
           <p className="mt-2 text-muted">
             {t(
               "home.noClub.body",
-              "Har du fått en inbjudan från din klubb? Öppna länken i inbjudan så kopplas ditt konto till klubben.",
+              "När en admin i din klubb bjuder in dig syns klubben här nästa gång du loggar in.",
             )}
           </p>
           {mayCreateClub ? (

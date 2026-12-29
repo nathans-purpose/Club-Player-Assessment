@@ -40,6 +40,29 @@ export async function signInHere(page: Page, email: string) {
   if (/\/konto\/namn/.test(page.url())) await chooseName(page, nameFor(email));
 }
 
+/**
+ * First sign-in of an invited person: the temporary password from the
+ * invitation, then their own password and their name. Ends on "/".
+ */
+export async function signInWithTemporaryPassword(page: Page, email: string, temporary: string, own = "eget-losenord-123") {
+  await page.goto("/logga-in");
+  await page.getByLabel("E-postadress").fill(email);
+  await page.getByRole("textbox", { name: "Lösenord" }).fill(temporary);
+  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await expect(page).toHaveURL(/\/byt-losenord$/);
+  await page.getByLabel("Nytt lösenord").fill(own);
+  await page.getByLabel("Upprepa lösenordet").fill(own);
+  await page.getByRole("button", { name: "Spara och fortsätt" }).click();
+  // New accounts then choose the name others see.
+  await chooseName(page, nameFor(email));
+}
+
+/** The temporary password shown to the inviter for one address. */
+export async function temporaryPasswordFor(page: Page, email: string) {
+  const outcome = page.getByTestId("invite-outcome").filter({ hasText: email });
+  return (await outcome.getByTestId("temp-password").innerText()).trim();
+}
+
 /** A readable name for a test address, e.g. "meny-desktop-123@example.com" → "Meny Desktop". */
 export function nameFor(email: string) {
   return email

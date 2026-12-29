@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "./test";
-import { signInHere, skipPlayingIdea, uniqueEmail, goToClubPage } from "./helpers";
+import { signInHere, signInWithTemporaryPassword, skipPlayingIdea, temporaryPasswordFor, uniqueEmail, goToClubPage } from "./helpers";
 
 // The whole way through, as a new club would use the app (spec §11, step 8):
 // sign up → create the club → import the squad from a file → invite a leader
@@ -61,16 +61,12 @@ test("a new club signs up, imports its squad, invites a leader, assesses and see
   await expect(page).toHaveURL(/\/kom-igang\/[0-9a-f-]+\/ledare$/);
   await page.getByLabel("E-postadress, Ledare 1").fill(leaderEmail);
   await page.getByRole("button", { name: "Skapa inbjudningar" }).click();
-  const pending = page.getByRole("region", { name: "Väntar på svar" }).getByRole("listitem");
-  const mailto = await pending.getByRole("link", { name: "Skicka e-post" }).getAttribute("href");
-  const inviteLink = new URL(mailto!).searchParams.get("body")!.match(/https?:\/\/\S+\/inbjudan\/\S+/)![0];
+  const temporary = await temporaryPasswordFor(page, leaderEmail);
 
   // 5. The leader joins and assesses a player
   const leaderContext = await browser.newContext({ viewport: page.viewportSize() });
   const leader = await leaderContext.newPage();
-  await leader.goto(inviteLink);
-  await signInHere(leader, leaderEmail);
-  await leader.getByRole("button", { name: `Gå med i ${clubName}` }).click();
+  await signInWithTemporaryPassword(leader, leaderEmail, temporary);
   // The start page names the club and the role the invite gave (Hjälptränare is the default).
   await expect(leader.getByRole("listitem").filter({ hasText: clubName })).toContainText("Hjälptränare");
   await leader.goto(`/klubb/${clubId}/spelare`);

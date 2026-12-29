@@ -1,7 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { APP_NAME } from "@/lib/config";
 import { isValidEmail, normalizeEmail } from "@/lib/email";
+import { inviteOutcome, type InviteOutcome } from "@/lib/invite-outcome";
+import { clubInviteIntro } from "@/lib/invites";
 import { createClient } from "@/lib/supabase/server";
 
 export type InviteRowError = { index: number; message: string };
@@ -11,11 +14,17 @@ export type CreateInvitesState = {
   rowErrors?: InviteRowError[];
   created?: number;
   skipped?: string[];
+  /** Sign-in details to send, shown once (temporary passwords, TJ 2026-12-29). */
+  outcomes?: InviteOutcome[];
 };
 
 const MAX_INVITES = 50;
 
-/** Creates one single-use invite per email. The invite links are shown on the page. */
+/**
+ * Creates one single-use invite per email and makes sure each person can sign
+ * in: a temporary password for new people, nothing new for people who already
+ * have an account (they get the club the next time they open Regia).
+ */
 export async function createInvites(
   clubId: string,
   _prev: CreateInvitesState,
@@ -86,13 +95,51 @@ export async function createInvites(
     if (error) return { status: "error", message: "Det gick inte att skapa inbjudningarna. Försök igen." };
   }
 
+  // Only after RLS has accepted the invitations: the accounts behind them.
+  const clubName = await clubNameOf(supabase, clubId);
+  const inviterId = await signedInId(supabase);
+  const outcomes: InviteOutcome[] = [];
+  for (const r of toCreate) {
+    outcomes.push(
+      await inviteOutcome(r.email, inviterId, `Inbjudan till ${clubName} i ${APP_NAME}`, clubInviteIntro(clubName, APP_NAME, r.role)),
+    );
+  }
+
   refresh();
-  return { status: "done", created: toCreate.length, skipped };
+  return { status: "done", created: toCreate.length, skipped, outcomes };
 }
 
-/** Creates a shareable link invite (role leader, valid for 7 days). */
-export async function createLinkInvite(clubId: string): Promise<void> {
+async function signedInId(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data } = await supabase.auth.getClaims();
+  return String(data?.claims?.sub ?? "");
+}
+
+async function clubNameOf(supabase: Awaited<ReturnType<typeof createClient>>, clubId: string) {
+  const { data } = await supabase.from("clubs").select("name").eq("id", clubId).maybeSingle();
+  return (data?.name as string | undefined) ?? "klubben";
+}
+
+export type RenewLoginState = { status: "idle" | "error" | "done"; outcome?: InviteOutcome };
+
+/** "Nytt lösenord" on a waiting invitation: a new temporary password (the old one stops working). */
+export async function renewInviteLogin(clubId: string, inviteId: string): Promise<RenewLoginState> {
   const supabase = await createClient();
-  await supabase.from("invites").insert({ club_id: clubId, email: null, role: "leader" });
-  refresh();
+  // RLS: only the club's admins see its invitations.
+  const { data: invite } = await supabase
+    .from("invites")
+    .select("email, role")
+    .eq("id", inviteId)
+    .eq("club_id", clubId)
+    .is("accepted_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .maybeSingle();
+  if (!invite?.email) return { status: "error" };
+  const clubName = await clubNameOf(supabase, clubId);
+  const outcome = await inviteOutcome(
+    invite.email,
+    await signedInId(supabase),
+    `Inbjudan till ${clubName} i ${APP_NAME}`,
+    clubInviteIntro(clubName, APP_NAME, invite.role === "admin" ? "admin" : "leader"),
+  );
+  return { status: "done", outcome };
 }
