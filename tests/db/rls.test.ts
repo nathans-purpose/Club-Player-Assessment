@@ -307,6 +307,11 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     [messageId, threadId, leaderIds[0], adminId],
   );
   await db.query(
+    `insert into message_snapshots (message_id, thread_id, attachment_key, data, created_by)
+     values ($1, $2, 'match:00000000-0000-4000-8000-000000000000', '{"title":"Match"}', $3)`,
+    [messageId, threadId, adminId],
+  );
+  await db.query(
     "insert into club_member_roles (club_id, user_id, staff_role_id) select $1, $2, id from staff_roles where club_id = $1 and key = 'marketing'",
     [clubId, leaderIds[0]],
   );
@@ -492,6 +497,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
     [c.clubId],
   ],
   messages: (c) => ["select count(*) from messages where thread_id in (select id from message_threads where club_id = $1)", [c.clubId]],
+  message_snapshots: (c) => ["select count(*) from message_snapshots where thread_id in (select id from message_threads where club_id = $1)", [c.clubId]],
   message_requests: (c) => ["select count(*) from message_requests where thread_id in (select id from message_threads where club_id = $1)", [c.clubId]],
 };
 

@@ -16,6 +16,8 @@ import {
 import { ATTACHMENT_KIND_LABEL, canOpenAttachment } from "@/lib/messages/access";
 import { attachmentKey, parseAttachmentKey, parseBody, plainText, type AttachmentRef } from "@/lib/messages/tokens";
 import { loadClubNav } from "@/lib/navigation/data";
+import { parseSnapshot, type Snapshot } from "@/lib/messages/snapshot-model";
+import { SnapshotOpener } from "./snapshot-view";
 import { AttachmentIcon, Composer, MarkRead, NewThread, RequestDoneButton, ThreadRefresh } from "./composer";
 
 // Meddelanden (TJ, 2026-12-28): conversations between the club's staff. A
@@ -75,7 +77,22 @@ export async function MessagesView({
   const today = dayKey.format(now);
   // What the messages on screen send along, as the reader may see it now.
   const refs: AttachmentRef[] = messages.flatMap((m) => parseBody(m.body).flatMap((s) => (s.kind === "attachment" ? [s] : [])));
-  const attachmentViews = await loadAttachmentViews(context, refs, reach);
+  const [attachmentViews, snapshotRows] = await Promise.all([
+    loadAttachmentViews(context, refs, reach),
+    // "Skicka som bild": read-only copies kept with the messages on screen.
+    refs.length && open
+      ? supabase
+          .from("message_snapshots")
+          .select("message_id, attachment_key, data")
+          .eq("thread_id", open.id)
+          .then((r) => r.data ?? [])
+      : Promise.resolve([] as { message_id: string; attachment_key: string; data: unknown }[]),
+  ]);
+  const snapshots = new Map<string, Snapshot>();
+  for (const r of snapshotRows as { message_id: string; attachment_key: string; data: unknown }[]) {
+    const snap = parseSnapshot(r.data);
+    if (snap) snapshots.set(`${r.message_id}|${r.attachment_key}`, snap);
+  }
   const bifoga = (Array.isArray(query.bifoga) ? query.bifoga : query.bifoga ? [query.bifoga] : [])
     .flatMap((k) => {
       const ref = parseAttachmentKey(k);
@@ -245,6 +262,8 @@ export async function MessagesView({
                             attachment={s}
                             view={attachmentViews.get(attachmentKey(s))}
                             roleMay={canOpenAttachment(s.type, reach)}
+                            snapshot={snapshots.get(`${m.id}|${attachmentKey(s)}`)}
+                            sender={(m.authorId && names.get(m.authorId)) || t("messages.formerMember", "Tidigare ledare")}
                             mine={mine}
                           />
                         ) : myPages.has(s.path) ? (
@@ -298,6 +317,8 @@ function AttachmentCard({
   attachment,
   view,
   roleMay,
+  snapshot,
+  sender,
   mine,
 }: {
   clubId: string;
@@ -305,6 +326,9 @@ function AttachmentCard({
   view: { label: string; detail: string } | undefined;
   /** Whether the reader's roles open this kind at all. */
   roleMay: boolean;
+  /** A read-only copy sent along ("Skicka som bild"), for a reader who can't open it. */
+  snapshot?: Snapshot;
+  sender: string;
   mine: boolean;
 }) {
   const kind = attachment.type === "tactic" && attachment.sub ? "Taktiktavla" : ATTACHMENT_KIND_LABEL[attachment.type];
@@ -317,15 +341,27 @@ function AttachmentCard({
         <span className={`block text-[0.6875rem] font-semibold tracking-wide uppercase ${mine ? "opacity-80" : "text-muted"}`}>{kind}</span>
         <span className="block truncate font-semibold first-letter:uppercase">{view?.label ?? attachment.label}</span>
         <span className={`block truncate text-xs ${mine ? "opacity-80" : "text-muted"}`}>
-          {view?.detail ?? (roleMay ? "Finns inte längre, eller hör till ett lag du inte når" : "Din roll kan inte öppna det här")}
+          {view?.detail ??
+            (snapshot
+              ? "Skickad som bild · tryck för att se"
+              : roleMay
+                ? "Finns inte längre, eller hör till ett lag du inte når"
+                : "Din roll kan inte öppna det här")}
         </span>
       </span>
-      {view && <span aria-hidden className="text-lg">›</span>}
+      {(view || snapshot) && <span aria-hidden className="text-lg">›</span>}
     </>
   );
   const box = `my-1 flex w-72 max-w-full items-center gap-3 rounded-xl border p-2 text-left whitespace-normal no-underline ${
     mine ? "border-white/25 bg-white/10" : "border-border bg-surface"
   }`;
+  if (!view && snapshot) {
+    return (
+      <SnapshotOpener snapshot={snapshot} sender={sender} className={`${box} hover:brightness-105 focus-visible:outline-2 focus-visible:outline-primary-ink`}>
+        {inner}
+      </SnapshotOpener>
+    );
+  }
   if (!view) return <span className={`${box} opacity-60`}>{inner}</span>;
   const kindPath = { plan: "plan", tactic: "taktik", match: "match", assessment: "bedomning", opponent: "motstandare" }[attachment.type];
   const href = `/klubb/${clubId}/meddelanden/oppna/${kindPath}/${attachment.id}${attachment.sub ? `?s=${encodeURIComponent(attachment.sub)}` : ""}`;
