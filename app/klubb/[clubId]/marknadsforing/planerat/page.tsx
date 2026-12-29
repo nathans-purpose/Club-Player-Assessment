@@ -6,6 +6,7 @@ import { addDays, dayLabel, fromLocal, localDate, localTime, POST_KIND_COPY, wee
 import { DeletePost } from "../delete-post";
 import { PhonePreview } from "../phone-preview";
 import { clubInitials } from "../ui";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 type Props = PageProps<"/klubb/[clubId]/marknadsforing/planerat">;
 
@@ -46,7 +47,13 @@ function title(p: Post): string {
 
 async function Planned({ params, searchParams }: Props) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <PlannedKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function PlannedKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const { supabase, club } = await requireMarketing(clubId);
   const today = localDate(new Date());
   const offset = Math.max(-52, Math.min(52, Number.parseInt(String(query.vecka ?? "0"), 10) || 0));

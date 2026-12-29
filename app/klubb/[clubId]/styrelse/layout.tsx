@@ -5,6 +5,7 @@ import { boardYearLabel } from "@/lib/board/year";
 import { t } from "@/lib/i18n";
 import { SectionTabs } from "../section-tabs";
 import { YearPicker } from "./year-picker";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 // Styrelse: the board's meetings, decisions and year wheel. Each page checks
 // who may read it. Ekonomi is a menu item of its own (../ekonomi). The board
@@ -22,6 +23,13 @@ export default function BoardLayout({ children, params }: LayoutProps<"/klubb/[c
 
 async function Tabs({ params }: Pick<LayoutProps<"/klubb/[clubId]/styrelse">, "params">) {
   const { clubId } = await params;
+  return <TabsKept clubId={clubId} />;
+}
+
+// Kept in the browser like the board's pages (lib/navigation/keep-page.ts).
+async function TabsKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const access = await loadBoardAccess(clubId);
   if (!access.read) return null;
   const year = await loadBoardYear(clubId);

@@ -10,6 +10,7 @@ import { t } from "@/lib/i18n";
 import { deleteDecision } from "../actions";
 import { DecisionForm, LinkTo, StatusButtons } from "../decision-parts";
 import { buttonPrimary, Initials, LockPill } from "../ui";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Beslut – Styrelse – ${APP_NAME}` };
 
@@ -29,7 +30,13 @@ export default function DecisionsPage({ params, searchParams }: Props) {
 
 async function Decisions({ params, searchParams }: Props) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <DecisionsKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function DecisionsKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const { supabase, access: boardAccess, userId } = await requireBoard(clubId);
   const year = await loadBoardYear(clubId);
   const label = (y: number) => boardYearLabel(y, year.startMonth);

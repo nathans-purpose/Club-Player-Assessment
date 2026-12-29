@@ -14,6 +14,7 @@ import { todayIso } from "@/lib/training-plan/model";
 import { lineOfGroup, shortName } from "@/lib/training-plan/teams";
 import { PlanEditor, type EditorPlayer } from "./plan-editor";
 import { PlanOverview } from "./plan-overview";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Träningsplan – ${APP_NAME}` };
 
@@ -38,12 +39,16 @@ export default function TrainingPlanPage({
   );
 }
 
-async function TrainingPlan({
-  params,
-  searchParams,
-}: Pick<PageProps<"/klubb/[clubId]/fys/plan">, "params" | "searchParams">) {
+async function TrainingPlan({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/fys/plan">, "params" | "searchParams">) {
   const { clubId } = await params;
-  const { pass } = await searchParams;
+  return <TrainingPlanKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function TrainingPlanKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
+  const { pass } = query;
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const today = todayIso();

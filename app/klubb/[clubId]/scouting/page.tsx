@@ -19,6 +19,7 @@ import {
   SCOUT_STATUSES,
 } from "@/lib/staff-tabs/scouting";
 import { NewScoutedForm } from "./new-scouted-form";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Scouting – ${APP_NAME}` };
 
@@ -34,7 +35,14 @@ const U18_AGE = 18;
 
 async function Scouting({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/scouting">, "params" | "searchParams">) {
   const { clubId } = await params;
-  const { position, sparad, uppdrag } = await searchParams;
+  return <ScoutingKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function ScoutingKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
+  const { position, sparad, uppdrag } = query;
   const context = await requireStaffTab(clubId);
   if (!context?.access.scouting) notFound();
   await context.supabase.rpc("purge_closed_scouted_players", { p_team_id: context.team.id });

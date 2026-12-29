@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { loadClubContext } from "@/lib/assessment/data";
+import { keepPage } from "@/lib/navigation/keep-page";
 import { t } from "@/lib/i18n";
 import { FEATURE_COPY, type ClubFeature } from "@/lib/settings/features";
 
@@ -19,6 +20,17 @@ export async function FeatureGate({
   children: ReactNode;
 }) {
   const { clubId } = await params;
+  return (
+    <FeatureGateKept clubId={clubId} feature={feature}>
+      {children}
+    </FeatureGateKept>
+  );
+}
+
+// Kept in the browser like the pages inside it, so they can be loaded ahead of the click (lib/navigation/keep-page.ts).
+async function FeatureGateKept({ clubId, feature, children }: { clubId: string; feature: ClubFeature; children: ReactNode }) {
+  "use cache: private";
+  keepPage();
   const context = await loadClubContext(clubId);
   // Not a member: the page itself sends the visitor away (login or 404).
   if (!context || context.club.features.includes(feature)) return children;

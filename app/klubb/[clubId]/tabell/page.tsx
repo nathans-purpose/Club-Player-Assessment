@@ -11,6 +11,7 @@ import { leagueTableCopy } from "@/lib/table/copy";
 import { isStale, loadFogisLink, loadShownTables, syncTeamTables } from "@/lib/table/data";
 import { ownRow, tableColumns, type LeagueTable } from "@/lib/table/model";
 import { RefreshButton } from "./refresh-button";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Tabell – ${APP_NAME}` };
 
@@ -30,6 +31,13 @@ const dateOnly = new Intl.DateTimeFormat("sv-SE", { weekday: "short", day: "nume
 
 async function Tables({ params }: Pick<PageProps<"/klubb/[clubId]/tabell">, "params">) {
   const { clubId } = await params;
+  return <TablesKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function TablesKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireClubMember(clubId);
   const { supabase, club, team, role } = context;
   const title = te("table.title", "Tabell");

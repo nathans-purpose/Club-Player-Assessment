@@ -1,16 +1,16 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies, headers } from "next/headers";
-import { connection } from "next/server";
 import { supabaseEnv } from "./env";
 import { actionFetch } from "./visited-pages";
 
 // Server Components, Server Actions and Route Handlers. Uses the signed-in
 // user's session, so every query goes through RLS.
 export async function createClient() {
-  // Session handling reads the clock, so keep it out of prerendering and
-  // runtime prefetches entirely.
-  await connection();
+  // Session handling reads the clock: outside a kept page (lib/navigation/keep-page.ts)
+  // that waits for the click; inside one it runs at once, so the page can be loaded ahead.
+  await io();
   const cookieStore = await cookies();
   const { url, key } = supabaseEnv();
   // In a Server Action, a write also empties the pages kept in the browser (./visited-pages.ts).

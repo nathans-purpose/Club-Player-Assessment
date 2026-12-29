@@ -28,6 +28,7 @@ import { FinanceNav } from "./finance-nav";
 import { FinanceOverview } from "./overview";
 import { PlansList } from "./plans-list";
 import { buttonPrimary, buttonQuiet } from "../styrelse/ui";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Ekonomi – ${APP_NAME}` };
 
@@ -58,7 +59,13 @@ export default function FinancePage({ params, searchParams }: Props) {
 
 async function Finance({ params, searchParams }: Props) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <FinanceKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function FinanceKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const { supabase } = await requireFinance(clubId);
   const today = new Date().toISOString().slice(0, 10);
   // Ekonomi follows the board's year, which may start in another month than January.

@@ -36,6 +36,7 @@ import { AssignmentButtons } from "./assignment-buttons";
 import { DistributeForm } from "./distribute-form";
 import { NewAssignment } from "./new-assignment";
 import { ScoutArea } from "./scout-area";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Uppdrag – ${APP_NAME}` };
 
@@ -80,6 +81,13 @@ function Avatar({ name }: { name: string }) {
 
 async function Assignments({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/uppdrag">, "params">) {
   const { clubId } = await params;
+  return <AssignmentsKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function AssignmentsKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireStaffTab(clubId);
   if (!context?.access.scouting) notFound();
   const { supabase, team, userId } = context;

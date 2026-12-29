@@ -5,6 +5,7 @@ import { loadBoardYear, loadBudget, loadDecisions, loadMeetings, requireBoard } 
 import { budgetTotals, kronor, shortDate } from "@/lib/board/model";
 import { boardYearLabel, boardYearRange, GOAL_OUTCOME_LABELS, type GoalOutcome, isGoalOutcome } from "@/lib/board/year";
 import { t } from "@/lib/i18n";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Året i korthet – Styrelse – ${APP_NAME}` };
 
@@ -26,6 +27,13 @@ export default function YearSummaryPage({ params }: PageProps<"/klubb/[clubId]/s
 
 async function YearSummary({ params }: Pick<PageProps<"/klubb/[clubId]/styrelse/aret">, "params">) {
   const { clubId } = await params;
+  return <YearSummaryKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function YearSummaryKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const { supabase, access } = await requireBoard(clubId);
   const year = await loadBoardYear(clubId);
   const range = boardYearRange(year.viewed, year.startMonth);

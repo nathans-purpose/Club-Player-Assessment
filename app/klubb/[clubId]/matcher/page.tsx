@@ -10,6 +10,7 @@ import { t, te } from "@/lib/i18n";
 import { loadMatchesWithReports, requireStaffTab } from "@/lib/staff-tabs/data";
 import { OPPONENT_TYPE_LABELS, opponentTypes } from "@/lib/staff-tabs/matches";
 import { card } from "../spelide/ui";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Matcher – ${APP_NAME}` };
 
@@ -23,6 +24,13 @@ export default function MatchesPage({ params }: PageProps<"/klubb/[clubId]/match
 
 async function Matches({ params }: Pick<PageProps<"/klubb/[clubId]/matcher">, "params">) {
   const { clubId } = await params;
+  return <MatchesKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function MatchesKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const rows = context.season ? await loadMatchesWithReports(context.supabase, context.season.id) : [];

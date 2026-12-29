@@ -4,6 +4,7 @@ import { loadAccount, loadPost, requireMarketing } from "@/lib/marketing/data";
 import { localDate, localTime } from "@/lib/marketing/model";
 import { Composer, type Draft } from "./composer";
 import { clubInitials } from "./ui";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 type Props = PageProps<"/klubb/[clubId]/marknadsforing">;
 
@@ -19,7 +20,13 @@ export default function NewPostPage({ params, searchParams }: Props) {
 
 async function NewPost({ params, searchParams }: Props) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <NewPostKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function NewPostKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const context = await requireMarketing(clubId);
   const { supabase, club } = context;
   const id = typeof query.id === "string" ? query.id : "";

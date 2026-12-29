@@ -13,6 +13,7 @@ import { guardianInfoCopy } from "@/lib/privacy/guardian";
 import { TruppTabs } from "../trupp-tabs";
 import { PlayerList, type PlayerListItem } from "./player-list";
 import { ProgressBar, progressLabel } from "./progress-bar";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Bedöm spelare – ${APP_NAME}` };
 
@@ -30,6 +31,13 @@ export default function PlayersPage({ params }: PageProps<"/klubb/[clubId]/spela
 
 async function Players({ params }: Pick<PageProps<"/klubb/[clubId]/spelare">, "params">) {
   const { clubId } = await params;
+  return <PlayersKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function PlayersKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireClubMember(clubId);
   const { supabase, userId, role, club, team, season } = context;
   const previous = previousSeasonOf(context);

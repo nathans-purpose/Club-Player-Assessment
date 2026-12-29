@@ -30,6 +30,7 @@ import {
 import { CreateSeason } from "./create-season";
 import { Score, Tile } from "./parts";
 import { buttonPrimary, card } from "./ui";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Säsong – ${APP_NAME}` };
 
@@ -48,6 +49,13 @@ export default function SeasonsPage({ params }: Props) {
 
 async function Seasons({ params }: Pick<Props, "params">) {
   const { clubId } = await params;
+  return <SeasonsKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function SeasonsKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const { supabase, userId, role, club, team } = await requireClubMember(clubId);
   const seasons = team ? await loadSeasons(supabase, team.id) : [];
   const { current, upcoming, past } = seasonsByTime(seasons);

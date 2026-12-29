@@ -7,6 +7,7 @@ import { whenLabel } from "@/lib/marketing/model";
 import { CommentRow } from "../comment-row";
 import { PhonePreview } from "../phone-preview";
 import { clubInitials } from "../ui";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 type Props = PageProps<"/klubb/[clubId]/marknadsforing/kommentarer">;
 
@@ -27,7 +28,13 @@ function firstLine(text: string): string {
 
 async function Comments({ params, searchParams }: Props) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <CommentsKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function CommentsKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const { supabase, club } = await requireMarketing(clubId);
   const [account, posts, unanswered] = await Promise.all([
     loadAccount(supabase, clubId),

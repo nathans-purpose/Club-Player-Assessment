@@ -17,6 +17,7 @@ import {
 } from "@/lib/staff-tabs/data";
 import { card } from "../../spelide/ui";
 import { SessionForm } from "./session-form";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Närvaro – ${APP_NAME}` };
 
@@ -39,12 +40,16 @@ export default function AttendancePage({
 
 const KIND_LABELS = { training: "Träning", gym: "Gym" } as const;
 
-async function Attendance({
-  params,
-  searchParams,
-}: Pick<PageProps<"/klubb/[clubId]/fys/narvaro">, "params" | "searchParams">) {
+async function Attendance({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/fys/narvaro">, "params" | "searchParams">) {
   const { clubId } = await params;
-  const { pass } = await searchParams;
+  return <AttendanceKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function AttendanceKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
+  const { pass } = query;
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const squad = await loadSquad(context.supabase, context.team.id, null);

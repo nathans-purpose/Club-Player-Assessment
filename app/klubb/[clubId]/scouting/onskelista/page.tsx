@@ -10,6 +10,7 @@ import { shortDay } from "@/lib/staff-tabs/assignments";
 import { loadScouted, loadSubmissions, requireStaffTab } from "@/lib/staff-tabs/data";
 import { loadReportSide } from "@/lib/staff-tabs/report-view";
 import { WishlistButton } from "../rapporter/wishlist-button";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Önskelista – ${APP_NAME}` };
 
@@ -31,6 +32,13 @@ const chip = "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs
 
 async function Wishlist({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/onskelista">, "params">) {
   const { clubId } = await params;
+  return <WishlistKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function WishlistKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireStaffTab(clubId);
   if (!context?.access.scouting) notFound();
   const { supabase, team, userId } = context;

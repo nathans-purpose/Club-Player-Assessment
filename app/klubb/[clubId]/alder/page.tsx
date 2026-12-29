@@ -8,6 +8,7 @@ import { t, te } from "@/lib/i18n";
 import { loadSquad, requireStaffTab } from "@/lib/staff-tabs/data";
 import { TruppTabs } from "../trupp-tabs";
 import { DetailsEditor } from "./details-editor";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Ålder och kontrakt – ${APP_NAME}` };
 
@@ -27,6 +28,13 @@ export default function DetailsPage({ params }: PageProps<"/klubb/[clubId]/alder
 
 async function Details({ params }: Pick<PageProps<"/klubb/[clubId]/alder">, "params">) {
   const { clubId } = await params;
+  return <DetailsKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function DetailsKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const squad = await loadSquad(context.supabase, context.team.id, null);

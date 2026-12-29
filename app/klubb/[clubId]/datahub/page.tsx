@@ -7,6 +7,7 @@ import { t, te } from "@/lib/i18n";
 import { loadOverview } from "@/lib/overview-data";
 import { overviewCopy } from "./copy";
 import { OverviewView } from "./overview-view";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Datahub – ${APP_NAME}` };
 
@@ -27,7 +28,14 @@ export default function DatahubPage({ params, searchParams }: PageProps<"/klubb/
 
 async function Overview({ params, searchParams }: PageProps<"/klubb/[clubId]/datahub">) {
   const { clubId } = await params;
-  const { flik } = await searchParams;
+  return <OverviewKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function OverviewKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
+  const { flik } = query;
   const context = await requireClubMember(clubId);
   const { supabase, userId, club, team, season } = context;
   const title = te("datahub.title", "Datahub");
