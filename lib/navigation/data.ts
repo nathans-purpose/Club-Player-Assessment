@@ -60,7 +60,15 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   // Notices are about the season going on now, also while an old one is open.
   const { supabase, userId, team, activeSeason: season } = context;
   const isAdmin = context.role === "admin";
-  const role = await loadMyStaffRole(context);
+  // Everything that depends only on the club comes at once, not one after
+  // another: each wait is a trip to the database (TJ wanted quicker clicks, 2026-12-29).
+  const [role, boardAccess, canMarketRes, players] = await Promise.all([
+    loadMyStaffRole(context),
+    loadBoardAccess(clubId),
+    supabase.rpc("can_manage_marketing", { p_club_id: clubId }),
+    team ? loadPlayers(supabase, team.id) : Promise.resolve([]),
+  ]);
+  const canMarket = canMarketRes.data === true;
   const area = role?.area ?? null;
   const areas = role?.areas ?? [];
   const access = staffAccess(areas, isAdmin);
@@ -69,10 +77,27 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   const work = areas.length ? staffAccess(areas, false) : access;
   const today = new Date().toISOString().slice(0, 10);
 
-  const boardAccess = await loadBoardAccess(clubId);
-  const canMarket = (await supabase.rpc("can_manage_marketing", { p_club_id: clubId })).data === true;
-  const players = team ? await loadPlayers(supabase, team.id) : [];
   const playerIds = players.map((p) => p.id);
+  // Scouting's numbers are fetched alongside the rest.
+  const scoutingOn = Boolean(team) && !isMenuItemOff("scouting", context.club.features);
+  const scoutData =
+    team && scoutingOn && access.scouting
+      ? Promise.all([
+          supabase
+            .from("scout_assignments")
+            .select("status, receiver, created_by, done_at, scout_assignment_people(user_id, done_at)")
+            .eq("team_id", team.id)
+            .in("status", ["new", "active", "done"]),
+          supabase.rpc("head_scout_id", { p_club_id: clubId }),
+          supabase.rpc("my_scout_inbox", { p_team_id: team.id }),
+          supabase
+            .from("scout_submission_replies")
+            .select("audience, sent_by, scout_submissions(sent_by), scout_submission_reply_reads(user_id)")
+            .eq("team_id", team.id)
+            .limit(500),
+        ])
+      : null;
+  const scoutInboxOnly = team && scoutingOn && !access.scouting ? supabase.rpc("my_scout_inbox", { p_team_id: team.id }) : null;
   const [me, mine, availability, matches, targets, profile, invites, calendar, myDecisions, ownMenu, unreadMessages, requestRows, dismissed] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     season
@@ -130,27 +155,12 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
   // Scouting assignments: the head scout passes new ones on, scouts do theirs,
   // and the sender hears when they come back done.
   let scoutAssignments: { toDistribute: number; mine: number; free: number; doneForMe: number; unreadReports?: number; unreadReplies?: number } | null = null;
-  if (team && access.scouting && !isMenuItemOff("scouting", context.club.features)) {
-    const [{ data: rows }, { data: head }] = await Promise.all([
-      supabase
-        .from("scout_assignments")
-        .select("status, receiver, created_by, done_at, scout_assignment_people(user_id, done_at)")
-        .eq("team_id", team.id)
-        .in("status", ["new", "active", "done"]),
-      supabase.rpc("head_scout_id", { p_club_id: clubId }),
-    ]);
+  if (scoutData) {
+    const [{ data: rows }, { data: head }, { data: inboxRows }, { data: replyRows }] = await scoutData;
     // Reports sent to this member, not read yet (never their own). And
     // answers this member has not read: to a report they sent, or to the
     // whole recruitment team.
     const isScoutMember = areas.includes("scouting") || head === userId;
-    const [{ data: inboxRows }, { data: replyRows }] = await Promise.all([
-      supabase.rpc("my_scout_inbox", { p_team_id: team.id }),
-      supabase
-        .from("scout_submission_replies")
-        .select("audience, sent_by, scout_submissions(sent_by), scout_submission_reply_reads(user_id)")
-        .eq("team_id", team.id)
-        .limit(500),
-    ]);
     const unreadReports = ((inboxRows ?? []) as { read: boolean }[]).filter((r) => !r.read).length;
     const unreadReplies = (replyRows ?? []).filter((r) => {
       const sub = r.scout_submissions as unknown as { sent_by: string | null } | null;
@@ -168,9 +178,9 @@ export const loadClubNav = cache(async (clubId: string): Promise<ClubNavData | n
       unreadReports,
       unreadReplies,
     };
-  } else if (team && !isMenuItemOff("scouting", context.club.features)) {
+  } else if (scoutInboxOnly) {
     // Someone without Scouting who has been sent a report still hears about it.
-    const { data: inboxRows } = await supabase.rpc("my_scout_inbox", { p_team_id: team.id });
+    const { data: inboxRows } = await scoutInboxOnly;
     const unreadReports = ((inboxRows ?? []) as { read: boolean }[]).filter((r) => !r.read).length;
     if (unreadReports) scoutAssignments = { toDistribute: 0, mine: 0, free: 0, doneForMe: 0, unreadReports };
   }

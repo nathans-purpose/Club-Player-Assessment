@@ -37,12 +37,15 @@ export type BoardAccess = {
 export const loadBoardAccess = cache(async (clubId: string): Promise<BoardAccess> => {
   const context = await loadClubContext(clubId);
   if (!context) return { read: false, board: false, finance: false };
-  const role = await loadMyStaffRole(context);
+  // Both at once: one trip to the database fewer on every page that asks.
+  const [role, { data }] = await Promise.all([
+    loadMyStaffRole(context),
+    context.supabase.rpc("can_read_board", { p_club_id: clubId }),
+  ]);
   // Someone who holds several roles gets what each of them gives (TJ, 2026-12-25).
   const board = Boolean(role?.areas.includes("board"));
   if (board) return { read: true, board, finance: true };
   const finance = Boolean(role?.areas.includes("finance"));
-  const { data } = await context.supabase.rpc("can_read_board", { p_club_id: clubId });
   return { read: data === true, board: false, finance };
 });
 

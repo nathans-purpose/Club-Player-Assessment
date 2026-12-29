@@ -173,6 +173,22 @@ export async function markRead(clubId: string, threadId: string): Promise<void> 
     .eq("user_id", context.userId);
 }
 
+/** When the member's newest conversation in the club last got a message: the open conversation's quiet check every 20 s. */
+export async function latestMessageAt(clubId: string): Promise<string | null> {
+  if (!isUuid(clubId)) return null;
+  const context = await loadClubContext(clubId);
+  if (!context) return null;
+  // Row-level security: only conversations the member is in.
+  const { data } = await context.supabase
+    .from("message_threads")
+    .select("last_message_at")
+    .eq("club_id", clubId)
+    .order("last_message_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data?.last_message_at as string | undefined) ?? null;
+}
+
 /** Klar, or open again: the one asked or the one asking (the database checks). */
 export async function setRequestDone(clubId: string, requestId: string, done: boolean): Promise<{ ok: boolean }> {
   if (!isUuid(clubId) || !isUuid(requestId)) return { ok: false };
