@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { useEdgeFade } from "@/components/edge-fade";
 import { SlidingMarker, usePendingHref } from "@/components/sliding-marker";
 
 /**
@@ -26,8 +27,10 @@ export function SectionTabs({
   // A pressed tab is marked at once, while its page is on its way.
   const { pending, press } = usePendingHref();
   const at = pending ? pending.split("?")[0] : pathname;
+  const row = useRef<HTMLElement>(null);
+  useEdgeFade(row);
   return (
-    <nav aria-label={label} className="group/tabs relative -mx-4 overflow-x-auto px-4 py-1">
+    <nav ref={row} aria-label={label} className="edge-fade group/tabs relative -mx-4 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
       <ul className="glass glass-tabs relative isolate inline-flex gap-1 rounded-full p-1">
         {/* The current tab's marking glides to the next tab, also onto the next page's row. */}
         <SlidingMarker

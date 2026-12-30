@@ -51,7 +51,7 @@ function Day({ base, day, first }: { base: string; day: CalendarDay; first: bool
     <li className={`relative flex min-w-0 snap-start ${day.weekday === 1 && !day.isToday ? "border-l border-border" : ""}`} aria-current={day.isToday ? "date" : undefined}>
       <Link
         href={`${base}/kalender?dag=${day.date}`}
-        className={`home-calendar-day flex min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-1 py-0.5 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink ${day.isToday ? "bg-surface-muted ring-1 ring-primary" : ""}`}
+        className={`home-calendar-day flex min-w-0 flex-1 flex-col gap-0.5 rounded-xl max-sm:min-h-11 px-1 py-0.5 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink ${day.isToday ? "bg-surface-muted ring-1 ring-primary" : ""}`}
         aria-label={`${label}${day.events.length ? `: ${day.events.map((e) => e.detail).join(", ")}` : ""}. Öppna i kalendern.`}
       >
       <div className={`flex items-baseline gap-1 overflow-hidden whitespace-nowrap px-0.5 text-[11px] leading-tight ${day.isToday ? "font-semibold text-primary-ink" : "text-muted"}`}>

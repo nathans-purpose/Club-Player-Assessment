@@ -493,6 +493,24 @@ html:not([data-theme="dark"]) .brand-on-dark {
   }
 }
 
+/*
+ * A row that scrolls sideways fades out where more is hidden, never a sharp
+ * cut (TJ, 2026-12-30; components/edge-fade.ts sets the marks).
+ */
+.edge-fade {
+  --fade-start: 0px;
+  --fade-end: 0px;
+}
+.edge-fade:is([data-fade-start], [data-fade-end]) {
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+}
+.edge-fade[data-fade-start] {
+  --fade-start: 1.75rem;
+}
+.edge-fade[data-fade-end] {
+  --fade-end: 2.25rem;
+}
+
 /* Club pages have no page footer: Integritet and Villkor are in the menu (phone) and the gear menu (computer). */
 body:has(.club-page) > .site-footer {
   display: none;
