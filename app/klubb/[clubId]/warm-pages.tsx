@@ -6,7 +6,9 @@ import { useEffect } from "react";
 /** As long as the browser keeps a page (lib/navigation/keep-page.ts): loaded again after that, while the person is using the app. */
 const REFRESH_MS = 300_000;
 /** A pause between pages, so a click of the person's own never waits behind a long queue. */
-const STEP_MS = 120;
+const STEP_MS = 40;
+/** A short wait for the page the person is on, before the rest. */
+const START_MS = 200;
 /** After a save, pages are loaded again once things are quiet, not once per save. */
 const SETTLE_MS = 4000;
 
@@ -20,6 +22,11 @@ const SETTLE_MS = 4000;
  * they come back to the window. Nothing is loaded for an idle or hidden
  * window, so an open tab left alone costs nothing.
  */
+/** Read by the loading screen (club-splash.tsx): the first round of pages is in. */
+function pagesReady() {
+  (window as Window & { __regiaPagesReady?: boolean }).__regiaPagesReady = true;
+}
+
 export function WarmPages({ hrefs }: { hrefs: string[] }) {
   const router = useRouter();
   const key = hrefs.join("|");
@@ -27,7 +34,10 @@ export function WarmPages({ hrefs }: { hrefs: string[] }) {
   useEffect(() => {
     // Connections that save data, or a slow line, aren't spent on pages that may never be opened.
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (connection?.saveData || /2g/.test(connection?.effectiveType ?? "")) return;
+    if (connection?.saveData || /2g/.test(connection?.effectiveType ?? "")) {
+      pagesReady();
+      return;
+    }
 
     let stopped = false;
     let last = 0;
@@ -69,8 +79,37 @@ export function WarmPages({ hrefs }: { hrefs: string[] }) {
       load(hrefs);
     };
 
-    // First the page the person is on settles, then the rest comes in the background.
-    later(all, 800);
+    // Tells the loading screen (club-splash.tsx) when the first round is in:
+    // every page asked for, and no page data arriving for half a second.
+    const started = Date.now();
+    let lastData = started;
+    // Which of the pages have arrived, for the loading screen's progress line.
+    const wanted = new Set(hrefs);
+    const arrived = new Set<string>();
+    const progress = window as Window & { __regiaPagesProgress?: number };
+    progress.__regiaPagesProgress = 0;
+    const watch = new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        if (!e.name.includes("_rsc=")) continue;
+        lastData = Date.now();
+        const url = new URL(e.name);
+        url.searchParams.delete("_rsc");
+        const href = url.pathname + url.search;
+        if (wanted.has(href)) arrived.add(href);
+      }
+      progress.__regiaPagesProgress = wanted.size ? arrived.size / wanted.size : 1;
+    });
+    watch.observe({ type: "resource", buffered: false });
+    const firstDone = START_MS + hrefs.length * STEP_MS;
+    const check = setInterval(() => {
+      if (Date.now() - started < firstDone || Date.now() - lastData < 500) return;
+      clearInterval(check);
+      watch.disconnect();
+      pagesReady();
+    }, 150);
+
+    // The page the person is on goes first, then the rest comes in the background.
+    later(all, START_MS);
     const every = setInterval(() => {
       if (Date.now() - active < REFRESH_MS) all();
     }, REFRESH_MS);
@@ -86,6 +125,8 @@ export function WarmPages({ hrefs }: { hrefs: string[] }) {
     return () => {
       stopped = true;
       clearInterval(every);
+      clearInterval(check);
+      watch.disconnect();
       clearTimeout(settle);
       timers.forEach(clearTimeout);
       document.removeEventListener("visibilitychange", back);
