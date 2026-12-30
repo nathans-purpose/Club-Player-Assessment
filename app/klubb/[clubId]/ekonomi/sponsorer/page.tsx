@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n";
 import { NewEntry } from "../entry-form";
 import { SponsorButton } from "../finance-forms";
 import { FinanceNav, loadFinanceYear } from "../finance-nav";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Sponsorer – ${APP_NAME}` };
 
@@ -36,7 +37,13 @@ export default function SponsorsPage({ params, searchParams }: Props) {
 
 async function Sponsors({ params, searchParams }: Props) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <SponsorsKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function SponsorsKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const f = await loadFinanceYear(clubId, query.ar);
   const { budget, year, startMonth, today } = f;
   const sponsors = await loadSponsors(f.supabase, clubId);

@@ -11,6 +11,7 @@ import { loadNeeds, loadProfileOrDefault, loadScouted, loadSquad, requireStaffTa
 import { comingYears, defaultWanted, OLDER_AGE, planCell, profileAttributes, SCOUT_STATUS_LABELS } from "@/lib/staff-tabs/scouting";
 import { card } from "../../spelide/ui";
 import { NeedInput } from "./need-input";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Kommande säsonger – ${APP_NAME}` };
 
@@ -26,6 +27,13 @@ const STATUS_CLASS = { ok: "bg-scale-high/25", thin: "bg-scale-mid/35", short: "
 
 async function Plan({ params }: Pick<PageProps<"/klubb/[clubId]/scouting/planering">, "params">) {
   const { clubId } = await params;
+  return <PlanKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function PlanKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireStaffTab(clubId);
   if (!context?.access.scouting) notFound();
   const [squad, needs, profile, scouted] = await Promise.all([

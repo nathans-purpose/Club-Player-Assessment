@@ -34,6 +34,7 @@ import {
   type TrainingPlan,
 } from "@/lib/training-plan/model";
 import { shortDate } from "./tillganglighet/dates";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Träning – ${APP_NAME}` };
 
@@ -73,10 +74,15 @@ export default function TrainingOverviewPage({
   );
 }
 
-async function Overview({
-  params,
-}: Pick<PageProps<"/klubb/[clubId]/fys">, "params">) {
+async function Overview({ params }: Pick<PageProps<"/klubb/[clubId]/fys">, "params">) {
   const { clubId } = await params;
+  return <OverviewKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function OverviewKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const today = todayIso();

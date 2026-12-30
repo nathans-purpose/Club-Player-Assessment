@@ -20,6 +20,7 @@ import {
   type OpponentType,
 } from "@/lib/staff-tabs/matches";
 import { card } from "../../spelide/ui";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Mönster över säsongen – ${APP_NAME}` };
 
@@ -42,6 +43,13 @@ function cellStyle(a: Avg | undefined) {
 
 async function Patterns({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/monster">, "params">) {
   const { clubId } = await params;
+  return <PatternsKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function PatternsKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const rows = context.season ? await loadMatchesWithReports(context.supabase, context.season.id) : [];

@@ -19,6 +19,7 @@ import { type AvailabilityRow } from "./availability-list";
 import { AvailabilityWorkspace } from "./availability-workspace";
 import { todayIso } from "./dates";
 import { MedicalDesk } from "./medical-desk";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Tillgänglighet – ${APP_NAME}` };
 
@@ -50,7 +51,10 @@ async function AvailabilityParams({
  * (Fys › Tillgänglighet) and from Trupp (Trupp › Tillgänglighet), the same
  * page and the same saved statuses and absences either way.
  */
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
 export async function AvailabilityContent({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const squad = await loadSquad(context.supabase, context.team.id, null);

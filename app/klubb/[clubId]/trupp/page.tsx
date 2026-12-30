@@ -11,6 +11,7 @@ import { loadSquadList } from "@/lib/squad/list-data";
 import { TruppTabs } from "../trupp-tabs";
 import { AssessSearch } from "./assess-search";
 import { SquadListView, type SquadListCopy } from "./squad-list";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Trupp – ${APP_NAME}` };
 
@@ -36,10 +37,15 @@ export default function SquadPage({
   );
 }
 
-async function Squad({
-  params,
-}: Pick<PageProps<"/klubb/[clubId]/trupp">, "params">) {
+async function Squad({ params }: Pick<PageProps<"/klubb/[clubId]/trupp">, "params">) {
   const { clubId } = await params;
+  return <SquadKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function SquadKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireClubMember(clubId);
   const { role, club, team, season } = context;
   const title = te("squad.list.title", "Truppen");

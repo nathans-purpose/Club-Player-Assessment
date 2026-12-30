@@ -13,6 +13,7 @@ import {
 } from "@/lib/staff-tabs/data";
 import { card } from "../../spelide/ui";
 import { RatingsForm } from "./ratings-form";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Fystest – ${APP_NAME}` };
 
@@ -33,12 +34,16 @@ export default function TestsPage({
   );
 }
 
-async function Tests({
-  params,
-  searchParams,
-}: Pick<PageProps<"/klubb/[clubId]/fys/fystest">, "params" | "searchParams">) {
+async function Tests({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/fys/fystest">, "params" | "searchParams">) {
   const { clubId } = await params;
-  const { spelare } = await searchParams;
+  return <TestsKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function TestsKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
+  const { spelare } = query;
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const squad = await loadSquad(context.supabase, context.team.id, null);

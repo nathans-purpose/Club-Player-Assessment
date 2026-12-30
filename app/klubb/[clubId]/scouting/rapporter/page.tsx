@@ -17,6 +17,7 @@ import { ReplyForm } from "./reply-form";
 import { SideSwitch } from "./side-switch";
 import { WishlistButton } from "./wishlist-button";
 import { SendForm } from "./send-form";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Rapporter – ${APP_NAME}` };
 
@@ -39,7 +40,13 @@ const link = "inline-flex min-h-9 items-center text-sm font-medium text-primary-
 
 async function Reports({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/scouting/rapporter">, "params" | "searchParams">) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <ReportsKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function ReportsKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const context = await requireStaffTab(clubId);
   if (!context) notFound();
   const { supabase, team, userId } = context;

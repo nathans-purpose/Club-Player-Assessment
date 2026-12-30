@@ -7,6 +7,7 @@ import { loadTacticsPage } from "@/lib/tactics/data";
 import { FeatureGate } from "../feature-gate";
 import { tacticsCopy } from "./copy";
 import { TacticsView } from "./tactics-view";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Taktik – ${APP_NAME}` };
 
@@ -27,7 +28,14 @@ export default function TacticsPage({ params, searchParams }: PageProps<"/klubb/
 
 async function Tactics({ params, searchParams }: PageProps<"/klubb/[clubId]/taktik">) {
   const { clubId } = await params;
-  const { flik, taktik, situation } = await searchParams;
+  return <TacticsKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function TacticsKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
+  const { flik, taktik, situation } = query;
   const context = await requireClubMember(clubId);
   const { team, season } = context;
   const copy = tacticsCopy();

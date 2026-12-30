@@ -9,6 +9,7 @@ import { t, te } from "@/lib/i18n";
 import { OPPONENTS_DENIED, requireOpponentScouting } from "@/lib/opponent-scouting/context";
 import { loadReports } from "@/lib/opponent-scouting/data";
 import { buttonPrimary, card } from "../../spelide/ui";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Motståndare – ${APP_NAME}` };
 
@@ -22,6 +23,13 @@ export default function OpponentsPage({ params }: PageProps<"/klubb/[clubId]/mat
 
 async function Opponents({ params }: Pick<PageProps<"/klubb/[clubId]/matcher/motstandare">, "params">) {
   const { clubId } = await params;
+  return <OpponentsKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function OpponentsKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireOpponentScouting(clubId);
   if (!context) notFound();
 

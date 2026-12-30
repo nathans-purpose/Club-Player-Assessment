@@ -13,6 +13,7 @@ import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { staffAccess } from "@/lib/staff-tabs/access";
 import { loadMyStaffRole } from "@/lib/staff-tabs/data";
 import { MonthView, type CalendarRights } from "./month-view";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Kalender – ${APP_NAME}` };
 
@@ -31,7 +32,13 @@ export default function CalendarPage({ params, searchParams }: PageProps<"/klubb
 
 async function Calendar({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/kalender">, "params" | "searchParams">) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <CalendarKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function CalendarKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const context = await requireClubMember(clubId);
   const [nav, role, boardAccess] = await Promise.all([loadClubNav(clubId), loadMyStaffRole(context), loadBoardAccess(clubId)]);
   const { supabase, team, season, activeSeason } = context;

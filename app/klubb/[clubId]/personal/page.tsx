@@ -25,6 +25,7 @@ import { buttonPrimary, buttonQuiet, field, Initials, label, LockPill } from "..
 import { removeStaffPerson, saveStaffPerson, startOrgChart } from "./actions";
 import { OrgChart } from "./org-chart";
 import { EditBar, readMoving } from "./org-edit";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Personal – ${APP_NAME}` };
 
@@ -58,7 +59,13 @@ export default function StaffPage({ params, searchParams }: Props) {
 
 async function Staff({ params, searchParams }: Props) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <StaffKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function StaffKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const { supabase, access } = await requireStaffList(clubId);
   const today = new Date().toISOString().slice(0, 10);
   const { people, roles } = await loadStaff(supabase, clubId, { withPay: access.board });

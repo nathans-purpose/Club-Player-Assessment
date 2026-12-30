@@ -9,6 +9,7 @@ import { plannedByRow } from "@/lib/board/plans";
 import { t } from "@/lib/i18n";
 import { axisTicks, shortKronor } from "../chart";
 import { FinanceNav, loadFinanceYear } from "../finance-nav";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Prognos – ${APP_NAME}` };
 
@@ -28,7 +29,13 @@ export default function ForecastPage({ params, searchParams }: Props) {
 
 async function Forecast({ params, searchParams }: Props) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <ForecastKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function ForecastKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const f = await loadFinanceYear(clubId, query.ar);
   const { budget, year, startMonth, today } = f;
   const elapsed = yearElapsed(year, startMonth, today);

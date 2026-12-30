@@ -28,6 +28,7 @@ import { TeamSwitcher } from "./team-switcher";
 import { loadBoardAccess } from "@/lib/board/data";
 import { MeetingReminder, type ReminderMeeting } from "./meeting-reminder";
 import { ScrollMark } from "./scroll-mark";
+import { WarmPages } from "./warm-pages";
 import { LayerLink, OverlayGate, PendingLayer, RouteMemory } from "./overlay";
 
 export default function ClubLayout({ children, overlay, params }: LayoutProps<"/klubb/[clubId]">) {
@@ -119,6 +120,9 @@ export default function ClubLayout({ children, overlay, params }: LayoutProps<"/
           <RouteMemory />
         </Suspense>
         <Suspense fallback={null}>
+          <Warmup params={params} />
+        </Suspense>
+        <Suspense fallback={null}>
           <PendingLayer />
         </Suspense>
         <Suspense fallback={null}>
@@ -127,6 +131,23 @@ export default function ClubLayout({ children, overlay, params }: LayoutProps<"/
       </div>
     </TextEditProvider>
   );
+}
+
+/**
+ * The person's menu pages, loaded in the background so every click is at once
+ * (TJ, 2026-12-29): first each item's own page in the menu's order, then the
+ * pages under them. Only what the menu shows, so only what the person may open.
+ */
+async function Warmup({ params }: Pick<LayoutProps<"/klubb/[clubId]">, "params">) {
+  const { clubId } = await params;
+  const nav = await loadClubNav(clubId);
+  if (!nav) return null;
+  const inMenu = (items: MenuItem[]) => items.filter((i) => !TOP_BAR_ITEMS.includes(i));
+  const main = withoutHidden(arrangeMenu(inMenu(nav.menu.main), nav.menuLayout, ""), nav.menuHidden).flatMap((s) => s.items);
+  // Fler sidor (admins) after the daily pages.
+  const paths = (items: MenuItem[]) => [...items.map((i) => MENU_PATHS[i]), ...items.flatMap((i) => (MENU_SUBPAGES[i] ?? []).map((s) => s.path))];
+  const hrefs = [...new Set([...paths(main), ...paths(inMenu(nav.menu.more))])].map((p) => `/klubb/${clubId}/${p}`);
+  return <WarmPages hrefs={hrefs} />;
 }
 
 async function ClubErrorReport({ params, className, listen }: Pick<LayoutProps<"/klubb/[clubId]">, "params"> & { className?: string; listen?: boolean }) {

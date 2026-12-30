@@ -12,6 +12,7 @@ import { buildProfile } from "@/lib/playing-idea/profile";
 import { canReadPart, PART_LABELS, PART_OWNERS, PART_SLUGS, type Part } from "@/lib/playing-idea/staff";
 import { IdentityHeader } from "./header";
 import { AnswerRows, BudgetSummary, ChosenList, EmptyPart, FormationPitch, IdeaTile, LevelBars, NoteLines, ProfileList } from "./overview";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Identitet – ${APP_NAME}` };
 
@@ -32,6 +33,13 @@ const SPAN: Record<number, string> = { 1: "lg:col-span-12", 2: "lg:col-span-6", 
 
 async function PlayingIdea({ params }: Pick<PageProps<"/klubb/[clubId]/spelide">, "params">) {
   const { clubId } = await params;
+  return <PlayingIdeaKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function PlayingIdeaKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireClubMember(clubId);
   const { supabase, club, team } = context;
   if (!team) {

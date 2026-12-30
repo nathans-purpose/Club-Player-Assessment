@@ -23,6 +23,7 @@ import { t } from "@/lib/i18n";
 import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { applyCalendarTemplate, deleteCalendarItem, saveCalendarItem, setBoardYearStart } from "../actions";
 import { buttonPrimary, buttonQuiet, field, label, linkButton } from "../ui";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Årshjul – Styrelse – ${APP_NAME}` };
 
@@ -43,7 +44,13 @@ export default function YearPage({ params, searchParams }: Props) {
 
 async function Year({ params, searchParams }: Props) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <YearKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function YearKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const { supabase, access: boardAccess, activeSeason } = await requireBoard(clubId);
   const year = await loadBoardYear(clubId);
   // Every year has its own wheel; an earlier one is looked at, not changed.

@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { loadPublishedSince, refreshStats, requireMarketing } from "@/lib/marketing/data";
 import { POST_KIND_COPY, whenLabel } from "@/lib/marketing/model";
 import { engagementRate, interactions, PERIODS, periodOf, periodStart, STAT_HINTS, STAT_KEYS, STAT_LABELS, type StatKey, totals } from "@/lib/marketing/stats";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 type Props = PageProps<"/klubb/[clubId]/marknadsforing/statistik">;
 
@@ -28,7 +29,13 @@ function firstLine(text: string): string {
 
 async function Stats({ params, searchParams }: Props) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <StatsKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function StatsKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const { supabase } = await requireMarketing(clubId);
   const period = periodOf(query.dagar);
   await refreshStats(supabase, clubId);

@@ -19,6 +19,7 @@ import {
 import { blanks, isMeetingKind, MEETING_KINDS, MEETING_TYPES, type MeetingKind, withBlanks } from "@/lib/board/templates";
 import { DecisionForm, DecisionLine } from "./decision-parts";
 import { area, buttonPrimary, buttonQuiet, field, label, linkButton, LockPill } from "./ui";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Styrelse – ${APP_NAME}` };
 
@@ -36,7 +37,13 @@ export default function MeetingsPage({ params, searchParams }: Props) {
 
 async function Meetings({ params, searchParams }: Props) {
   const { clubId } = await params;
-  const query = await searchParams;
+  return <MeetingsKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function MeetingsKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
   const context = await requireBoard(clubId);
   const { supabase, access, userId } = context;
   const today = new Date().toISOString().slice(0, 10);

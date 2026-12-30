@@ -12,6 +12,7 @@ import { confirmWindow, dateOf, formatSeasonDate } from "@/lib/season/calendar";
 import { canConfirmSquad, loadSeasonCalendar, loadSquadConfirmers, loadSquadDecisions } from "@/lib/season/calendar-data";
 import { TruppTabs } from "../trupp-tabs";
 import { SquadConfirm, type SquadRow } from "./squad-confirm";
+import { keepPage } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Fastställ truppen – ${APP_NAME}` };
 
@@ -32,6 +33,13 @@ export default function ConfirmSquadPage({ params }: PageProps<"/klubb/[clubId]/
 
 async function ConfirmSquad({ params }: Pick<PageProps<"/klubb/[clubId]/faststall">, "params">) {
   const { clubId } = await params;
+  return <ConfirmSquadKept clubId={clubId} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function ConfirmSquadKept({ clubId }: { clubId: string }) {
+  "use cache: private";
+  keepPage();
   const context = await requireClubMember(clubId);
   const { supabase, team, season, club } = context;
   if (!team) notFound();

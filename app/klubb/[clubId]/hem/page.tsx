@@ -14,6 +14,7 @@ import { loadCalendarRows } from "@/lib/home/calendar-data";
 import { CalendarStrip } from "./calendar-strip";
 import { RoleSwitch } from "./role-switch";
 import { cardKey, NEEDS_TEAM, renderHomeCards } from "./home-cards";
+import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 
@@ -32,7 +33,14 @@ export default function HomePage({ params, searchParams }: PageProps<"/klubb/[cl
 
 async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/hem">, "params" | "searchParams">) {
   const { clubId } = await params;
-  const { roll } = await searchParams;
+  return <HomeKept clubId={clubId} query={{ ...(await searchParams) }} />;
+}
+
+// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
+async function HomeKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
+  "use cache: private";
+  keepPage();
+  const { roll } = query;
   const context = await requireClubMember(clubId);
   const nav = await loadClubNav(clubId);
   const { supabase, team, season } = context;
