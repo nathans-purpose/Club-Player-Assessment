@@ -83,8 +83,21 @@ export function WarmPages({ hrefs }: { hrefs: string[] }) {
     // every page asked for, and no page data arriving for half a second.
     const started = Date.now();
     let lastData = started;
+    // Which of the pages have arrived, for the loading screen's progress line.
+    const wanted = new Set(hrefs);
+    const arrived = new Set<string>();
+    const progress = window as Window & { __regiaPagesProgress?: number };
+    progress.__regiaPagesProgress = 0;
     const watch = new PerformanceObserver((list) => {
-      if (list.getEntries().some((e) => e.name.includes("_rsc="))) lastData = Date.now();
+      for (const e of list.getEntries()) {
+        if (!e.name.includes("_rsc=")) continue;
+        lastData = Date.now();
+        const url = new URL(e.name);
+        url.searchParams.delete("_rsc");
+        const href = url.pathname + url.search;
+        if (wanted.has(href)) arrived.add(href);
+      }
+      progress.__regiaPagesProgress = wanted.size ? arrived.size / wanted.size : 1;
     });
     watch.observe({ type: "resource", buffered: false });
     const firstDone = START_MS + hrefs.length * STEP_MS;

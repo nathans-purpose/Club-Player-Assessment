@@ -1498,6 +1498,24 @@ html[data-theme="dark"] {
 .splash-seen .club-splash {
   display: none;
 }
+.splash-ring {
+  /* A bright, glowing green (TJ, 2026-12-30), lighter than the brand green so it shines. */
+  --splash-line: #2bd47a;
+}
+.splash-ring rect {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.splash-ring-track {
+  stroke: color-mix(in srgb, var(--splash-line) 16%, transparent);
+}
+.splash-ring-line {
+  stroke: var(--splash-line);
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 300ms ease-out;
+  filter: drop-shadow(0 0 1px var(--splash-line)) drop-shadow(0 0 3px color-mix(in srgb, var(--splash-line) 75%, transparent));
+}
 .club-splash-out {
   animation: club-splash-out 450ms ease-out forwards;
   pointer-events: none;
@@ -1511,5 +1529,8 @@ html[data-theme="dark"] {
 @media (prefers-reduced-motion: reduce) {
   .club-splash-out {
     animation: none;
+  }
+  .splash-ring-line {
+    transition: none;
   }
 }
