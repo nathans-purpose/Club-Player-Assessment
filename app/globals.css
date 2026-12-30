@@ -1493,3 +1493,23 @@ html[data-theme="dark"] {
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
 }
+
+/* The loading screen on the way into the club (club-splash.tsx): fades out onto Hem. */
+.splash-seen .club-splash {
+  display: none;
+}
+.club-splash-out {
+  animation: club-splash-out 450ms ease-out forwards;
+  pointer-events: none;
+}
+@keyframes club-splash-out {
+  to {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .club-splash-out {
+    animation: none;
+  }
+}

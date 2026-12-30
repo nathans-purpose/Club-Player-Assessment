@@ -29,6 +29,7 @@ import { loadBoardAccess } from "@/lib/board/data";
 import { MeetingReminder, type ReminderMeeting } from "./meeting-reminder";
 import { ScrollMark } from "./scroll-mark";
 import { WarmPages } from "./warm-pages";
+import { ClubSplash } from "./club-splash";
 import { LayerLink, OverlayGate, PendingLayer, RouteMemory } from "./overlay";
 
 export default function ClubLayout({ children, overlay, params }: LayoutProps<"/klubb/[clubId]">) {
@@ -38,6 +39,7 @@ export default function ClubLayout({ children, overlay, params }: LayoutProps<"/
       <div className="relative flex flex-1 flex-col has-[[data-text-edit-bar]]:pb-20 max-sm:has-[[data-text-edit-bar]]:pb-0">
         {/* A slow, dim movement in the club's colours behind everything. */}
         <AmbientBackground />
+        <ClubSplash label={t("splash.loading", "Laddar klubben")} />
         {/* The club's visual identity, once an admin has applied it. */}
         <Suspense fallback={null}>
           <ClubTheme params={params} />
