@@ -41,9 +41,11 @@ export function Card({
   compact,
   bare,
   whole,
+  compactFill,
   children,
 }: {
   title: string;
+  compactFill?: boolean;
   bare?: boolean;
   /** false: only the corner link opens the page (Tillgänglighet). */
   whole?: boolean;
@@ -65,6 +67,7 @@ export function Card({
       compact={compact}
       bare={bare}
       whole={whole}
+      compactFill={compactFill}
       labels={{
         more: t("home.tile.more", "visa mer"),
         close: t("home.tile.close", "Stäng"),

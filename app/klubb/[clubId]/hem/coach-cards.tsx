@@ -7,7 +7,6 @@ import { ABSENCE_LABELS } from "@/lib/staff-tabs/absences";
 import { dayLabel } from "@/lib/marketing/model";
 import { AvailabilityChips } from "./availability-chips";
 import { Card, Empty, TileEmpty } from "./cards";
-import { TileValue } from "./tile";
 
 // The head coach's own cards on Hem (TJ, 2026-12-25): what the medical staff
 // and the scouts have reported, gathered for the next match. Tillgänglighet
@@ -56,20 +55,33 @@ export function AwayCard({
       // TJ, 2026-12-27: Tillgänglighet keeps its corner link; the rest of Hem opens on a press anywhere.
       whole={false}
       icon="training"
+      compactFill
       compact={
         players.length ? (
-          <TileValue value={ready.length} label={t("home.away.tile", "spelbara")}>
-            {(away.length > 0 || doubtful.length > 0) && (
-              <span className="text-[11px] text-muted">
-                {[
-                  away.length ? t("home.away.tileAway", "{n} borta").replace("{n}", String(away.length)) : null,
-                  doubtful.length ? t("home.away.tileDoubtful", "{n} osäkra").replace("{n}", String(doubtful.length)) : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            )}
-          </TileValue>
+          // The phone (TJ, 2026-12-30): every name, first name and an initial, red first; scrolls inside the tile.
+          <div className="flex min-h-0 flex-1 flex-col gap-1">
+            <p className="flex gap-2 text-[11px] text-muted tabular-nums">
+              <span><span className="mr-0.5 inline-block size-1.5 rounded-full bg-scale-high align-middle" aria-hidden="true" />{ready.length}</span>
+              <span><span className="mr-0.5 inline-block size-1.5 rounded-full bg-scale-mid align-middle" aria-hidden="true" />{doubtful.length}</span>
+              <span><span className="mr-0.5 inline-block size-1.5 rounded-full bg-scale-low align-middle" aria-hidden="true" />{away.length}</span>
+            </p>
+            <ul className="relative z-[2] -mx-0.5 flex min-h-0 flex-1 flex-wrap content-start gap-1 overflow-y-auto overscroll-contain px-0.5 [scrollbar-width:none]">
+              {[...away, ...doubtful, ...ready].map((p) => (
+                <li
+                  key={p.id}
+                  className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] leading-tight ${
+                    p.status === "unavailable" ? "bg-scale-low/20" : p.status === "limited" ? "bg-scale-mid/25" : "bg-scale-high/15"
+                  }`}
+                >
+                  <span
+                    className={`size-1.5 shrink-0 rounded-full ${p.status === "unavailable" ? "bg-scale-low" : p.status === "limited" ? "bg-scale-mid" : "bg-scale-high"}`}
+                    aria-hidden="true"
+                  />
+                  {initialName(p.name)}
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : (
           <TileEmpty>{t("home.away.tileEmpty", "Inga spelare")}</TileEmpty>
         )
@@ -93,7 +105,7 @@ export function AwayCard({
         <Empty>{t("home.away.empty", "Inga spelare i truppen än.")}</Empty>
       ) : (
         <div
-          className="-mx-1 min-h-0 flex-1 max-sm:max-h-72 max-sm:flex-none overflow-x-hidden overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-primary-ink"
+          className="-mx-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-primary-ink"
           tabIndex={0}
           aria-label={t("home.away.title", "Tillgänglighet")}
         >
@@ -135,11 +147,47 @@ export function NextOpponentCard({ base, data, today }: { base: string; data: Co
       href={href}
       linkLabel={t("home.opponent.link", "Motståndare")}
       icon="match"
+      compactFill
       compact={
         next ? (
-          <TileValue value={next.playedOn ? shortDate(next.playedOn) : "–"} label="">
-            <span className="truncate text-[11px] text-muted">{next.opponentName}</span>
-          </TileValue>
+          // The phone (TJ, 2026-12-30): who, when, the key words and the numbers to watch.
+          <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold leading-tight">{next.opponentName}</div>
+              <div className="truncate text-[11px] text-muted">
+                {[next.playedOn ? dayLabel(next.playedOn) : null, venue].filter(Boolean).join(" · ")}
+              </div>
+            </div>
+            {report ? (
+              <>
+                {report.brief.keyWords.length > 0 && (
+                  <ul className="flex flex-wrap gap-1">
+                    {report.brief.keyWords.slice(0, 3).map((w) => (
+                      <li key={w} className="max-w-full truncate rounded-full bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium leading-tight">
+                        {w}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {report.brief.watch.length > 0 && (
+                  <div className="flex items-center gap-1">
+                    <span className="text-[10px] text-muted">{t("home.opponent.watchShort", "Se upp")}</span>
+                    {report.brief.watch.slice(0, 4).map((p) => (
+                      <span
+                        key={p.shirt}
+                        className={`num flex size-5 items-center justify-center rounded-full text-[10px] font-bold ${p.isKey ? "bg-danger text-white" : "bg-surface-muted"}`}
+                      >
+                        {p.shirt}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {report.brief.assessment && <p className="line-clamp-3 text-[11px] leading-snug text-muted">{report.brief.assessment}</p>}
+              </>
+            ) : (
+              <p className="text-[11px] text-muted">{t("home.opponent.tileNoReport", "Ingen rapport än")}</p>
+            )}
+          </div>
         ) : (
           <TileEmpty>{t("home.opponent.tileNone", "Ingen match inlagd")}</TileEmpty>
         )
@@ -167,7 +215,7 @@ export function NextOpponentCard({ base, data, today }: { base: string; data: Co
             </div>
           ) : (
             <div
-              className="-mx-1 flex min-h-0 flex-1 flex-col max-sm:max-h-[26rem] gap-3 overflow-x-hidden overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-primary-ink"
+              className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-primary-ink"
               tabIndex={0}
               aria-label={t("home.nextOpponent.report", "Rapporten om {team}").replace("{team}", next.opponentName)}
             >
@@ -248,4 +296,11 @@ export function NextOpponentCard({ base, data, today }: { base: string; data: Co
       )}
     </Card>
   );
+}
+
+/** "Isak Lund" → "Isak L.": short enough for the phone's tile (TJ, 2026-12-30). */
+function initialName(full: string): string {
+  const parts = full.trim().split(/\s+/);
+  if (parts.length < 2) return full.trim();
+  return `${parts[0]} ${parts[parts.length - 1]![0]}.`;
 }

@@ -36,13 +36,16 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   await expect(calendar.locator('li[aria-current="date"]')).toContainText("Idag");
   await expect(calendar.locator("ol > li")).toHaveCount(16);
   if (testInfo.project.name === "mobile") {
-    // On a phone the coach's cards show whole, one under the other (TJ, 2026-12-30): the
-    // standing pitch and the opponent's details right in Hem, no sheet, a link to each page.
-    const opponent = page.getByTestId("home-tile").filter({ has: page.getByRole("heading", { name: "Nästa motståndare" }) });
-    await expect(opponent.getByRole("link", { name: /^Motståndare/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Nästa motståndare: visa mer" })).toBeHidden();
-    await expect(page.getByRole("link", { name: /^Till taktiken/ })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
+    // On a phone Hem is small tiles that fit one screen, the calendar too; pressing a tile opens its details in a sheet.
+    const lastTile = page.getByTestId("home-tile").last();
+    expect((await lastTile.boundingBox())!.y + (await lastTile.boundingBox())!.height).toBeLessThan(812);
+    expect((await calendar.boundingBox())!.y + (await calendar.boundingBox())!.height).toBeLessThanOrEqual(812);
+    await page.getByRole("button", { name: "Nästa motståndare: visa mer" }).click();
+    const sheet = page.getByRole("dialog", { name: "Nästa motståndare" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("link", { name: /^Motståndare/ })).toBeVisible();
+    await sheet.getByRole("button", { name: "Stäng" }).click();
+    await expect(sheet).toBeHidden();
   }
 
   // Each day in the strip opens that day in Kalender (TJ, 2026-12-26), where a match can be added by hand.
