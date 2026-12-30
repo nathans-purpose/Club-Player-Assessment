@@ -7,6 +7,9 @@ import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } f
 // One card on Hem. On a computer or tablet it shows everything at once. On a
 // phone it starts as a small tile with one key number, so all of Hem fits one
 // screen; pressing the tile opens the details in a sheet from the bottom.
+// Hem can instead show a card whole on a phone too (`.home-full` on its
+// place, TJ 2026-12-30): then the details show in the card and a link in its
+// heading opens the page (globals.css).
 //
 // On a computer a press anywhere on the tile opens its page (TJ, 2026-12-27),
 // so there is no arrow link in the corner. Buttons and links inside the tile
@@ -115,7 +118,7 @@ export function HomeTile({
           <span className="sr-only">{`${title}: ${linkLabel}`}</span>
         </Link>
       )}
-      <div className={`relative flex flex-col gap-1.5 max-sm:flex-1 sm:gap-0 ${bare ? "sm:static" : ""}`}>
+      <div data-tile-head className={`relative flex flex-col gap-1.5 max-sm:flex-1 sm:gap-0 ${bare ? "sm:static" : ""}`}>
         <div className={`flex items-center justify-between gap-2 sm:gap-3 ${bare ? "sm:absolute sm:top-3 sm:right-3 sm:z-10" : ""}`}>
           <div className={`flex min-w-0 items-center gap-1.5 sm:gap-2.5 ${bare ? "sm:sr-only" : ""}`}>
             <span className="icon-tile size-5 sm:size-6 [&_svg]:size-4 sm:[&_svg]:size-5" aria-hidden="true">
@@ -143,16 +146,26 @@ export function HomeTile({
               <span aria-hidden="true">↗</span>
             </Link>
           )}
-          <span className="text-muted sm:hidden" aria-hidden="true">
+          <span data-tile-chevron className="text-muted sm:hidden" aria-hidden="true">
             ›
           </span>
+          {/* A whole card on a phone (TJ, 2026-12-30) has no sheet: this link opens its page. */}
+          <Link
+            href={href}
+            data-tile-phone-link
+            className="-my-2 -mr-1 hidden min-h-11 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] font-medium text-primary-ink focus-visible:outline-2 focus-visible:outline-primary-ink"
+          >
+            {linkLabel}
+            <span aria-hidden="true">›</span>
+          </Link>
         </div>
         {/* At the bottom of the tile, which grows with the phone's screen. */}
-        <div className="my-auto pt-2 sm:hidden">{compact}</div>
+        <div data-tile-compact className="my-auto pt-2 sm:hidden">{compact}</div>
         {/* On a phone the whole tile is one button that opens the details. */}
         <button
           type="button"
           aria-haspopup="dialog"
+          data-tile-sheet-button
           aria-label={`${title}: ${labels.more}`}
           onClick={() => setOpen(true)}
           className="absolute -inset-1 min-h-11 rounded-xl focus-visible:outline-2 focus-visible:outline-primary-ink sm:hidden"

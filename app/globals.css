@@ -1280,6 +1280,29 @@ html[data-theme="dark"] {
   }
 }
 
+/*
+ * Whole cards on a phone (TJ, 2026-12-30): the coach's Tillgänglighet, Taktik,
+ * Nästa motståndare, Träningsplan and Tabell show what they show on a
+ * computer, one under the other across the screen, instead of a small tile
+ * with a number. Hem then scrolls up and down; the other cards stay tiles.
+ */
+@media (max-width: 639.98px) {
+  .home-full [data-tile-head] {
+    flex: none;
+  }
+  .home-full [data-tile-compact],
+  .home-full [data-tile-sheet-button],
+  .home-full [data-tile-chevron] {
+    display: none;
+  }
+  .home-full [data-tile-phone-link] {
+    display: inline-flex;
+  }
+  .home-full .home-tile-body {
+    display: flex;
+  }
+}
+
 /* Hem keeps its one gap on a phone too (wins over the phone rule for all club pages). */
 @media (max-width: 639.98px) {
   .club-page > main.home-page {

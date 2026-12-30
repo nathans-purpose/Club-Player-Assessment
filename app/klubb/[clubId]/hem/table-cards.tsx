@@ -126,7 +126,8 @@ export function TacticsCard({
         )}
       </p>
       {/* Standing up, the goalkeeper at the bottom, as high as the two cards beside it. */}
-      <div className="relative min-h-64 flex-1">
+      {/* On a phone (TJ, 2026-12-30) the standing pitch gets nearly the screen's height. */}
+      <div className="relative min-h-64 flex-1 max-sm:h-[min(34rem,74dvh)] max-sm:flex-none">
         <div className="absolute inset-0">
           <Pitch label={t("home.tactics.pitch", "Laguppställningen i {name}").replace("{name}", tactic.name)} orientation="vertical" stretch>
             {tactic.spots.map((s) => {
