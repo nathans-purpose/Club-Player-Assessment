@@ -159,3 +159,32 @@ export function cleanLayout(raw: unknown, menu: readonly MenuItem[]): HomeSlot[]
 export function layoutArea(area: string | null | undefined): string {
   return area && /^[a-z]{1,20}$/.test(area) ? area : "default";
 }
+
+/**
+ * The cards made to fit Hem's six places, for a phone where sizes can't be
+ * seen (every card is one tile there): when they don't fit, cards with two
+ * places become one, from the last one up, until they do. Null with more
+ * than six cards. `shrunk` names the cards that changed size.
+ */
+export function fitByShrinking(slots: readonly HomeSlot[]): { slots: HomeSlot[]; shrunk: HomeCardId[] } | null {
+  const next = [...slots];
+  const shrunk: HomeCardId[] = [];
+  for (let i = next.length - 1; !fitsGrid(next); i--) {
+    if (i < 0) return null;
+    if (next[i].size !== "small") {
+      next[i] = { card: next[i].card, size: "small" };
+      shrunk.push(next[i].card);
+    }
+  }
+  return { slots: next, shrunk };
+}
+
+/**
+ * On a phone the tiles go two by two. Närmaste (the board's) fills the last
+ * row on its own; otherwise, with an odd number, the last tile fills its row,
+ * so no gap is left (TJ: tiles side by side look even).
+ */
+export function phoneFillsRow(shown: readonly { card: string }[], i: number): boolean {
+  if (shown[i]?.card === "upcoming") return true;
+  return i === shown.length - 1 && shown.length % 2 === 1 && !shown.some((s) => s.card === "upcoming");
+}

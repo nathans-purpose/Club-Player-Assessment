@@ -28,21 +28,44 @@ test("a member arranges their own Hem and can go back to the role's", async ({ p
   const grid = page.getByTestId("home-editor-grid");
   await expect(grid.getByTestId("editor-tile-away")).toBeVisible();
 
-  // The list only holds the pages the member sees: a head coach has no Ekonomi.
-  const list = page.getByRole("complementary", { name: "Lägg till rutor" });
-  await expect(list.getByTestId("catalog-tactics")).toContainText("på Hem");
-  await expect(list.getByTestId("catalog-cash")).toHaveCount(0);
+  if ((page.viewportSize()?.width ?? 0) < 640) {
+    // A phone (TJ, 2026-12-31): Hem as it looks there, tap a tile to move or
+    // remove it, and Lägg till opens a sheet with one row per card.
+    await grid.getByRole("button", { name: "Ta bort Tillgänglighet" }).click();
+    await expect(grid.getByTestId("editor-tile-away")).toHaveCount(0);
+    await expect(page.getByTestId("home-editor-status")).toHaveText(/borttagen/);
+    await page.getByRole("button", { name: "Lägg till", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Lägg till rutor" });
+    await expect(sheet.getByTestId("catalog-tactics")).toContainText("på Hem");
+    await expect(sheet.getByTestId("catalog-cash")).toHaveCount(0);
+    await sheet.getByRole("button", { name: "Lägg till Matcher" }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(grid.getByTestId("editor-tile-match")).toBeVisible();
+    await expect(page.getByTestId("home-editor-status")).toHaveText(/tillagd/);
+    // The new tile is chosen: it moves one step back, before Taktik.
+    await page.getByRole("button", { name: "Flytta Matcher bakåt" }).click();
+    await expect(page.getByTestId("home-editor-status")).toHaveText(/Sparat/);
+    await expect(grid.locator("li").nth(1)).toHaveAttribute("data-testid", "editor-tile-match");
+    // Nothing sticks out sideways (TJ: only up and down).
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await page.getByRole("button", { name: "Klar med rutan" }).click();
+  } else {
+    // The list only holds the pages the member sees: a head coach has no Ekonomi.
+    const list = page.getByRole("complementary", { name: "Lägg till rutor" });
+    await expect(list.getByTestId("catalog-tactics")).toContainText("på Hem");
+    await expect(list.getByTestId("catalog-cash")).toHaveCount(0);
 
-  // Take Tillgänglighet away, and put Matcher in its place.
-  await grid.getByRole("button", { name: "Ta bort Tillgänglighet" }).click();
-  await expect(grid.getByTestId("editor-tile-away")).toHaveCount(0);
-  await expect(page.getByTestId("home-editor-status")).toHaveText(/Sparat/);
-  await list.getByRole("button", { name: "Lägg till Matcher, 1 ruta" }).click();
-  await expect(grid.getByTestId("editor-tile-match")).toHaveAttribute("data-size", "small");
-  await expect(page.getByTestId("home-editor-status")).toHaveText(/Sparat/);
+    // Take Tillgänglighet away, and put Matcher in its place.
+    await grid.getByRole("button", { name: "Ta bort Tillgänglighet" }).click();
+    await expect(grid.getByTestId("editor-tile-away")).toHaveCount(0);
+    await expect(page.getByTestId("home-editor-status")).toHaveText(/Sparat/);
+    await list.getByRole("button", { name: "Lägg till Matcher, 1 ruta" }).click();
+    await expect(grid.getByTestId("editor-tile-match")).toHaveAttribute("data-size", "small");
+    await expect(page.getByTestId("home-editor-status")).toHaveText(/Sparat/);
 
-  // Two places don't fit any more: the button says so by being off.
-  await expect(list.getByRole("button", { name: /Lägg till Träning och tillgänglighet, 2 rutor/ })).toBeDisabled();
+    // Two places don't fit any more: the button says so by being off.
+    await expect(list.getByRole("button", { name: /Lägg till Träning och tillgänglighet, 2 rutor/ })).toBeDisabled();
+  }
 
   await page.getByRole("link", { name: "Klar" }).click();
   await expect(page).toHaveURL(/\/hem/);

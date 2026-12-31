@@ -5,6 +5,7 @@ import { EditableText } from "@/components/text-edit";
 import { requireClubMember } from "@/lib/assessment/data";
 import { APP_NAME } from "@/lib/config";
 import { ROLE_COOKIE, type HomeSize } from "@/lib/home/summary";
+import { phoneFillsRow } from "@/lib/home/custom";
 import { loadHomeChoice } from "@/lib/home/custom-data";
 import { t, te } from "@/lib/i18n";
 import { loadClubNav } from "@/lib/navigation/data";
@@ -105,7 +106,7 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
               <div
                 key={slot.card}
                 className={`flex min-w-0 *:flex-1 home-tile max-sm:min-h-0 ${SIZE_CLASS[slot.size]} ${
-                  slot.card === "upcoming" ? "max-sm:order-last max-sm:col-span-2" : FILL_LAST(shown, i) ? "max-sm:col-span-2" : ""
+                  slot.card === "upcoming" ? "max-sm:order-last max-sm:col-span-2" : phoneFillsRow(shown, i) ? "max-sm:col-span-2" : ""
                 }`}
               >
                 {rendered.get(cardKey(slot))}
@@ -125,13 +126,3 @@ const SIZE_CLASS: Record<HomeSize, string> = {
   wide: "md:col-span-2",
   tall: "md:row-span-2",
 };
-
-/**
- * On a phone the tiles go two by two; with an odd number the last one fills
- * its row, so no gap is left (TJ: tiles side by side look even). The board's
- * Närmaste does this on its own.
- */
-function FILL_LAST(shown: readonly { card: string }[], i: number): boolean {
-  return i === shown.length - 1 && shown.length % 2 === 1 && !shown.some((s) => s.card === "upcoming");
-}
-
