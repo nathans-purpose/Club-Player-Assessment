@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeCards, homeLayout, matchSummary, scoutingSummary, trainingSummary } from "./summary";
+import { homeCards, homeLayout, matchSummary, nextUnplayed, scoutingSummary, trainingSummary } from "./summary";
 
 describe("homeCards", () => {
   it("follows the menu", () => {
@@ -183,5 +183,26 @@ describe("trainingSummary", () => {
 describe("scoutingSummary", () => {
   it("counts the open columns", () => {
     expect(scoutingSummary(["found", "found", "watching", "target"])).toEqual({ found: 2, watching: 1, target: 1 });
+  });
+});
+
+describe("nextUnplayed", () => {
+  const m = (round: number, playedOn: string | null, goals: number | null = null) => ({
+    round,
+    playedOn,
+    goalsFor: goals,
+    goalsAgainst: goals,
+  });
+
+  it("takes the earliest date, not the lowest round (cup rounds count apart)", () => {
+    const list = [m(7, "2027-01-21"), m(16, "2026-12-19", 1), m(17, "2027-01-02"), m(18, "2027-01-05")];
+    expect(nextUnplayed(list)?.round).toBe(17);
+  });
+
+  it("leaves out matches before today and puts undated last", () => {
+    const list = [m(1, "2026-12-01"), m(2, null), m(3, "2027-01-09")];
+    expect(nextUnplayed(list, "2026-12-31")?.round).toBe(3);
+    expect(nextUnplayed([m(2, null)], "2026-12-31")?.round).toBe(2);
+    expect(nextUnplayed([m(1, "2026-12-01", 2)])).toBeNull();
   });
 });

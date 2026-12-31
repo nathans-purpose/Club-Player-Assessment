@@ -16,7 +16,13 @@ function subscribeReducedMotion(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-export function useRotation(count: number, box: RefObject<HTMLElement | null>) {
+export function useRotation(
+  count: number,
+  box: RefObject<HTMLElement | null>,
+  viewMs: number = VIEW_MS,
+  /** Stops the rolling while true, e.g. while one device is zoomed in. */
+  hold: boolean = false,
+) {
   const [index, setIndex] = useState(0);
   // Bumped on every change, so the timer starts over after an arrow press.
   const [run, setRun] = useState(0);
@@ -45,12 +51,12 @@ export function useRotation(count: number, box: RefObject<HTMLElement | null>) {
     return () => observer.disconnect();
   }, [box]);
 
-  const running = seen && !resting && !reducedMotion;
+  const running = seen && !resting && !reducedMotion && !hold;
   useEffect(() => {
     if (!running) return;
-    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % count), VIEW_MS);
+    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % count), viewMs);
     return () => window.clearTimeout(timer);
-  }, [running, index, run, count]);
+  }, [running, index, run, count, viewMs]);
 
   const go = (i: number) => {
     setIndex((i + count) % count);
