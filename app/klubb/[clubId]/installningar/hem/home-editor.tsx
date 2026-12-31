@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition, type DragEvent, type ReactNode } from "react";
+import { useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { GRID_COLUMNS, GRID_ROWS, placeSlots, placesUsed, GRID_PLACES, type CatalogEntry, type HomeCardId } from "@/lib/home/custom";
 import type { HomeSize, HomeSlot } from "@/lib/home/summary";
-import { resetHomeLayout, saveHomeLayout } from "./actions";
+import { PhoneHomeEditor } from "./phone-editor";
+import { useHomeLayout, useIsPhone } from "./use-home-layout";
 
 // Anpassa Hem (TJ, 2026-12-26), like arranging widgets on a phone: every card
 // on Hem gets a minus to take it away and a switch between one and two
@@ -12,21 +13,9 @@ import { resetHomeLayout, saveHomeLayout } from "./actions";
 // Each change is saved at once. Buttons do everything dragging does, so a
 // keyboard or a phone works as well as a mouse.
 
-type Entry = CatalogEntry & { groupLabel: string };
+export type Entry = CatalogEntry & { groupLabel: string };
 
-const SAME = (a: readonly HomeSlot[], b: readonly HomeSlot[]) =>
-  a.length === b.length && a.every((s, i) => s.card === b[i].card && s.size === b[i].size);
-
-export function HomeEditor({
-  clubId,
-  area,
-  roleName,
-  roles,
-  initial,
-  standard,
-  catalog,
-  cards,
-}: {
+export type EditorProps = {
   clubId: string;
   area: string;
   roleName: string | null;
@@ -35,10 +24,24 @@ export function HomeEditor({
   standard: HomeSlot[];
   catalog: Entry[];
   cards: Record<string, ReactNode>;
-}) {
-  const [slots, setSlots] = useState<HomeSlot[]>(initial);
-  const [status, setStatus] = useState<{ kind: "idle" | "saved" | "error"; text?: string }>({ kind: "idle" });
-  const [pending, startTransition] = useTransition();
+};
+
+/**
+ * A phone gets its own editor (TJ, 2026-12-31: arranging Hem on the phone was
+ * chaos): Hem as it really looks there, tap a tile to move or remove it, and
+ * a sheet to add one. A computer or tablet keeps the grid and the list.
+ */
+export function HomeEditor(props: EditorProps) {
+  const phone = useIsPhone();
+  if (phone === null) return <p className="home-editor loading-note text-muted">Laddar …</p>;
+  return phone ? <PhoneHomeEditor {...props} /> : <DesktopHomeEditor {...props} />;
+}
+
+const SAME = (a: readonly HomeSlot[], b: readonly HomeSlot[]) =>
+  a.length === b.length && a.every((s, i) => s.card === b[i].card && s.size === b[i].size);
+
+function DesktopHomeEditor({ clubId, area, roleName, roles, initial, standard, catalog, cards }: EditorProps) {
+  const { slots, status, pending, commit, reset } = useHomeLayout(clubId, area, initial, standard);
   const [dragging, setDragging] = useState<{ from: "grid" | "list"; card: HomeCardId; size: HomeSize } | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const byCard = useMemo(() => new Map(catalog.map((e) => [e.card, e])), [catalog]);
@@ -51,19 +54,6 @@ export function HomeEditor({
   for (let row = 0; row < GRID_ROWS; row++)
     for (let column = 0; column < GRID_COLUMNS; column++)
       if (!placed.some((p) => cover(p, row, column))) free.push({ row, column });
-
-  function commit(next: HomeSlot[], why?: string) {
-    if (!placeSlots(next)) {
-      setStatus({ kind: "error", text: why ?? "Det får inte plats. Ta bort en ruta eller gör en mindre först." });
-      return;
-    }
-    setSlots(next);
-    setStatus({ kind: "idle" });
-    startTransition(async () => {
-      const result = await saveHomeLayout(clubId, area, next);
-      setStatus(result.ok ? { kind: "saved", text: "Sparat. Hem ser ut så här nu." } : { kind: "error", text: result.message });
-    });
-  }
 
   const remove = (card: HomeCardId) => commit(slots.filter((s) => s.card !== card));
   const resize = (card: HomeCardId, size: HomeSize) => commit(slots.map((s) => (s.card === card ? { card, size } : s)));
@@ -82,15 +72,6 @@ export function HomeEditor({
     const next = at < 0 ? [...rest, slot] : [...rest.slice(0, at), slot, ...rest.slice(at)];
     commit(next);
   };
-  const reset = () => {
-    setSlots(standard);
-    setStatus({ kind: "idle" });
-    startTransition(async () => {
-      const result = await resetHomeLayout(clubId, area);
-      setStatus(result.ok ? { kind: "saved", text: "Hem är som rollens Hem igen." } : { kind: "error", text: result.message });
-    });
-  };
-
   const onDragStart = (e: DragEvent, from: "grid" | "list", card: HomeCardId, size: HomeSize) => {
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", card);
