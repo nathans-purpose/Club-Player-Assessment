@@ -1351,6 +1351,12 @@ html[data-theme="dark"] {
     display: none;
   }
 }
+/* "Smal meny först" only means something where the Meny button is. */
+@media (min-width: 1024px) {
+  .phone-menu-toggle {
+    display: none;
+  }
+}
 /* The glass behind the top menu's icons is put in when the mouse or the
    keyboard comes into the menu and fades in, and fades out before it is taken
    away again when they leave (TJ, 2026-12-28). */

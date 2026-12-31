@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { TextEditBar, TextEditProvider, TextEditToggle } from "@/components/text-edit";
 import { AmbientBackground } from "@/components/ambient-background";
 import { PhoneIntroToggle } from "@/components/phone-intro";
-import { MenuPlaceToggle, SideRail } from "@/components/side-rail";
+import { MenuPlaceToggle, PhoneMenuToggle, SideRail } from "@/components/side-rail";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { loadClubContext } from "@/lib/assessment/data";
 import { canEditAssessment } from "@/lib/assessment/setup";
@@ -458,6 +458,7 @@ function AccountItems({
       {hasClub && <SettingsLink clubId={clubId} isAdmin={isAdmin} setsAssessment={setsAssessment} />}
       <ThemeToggle label={t("nav.darkMode", "Mörkt läge")} />
       <MenuPlaceToggle label={t("nav.menuOnTop", "Meny överst")} className="menu-place-toggle" />
+      <PhoneMenuToggle label={t("nav.quickFirst", "Smal meny först")} className="phone-menu-toggle" />
       <Link href="/konto" className={topLink}>
         {t("nav.account", "Mitt konto")}
       </Link>

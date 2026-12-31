@@ -14,6 +14,8 @@ export const THEME_KEY = "theme";
 export const MENU_KEY = "menu";
 /** localStorage key for where the menu sits on a computer: left (standard) or top. */
 export const MENU_PLACE_KEY = "menu-place";
+/** localStorage key for what the Meny button opens on a phone or tablet: the whole menu (standard) or the narrow bar of symbols first. */
+export const PHONE_MENU_KEY = "phone-menu";
 
 /** Sets <html data-theme="dark"> from the choice stored on this device. */
 export const THEME_SCRIPT = `try{if(localStorage.getItem("${THEME_KEY}")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;

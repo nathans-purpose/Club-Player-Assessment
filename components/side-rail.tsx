@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { MENU_KEY as KEY, MENU_PLACE_KEY as PLACE_KEY } from "@/lib/boot-scripts";
+import { MENU_KEY as KEY, MENU_PLACE_KEY as PLACE_KEY, PHONE_MENU_KEY } from "@/lib/boot-scripts";
 
 // The side menu on a computer is a narrow row of icons. It opens over the page
 // while the mouse is on it (or keyboard focus is in it, or it is pressed on a
@@ -75,6 +75,59 @@ export function MenuPlaceToggle({ label, className = "" }: { label: string; clas
       >
         <span
           className={`absolute top-0.5 size-[1.125rem] rounded-full bg-surface shadow transition-[left] ${top ? "left-[1.125rem]" : "left-0.5"}`}
+        />
+      </span>
+    </button>
+  );
+}
+
+// What the Meny button opens on a phone or tablet (TJ, 2026-12-31): the whole
+// menu at once (the standard), or first the narrow bar of symbols whose arrow
+// opens the whole menu (PR 83). TJ paused the narrow bar while deciding how it
+// should work, so it is a choice on this device and its code stays.
+export type PhoneMenu = "full" | "quick";
+const phoneMenuOf = (): PhoneMenu => {
+  try {
+    return localStorage.getItem(PHONE_MENU_KEY) === "quick" ? "quick" : "full";
+  } catch {
+    return "full";
+  }
+};
+export function setPhoneMenu(choice: PhoneMenu) {
+  try {
+    if (choice === "quick") localStorage.setItem(PHONE_MENU_KEY, "quick");
+    else localStorage.removeItem(PHONE_MENU_KEY);
+  } catch {
+    // Storage off: the standard (whole menu) stays.
+  }
+  listeners.forEach((l) => l());
+}
+/** What the Meny button opens on this device: "full" (standard) or "quick" (narrow bar first). */
+export function usePhoneMenu(): PhoneMenu {
+  return useSyncExternalStore(subscribe, phoneMenuOf, () => "full");
+}
+
+/** A switch for the phone's menu: "Smal meny först" on or off (only where the Meny button is). */
+export function PhoneMenuToggle({ label, className = "" }: { label: string; className?: string }) {
+  const quick = usePhoneMenu() === "quick";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={quick}
+      onClick={(e) => {
+        e.stopPropagation();
+        setPhoneMenu(quick ? "full" : "quick");
+      }}
+      className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink ${className}`}
+    >
+      <span className="flex-1">{label}</span>
+      <span
+        aria-hidden="true"
+        className={`relative h-6 w-10 rounded-full border border-border transition-colors ${quick ? "bg-primary" : "bg-surface-muted"}`}
+      >
+        <span
+          className={`absolute top-0.5 size-[1.125rem] rounded-full bg-surface shadow transition-[left] ${quick ? "left-[1.125rem]" : "left-0.5"}`}
         />
       </span>
     </button>
