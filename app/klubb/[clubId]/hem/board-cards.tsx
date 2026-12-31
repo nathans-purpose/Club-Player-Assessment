@@ -19,7 +19,7 @@ import {
 } from "@/lib/board/model";
 import { t } from "@/lib/i18n";
 import { Big, Card, Empty, Legend, TileEmpty } from "./cards";
-import { TileValue } from "./tile";
+import { Mini, MiniBar, MiniHead, MiniList, MiniRow } from "./mini";
 
 // The board's cards on Hem (TJ, 2026-12-24): small versions of Möten, Beslut,
 // Årshjul and Ekonomi, and the coming dates in a wide card. Nothing new is
@@ -62,12 +62,26 @@ export function MeetingsCard({
       linkLabel={t("home.meetings.link", "Alla möten")}
       icon="board"
       compact={
-        next ? (
-          <TileValue value={shortDate(next.heldOn)} label="">
-            <span className="text-[11px] text-muted">
-              {t("home.meetings.next", "nästa möte")}, {daysLabel(daysUntil(next.heldOn, today))}
-            </span>
-          </TileValue>
+        next || latest ? (
+          <Mini>
+            {next && <MiniHead value={shortDate(next.heldOn)} label={daysLabel(daysUntil(next.heldOn, today))} />}
+            <MiniList label={t("home.meetings.title", "Möten")}>
+              {upcoming.map((m) => (
+                <MiniRow key={m.id} lead={shortDate(m.heldOn)}>
+                  {m.title}
+                </MiniRow>
+              ))}
+              {latest && (
+                <MiniRow
+                  lead={shortDate(latest.heldOn)}
+                  end={latest.minutesDone ? t("home.meetings.minutesShort", "Prot. klart") : t("home.meetings.minutesOpenShort", "Prot. ej klart")}
+                  endTone={latest.minutesDone ? "text-primary-ink" : "text-danger"}
+                >
+                  <span className="text-muted">{latest.title}</span>
+                </MiniRow>
+              )}
+            </MiniList>
+          </Mini>
         ) : (
           <TileEmpty>{t("home.meetings.tileNone", "Inget möte inlagt")}</TileEmpty>
         )
@@ -141,11 +155,30 @@ export function DecisionsCard({
       linkLabel={t("home.decisions.link", "Alla beslut")}
       icon="board"
       compact={
-        <TileValue value={counts.open} label={t("home.board.openShort", "öppna beslut")}>
-          {counts.late > 0 && (
-            <span className="text-[11px] text-danger">{t("home.board.lateCount", "{n} försenade").replace("{n}", String(counts.late))}</span>
+        <Mini>
+          <MiniHead
+            value={counts.open}
+            label={
+              counts.late > 0 ? (
+                <span className="text-danger">{t("home.board.lateCount", "{n} försenade").replace("{n}", String(counts.late))}</span>
+              ) : (
+                t("home.board.openShort", "öppna beslut")
+              )
+            }
+          />
+          <MiniBar parts={segments} />
+          {open.length === 0 ? (
+            <TileEmpty>{t("home.decisions.none", "Inga öppna beslut.")}</TileEmpty>
+          ) : (
+            <MiniList label={t("home.decisions.title", "Beslut")}>
+              {open.map((d) => (
+                <MiniRow key={d.id} end={d.dueOn ? shortDate(d.dueOn) : "–"} endTone={d.late ? "text-danger" : "text-muted"} dot={d.late ? "var(--scale-low)" : "var(--scale-mid)"}>
+                  {d.text}
+                </MiniRow>
+              ))}
+            </MiniList>
           )}
-        </TileValue>
+        </Mini>
       }
     >
       <Big
@@ -195,11 +228,14 @@ export function WheelCard({ base, today, entries }: { base: string; today: strin
       linkLabel={t("home.wheel.link", "Årshjulet")}
       icon="board"
       compact={
-        <TileValue value={soon} label={t("home.wheel.soonShort", "inom 30 dagar")}>
-          <span className="text-[11px] text-muted">
-            {t("home.wheel.yearShort", "{n} på året").replace("{n}", String(entries.length))}
-          </span>
-        </TileValue>
+        <Mini className="items-center justify-center">
+          <div className="relative min-h-0 w-full flex-1">
+            <MiniWheel entries={entries} today={today} className="absolute inset-0 size-full" />
+          </div>
+          <p className="shrink-0 text-[10px] leading-none text-muted">
+            <span className="num font-semibold text-foreground">{soon}</span> {t("home.wheel.soonShort", "inom 30 dagar")}
+          </p>
+        </Mini>
       }
     >
       {entries.length === 0 ? (
@@ -222,7 +258,7 @@ export function WheelCard({ base, today, entries }: { base: string; today: strin
 }
 
 /** The year as a small ring of months, this month marked, a dot for each entry. No names: those are on Årshjul. */
-function MiniWheel({ entries, today }: { entries: WheelEntry[]; today: string }) {
+function MiniWheel({ entries, today, className = "aspect-square h-auto w-[min(13rem,55%)] shrink-0" }: { entries: WheelEntry[]; today: string; className?: string }) {
   const size = 200;
   const c = size / 2;
   const month = Number(today.slice(5, 7)) - 1;
@@ -243,7 +279,7 @@ function MiniWheel({ entries, today }: { entries: WheelEntry[]; today: string })
       viewBox={`0 0 ${size} ${size}`}
       role="img"
       aria-label={t("home.wheel.label", "Årshjulet: årets punkter månad för månad")}
-      className="aspect-square h-auto w-[min(13rem,55%)] shrink-0"
+      className={className}
     >
       {MONTHS_SHORT.map((name, m) => {
         const [x, y] = pt(ang(m, 16), 62);
@@ -309,9 +345,33 @@ export function FinanceCard({
       icon="finance"
       compact={
         hasBudget ? (
-          <TileValue value={`${totals.result > 0 ? "+" : totals.result < 0 ? "−" : ""}${Math.round(Math.abs(totals.result) / 1000)} tkr`} label="">
-            <span className="text-[11px] text-muted">{t("home.finance.resultShort", "resultat hittills")}</span>
-          </TileValue>
+          <Mini className="gap-1.5">
+            <MiniHead
+              value={`${totals.result > 0 ? "+" : totals.result < 0 ? "−" : ""}${Math.round(Math.abs(totals.result) / 1000)} tkr`}
+              tone={totals.result >= 0 ? "text-primary-ink" : "text-danger"}
+              label={t("home.finance.resultShort", "resultat hittills")}
+            />
+            {rows.map((r) => {
+              const share = r.budget > 0 ? r.actual / r.budget : 0;
+              const parts = financeParts(lines, r.key, other);
+              return (
+                <div key={r.key} className="flex shrink-0 flex-col gap-0.5">
+                  <span className="flex justify-between gap-1 text-[11px] leading-tight">
+                    <span className="text-muted">{r.label}</span>
+                    <span className="num">{Math.round(r.actual / 1000)} tkr</span>
+                  </span>
+                  <span className="relative block h-2 rounded-full bg-surface-muted" aria-hidden="true">
+                    <span className="flex h-full gap-px overflow-hidden rounded-full" style={{ width: pos(share) }}>
+                      {parts.map((p) => (
+                        <span key={p.key} className="h-full" style={{ flex: `${p.actual} 1 0`, background: p.color }} />
+                      ))}
+                    </span>
+                    <span className="absolute -top-0.5 -bottom-0.5 w-0.5 rounded bg-foreground" style={{ left: pos(1) }} />
+                  </span>
+                </div>
+              );
+            })}
+          </Mini>
         ) : (
           <TileEmpty>{t("home.finance.tileNone", "Ingen budget än")}</TileEmpty>
         )
@@ -441,7 +501,13 @@ export function UpcomingCard({ base, today, entries }: { base: string; today: st
       icon="board"
       compact={
         first ? (
-          <TileValue value={first.exact ? shortDate(first.date) : when(first, today)} label={first.title} />
+          <MiniList label={t("home.upcoming.title", "Närmaste")}>
+            {shown.map((e) => (
+              <MiniRow key={e.key} lead={e.exact ? shortDate(e.date) : when(e, today)} dot={CALENDAR_KIND_COLORS[e.kind]}>
+                {e.title}
+              </MiniRow>
+            ))}
+          </MiniList>
         ) : (
           <TileEmpty>{t("home.upcoming.tileNone", "Inget inlagt")}</TileEmpty>
         )

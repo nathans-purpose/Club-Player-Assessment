@@ -15,7 +15,8 @@ import { POSITION_GROUP_LABELS } from "@/lib/playing-idea/attributes";
 import type { PositionGroup } from "@/lib/playing-idea/attributes";
 import type { BlendedSpot } from "@/lib/tactics/phases";
 import { Peek } from "@/components/peek";
-import { HomeTile, TileValue } from "./tile";
+import { HomeTile } from "./tile";
+import { Mini, MiniBar, MiniHead, MiniList, MiniRow } from "./mini";
 
 // The cards on Hem. Each one is a few numbers and at most one small chart,
 // with a link to the page that has the rest.
@@ -41,7 +42,7 @@ export function Card({
   compact,
   bare,
   whole,
-  compactFill,
+  compactFill = true,
   children,
 }: {
   title: string;
@@ -80,7 +81,7 @@ export function Card({
 
 /** What a closed tile says when there is nothing to show yet. */
 export function TileEmpty({ children }: { children: ReactNode }) {
-  return <p className="text-xs leading-snug text-muted">{children}</p>;
+  return <p className="my-auto text-xs leading-snug text-muted">{children}</p>;
 }
 
 export function Big({ value, label, hint }: { value: ReactNode; label: string; hint?: ReactNode }) {
@@ -234,14 +235,18 @@ export function SquadCard({
       href={squadHref}
       linkLabel={link}
       compact={
-        <TileValue value={formatScore(kpis.teamAverage)} label={t("home.squad.tileAverage", "snitt")}>
-          <div className="flex items-center gap-1.5">
-            <Bar share={share} color="var(--primary)" thin />
-            <span className="shrink-0 text-[11px] tabular-nums text-muted">
-              {kpis.submitted}/{kpis.expected}
-            </span>
-          </div>
-        </TileValue>
+        <Mini>
+          <MiniHead value={formatScore(kpis.teamAverage)} label={`${t("home.squad.tileAverage", "snitt")} · ${kpis.submitted}/${kpis.expected} ${t("home.squad.tileSent", "inskickade")}`} />
+          <MiniList label={t("home.squad.categories", "Lagets snitt per egenskap")}>
+            {rows.map((r) => (
+              <li key={r.id} className="grid shrink-0 grid-cols-[minmax(0,4.5rem)_1fr_1.5rem] items-center gap-1.5 py-0.5 text-[11px] leading-tight">
+                <span className="truncate">{r.name}</span>
+                <Bar share={r.value / 10} color={scaleColor(attributeT(r.value))} thin />
+                <span className="num text-right text-[10px] font-semibold">{formatScore(r.value)}</span>
+              </li>
+            ))}
+          </MiniList>
+        </Mini>
       }
     >
       <div className="grid grid-cols-[1fr_auto] items-center gap-3">
@@ -421,6 +426,7 @@ export function PitchCard({
       href={`${base}/datahub`}
       linkLabel={link}
       bare={!asDatahub}
+      compactFill={false}
       compact={
         // Only a small pitch with a dot per position: the place says which position it is.
         <div aria-hidden="true">
@@ -528,7 +534,19 @@ export function MatchCard({ base, summary }: { base: string; summary: MatchSumma
         title={title}
         href={`${base}/matcher`}
         linkLabel={link}
-        compact={<TileEmpty>{t("home.match.tileEmpty", "Inga matcher än")}</TileEmpty>}
+        compact={
+          summary?.next ? (
+            <Mini className="justify-center">
+              <p className="truncate text-[13px] font-semibold leading-tight">{summary.next.opponent}</p>
+              <p className="text-[10px] leading-tight text-muted">
+                {t("home.match.nextShort", "Nästa")}
+                {summary.next.playedOn ? ` · ${formatDate(summary.next.playedOn)}` : ""}
+              </p>
+            </Mini>
+          ) : (
+            <TileEmpty>{t("home.match.tileEmpty", "Inga matcher än")}</TileEmpty>
+          )
+        }
       >
         <Empty info={t("home.match.empty.info", "Matcherna läggs in under Säsong.")}>{t("home.match.empty.short", "Inga spelade matcher än.")}</Empty>
         {summary?.next && <NextMatch next={summary.next} />}
@@ -546,15 +564,32 @@ export function MatchCard({ base, summary }: { base: string; summary: MatchSumma
       href={`${base}/matcher`}
       linkLabel={link}
       compact={
-        <TileValue value={summary.points} label={t("home.match.tilePoints", "poäng")}>
-          <ol className="flex gap-0.5" aria-hidden="true">
+        <Mini>
+          {summary.next && (
+            <div className="min-w-0 shrink-0">
+              <p className="truncate text-[13px] font-semibold leading-tight">{summary.next.opponent}</p>
+              <p className="text-[10px] leading-tight text-muted">
+                {t("home.match.nextShort", "Nästa")}
+                {summary.next.playedOn ? ` · ${formatDate(summary.next.playedOn)}` : ""}
+              </p>
+            </div>
+          )}
+          <MiniHead value={summary.points} label={`${t("home.match.tilePoints", "poäng")} · ${summary.wins}-${summary.draws}-${summary.losses}`} />
+          <ol className="flex shrink-0 gap-0.5" aria-hidden="true">
             {summary.form.map((o, i) => (
               <li key={i} className={`flex size-4 items-center justify-center rounded-[4px] text-[9px] font-bold ${OUTCOME_CLASS[o]}`} style={outcomeStyle(o)}>
                 {OUTCOME_LETTER[o]}
               </li>
             ))}
           </ol>
-        </TileValue>
+          <MiniList label={t("home.match.formLabel", "De senaste matcherna, äldst först")}>
+            {[...summary.results].reverse().map((r, i) => (
+              <MiniRow key={r.id ?? i} dot={OUTCOME_FILL[r.outcome]} end={`${r.goalsFor}–${r.goalsAgainst}`}>
+                {r.opponent}
+              </MiniRow>
+            ))}
+          </MiniList>
+        </Mini>
       }
     >
       <div className="grid grid-cols-2 gap-3">
@@ -731,9 +766,13 @@ export function TrainingCard({
         linkLabel={link}
         compact={
           summary && total > 0 ? (
-            <TileValue value={summary.available} label={availableLabel}>
+            <Mini className="justify-center gap-1.5">
+              <MiniHead value={summary.available} label={availableLabel} />
               {availabilityBar}
-            </TileValue>
+              <p className="text-[10px] leading-tight text-muted">
+                {summary.limited} {t("home.training.limited", "begränsade")} · {summary.unavailable} {t("home.training.unavailableShort", "borta")}
+              </p>
+            </Mini>
           ) : (
             <TileEmpty>{t("home.training.tileEmpty", "Ingen träning än")}</TileEmpty>
           )
@@ -752,17 +791,25 @@ export function TrainingCard({
       href={`${base}/fys`}
       linkLabel={link}
       compact={
-        <TileValue
-          value={formatPercent(summary.attendance === null ? null : summary.attendance * 100)}
-          label={t("home.training.tileAttendance", "närvaro")}
-        >
+        <Mini className="gap-1.5">
+          <MiniHead value={formatPercent(summary.attendance === null ? null : summary.attendance * 100)} label={t("home.training.tileAttendance", "närvaro")} />
+          {/* One small column per session, like the computer's chart. */}
+          <ol className="flex min-h-6 flex-1 items-end gap-0.5" aria-hidden="true">
+            {summary.sessions.map((s, i) => (
+              <li
+                key={s.id ?? s.heldOn + i}
+                className="min-w-0 flex-1 rounded-sm"
+                style={{ height: `${Math.max(6, s.share * 100)}%`, background: scaleColor((s.share - 0.5) / 0.5) }}
+              />
+            ))}
+          </ol>
           {availabilityBar}
           {total > 0 && (
-            <span className="text-[11px] text-muted">
-              {summary.available} {availableLabel}
+            <span className="shrink-0 text-[10px] leading-none text-muted">
+              {summary.available} {availableLabel} · {summary.unavailable} {t("home.training.unavailableShort", "borta")}
             </span>
           )}
-        </TileValue>
+        </Mini>
       }
     >
       <Big value={formatPercent(summary.attendance === null ? null : summary.attendance * 100)} label={t("home.training.attendance", "träningsnärvaro")} />
@@ -876,11 +923,39 @@ export function ScoutingCard({
         total === 0 ? (
           <TileEmpty>{t("home.scouting.tileEmpty", "Ingen scoutad än")}</TileEmpty>
         ) : (
-          <TileValue value={total} label={t("home.scouting.tileTotal", "på tavlan")}>
-            <span className="text-[11px] text-muted">
-              {t("home.scouting.tileTarget", "Aktuella: {n}").replace("{n}", String(summary.target))}
-            </span>
-          </TileValue>
+          <Mini>
+            <MiniBar
+              parts={[
+                { n: summary.target, color: "var(--primary)" },
+                { n: summary.watching, color: "var(--scale-mid)" },
+                { n: summary.found, color: "var(--border)" },
+              ]}
+            />
+            <p className="flex shrink-0 gap-2 text-[10px] leading-tight text-muted">
+              <span>
+                <b className="num text-foreground">{summary.target}</b> {t("home.scouting.tileTargetShort", "aktuella")}
+              </span>
+              <span>
+                <b className="num text-foreground">{summary.watching}</b> {t("home.scouting.tileWatching", "bevakas")}
+              </span>
+              <span>
+                <b className="num text-foreground">{summary.found}</b> {t("home.scouting.tileFound", "upptäckta")}
+              </span>
+            </p>
+            <MiniList label={t("home.scouting.latest", "Senast på tavlan")}>
+              {[...players]
+                .sort((a, b) => STEP_ORDER.indexOf(a.status) - STEP_ORDER.indexOf(b.status))
+                .map((p) => (
+                  <MiniRow
+                    key={p.id}
+                    dot={p.status === "target" ? "var(--primary)" : p.status === "watching" ? "var(--scale-mid)" : "var(--border)"}
+                    end={p.group && p.group in POSITION_GROUP_LABELS ? POSITION_GROUP_LABELS[p.group as PositionGroup] : undefined}
+                  >
+                    {p.name}
+                  </MiniRow>
+                ))}
+            </MiniList>
+          </Mini>
         )
       }
     >
@@ -962,6 +1037,9 @@ export function ScoutingCard({
   );
 }
 
+/** Aktuella first, then the ones being watched, then the rest. */
+const STEP_ORDER = ["target", "watching", "found"];
+
 export type ReportInbox = {
   unread: number;
   items: { id: string; kind: string; title: string; from: string; sentOn: string; read: boolean }[];
@@ -984,8 +1062,17 @@ export function ReportsCard({ base, inbox }: { base: string; inbox: ReportInbox 
       linkLabel={t("home.reports.link", "Alla rapporter")}
       icon="scouting"
       compact={
-        unread ? (
-          <TileValue value={unread} label={unread === 1 ? t("home.reports.tileOne", "ny") : t("home.reports.tile", "nya")} />
+        items.length ? (
+          <Mini>
+            <MiniHead value={unread} label={unread === 1 ? t("home.reports.tileOne", "ny") : t("home.reports.tile", "nya")} tone={unread ? "text-danger" : ""} />
+            <MiniList label={t("home.reports.title", "Rapporter")}>
+              {items.map((r) => (
+                <MiniRow key={r.id} dot={r.read ? "var(--border)" : "var(--danger)"} end={r.sentOn.slice(5).replace("-", "/")}>
+                  <span className={r.read ? "" : "font-semibold"}>{r.title}</span>
+                </MiniRow>
+              ))}
+            </MiniList>
+          </Mini>
         ) : (
           <TileEmpty>{t("home.reports.tileNone", "Inga nya")}</TileEmpty>
         )
@@ -1043,14 +1130,23 @@ export function ClubCard({
       linkLabel={showIdea ? t("nav.menu.playingIdea", "Identitet") : t("nav.menu.season", "Säsong")}
       compact={
         showIdea ? (
-          <TileValue
-            value={formatPercent(total ? (answered / total) * 100 : null)}
-            label={t("home.club.tileIdea", "identitet")}
-          >
-            <span className="text-[11px] text-muted">
-              {t("home.club.profile", "kravprofil")}: {hasProfile ? t("home.club.yes", "Klar") : t("home.club.no", "Saknas")}
-            </span>
-          </TileValue>
+          <Mini>
+            <MiniHead
+              value={formatPercent(total ? (answered / total) * 100 : null)}
+              label={`${t("home.club.tileIdea", "identitet")} · ${t("home.club.profile", "kravprofil")} ${hasProfile ? t("home.club.yesLower", "klar") : t("home.club.noLower", "saknas")}`}
+            />
+            <MiniList label={t("home.club.parts", "Identiteten del för del")}>
+              {parts.map((p) => (
+                <li key={p.label} className="grid shrink-0 grid-cols-[minmax(0,4.5rem)_1fr_1.75rem] items-center gap-1.5 py-0.5 text-[11px] leading-tight">
+                  <span className="truncate">{p.label}</span>
+                  <Bar share={p.total ? p.answered / p.total : 0} color="var(--primary)" thin />
+                  <span className="num text-right text-[10px] text-muted">
+                    {p.answered}/{p.total}
+                  </span>
+                </li>
+              ))}
+            </MiniList>
+          </Mini>
         ) : (
           <TileEmpty>{t("home.club.tileSeason", "Utvärdering och planering")}</TileEmpty>
         )
@@ -1141,9 +1237,22 @@ export function BoardCard({
       href={`${base}/styrelse`}
       linkLabel={t("nav.menu.board", "Styrelse")}
       compact={
-        <TileValue value={counts.open} label={t("home.board.openShort", "öppna beslut")}>
-          {nextMeeting && <span className="text-[11px] text-muted">{t("home.board.meeting", "möte")} {nextMeeting.label}</span>}
-        </TileValue>
+        <Mini>
+          <MiniHead value={counts.open} label={t("home.board.openShort", "öppna beslut")} />
+          {total > 0 && <MiniBar parts={segments} />}
+          <MiniList label={t("home.board.year", "Närmast i årshjulet")}>
+            {nextMeeting && (
+              <MiniRow lead={nextMeeting.label} strong={false}>
+                {t("home.board.nextMeetingShort", "Nästa möte")}
+              </MiniRow>
+            )}
+            {upcoming.map((u) => (
+              <MiniRow key={u.key} lead={u.when}>
+                {u.title}
+              </MiniRow>
+            ))}
+          </MiniList>
+        </Mini>
       }
     >
       <div className="grid grid-cols-2 gap-3">

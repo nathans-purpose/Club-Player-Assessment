@@ -5,7 +5,7 @@ import { t } from "@/lib/i18n";
 import { ownRow, type LeagueTable } from "@/lib/table/model";
 import type { HomeTactic } from "@/lib/tactics/home-shape";
 import { Card, Empty, TileEmpty } from "./cards";
-import { TileValue } from "./tile";
+import { Mini, MiniRow } from "./mini";
 
 // The cards TJ added to Hem on 2026-12-24: Tabell for every role that has it,
 // and Taktik for the coaches, standing over both rows.
@@ -38,7 +38,6 @@ export function TableCard({
       </Card>
     );
   }
-  const own = ownRow(main);
   const played = Math.max(0, ...main.rows.map((r) => r.played));
   // A second competition (a cup) as one line under the table.
   const other = tables.find((x) => x.id !== main.id);
@@ -50,13 +49,23 @@ export function TableCard({
       linkLabel={link}
       icon="table"
       compact={
-        own ? (
-          <TileValue value={`${own.position}:a`} label={t("home.table.tilePlace", "plats")}>
-            <span className="text-[11px] text-muted">{t("home.table.tilePoints", "{n} poäng").replace("{n}", String(own.points))}</span>
-          </TileValue>
-        ) : (
-          <TileEmpty>{main.name}</TileEmpty>
-        )
+        // The table itself, small (TJ, 2026-12-31): club and points, the own
+        // team in the middle; a finger scrolls it, a press opens the whole table.
+        <Mini>
+          <p className="flex shrink-0 justify-between gap-1 text-[10px] leading-none text-muted">
+            <span className="truncate">{main.name}</span>
+            <span>{t("home.table.pointsShort", "P")}</span>
+          </p>
+          <LeagueTableScroll label={main.name} className="relative z-[2] min-h-0 flex-1 !rounded-none [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,#000_0.6rem,#000_calc(100%-0.6rem),transparent)]">
+            <ol>
+              {main.rows.map((r) => (
+                <MiniRow key={`${r.position}-${r.team}`} lead={r.position} narrow end={r.points} endTone="text-foreground font-semibold" strong={r.own}>
+                  {r.team}
+                </MiniRow>
+              ))}
+            </ol>
+          </LeagueTableScroll>
+        </Mini>
       }
     >
       <p className="text-xs text-muted">
