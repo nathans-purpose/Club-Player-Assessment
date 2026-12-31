@@ -4,6 +4,7 @@ import { AmbientBackground } from "@/components/ambient-background";
 import { ContactForm } from "@/components/landing/contact-form";
 import { RoleDashboards } from "@/components/landing/role-dashboards";
 import { MetalWordmark } from "@/components/metal-logo";
+import { ScrollHint } from "@/components/landing/scroll-hint";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
@@ -34,27 +35,13 @@ export default function LandingPage() {
             2026-12-29: no heading under it). The heading is for screen readers. */}
         <section className="relative flex min-h-svh flex-col items-center justify-center pt-10 pb-28 text-center">
           <h1 className="sr-only">{APP_NAME}</h1>
-          <div className="hero-fade">
+          {/* Full width, so the logo's own max width is measured against the
+              screen and it stays centred on a phone (TJ, 2026-12-31). */}
+          <div className="hero-fade flex w-full justify-center max-sm:[&>span]:max-w-[72%]">
             <MetalWordmark height={150} />
           </div>
-          <a
-            href="#funktioner"
-            aria-label={t("landing.scroll", "Visa dashboarden för varje roll")}
-            className="scroll-hint absolute bottom-8 left-1/2 inline-flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-7 w-7"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M6 9l6 6 6-6" />
-            </svg>
-          </a>
+          {/* Fades away on the first scroll; "Läs mer" after ten quiet seconds (TJ, 2026-12-31). */}
+          <ScrollHint href="#funktioner" label={t("landing.scroll", "Läs mer")} />
         </section>
 
         {/* Right under the logo: one dashboard per role, the computer and the

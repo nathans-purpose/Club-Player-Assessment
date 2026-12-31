@@ -20,6 +20,8 @@ export function useRotation(
   count: number,
   box: RefObject<HTMLElement | null>,
   viewMs: number = VIEW_MS,
+  /** Stops the rolling while true, e.g. while one device is zoomed in. */
+  hold: boolean = false,
 ) {
   const [index, setIndex] = useState(0);
   // Bumped on every change, so the timer starts over after an arrow press.
@@ -49,7 +51,7 @@ export function useRotation(
     return () => observer.disconnect();
   }, [box]);
 
-  const running = seen && !resting && !reducedMotion;
+  const running = seen && !resting && !reducedMotion && !hold;
   useEffect(() => {
     if (!running) return;
     const timer = window.setTimeout(() => setIndex((i) => (i + 1) % count), viewMs);
