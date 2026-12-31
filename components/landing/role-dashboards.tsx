@@ -80,7 +80,7 @@ export const ROLES: { title: string; home: HomeKey; line?: string }[] = [
 const HOME_KEYS = Object.keys(HOMES) as HomeKey[];
 
 /** How long each role shows (TJ, 2026-12-31: a little faster than before). */
-const ROLE_MS = 3000;
+const ROLE_MS = 2000;
 /** How long the mouse rests on a device before the view glides in. */
 const HOVER_MS = 450;
 
@@ -93,7 +93,7 @@ export function RoleDashboards() {
   const phone = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [hovering, setHovering] = useState<Focus | null>(null);
-  const { index, restProps, swipeProps, go } = useRotation(ROLES.length, box, ROLE_MS, focus !== null);
+  const { index, swipeProps, go } = useRotation(ROLES.length, box, ROLE_MS, focus !== null);
   const role = ROLES[index];
 
   // The camera: move and scale the whole stage so the chosen device lands in
@@ -190,7 +190,7 @@ export function RoleDashboards() {
   });
 
   return (
-    <div ref={box} className="role-scene relative" data-focus={focus ?? undefined} {...restProps}>
+    <div ref={box} className="role-scene relative" data-focus={focus ?? undefined}>
       {/* Everything else on the page fades while one device is zoomed in;
           a press on it glides back out. */}
       <div className="role-backdrop fixed inset-0 z-40 bg-background" aria-hidden="true" onClick={leave} />
@@ -311,7 +311,7 @@ export function RoleDashboards() {
             </svg>
           </button>
         ))}
-        <p className="role-control absolute inset-x-0 bottom-5 text-center text-base font-semibold" aria-live="polite">
+        <p className="sr-only" aria-live="polite">
           {focus ? `${ROLE_HEADLINE.join(" ")} ${role.title}` : ""}
         </p>
       </div>
