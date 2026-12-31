@@ -8,6 +8,7 @@ import { MetalSymbol } from "@/components/metal-logo";
 import { OPEN_REPORT_EVENT } from "@/components/error-report/report-button";
 import GlassSurface from "@/components/glass-surface/GlassSurface";
 import "@/components/glass-surface/GlassSurface.css";
+import { usePhoneMenu } from "@/components/side-rail";
 import { SlidingMarker, usePendingHref } from "@/components/sliding-marker";
 import { currentSubPage, type MenuItem } from "@/lib/navigation/menu";
 
@@ -319,9 +320,10 @@ export function MobileMenu({
   /** While a closed season is open: its year, shown on the button. */
   pastSeason?: { label: string; spoken: string };
 }) {
-  // The Meny button first opens a narrow bar of symbols for moving quickly
-  // between the pages; its arrow opens the whole menu with settings and the
-  // rest (TJ, 2026-12-24).
+  // The Meny button opens the whole menu (TJ, 2026-12-31). Whoever chooses
+  // "Smal meny först" gets first a narrow bar of symbols for moving quickly
+  // between the pages; its arrow opens the whole menu (TJ, 2026-12-24).
+  const phoneMenu = usePhoneMenu();
   const [mode, setMode] = useState<"closed" | "quick" | "full">("closed");
   const open = mode === "full";
   const setOpen = (o: boolean) => setMode(o ? "full" : "closed");
@@ -373,7 +375,7 @@ export function MobileMenu({
         type="button"
         aria-expanded={mode !== "closed"}
         aria-controls="club-menu"
-        onClick={() => setMode("quick")}
+        onClick={() => setMode(phoneMenu === "quick" ? "quick" : "full")}
         className="glass relative inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary-ink max-sm:size-11 max-sm:justify-center max-sm:px-0"
       >
         <svg

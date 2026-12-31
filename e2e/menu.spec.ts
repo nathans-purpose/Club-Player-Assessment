@@ -156,7 +156,12 @@ test("the menu follows the role and Notiser lists what is waiting", async ({ pag
   } else {
     // The phone's menu keeps to the tiles: no pages under them.
     await expect(nav.getByRole("link", { name: "Beslut", exact: true })).toHaveCount(0);
-    // On a phone, Meny first opens a narrow bar of symbols only; its arrow opens the whole menu.
+    // On a phone, Meny opens the whole menu at once. With "Smal meny först" on,
+    // it first opens a narrow bar of symbols only; its arrow opens the whole menu.
+    const quickFirst = page.getByRole("switch", { name: "Smal meny först" });
+    await expect(quickFirst).toHaveAttribute("aria-checked", "false");
+    await quickFirst.click();
+    await expect(quickFirst).toHaveAttribute("aria-checked", "true");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: /^Meny/ }).click();
     const quick = page.getByRole("navigation", { name: "Snabbmeny" });

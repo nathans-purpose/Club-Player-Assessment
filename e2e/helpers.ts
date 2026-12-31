@@ -113,8 +113,10 @@ export async function openClubMenu(page: Page) {
   const button = page.getByRole("button", { name: /^Meny/ });
   if ((await button.getAttribute("aria-expanded")) === "true") return;
   await button.click();
-  // The button first opens a bar of symbols; its arrow opens the whole menu.
-  await page.getByRole("button", { name: "Visa hela menyn" }).click();
+  // The button opens the whole menu, unless "Smal meny först" is chosen on this device.
+  await page.locator("#club-menu").waitFor();
+  const more = page.getByRole("button", { name: "Visa hela menyn" });
+  if (await more.isVisible()) await more.click();
 }
 
 /** Follows a link in the side menu (Hem, Notiser, Trupp, …), opening the menu first on small screens. */
