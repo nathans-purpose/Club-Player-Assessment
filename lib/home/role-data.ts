@@ -35,6 +35,7 @@ import {
 } from "@/lib/staff-tabs/scouting";
 import { POSITION_GROUPS } from "@/lib/playing-idea/attributes";
 import type { BlockGroup, MedicalPlayer } from "./roles";
+import { nextUnplayed } from "./summary";
 
 // What the roles' own Hem (TJ, 2026-12-25) reads. Each loader reads only what
 // its cards show; the database still decides what the member may see, so a
@@ -232,10 +233,7 @@ export async function loadMedicalHome(
     matches: time.get(p.id)?.matches ?? 0,
     minutes: time.get(p.id)?.minutes ?? 0,
   }));
-  const next =
-    matches.find(
-      (m) => m.match.goalsFor === null || m.match.goalsAgainst === null,
-    )?.match ?? null;
+  const next = nextUnplayed(matches.map((m) => m.match));
   return { players, next, sessions: sessions.length };
 }
 export type MedicalHome = Awaited<ReturnType<typeof loadMedicalHome>>;
@@ -296,14 +294,7 @@ export async function loadRecruitmentHome(
     ).length;
     return { group, ...cell, candidates };
   });
-  const next =
-    matches
-      .map((m) => m.match)
-      .find(
-        (m) =>
-          (m.goalsFor === null || m.goalsAgainst === null) &&
-          (!m.playedOn || m.playedOn >= today),
-      ) ?? null;
+  const next = nextUnplayed(matches.map((m) => m.match), today);
   // Reports on the coming opponent: made for the match, or on the same team earlier.
   const reportsOn = (column: "match_id" | "opponent", value: string) => {
     const q = supabase

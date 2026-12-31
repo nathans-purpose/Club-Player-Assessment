@@ -6,6 +6,7 @@ import { summarize } from "@/lib/opponent-scouting/summary";
 import { sortByAvailability } from "@/lib/staff-tabs/absences";
 import { loadPlayerAvailability, type MatchRow } from "@/lib/staff-tabs/data";
 import { opponentBrief, type OpponentBrief } from "./coach";
+import { nextUnplayed } from "./summary";
 
 // What the head coach's Hem reads (TJ, 2026-12-25): every player's
 // availability (player_availability, which every member reads, never the
@@ -22,8 +23,7 @@ export async function loadCoachHome(
   today: string,
 ) {
   const squad = await loadPlayers(supabase, teamId, season);
-  const next =
-    matches?.map((m) => m.match).find((m) => (m.goalsFor === null || m.goalsAgainst === null) && (!m.playedOn || m.playedOn >= today)) ?? null;
+  const next = nextUnplayed(matches?.map((m) => m.match) ?? [], today);
   const [available, report] = await Promise.all([
     loadPlayerAvailability(
       supabase,

@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AmbientBackground } from "@/components/ambient-background";
 import { ContactForm } from "@/components/landing/contact-form";
-import { AreaShowcase } from "@/components/landing/area-showcase";
-import { PhoneShowcase } from "@/components/landing/phone-showcase";
+import { RoleDashboards } from "@/components/landing/role-dashboards";
 import { MetalWordmark } from "@/components/metal-logo";
 import { SiteHeader } from "@/components/landing/site-header";
 import { APP_NAME } from "@/lib/config";
@@ -12,7 +11,7 @@ import { t } from "@/lib/i18n";
 export const metadata: Metadata = {
   title: APP_NAME,
   description:
-    "Planen och kontoret i samma verktyg: truppen, träningen, styrelsen och ekonomin.",
+    "Din klubb i en dashboard, anpassad för varje roll: tränaren, sportchefen, styrelsen, ekonomin och marknaden.",
 };
 
 // The public start page. Signed-out visitors see it at "/" (lib/supabase/proxy.ts
@@ -40,7 +39,7 @@ export default function LandingPage() {
           </div>
           <a
             href="#funktioner"
-            aria-label={t("landing.scroll", "Visa Planen och Kontoret")}
+            aria-label={t("landing.scroll", "Visa dashboarden för varje roll")}
             className="scroll-hint absolute bottom-8 left-1/2 inline-flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-ink"
           >
             <svg
@@ -58,19 +57,14 @@ export default function LandingPage() {
           </a>
         </section>
 
+        {/* Right under the logo: one dashboard per role, the computer and the
+            phone switching with the title (TJ, 2026-12-31). Replaces Planen,
+            Kontoret and the phone under them. */}
         <section
           id="funktioner"
-          aria-labelledby="features-heading"
-          className="flex scroll-mt-20 flex-col gap-8 pt-6 pb-20"
+          className="flex min-h-[85svh] scroll-mt-20 flex-col justify-center pt-6 pb-24"
         >
-          <h2 id="features-heading" className="sr-only">
-            {t("landing.features.title", "Planen och Kontoret")}
-          </h2>
-          <AreaShowcase />
-          {/* The phone, the next thing after the computer (TJ, 2026-12-29). */}
-          <div className="pt-10 sm:pt-16">
-            <PhoneShowcase />
-          </div>
+          <RoleDashboards />
         </section>
 
         {/* Clubs come in by invitation for now (TJ, 2026-12-23): no "Skapa klubb",

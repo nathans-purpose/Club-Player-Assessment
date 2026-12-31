@@ -1457,3 +1457,29 @@ html[data-theme="dark"] {
     transform: translateY(-2rem) scale(0.96);
   }
 }
+
+/* The start page's changing role (components/landing/role-dashboards.tsx):
+   all titles share one grid cell, so the line never jumps. The old title
+   fades out, then the new one fades in (TJ, 2026-12-31). */
+.role-word-box {
+  display: grid;
+}
+.role-word {
+  grid-area: 1 / 1;
+  opacity: 0;
+  filter: blur(6px);
+  transition:
+    opacity 380ms ease,
+    filter 380ms ease;
+}
+.role-word[data-active] {
+  opacity: 1;
+  filter: none;
+  transition-delay: 380ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .role-word {
+    filter: none;
+    transition: none;
+  }
+}

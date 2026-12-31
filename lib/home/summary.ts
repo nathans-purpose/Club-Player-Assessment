@@ -248,6 +248,21 @@ export type MatchSummary = {
   withoutReport: number;
 };
 
+/**
+ * The next match without a result: the earliest by date, since a season's
+ * list is in round order and a cup counts its rounds apart from the league.
+ * With today, matches dated before it are left out.
+ */
+export function nextUnplayed<T extends { goalsFor: number | null; goalsAgainst: number | null; playedOn: string | null }>(
+  matches: readonly T[],
+  today?: string,
+): T | null {
+  const open = matches.filter(
+    (m) => (m.goalsFor === null || m.goalsAgainst === null) && (!today || !m.playedOn || m.playedOn >= today),
+  );
+  return [...open].sort((a, b) => (a.playedOn ?? "9999").localeCompare(b.playedOn ?? "9999"))[0] ?? null;
+}
+
 export function outcome(goalsFor: number, goalsAgainst: number): Outcome {
   return goalsFor > goalsAgainst ? "win" : goalsFor < goalsAgainst ? "loss" : "draw";
 }
@@ -276,7 +291,7 @@ export function matchSummary(
   const count = (o: Outcome) => results.filter((r) => r.outcome === o).length;
   const wins = count("win");
   const draws = count("draw");
-  const upcoming = matches.find((m) => m.goalsFor === null || m.goalsAgainst === null);
+  const upcoming = nextUnplayed(matches);
   return {
     played: results.length,
     wins,
