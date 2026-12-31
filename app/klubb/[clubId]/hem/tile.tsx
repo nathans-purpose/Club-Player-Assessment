@@ -7,6 +7,8 @@ import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } f
 // One card on Hem. On a computer or tablet it shows everything at once. On a
 // phone it starts as a small tile with one key number, so all of Hem fits one
 // screen; pressing the tile opens the details in a sheet from the bottom.
+// Some tiles show a small version of the card instead of one number
+// (`compactFill`, TJ 2026-12-30: like the computer, but still one screen).
 //
 // On a computer a press anywhere on the tile opens its page (TJ, 2026-12-27),
 // so there is no arrow link in the corner. Buttons and links inside the tile
@@ -26,8 +28,11 @@ export function HomeTile({
   labels,
   bare = false,
   whole = true,
+  compactFill = false,
   children,
 }: {
+  /** The phone tile shows a small version of the card that fills it (TJ, 2026-12-30), not one number. */
+  compactFill?: boolean;
   /** false keeps the arrow link in the corner and the tile itself does nothing (Tillgänglighet, which has its own buttons). */
   whole?: boolean;
   /** On a computer only a small arrow in the corner shows, and the content fills the whole tile (Planen). */
@@ -97,7 +102,7 @@ export function HomeTile({
       data-whole={whole || undefined}
       onClick={openPage}
       ref={tile}
-      className={`card card-glow-random relative flex min-w-0 flex-col gap-2 p-3 ${bare ? "sm:p-2" : "sm:gap-3 sm:p-4"} ${
+      className={`card card-glow-random relative flex min-w-0 flex-col max-sm:min-h-0 max-sm:overflow-hidden gap-2 p-3 ${bare ? "sm:p-2" : "sm:gap-3 sm:p-4"} ${
         whole
           ? "[transition:box-shadow_200ms,transform_200ms,--glow-on_700ms_ease-out] sm:cursor-pointer sm:hover:-translate-y-px sm:hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           : "[transition:--glow-on_700ms_ease-out] motion-reduce:transition-none"
@@ -115,7 +120,7 @@ export function HomeTile({
           <span className="sr-only">{`${title}: ${linkLabel}`}</span>
         </Link>
       )}
-      <div className={`relative flex flex-col gap-1.5 max-sm:flex-1 sm:gap-0 ${bare ? "sm:static" : ""}`}>
+      <div className={`relative flex flex-col gap-1.5 max-sm:min-h-0 max-sm:flex-1 sm:gap-0 ${bare ? "sm:static" : ""}`}>
         <div className={`flex items-center justify-between gap-2 sm:gap-3 ${bare ? "sm:absolute sm:top-3 sm:right-3 sm:z-10" : ""}`}>
           <div className={`flex min-w-0 items-center gap-1.5 sm:gap-2.5 ${bare ? "sm:sr-only" : ""}`}>
             <span className="icon-tile size-5 sm:size-6 [&_svg]:size-4 sm:[&_svg]:size-5" aria-hidden="true">
@@ -148,7 +153,10 @@ export function HomeTile({
           </span>
         </div>
         {/* At the bottom of the tile, which grows with the phone's screen. */}
-        <div className="my-auto pt-2 sm:hidden">{compact}</div>
+        {/* A part of it that scrolls sits above the button below, so a finger can scroll it; a press on it still opens the sheet. */}
+        <div className={compactFill ? "flex min-h-0 flex-1 flex-col sm:hidden" : "my-auto pt-2 sm:hidden"} onClick={() => setOpen(true)}>
+          {compact}
+        </div>
         {/* On a phone the whole tile is one button that opens the details. */}
         <button
           type="button"

@@ -14,7 +14,6 @@ import {
   type TrainingPlan,
 } from "@/lib/training-plan/model";
 import { Card, Empty, TileEmpty } from "./cards";
-import { TileValue } from "./tile";
 
 export type HomePlans = { coming: TrainingPlan[]; latest: TrainingPlan | null };
 
@@ -41,12 +40,11 @@ export function TrainingPlanCard({
       href={href}
       linkLabel={t("home.plan.link", "Alla pass")}
       icon="training"
+      compactFill
       compact={
         next ? (
-          <TileValue
-            value={`${Number(next.heldOn.slice(8, 10))}/${Number(next.heldOn.slice(5, 7))}`}
-            label={next.title || t("home.plan.tile", "nästa pass")}
-          />
+          // The phone (TJ, 2026-12-30): a small pitch of the first part, when, what and the split of the minutes.
+          <PlanTile plan={next} />
         ) : (
           <TileEmpty>
             {t("home.plan.tileNone", "Inget pass planerat")}
@@ -207,5 +205,37 @@ function PlanBlock({
         </span>
       )}
     </Link>
+  );
+}
+
+function PlanTile({ plan }: { plan: TrainingPlan }) {
+  const parts = timeline(plan.parts);
+  const first = parts[0];
+  const total = totalMinutes(plan.parts);
+  const byFocus = minutesByFocus(plan.parts);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-1">
+      <span className="relative block min-h-8 flex-1 overflow-hidden rounded-md bg-[#1d5434]">
+        <TrainingPitch
+          orientation="vertical"
+          view={viewOf(first ?? { exercises: [] })}
+          exercises={first?.exercises ?? []}
+          labels={false}
+          decorative
+          className="absolute inset-0 block h-full w-full"
+        />
+      </span>
+      <span className="truncate text-[13px] font-semibold leading-tight">{plan.title || t("home.plan.untitled", "Pass utan namn")}</span>
+      <span className="truncate text-[11px] text-muted tabular-nums">
+        {whenLabel(plan)} · {total} min
+      </span>
+      {total > 0 && (
+        <span className="flex h-1 shrink-0 overflow-hidden rounded-full bg-surface-muted" aria-hidden>
+          {FOCUSES.map((f) =>
+            byFocus[f] ? <span key={f} style={{ width: `${(byFocus[f] / total) * 100}%`, background: FOCUS_COLORS[f] }} /> : null,
+          )}
+        </span>
+      )}
+    </div>
   );
 }

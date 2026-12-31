@@ -106,7 +106,7 @@ async function ScoutingKept({ clubId, query }: { clubId: string; query: SearchQu
         {/* One row that scrolls sideways on a phone, instead of three rows of chips. */}
         <nav
           aria-label={t("scouting.filter", "Filtrera på position")}
-          className="flex flex-wrap gap-1 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4"
+          className="flex flex-wrap gap-1 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2.25rem),transparent)] max-sm:[scrollbar-width:none]"
         >
           {[null, ...POSITION_GROUPS].map((g) => (
             <Link

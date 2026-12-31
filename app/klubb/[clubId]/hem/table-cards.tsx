@@ -114,7 +114,37 @@ export function TacticsCard({
       href={href}
       linkLabel={link}
       icon="tactics"
-      compact={<TileValue value={tactic.formation} label={tactic.name} />}
+      compactFill
+      compact={
+        // The phone (TJ, 2026-12-30): the shape only, a number in each dot, no names; red for a player who is away.
+        <div className="flex min-h-0 flex-1 flex-col gap-1">
+          <p className="truncate text-[11px] text-muted">
+            {tactic.formation}
+            {missing > 0 && <span className="font-semibold text-danger"> · {missing} borta</span>}
+          </p>
+          <div className="relative min-h-0 flex-1">
+            <div className="absolute inset-0">
+              <Pitch label={t("home.tactics.pitch", "Laguppställningen i {name}").replace("{name}", tactic.name)} orientation="vertical" stretch>
+                {tactic.spots.map((s) => {
+                  const m = mark(s.playerId);
+                  return (
+                    <span
+                      key={s.key}
+                      className={`absolute flex size-[18px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[9px] font-bold text-on-scale shadow ring-1 ring-white/90 ${
+                        m === "unavailable" ? "bg-scale-low ring-2 ring-danger" : m === "limited" ? "bg-scale-mid" : "bg-scale-high"
+                      }`}
+                      style={{ left: `${s.x}%`, top: `${s.y}%` }}
+                      title={s.player ?? s.label}
+                    >
+                      {s.shirt ?? ""}
+                    </span>
+                  );
+                })}
+              </Pitch>
+            </div>
+          </div>
+        </div>
+      }
     >
       <p className="text-xs text-muted">
         {[tactic.name, tactic.formation, placed ? null : t("home.tactics.noPlayers", "inga spelare utsatta")].filter(Boolean).join(" · ")}

@@ -14,16 +14,17 @@ import { loadCalendarRows } from "@/lib/home/calendar-data";
 import { CalendarStrip } from "./calendar-strip";
 import { RoleSwitch } from "./role-switch";
 import { cardKey, NEEDS_TEAM, renderHomeCards } from "./home-cards";
-import { keepPage, type SearchQuery } from "@/lib/navigation/keep-page";
 
 export const metadata: Metadata = { title: `Hem – ${APP_NAME}` };
 
 // Hem: a short summary of everything in the app, meant to fit one computer
 // screen. Each card shows a number or a small chart and links to the page
 // with the details. The cards follow the member's role, like the menu.
+// On a phone Hem is exactly one screen high (TJ, 2026-12-30: "allt på en
+// sida"): the cards share what is left and what doesn't fit scrolls inside.
 export default function HomePage({ params, searchParams }: PageProps<"/klubb/[clubId]/hem">) {
   return (
-    <main className="home-page mx-auto flex w-full flex-col gap-(--home-gap) p-(--home-gap) lg:flex-1 max-sm:min-h-[calc(100dvh-4px)]">
+    <main className="home-page mx-auto flex w-full flex-col gap-(--home-gap) p-(--home-gap) lg:flex-1 max-sm:h-[calc(100dvh-4px)]">
       <Suspense fallback={<p className="loading-note text-muted">{t("common.loading", "Laddar …")}</p>}>
         <Home params={params} searchParams={searchParams} />
       </Suspense>
@@ -33,14 +34,7 @@ export default function HomePage({ params, searchParams }: PageProps<"/klubb/[cl
 
 async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/hem">, "params" | "searchParams">) {
   const { clubId } = await params;
-  return <HomeKept clubId={clubId} query={{ ...(await searchParams) }} />;
-}
-
-// Kept in the browser, so the menu can load it ahead of the click (lib/navigation/keep-page.ts).
-async function HomeKept({ clubId, query }: { clubId: string; query: SearchQuery }) {
-  "use cache: private";
-  keepPage();
-  const { roll } = query;
+  const { roll } = await searchParams;
   const context = await requireClubMember(clubId);
   const nav = await loadClubNav(clubId);
   const { supabase, team, season } = context;
@@ -104,13 +98,13 @@ async function HomeKept({ clubId, query }: { clubId: string; query: SearchQuery 
       {slots.length === 0 || (!team && !slots.some((slot) => !NEEDS_TEAM.has(slot.card))) ? (
         <EditableText as="p" className="card p-4" {...te("settings.noTeam", "Klubben har inget lag ännu.")} />
       ) : (
-        <div className="home-grid grid grid-flow-row-dense grid-cols-2 gap-(--home-gap) max-sm:flex-1 max-sm:auto-rows-fr xl:flex-1 xl:auto-rows-fr sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+        <div className="home-grid grid grid-flow-row-dense grid-cols-2 gap-(--home-gap) max-sm:min-h-0 max-sm:flex-1 max-sm:auto-rows-[minmax(0,1fr)] xl:flex-1 xl:auto-rows-fr sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
           {slots
             .filter((slot) => team || !NEEDS_TEAM.has(slot.card))
             .map((slot, i, shown) => (
               <div
                 key={slot.card}
-                className={`flex min-w-0 *:flex-1 home-tile ${SIZE_CLASS[slot.size]} ${
+                className={`flex min-w-0 *:flex-1 home-tile max-sm:min-h-0 ${SIZE_CLASS[slot.size]} ${
                   slot.card === "upcoming" ? "max-sm:order-last max-sm:col-span-2" : FILL_LAST(shown, i) ? "max-sm:col-span-2" : ""
                 }`}
               >
