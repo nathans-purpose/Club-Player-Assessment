@@ -1578,3 +1578,74 @@ html[data-theme="dark"] {
     transition: none;
   }
 }
+
+/* Så fungerar det (TJ, 2026-12-31): each chapter fills the screen. Its text
+   and its devices fade in as they arrive and fade out before they reach the
+   menu and the chapter row (the 9rem inset), and while the page scrolls the
+   devices move slower than the text, which moves a little slower than the
+   page, so both seem to float in front of the background. Scroll-driven CSS
+   only; everything stays put with reduced motion or without scroll timelines. */
+@keyframes chapter-fade {
+  entry 0% {
+    opacity: 0;
+  }
+  entry 60% {
+    opacity: 1;
+  }
+  exit 0% {
+    opacity: 1;
+  }
+  exit 60% {
+    opacity: 0;
+  }
+}
+@keyframes chapter-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+@keyframes chapter-text {
+  from {
+    transform: translateY(-1.5rem);
+  }
+  to {
+    transform: translateY(1.5rem);
+  }
+}
+@keyframes chapter-devices {
+  from {
+    transform: translateY(-4.5rem);
+  }
+  to {
+    transform: translateY(4.5rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .chapter-fade {
+      animation: chapter-fade linear both;
+      animation-timeline: view(block 9rem 0);
+      animation-range: entry 0% exit 100%;
+    }
+    .chapter-in {
+      animation: chapter-in ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
+/* Side by side only: stacked on a phone, the two layers would slide into each other. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+  @supports (animation-timeline: view()) {
+    .chapter-text,
+    .chapter-devices {
+      animation: chapter-text linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+    .chapter-devices {
+      animation-name: chapter-devices;
+    }
+  }
+}

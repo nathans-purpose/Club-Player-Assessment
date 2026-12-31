@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AmbientBackground } from "@/components/ambient-background";
-import { ContactForm } from "@/components/landing/contact-form";
+import { ContactBox } from "@/components/landing/contact-box";
 import { RoleDashboards } from "@/components/landing/role-dashboards";
 import { MetalWordmark } from "@/components/metal-logo";
 import { ScrollHint } from "@/components/landing/scroll-hint";
@@ -75,34 +75,8 @@ export default function LandingPage() {
 
           {/* On phones the form comes right after the heading; on computers it
               stands to the right of both text blocks. */}
-          <div className="flex w-full max-w-xl flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            <div className="glass rounded-2xl p-4 sm:p-6">
-              <ContactForm
-                copy={{
-                  name: t("landing.contact.name", "Namn"),
-                  email: t("landing.contact.email", "E-post"),
-                  club: t("landing.contact.club", "Förening"),
-                  clubHint: t("landing.contact.clubHint", "Gärna med laget, till exempel Exempel IF P15."),
-                  message: t("landing.contact.message", "Vad vill ni använda Regia till?"),
-                  messageHint: t(
-                    "landing.contact.messageHint",
-                    "Till exempel nivå, hur många ledare ni är och vad ni vill få bättre koll på.",
-                  ),
-                  send: t("landing.contact.send", "Skicka"),
-                  sending: t("landing.contact.sending", "Skickar …"),
-                  sent: t("landing.contact.sent", "Tack! Vi har fått ditt meddelande och hör av oss."),
-                }}
-              />
-            </div>
-            <p className="px-1 text-sm text-muted">
-              {t(
-                "landing.contact.privacy",
-                "Vi använder uppgifterna bara för att svara dig och raderar dem när ärendet är klart.",
-              )}{" "}
-              <Link href="/integritet#kontakt" className="font-medium text-primary-ink underline">
-                {t("landing.contact.privacyLink", "Integritet")}
-              </Link>
-            </p>
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <ContactBox />
           </div>
 
           <div className="flex max-w-md flex-col gap-2 border-t border-border pt-6 lg:col-start-1 lg:row-start-2 lg:self-end">
