@@ -142,6 +142,18 @@ test("staff evaluate a match, track fitness and scout players", async ({ page },
   await page.getByRole("link", { name: "Öppna Tillgänglighet" }).click();
   await expect(page).toHaveURL(/\/fys\/tillganglighet$/);
 
+  // Frånvarohistorik (TJ, 2027-01-01): the squad first, then each player. The
+  // player marked Ej spelbar missed today's session and is listed first.
+  await page.goto(`/klubb/${clubId}/trupp/franvarohistorik`);
+  await expect(page.getByRole("heading", { name: "Frånvarohistorik", level: 1 })).toBeVisible();
+  const mostAway = page.getByRole("region", { name: "Mest borta" });
+  await expect(mostAway.getByRole("link").first()).toContainText("Test Anfallsson");
+  await expectNoHorizontalScroll(page);
+  await mostAway.getByRole("link").first().click();
+  await expect(page.getByRole("heading", { name: /Test Anfallsson/, level: 1 })).toBeVisible();
+  // An admin sees that it is an injury or illness, never the cause.
+  await expect(visible(page, "I dag: Skada eller sjukdom")).toBeVisible();
+
   // Scouting: a new player, a report and a target season.
   await page.goto(`/klubb/${clubId}/scouting`);
   await page.getByRole("button", { name: "+ Ny spelare" }).click();

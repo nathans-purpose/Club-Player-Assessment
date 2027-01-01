@@ -27,6 +27,11 @@ export function SectionTabs({
   // A pressed tab is marked at once, while its page is on its way.
   const { pending, press } = usePendingHref();
   const at = pending ? pending.split("?")[0] : pathname;
+  const hrefOf = (path: string) => (path ? `${base}/${path}` : base);
+  const bestTab = (p: string) =>
+    tabs
+      .filter((tab) => (tab.path ? p === hrefOf(tab.path) || p.startsWith(`${hrefOf(tab.path)}/`) : p === base))
+      .sort((a, b) => b.path.length - a.path.length)[0]?.path;
   const row = useRef<HTMLElement>(null);
   useEdgeFade(row);
   return (
@@ -39,8 +44,9 @@ export function SectionTabs({
           className="tab-marker pointer-events-none absolute top-0 left-0 -z-10 rounded-full"
         />
         {tabs.map((tab) => {
-          const href = tab.path ? `${base}/${tab.path}` : base;
-          const isAt = (p: string) => (tab.path ? p === href || p.startsWith(`${href}/`) : p === base);
+          const href = hrefOf(tab.path);
+          // The most specific tab wins: Trupp › Frånvarohistorik › a player is not also Truppen.
+          const isAt = (p: string) => bestTab(p) === tab.path;
           const current = isAt(pathname);
           // Shown as current from the press on: marking and name move at once.
           const shown = isAt(at);
