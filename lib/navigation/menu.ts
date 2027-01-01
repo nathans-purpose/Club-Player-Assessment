@@ -119,6 +119,7 @@ export const MENU_SUBPAGES: Partial<Record<MenuItem, readonly MenuSubPage[]>> = 
     { path: "spelare", key: "squad.tab.assess", label: "Bedöm spelare" },
     { path: "faststall", key: "squad.tab.confirm", label: "Fastställ truppen" },
     { path: "trupp/tillganglighet", key: "squad.tab.availability", label: "Tillgänglighet" },
+    { path: "trupp/franvarohistorik", key: "squad.tab.absenceHistory", label: "Frånvarohistorik" },
     { path: "alder", key: "squad.tab.details", label: "Ålder och kontrakt" },
   ],
   datahub: [
@@ -142,6 +143,7 @@ export const MENU_SUBPAGES: Partial<Record<MenuItem, readonly MenuSubPage[]>> = 
     { path: "fys/narvaro", key: "fitness.tab.attendance", label: "Närvaro" },
     { path: "fys/fystest", key: "fitness.tab.tests", label: "Fystest" },
     { path: "fys/tillganglighet", key: "fitness.tab.availability", label: "Tillgänglighet" },
+    { path: "fys/franvarohistorik", key: "fitness.tab.absenceHistory", label: "Frånvarohistorik" },
   ],
   match: [
     { path: "matcher", key: "matches.tab.list", label: "Matcher" },

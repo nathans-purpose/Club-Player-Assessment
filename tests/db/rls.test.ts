@@ -418,6 +418,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   training_absences: (c) => ["select count(*) from training_absences where player_id = any($1)", [c.playerIds]],
   fitness_ratings: (c) => ["select count(*) from fitness_ratings where player_id = any($1)", [c.playerIds]],
   player_availability: (c) => ["select count(*) from player_availability where player_id = any($1)", [c.playerIds]],
+  player_availability_log: (c) => ["select count(*) from player_availability_log where player_id = any($1)", [c.playerIds]],
   player_injuries: (c) => ["select count(*) from player_injuries where player_id = any($1)", [c.playerIds]],
   player_absences: (c) => ["select count(*) from player_absences where player_id = any($1)", [c.playerIds]],
   player_absence_notes: (c) => [

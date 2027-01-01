@@ -28,6 +28,10 @@ export default function FitnessLayout({
                   path: "tillganglighet",
                   label: t("fitness.tab.availability", "Tillgänglighet"),
                 },
+                {
+                  path: "franvarohistorik",
+                  label: t("fitness.tab.absenceHistory", "Frånvarohistorik"),
+                },
               ]}
             />
           </Suspense>
