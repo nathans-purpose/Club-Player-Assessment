@@ -1560,10 +1560,13 @@ html[data-theme="dark"] {
 }
 .role-control {
   opacity: 0;
+  /* Invisible controls must not catch taps meant for the menu or page. */
+  pointer-events: none;
   transition: opacity 300ms ease;
 }
 .role-scene[data-focus] .role-control {
   opacity: 1;
+  pointer-events: auto;
   transition: opacity 400ms ease 800ms;
 }
 @media (prefers-reduced-motion: reduce) {

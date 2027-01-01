@@ -25,6 +25,18 @@ test("signed-out visitors see the start page and reach the login page from it", 
   await expect(page.getByText(/skapa konto/i)).toHaveCount(0);
 });
 
+test("the start page's moon button switches to dark mode and the choice stays", async ({ page }) => {
+  await page.goto("/");
+  await page.mouse.wheel(0, 300);
+  const toggle = page.getByRole("switch", { name: "Mörkt läge" });
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await toggle.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
 test("an invalid email is rejected with a Swedish message", async ({ page }) => {
   await page.goto("/logga-in");
   await page.getByLabel("E-postadress").fill("inte-en-adress");
