@@ -180,7 +180,7 @@ export default function HowItWorksPage() {
                 : "lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]"
             }`}
           >
-            <div className={`chapter-fade ${i % 2 === 1 ? "lg:order-2" : ""}`}>
+            <div className={i % 2 === 1 ? "lg:order-2" : undefined}>
               <div className="chapter-text">
                 <p className="text-xs font-semibold tracking-[0.08em] text-primary-ink uppercase">
                   {t("how.chapter", "Kapitel {n}").replace(
@@ -207,9 +207,7 @@ export default function HowItWorksPage() {
                 </ul>
               </div>
             </div>
-            <div
-              className={`chapter-fade min-w-0 ${i % 2 === 1 ? "lg:order-1" : ""}`}
-            >
+            <div className={`min-w-0 ${i % 2 === 1 ? "lg:order-1" : ""}`}>
               <div className="chapter-devices">
                 <Devices chapter={c} />
               </div>
@@ -223,7 +221,7 @@ export default function HowItWorksPage() {
           aria-labelledby="kom-igang-h"
           className="grid scroll-mt-24 content-center py-24 gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-14"
         >
-          <div className="chapter-in">
+          <div>
             <h2
               id="kom-igang-h"
               className="text-3xl font-semibold tracking-tight"
@@ -237,7 +235,7 @@ export default function HowItWorksPage() {
               )}
             </p>
           </div>
-          <div className="chapter-in">
+          <div>
             <ContactBox />
           </div>
         </section>
