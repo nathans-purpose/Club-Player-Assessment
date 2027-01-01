@@ -67,9 +67,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Counts pages and time on them, without cookies (app/api/matning). */}
         <Suspense fallback={null}>
           <UsageTracker />
+          {/* Regia's iPhone app (ios/): which page is open. Does nothing in a browser. */}
+          <AppPageBridge />
         </Suspense>
-        {/* Regia's iPhone app (ios/): which page is open. Does nothing in a browser. */}
-        <AppPageBridge />
         <footer className="site-footer mt-auto border-t border-border">
           <nav
             aria-label={t("footer.label", "Om tjänsten")}
