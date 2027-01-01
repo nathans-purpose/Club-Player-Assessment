@@ -18,6 +18,10 @@ export type Entry = CatalogEntry & { groupLabel: string };
 export type EditorProps = {
   clubId: string;
   area: string;
+  /** The key the arrangement is saved under: the area, or '<area>-<situation>' with a dynamic Hem. */
+  saveKey: string;
+  /** Dynamiskt Hem's switch and the situations to arrange, when the role has them. */
+  extra?: ReactNode;
   roleName: string | null;
   roles: { area: string; name: string }[];
   initial: HomeSlot[];
@@ -40,8 +44,8 @@ export function HomeEditor(props: EditorProps) {
 const SAME = (a: readonly HomeSlot[], b: readonly HomeSlot[]) =>
   a.length === b.length && a.every((s, i) => s.card === b[i].card && s.size === b[i].size);
 
-function DesktopHomeEditor({ clubId, area, roleName, roles, initial, standard, catalog, cards }: EditorProps) {
-  const { slots, status, pending, commit, reset } = useHomeLayout(clubId, area, initial, standard);
+function DesktopHomeEditor({ clubId, area, saveKey, extra, roleName, roles, initial, standard, catalog, cards }: EditorProps) {
+  const { slots, status, pending, commit, reset } = useHomeLayout(clubId, saveKey, initial, standard);
   const [dragging, setDragging] = useState<{ from: "grid" | "list"; card: HomeCardId; size: HomeSize } | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const byCard = useMemo(() => new Map(catalog.map((e) => [e.card, e])), [catalog]);
@@ -136,6 +140,8 @@ function DesktopHomeEditor({ clubId, area, roleName, roles, initial, standard, c
           </Link>
         </div>
       </div>
+
+      {extra}
 
       <div className="flex flex-col gap-(--home-gap) lg:flex-row">
         <section aria-label="Din Hem" className="min-w-0 flex-1">

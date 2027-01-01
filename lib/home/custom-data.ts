@@ -14,6 +14,8 @@ export type HomeChoice = {
   menu: readonly MenuItem[];
   /** The key the member's own Hem is saved under. */
   area: string;
+  /** The staff area whose Hem is shown (null without a role): the dynamic Hem follows it. */
+  roleArea: StaffArea | null;
   /** The role's own Hem (TJ's layouts), shown until the member changes it. */
   standard: HomeSlot[];
   /** The member's own Hem, when they have arranged one that can still be shown. */
@@ -40,6 +42,7 @@ export async function loadHomeChoice(
     role: role ? { area: role.area, name: role.name } : null,
     menu,
     area,
+    roleArea: areaOf,
     standard: homeLayout(menu, areaOf),
     own: data ? cleanLayout(data.slots, menu) : null,
   };

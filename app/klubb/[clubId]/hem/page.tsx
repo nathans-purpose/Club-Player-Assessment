@@ -12,7 +12,10 @@ import { loadClubNav } from "@/lib/navigation/data";
 import { loadSeasonCalendar } from "@/lib/season/calendar-data";
 import { buildCalendar, calendarDates, type CalendarShow } from "@/lib/home/calendar";
 import { loadCalendarRows } from "@/lib/home/calendar-data";
+import { loadDynamicHome } from "@/lib/home/dynamic-data";
+import { SITUATION_LABELS } from "@/lib/home/situation";
 import { CalendarStrip } from "./calendar-strip";
+import { DynamicPrompt } from "./dynamic-prompt";
 import { RoleSwitch } from "./role-switch";
 import { cardKey, NEEDS_TEAM, renderHomeCards } from "./home-cards";
 
@@ -43,13 +46,20 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
   // Each person may arrange their own Hem under Inställningar (TJ, 2026-12-26); the role's Hem is the default.
   const roles = nav?.homeRoles ?? [];
   const remembered = (await cookies()).get(`${ROLE_COOKIE}-${clubId}`)?.value;
-  const choice = await loadHomeChoice(supabase, clubId, nav, [typeof roll === "string" ? roll : undefined, remembered]);
+  const [choice, calendar] = await Promise.all([
+    loadHomeChoice(supabase, clubId, nav, [typeof roll === "string" ? roll : undefined, remembered]),
+    loadSeasonCalendar(supabase, season?.id),
+  ]);
   const homeRole = choice.role;
-  const slots = choice.own ?? choice.standard;
   const base = `/klubb/${clubId}`;
+  const today = new Date().toISOString().slice(0, 10);
+
+  // Dynamiskt Hem (TJ, 2027-01-01): with it on, the cards follow the situation
+  // (preseason, the day before a match …); otherwise the member's own Hem or the role's.
+  const home = await loadDynamicHome(supabase, choice, { clubId, seasonId: season?.id ?? null, calendar, today });
+  const slots = home.slots;
 
   // The calendar strip at the bottom follows the menu: matches, training, Styrelse.
-  const today = new Date().toISOString().slice(0, 10);
   const menu = nav?.menu.main ?? [];
   const show: CalendarShow = {
     matches: menu.includes("match"),
@@ -61,7 +71,7 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
   const stripDates = calendarDates(today);
 
   // The cards and the calendar strip, read side by side.
-  const [rendered, stripRows, calendar] = await Promise.all([
+  const [rendered, stripRows] = await Promise.all([
     renderHomeCards({ clubId, context, nav, slots }),
     loadCalendarRows(supabase, {
       clubId,
@@ -72,7 +82,6 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
       show,
       userId: context.userId,
     }),
-    loadSeasonCalendar(supabase, season?.id),
   ]);
   const stripDays = buildCalendar({ today, show, season: calendar, ...stripRows });
 
@@ -84,7 +93,8 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
         Notiser that something waits, so the cards move up. A phone keeps the heading row, since the menu
         button sits there; the role switch shows for members with several roles.
       */}
-      <div className={`flex items-center gap-x-3 ${roles.length > 1 ? "" : "sm:sr-only"}`}>
+      {home.offered && home.dynamic === null && <DynamicPrompt clubId={clubId} />}
+      <div className={`flex items-center gap-x-3 ${roles.length > 1 || home.situation ? "" : "sm:sr-only"}`}>
         <EditableText as="h1" className="text-xl font-semibold sm:sr-only" {...te("home.title", "Hem")} />
         {homeRole && roles.length > 1 && (
           <RoleSwitch
@@ -93,6 +103,15 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
             roles={roles.map(({ area, name }) => ({ area, name }))}
             labels={{ button: t("home.role.switch", "Byt roll"), heading: t("home.role.heading", "Visa Hem för") }}
           />
+        )}
+        {home.situation && (
+          <span
+            className="ml-auto rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary-ink sm:ml-0"
+            data-testid="home-situation"
+            title="Hem följer läget. Ändras under Inställningar › Anpassa Hem."
+          >
+            {SITUATION_LABELS[home.situation]}
+          </span>
         )}
       </div>
 
