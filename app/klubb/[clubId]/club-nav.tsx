@@ -8,6 +8,7 @@ import { MetalSymbol } from "@/components/metal-logo";
 import { OPEN_REPORT_EVENT } from "@/components/error-report/report-button";
 import GlassSurface from "@/components/glass-surface/GlassSurface";
 import "@/components/glass-surface/GlassSurface.css";
+import { AppMenuBridge } from "@/components/app-bridge";
 import { usePhoneMenu } from "@/components/side-rail";
 import { SlidingMarker, usePendingHref } from "@/components/sliding-marker";
 import { currentSubPage, type MenuItem } from "@/lib/navigation/menu";
@@ -370,6 +371,8 @@ export function MobileMenu({
 
   return (
     <>
+      {/* In the iPhone app: these pages become its tabs and its "Mer" list. */}
+      <AppMenuBridge groups={groups} />
       <button
         ref={button}
         type="button"

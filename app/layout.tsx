@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { UsageTracker } from "@/components/usage/usage-tracker";
+import { AppPageBridge } from "@/components/app-bridge";
 import type { Metadata } from "next";
 import { Archivo, Barlow, Geist_Mono, Sora } from "next/font/google";
 import { MENU_SCRIPT, THEME_SCRIPT } from "@/lib/boot-scripts";
@@ -67,6 +68,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <UsageTracker />
         </Suspense>
+        {/* Regia's iPhone app (ios/): which page is open. Does nothing in a browser. */}
+        <AppPageBridge />
         <footer className="site-footer mt-auto border-t border-border">
           <nav
             aria-label={t("footer.label", "Om tjänsten")}
