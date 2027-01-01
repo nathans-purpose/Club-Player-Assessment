@@ -183,11 +183,12 @@ export async function LeadersManager({ clubId, inSettings = false }: { clubId: s
 
         {!inSettings && (
         <div className="border-t border-border pt-4">
+          {/* Straight into the new club's Hem (TJ, 2027-01-01: via the start page it could end on "Nya föreningar via inbjudan"). */}
           <Link
-            href="/"
+            href={`/klubb/${clubId}/hem`}
             className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:opacity-90"
           >
-            {t("onboarding.leaders.done", "Klart, gå till startsidan")}
+            {t("onboarding.leaders.done", "Klart, gå till klubben")}
           </Link>
         </div>
         )}

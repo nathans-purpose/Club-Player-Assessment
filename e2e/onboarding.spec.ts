@@ -159,7 +159,9 @@ test("an admin creates a club, adds players and invites a leader who joins", asy
   await expect(members).not.toContainText(leaderEmail);
   await expect(page.getByRole("region", { name: "Väntar på svar" })).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Klart, gå till startsidan" }).click();
+  await page.getByRole("link", { name: "Klart, gå till klubben" }).click();
+  await expect(page).toHaveURL(/\/klubb\/[^/]+\/hem$/);
+  await page.goto("/");
   await expect(page.getByRole("listitem").filter({ hasText: clubName })).toContainText("Admin");
 });
 
