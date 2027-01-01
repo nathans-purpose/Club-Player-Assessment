@@ -6,7 +6,8 @@ import { setDynamicHome } from "../installningar/hem/actions";
 
 // Dynamiskt Hem (TJ, 2027-01-01): the first time a leader opens Hem, a small
 // window asks whether Hem should change with the situation. Ja is the
-// suggested answer; Nej keeps Hem as it is. Either can be changed later under
+// suggested answer; Nej keeps Hem as it is. It lies above the meeting reminder.
+// Either can be changed later under
 // Inställningar > Anpassa Hem.
 export function DynamicPrompt({ clubId }: { clubId: string }) {
   const router = useRouter();
@@ -33,7 +34,7 @@ export function DynamicPrompt({ clubId }: { clubId: string }) {
     });
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center p-3 sm:items-center sm:p-6" data-testid="dynamic-prompt">
+    <div className="fixed inset-0 z-[70] flex items-end justify-center p-3 sm:items-center sm:p-6" data-testid="dynamic-prompt">
       <div aria-hidden className="overlay-fade absolute inset-0 bg-black/35 backdrop-blur-[3px]" />
       <div
         role="dialog"
