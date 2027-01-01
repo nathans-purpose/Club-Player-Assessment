@@ -929,12 +929,14 @@ html[data-theme="dark"] {
 }
 
 /*
- * Hem on a computer screen that is tall enough: the cards end exactly at the
- * bottom of the window for every role (TJ, 2026-12-25), so a tall card such as
- * Datahub's pitch can't push the calendar strip below the edge. On a lower
- * window the cards keep their natural height instead of being cut.
+ * Hem on a computer screen: the cards end exactly at the bottom of the window
+ * for every role (TJ, 2026-12-25), so a tall card such as Datahub's pitch or
+ * a long Tillgänglighet can't push the calendar strip below the edge. Since
+ * 2027-01-01 this holds down to laptop windows (1280×800, 1280×720): what
+ * doesn't fit scrolls inside its card. Only a very low window keeps the
+ * cards' natural height.
  */
-@media (min-width: 1280px) and (min-height: 860px) {
+@media (min-width: 1280px) and (min-height: 640px) {
   .home-page {
     max-height: calc(100dvh - 3.75rem - 5px);
   }
