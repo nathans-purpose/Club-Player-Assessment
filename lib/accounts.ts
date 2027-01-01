@@ -99,3 +99,25 @@ export async function finishTemporaryPassword(userId: string, password: string) 
   if (!error) return { error: null };
   return { error: error.code === "weak_password" ? ("weak" as const) : ("failed" as const) };
 }
+
+/**
+ * Deletes the person's account for good (TJ, 2027-01-01). Callers must first
+ * have read the signed-in user's id from their own session and checked
+ * account_deletion_blockers(). Their screenshots in Felanmälan go first (the
+ * files are kept under <user_id>/); the database trigger
+ * forget_deleted_account removes the copies of their name and address, and
+ * the foreign keys remove or clear everything else that points at them.
+ */
+export async function deleteOwnAccount(userId: string): Promise<boolean> {
+  const admin = createAdminClient();
+  if (!admin) return false;
+  const bucket = admin.storage.from("error-reports");
+  const { data: files } = await bucket.list(userId, { limit: 1000 });
+  const paths = (files ?? []).filter((f) => f.id).map((f) => `${userId}/${f.name}`);
+  if (paths.length > 0) {
+    const { error } = await bucket.remove(paths);
+    if (error) return false;
+  }
+  const { error } = await admin.auth.admin.deleteUser(userId);
+  return !error;
+}

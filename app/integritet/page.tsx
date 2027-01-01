@@ -103,7 +103,7 @@ export default function PrivacyPage() {
         <p>
           {t(
             "privacy.rights.body",
-            "Spelare, vårdnadshavare och ledare har rätt att få veta vad som finns sparat och att få det rättat eller raderat. Klubbens administratörer kan exportera all klubbens data och radera en spelare eller hela klubben under Inställningar, Data och integritet. Den som är missnöjd kan vända sig till Integritetsskyddsmyndigheten (IMY).",
+            "Spelare, vårdnadshavare och ledare har rätt att få veta vad som finns sparat och att få det rättat eller raderat. Klubbens administratörer kan exportera all klubbens data och radera en spelare eller hela klubben under Inställningar, Data och integritet. Varje ledare kan själv radera sitt konto under Mitt konto; då tas namn, e-postadress, medlemskap, egna bedömningar, felanmälningar och meddelanden till Regia bort för gott. Den som är missnöjd kan vända sig till Integritetsskyddsmyndigheten (IMY).",
           )}
         </p>
       </LegalSection>

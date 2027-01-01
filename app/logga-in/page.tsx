@@ -84,6 +84,12 @@ async function LoginContent({ searchParams }: Pick<PageProps<"/logga-in">, "sear
     <>
       <LoginHeader invited={invited} />
 
+      {params.konto === "raderat" && (
+        <p role="status" className="rounded-xl border border-border bg-surface/70 p-3.5 text-sm" data-testid="account-deleted">
+          {t("login.accountDeleted", "Ditt konto är raderat. Tack för tiden i Regia.")}
+        </p>
+      )}
+
       {errorKey && ERRORS[errorKey] && (
         <p role="alert" className="rounded-xl border border-danger/30 bg-danger/8 p-3.5 text-sm text-danger">
           {t(`login.error.${errorKey}`, ERRORS[errorKey])}
