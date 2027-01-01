@@ -23,8 +23,8 @@ import { useHomeLayout } from "./use-home-layout";
 const MAX_TILES = GRID_PLACES;
 const spring = { type: "spring", stiffness: 520, damping: 40, mass: 0.8 } as const;
 
-export function PhoneHomeEditor({ clubId, area, roleName, roles, initial, standard, catalog, cards }: EditorProps) {
-  const { slots, status, setStatus, pending, commit, reset } = useHomeLayout(clubId, area, initial, standard);
+export function PhoneHomeEditor({ clubId, area, saveKey, extra, roleName, roles, initial, standard, catalog, cards }: EditorProps) {
+  const { slots, status, setStatus, pending, commit, reset } = useHomeLayout(clubId, saveKey, initial, standard);
   const [chosen, setChosen] = useState<HomeCardId | null>(null);
   const [adding, setAdding] = useState(false);
   const label = (card: HomeCardId) => catalogEntry(card)?.label ?? card;
@@ -111,6 +111,8 @@ export function PhoneHomeEditor({ clubId, area, roleName, roles, initial, standa
             ))}
           </nav>
         ) : null}
+
+        {extra}
 
         <p className="-my-1 line-clamp-2 min-h-5 text-sm text-muted" role="status" aria-live="polite" data-testid="home-editor-status">
           {status.kind === "error" && !pending ? <span className="text-danger">{statusText}</span> : statusText ?? `${roleName ?? "Din Hem"} · ${slots.length} av ${MAX_TILES} rutor`}

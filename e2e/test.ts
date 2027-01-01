@@ -25,6 +25,13 @@ export const test = base.extend({
       await settled(page);
       return response;
     };
+    // Dynamiskt Hem (TJ, 2027-01-01) asks every leader once, on Hem, whether
+    // Hem should follow the situation. Tests answer "Nej" so Hem stays the
+    // role's own; the dynamic Hem has its own test that answers "Ja".
+    await page.addLocatorHandler(page.getByTestId("dynamic-prompt"), async (prompt) => {
+      await prompt.getByRole("button", { name: "Nej, behåll som nu" }).click();
+      await prompt.waitFor({ state: "detached" });
+    });
     await provide(page);
   },
 });

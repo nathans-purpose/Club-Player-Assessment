@@ -287,6 +287,7 @@ async function createClub(adminId: string, leaderIds: string[], name: string): P
     leaderIds[0],
     clubId,
   ]);
+  await db.query("insert into home_settings (user_id, club_id, dynamic) values ($1, $2, true)", [leaderIds[0], clubId]);
   await db.query("insert into menu_layouts (user_id, club_id, sections) values ($1, $2, '[{\"name\":\"\",\"items\":[\"home\"]}]')", [
     leaderIds[0],
     clubId,
@@ -484,6 +485,7 @@ const clubRowCounters: Record<string, (c: Club) => [string, unknown[]]> = {
   season_rosters: (c) => ["select count(*) from season_rosters where season_id = $1", [c.seasonId]],
   fogis_links: (c) => ["select count(*) from fogis_links where club_id = $1", [c.clubId]],
   home_layouts: (c) => ["select count(*) from home_layouts where club_id = $1", [c.clubId]],
+  home_settings: (c) => ["select count(*) from home_settings where club_id = $1", [c.clubId]],
   menu_layouts: (c) => ["select count(*) from menu_layouts where club_id = $1", [c.clubId]],
   notice_dismissals: (c) => ["select count(*) from notice_dismissals where club_id = $1", [c.clubId]],
   calendar_entries: (c) => ["select count(*) from calendar_entries where club_id = $1", [c.clubId]],

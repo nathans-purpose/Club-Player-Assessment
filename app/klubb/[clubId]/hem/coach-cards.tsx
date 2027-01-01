@@ -137,6 +137,7 @@ export function AwayCard({
 
 export function NextOpponentCard({ base, data, today }: { base: string; data: CoachHome; today: string }) {
   const next = data.next;
+  const then = data.then;
   const report = data.report;
   const href = `${base}/matcher/motstandare`;
   const venue = next?.venue === "home" ? t("home.opponent.home", "hemma") : next?.venue === "away" ? t("home.opponent.away", "borta") : null;
@@ -186,6 +187,12 @@ export function NextOpponentCard({ base, data, today }: { base: string; data: Co
               </>
             ) : (
               <p className="text-[11px] text-muted">{t("home.opponent.tileNoReport", "Ingen rapport än")}</p>
+            )}
+            {then && (
+              <p className="mt-auto truncate text-[11px] text-muted" data-testid="opponent-then">
+                {t("home.nextOpponent.then", "Sedan")}: <span className="font-medium text-foreground">{then.opponentName}</span>
+                {then.playedOn ? ` · ${dayLabel(then.playedOn)}` : ""}
+              </p>
             )}
           </div>
         ) : (
@@ -283,7 +290,16 @@ export function NextOpponentCard({ base, data, today }: { base: string; data: Co
               )}
             </div>
           )}
-          <div className="mt-auto flex">
+          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2">
+            {then && (
+              // Two matches close together: the one after is named too, so both can be prepared.
+              <p className="order-2 min-w-0 flex-1 truncate text-right text-[13px] text-muted" data-testid="opponent-then">
+                {t("home.nextOpponent.then", "Sedan")}: <span className="font-semibold text-foreground">{then.opponentName}</span>
+                {then.playedOn
+                  ? ` · ${dayLabel(then.playedOn)}${then.venue === "home" ? ` · ${t("home.opponent.home", "hemma")}` : then.venue === "away" ? ` · ${t("home.opponent.away", "borta")}` : ""}`
+                  : ""}
+              </p>
+            )}
             <Link
               href={report ? `${href}/${report.id}` : `${href}/ny`}
               className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl bg-surface-muted px-3 text-sm font-semibold hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
