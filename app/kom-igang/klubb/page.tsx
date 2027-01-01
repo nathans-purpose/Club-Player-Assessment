@@ -3,6 +3,7 @@ import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { canCreateClub } from "@/lib/platform";
 import { createClient } from "@/lib/supabase/server";
 import { Stepper } from "../stepper";
@@ -21,7 +22,14 @@ export default function ClubStepPage() {
 }
 
 async function ClubStep() {
-  if (!(await canCreateClub(await createClient()))) return <SignupClosed />;
+  const supabase = await createClient();
+  if (!(await canCreateClub(supabase))) {
+    // Someone who already has a club (for example the one their invitation
+    // just created) goes into it, never to the "by invitation" dead end.
+    const home = await existingClubHome(supabase);
+    if (home) redirect(home);
+    return <SignupClosed />;
+  }
   return (
     <>
       <Stepper current={2} />
@@ -79,6 +87,21 @@ async function ClubStep() {
       />
     </>
   );
+}
+
+/** Hem of the club the person most recently joined, or null with no club. */
+async function existingClubHome(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId) return null;
+  const { data } = await supabase
+    .from("club_members")
+    .select("club_id")
+    .eq("user_id", userId)
+    .order("joined_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data?.club_id ? `/klubb/${data.club_id}/hem` : null;
 }
 
 function SignupClosed() {
