@@ -1578,3 +1578,39 @@ html[data-theme="dark"] {
     transition: none;
   }
 }
+
+/* Så fungerar det (TJ, 2026-12-31): each chapter fills the screen, and while
+   the page scrolls the devices move slower than the text, which moves a little
+   slower than the page, so both seem to float in front of the background. No
+   fading (TJ, 2027-01-01). Scroll-driven CSS only; everything stays put with
+   reduced motion or without scroll timelines. */
+@keyframes chapter-text {
+  from {
+    transform: translateY(-1.5rem);
+  }
+  to {
+    transform: translateY(1.5rem);
+  }
+}
+@keyframes chapter-devices {
+  from {
+    transform: translateY(-4.5rem);
+  }
+  to {
+    transform: translateY(4.5rem);
+  }
+}
+/* Side by side only: stacked on a phone, the two layers would slide into each other. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+  @supports (animation-timeline: view()) {
+    .chapter-text,
+    .chapter-devices {
+      animation: chapter-text linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+    .chapter-devices {
+      animation-name: chapter-devices;
+    }
+  }
+}

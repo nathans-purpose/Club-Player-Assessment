@@ -13,7 +13,7 @@ test("signed-out visitors see the start page and reach the login page from it", 
   await page.mouse.wheel(0, 300);
   await page.getByRole("link", { name: "Så fungerar det" }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/sa-fungerar-det$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Från identitet till trupp" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "En säsong i Regia" })).toBeVisible();
 
   await page.getByRole("link", { name: "Logga in" }).first().click();
   await expect(page).toHaveURL(/\/logga-in$/);
