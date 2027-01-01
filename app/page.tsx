@@ -206,8 +206,8 @@ function NoClub({ deleted, mayCreateClub }: { deleted: boolean; mayCreateClub: b
     "card card-glow flex min-h-32 flex-col justify-between gap-4 p-5 focus-visible:outline-2 focus-visible:outline-primary-ink";
   return (
     <section aria-labelledby="no-club-heading" className="flex flex-col gap-3" data-testid="no-club">
-      <div className="flex items-center gap-2">
-        <h2 id="no-club-heading" role={deleted ? "status" : undefined} className="text-lg font-semibold">
+      <div className="flex items-center gap-2" role={deleted ? "status" : undefined}>
+        <h2 id="no-club-heading" className="text-lg font-semibold">
           {deleted
             ? t("home.clubDeletedTitle", "Klubben är raderad")
             : t("home.noClub.title", "Du är inte med i någon klubb än")}

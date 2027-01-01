@@ -8,7 +8,7 @@ test("a new user chooses a name, is greeted by it and can change it", async ({ p
   await signIn(page, email);
   await expect(page.getByRole("heading", { name: `Hej ${nameFor(email)}!` })).toBeVisible();
 
-  await page.getByRole("link", { name: "Mitt konto" }).click();
+  await page.getByRole("link", { name: "Mitt konto", exact: true }).click();
   await expect(page.getByText(email, { exact: true })).toBeVisible();
   await expect(page.getByText("Bara du ser din e-postadress.")).toBeVisible();
 
