@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { t } from "@/lib/i18n";
 import { HeaderReveal } from "./header-reveal";
+import { ThemeIconButton } from "@/components/theme-toggle";
 
 const tile =
   "glass inline-flex min-h-11 items-center rounded-full px-2.5 whitespace-nowrap min-[380px]:px-3 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink sm:px-4";
@@ -9,7 +10,7 @@ const tile =
 // text over the page; the glass and its outline show while the pointer is on
 // one (or it has keyboard focus).
 const plainTile =
-  "site-link inline-flex min-h-11 items-center rounded-full border border-transparent px-2.5 whitespace-nowrap min-[380px]:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink sm:px-4";
+  "site-link inline-flex min-h-11 items-center rounded-full border border-transparent px-1 whitespace-nowrap max-[379px]:text-[13px] min-[380px]:px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink sm:px-4";
 
 /**
  * The top menu of the public pages. TJ, 2026-12-23: no logo and no bar of its
@@ -32,7 +33,7 @@ export function SiteHeader({
 }) {
   const cls = plain ? plainTile : tile;
   const bar = (
-    <div className={`mx-auto flex w-full max-w-6xl items-center gap-2 px-3 pt-3 sm:justify-between sm:px-6 sm:pt-4 ${back ? "justify-between" : "justify-center"}`}>
+    <div className={`mx-auto flex w-full max-w-6xl items-center gap-2 px-2 pt-3 min-[380px]:px-3 sm:justify-between sm:px-6 sm:pt-4 ${back ? "justify-between" : "justify-center"}`}>
       {back ? (
         <Link href="/" className={cls} aria-label={t("landing.nav.home", "Till startsidan")}>
           <svg
@@ -52,7 +53,7 @@ export function SiteHeader({
       ) : (
         <span className="max-sm:hidden" />
       )}
-      <nav aria-label={t("landing.nav", "Huvudmeny")} className="flex items-center gap-1 text-sm font-medium min-[380px]:gap-1.5 sm:gap-2">
+      <nav aria-label={t("landing.nav", "Huvudmeny")} className="flex items-center gap-0.5 text-sm font-medium min-[380px]:gap-1.5 sm:gap-2">
         <Link href="/#kontakt" className={cls}>
           {t("landing.nav.contact", "Kontakta oss")}
         </Link>
@@ -67,6 +68,16 @@ export function SiteHeader({
         <Link href="/logga-in" className={cls}>
           {t("landing.nav.login", "Logga in")}
         </Link>
+        {/* TJ, 2027-01-01: light/dark switch right of Logga in, discreet.
+            Only on the plain menu, so the paused /arena page is untouched. */}
+        {plain && (
+          <ThemeIconButton
+            label={t("nav.darkMode", "Mörkt läge")}
+            toDark={t("landing.nav.toDark", "Byt till mörkt läge")}
+            toLight={t("landing.nav.toLight", "Byt till ljust läge")}
+            className="-ml-1 max-[379px]:w-8 sm:ml-0"
+          />
+        )}
       </nav>
     </div>
   );

@@ -291,7 +291,7 @@ export function RoleDashboards() {
           onClick={leave}
           aria-label="Tillbaka"
           tabIndex={focus ? 0 : -1}
-          className="role-control pointer-events-auto absolute top-5 right-5 flex h-11 w-11 items-center justify-center rounded-full glass"
+          className="role-control absolute top-5 right-5 flex h-11 w-11 items-center justify-center rounded-full glass"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -304,7 +304,7 @@ export function RoleDashboards() {
             onClick={() => go(index + (dir === "left" ? -1 : 1))}
             aria-label={dir === "left" ? "Föregående roll" : "Nästa roll"}
             tabIndex={focus ? 0 : -1}
-            className={`role-control pointer-events-auto absolute top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full glass ${dir === "left" ? "left-3 sm:left-5" : "right-3 sm:right-5"}`}
+            className={`role-control absolute top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full glass ${dir === "left" ? "left-3 sm:left-5" : "right-3 sm:right-5"}`}
           >
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={dir === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
