@@ -73,7 +73,7 @@ test("a user sets a password under Mitt konto and then signs in with it", async 
   const email = `losenord-${testInfo.project.name}-${Date.now()}@example.com`;
   const password = "hemligt-lösen-42";
   await signIn(page, email);
-  await page.getByRole("link", { name: "Mitt konto" }).click();
+  await page.getByRole("link", { name: "Mitt konto", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Mitt konto" })).toBeVisible();
 
   await page.getByLabel("Nytt lösenord").fill(password);

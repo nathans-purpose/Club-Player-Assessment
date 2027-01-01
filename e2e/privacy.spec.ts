@@ -159,7 +159,10 @@ test("an admin edits texts, informs guardians, exports and deletes data", async 
   await confirm.getByLabel(/Skriv klubbens namn/).fill(clubName);
   await deleteButton.click();
   await expect(page).toHaveURL(/\/\?raderad=1$/);
-  await expect(page.getByText("Klubben och all dess data är raderad.")).toBeVisible();
+  // With other clubs a note says so; with none, the heading over "Skapa en ny klubb / Radera mitt konto".
+  await expect(
+    page.getByText("Klubben och all dess data är raderad.").or(page.getByRole("heading", { name: "Klubben är raderad" })),
+  ).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: clubName })).toHaveCount(0);
   expect(await storedFiles(clubId)).toEqual([]);
   await page.goto(`/klubb/${clubId}/spelare`);

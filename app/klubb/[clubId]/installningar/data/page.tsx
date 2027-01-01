@@ -159,7 +159,7 @@ async function Data({ params }: Pick<PageProps<"/klubb/[clubId]/installningar/da
           className="text-sm text-muted"
           {...te(
             "data.clubBody",
-            "Allt raderas för gott: lag, spelare, bedömningar, inställningar, ledarnas medlemskap och klubbens filer. Ledarnas konton finns kvar. Ladda gärna ner klubbens data först.",
+            "Allt raderas för gott: lag, spelare, bedömningar, inställningar, ledarnas medlemskap och klubbens filer. Ledarnas konton finns kvar, och var och en kan radera sitt under Mitt konto. Ladda gärna ner klubbens data först.",
           )}
         />
         <ClubDeletion

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AmbientBackground } from "@/components/ambient-background";
+import { InfoTip } from "@/components/info-tip";
 import { MetalSymbol } from "@/components/metal-logo";
 import { loadAppliedTheme } from "@/lib/identity/data";
 import { t } from "@/lib/i18n";
@@ -110,7 +111,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
         {name ? t("home.greeting", "Hej {name}!").replace("{name}", name) : t("home.greetingNoName", "Hej!")}
       </h1>
 
-      {raderad === "1" && (
+      {raderad === "1" && clubs.length > 0 && (
         <p role="status" className="card p-4">
           {t("home.clubDeleted", "Klubben och all dess data är raderad.")}
         </p>
@@ -190,34 +191,60 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
           </ul>
         </section>
       ) : (
-        <section className="card p-6">
-          <h2 className="text-lg font-semibold">{t("home.noClub.title", "Du är inte med i någon klubb än")}</h2>
-          <p className="mt-2 text-muted">
-            {t(
-              "home.noClub.body",
-              "När en admin i din klubb bjuder in dig syns klubben här nästa gång du loggar in.",
-            )}
-          </p>
-          {mayCreateClub ? (
-            <>
-              <p className="mt-4 text-muted">{t("home.noClub.create.body", "Vill du starta klubbens bedömningar?")}</p>
-              <Link
-                href="/kom-igang/klubb"
-                className="mt-2 inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:opacity-90"
-              >
-                {t("home.noClub.create", "Skapa en klubb")}
-              </Link>
-            </>
-          ) : (
-            <p className="mt-4 text-muted">
-              {t("home.noClub.contact.body", "Vill din förening börja använda Regia?")}{" "}
-              <Link href="/valkommen#kontakt" className="font-medium text-primary-ink underline">
-                {t("landing.nav.contact", "Kontakta oss")}
-              </Link>
-            </p>
-          )}
-        </section>
+        <NoClub deleted={raderad === "1"} mayCreateClub={mayCreateClub} />
       )}
     </>
+  );
+}
+
+/**
+ * No club (any more): two equal tiles with what the person can do next (TJ,
+ * 2027-01-01). After deleting their club they land here, never in Kom igång.
+ */
+function NoClub({ deleted, mayCreateClub }: { deleted: boolean; mayCreateClub: boolean }) {
+  const tile =
+    "card card-glow flex min-h-32 flex-col justify-between gap-4 p-5 focus-visible:outline-2 focus-visible:outline-primary-ink";
+  return (
+    <section aria-labelledby="no-club-heading" className="flex flex-col gap-3" data-testid="no-club">
+      <div className="flex items-center gap-2" role={deleted ? "status" : undefined}>
+        <h2 id="no-club-heading" className="text-lg font-semibold">
+          {deleted
+            ? t("home.clubDeletedTitle", "Klubben är raderad")
+            : t("home.noClub.title", "Du är inte med i någon klubb än")}
+        </h2>
+        <InfoTip label={t("home.noClub.about", "Om klubbar")}>
+          {t("home.noClub.body", "När en admin i din klubb bjuder in dig syns klubben här nästa gång du loggar in.")}
+        </InfoTip>
+      </div>
+      <ul className="grid gap-4 sm:grid-cols-2">
+        <li className="flex">
+          {mayCreateClub ? (
+            <Link href="/kom-igang/klubb" className={`${tile} flex-1`} data-testid="no-club-create">
+              <TileIcon>+</TileIcon>
+              <span className="text-lg font-semibold">{t("home.noClub.createNew", "Skapa en ny klubb")}</span>
+            </Link>
+          ) : (
+            <Link href="/valkommen#kontakt" className={`${tile} flex-1`} data-testid="no-club-contact">
+              <TileIcon>✉</TileIcon>
+              <span className="text-lg font-semibold">{t("landing.nav.contact", "Kontakta oss")}</span>
+            </Link>
+          )}
+        </li>
+        <li className="flex">
+          <Link href="/konto#radera" className={`${tile} flex-1`} data-testid="no-club-delete-account">
+            <TileIcon>×</TileIcon>
+            <span className="text-lg font-semibold">{t("home.noClub.deleteAccount", "Radera mitt konto")}</span>
+          </Link>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function TileIcon({ children }: { children: string }) {
+  return (
+    <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-tile text-2xl font-semibold">
+      {children}
+    </span>
   );
 }
