@@ -106,7 +106,8 @@ async function Home({ params, searchParams }: Pick<PageProps<"/klubb/[clubId]/he
         )}
         {home.situation && (
           <span
-            className="ml-auto rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary-ink sm:ml-0"
+            // On a phone the row is shared with the menu and the icons: with a role switch there is no room, so the label stays on the computer.
+            className={`shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary-ink ${roles.length > 1 ? "max-sm:hidden" : ""}`}
             data-testid="home-situation"
             title="Hem följer läget. Ändras under Inställningar › Anpassa Hem."
           >
