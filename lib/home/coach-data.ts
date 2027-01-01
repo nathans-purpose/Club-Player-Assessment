@@ -6,6 +6,7 @@ import { summarize } from "@/lib/opponent-scouting/summary";
 import { sortByAvailability } from "@/lib/staff-tabs/absences";
 import { loadPlayerAvailability, type MatchRow } from "@/lib/staff-tabs/data";
 import { opponentBrief, type OpponentBrief } from "./coach";
+import { addDays } from "@/lib/season/calendar";
 import { nextUnplayed } from "./summary";
 
 // What the head coach's Hem reads (TJ, 2026-12-25): every player's
@@ -23,7 +24,11 @@ export async function loadCoachHome(
   today: string,
 ) {
   const squad = await loadPlayers(supabase, teamId, season);
-  const next = nextUnplayed(matches?.map((m) => m.match) ?? [], today);
+  const rows = matches?.map((m) => m.match) ?? [];
+  const next = nextUnplayed(rows, today);
+  // A week with two matches (TJ, 2027-01-01): the match after the next one, when it comes within four days.
+  const after = next?.playedOn ? nextUnplayed(rows.filter((m) => m.id !== next.id), next.playedOn) : null;
+  const then = after?.playedOn && next?.playedOn && after.playedOn <= addDays(next.playedOn, 4) ? after : null;
   const [available, report] = await Promise.all([
     loadPlayerAvailability(
       supabase,
@@ -39,7 +44,7 @@ export async function loadCoachHome(
     ? await supabase.from("player_absence_notes").select("absence_id, note").in("absence_id", absenceIds)
     : { data: [] as { absence_id: string; note: string }[] };
   const notes = new Map((noteRows ?? []).map((r) => [r.absence_id as string, r.note as string]));
-  return { players, notes: Object.fromEntries(notes), next, report };
+  return { players, notes: Object.fromEntries(notes), next, then, report };
 }
 export type CoachHome = Awaited<ReturnType<typeof loadCoachHome>>;
 
