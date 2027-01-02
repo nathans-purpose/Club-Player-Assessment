@@ -16,6 +16,9 @@ final class WebViewStore {
         return view
     }
 
+    /// The tab's web view, if it has been opened.
+    func existing(_ key: String) -> RegiaWebView? { views[key] }
+
     /// After signing out every tab starts over.
     func removeAll() {
         views.values.forEach { $0.removeFromSuperview() }
@@ -33,12 +36,41 @@ struct WebScreen: View {
     @State private var offline = false
 
     var body: some View {
+        let web = WebViewStore.shared.view(for: key, start: start, model: model)
         WebViewContainer(key: key, start: start, offline: $offline)
             // The page colour reaches every edge; the page itself keeps its
             // content clear of the clock, the home indicator and the tab bar
             // with env(safe-area-inset-*) (see RegiaWebView.safeAreaScript).
             .ignoresSafeArea()
             .background(Color(uiColor: .systemBackground))
+            .overlay(alignment: .top) {
+                // Under the clock the page scrolls behind a soft blur, as in any iPhone app.
+                // Pages under "Mer" have a navigation bar that does this already.
+                if !key.hasPrefix("more:") {
+                    Color.clear
+                        .frame(height: 0)
+                        .background(.ultraThinMaterial, ignoresSafeAreaEdges: .top)
+                        .mask(alignment: .top) {
+                            LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom)
+                                .ignoresSafeArea(edges: .top)
+                        }
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: .top) {
+                LoadingBar(state: web.state)
+            }
+            .overlay(alignment: .topLeading) {
+                // In the place of the site's Meny button (hidden meanwhile, see
+                // RegiaWebView.safeAreaScript), like the back button of any iPhone app.
+                if web.state.canGoBack {
+                    BackButton { web.goBack() }
+                        .padding(.leading, 12)
+                        .padding(.top, 10)
+                        .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                }
+            }
+            .animation(.snappy(duration: 0.2), value: web.state.canGoBack)
             .overlay {
                 if offline {
                     OfflineView {
@@ -52,6 +84,66 @@ struct WebScreen: View {
                 guard selected == key, let url = model.takePending(for: key) else { return }
                 WebViewStore.shared.view(for: key, start: start, model: model).load(URLRequest(url: url))
             }
+    }
+}
+
+/// What a web view shows the native layer: whether it can go back, and how far a page has loaded.
+@MainActor
+@Observable
+final class WebState {
+    var canGoBack = false
+    var isLoading = false
+    var progress: Double = 0
+}
+
+/// A round Liquid Glass button with a chevron, top left.
+private struct BackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .modifier(GlassCircle())
+        .accessibilityLabel("Tillbaka")
+    }
+}
+
+private struct GlassCircle: ViewModifier {
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.interactive(), in: .circle)
+        } else {
+            content.background(.regularMaterial, in: Circle())
+        }
+        #else
+        content.background(.regularMaterial, in: Circle())
+        #endif
+    }
+}
+
+/// A thin bar in the accent colour while a page loads, just under the clock.
+private struct LoadingBar: View {
+    let state: WebState
+
+    var body: some View {
+        GeometryReader { geo in
+            Rectangle()
+                .fill(Color.accentColor)
+                .frame(width: geo.size.width * max(0.08, state.progress), height: 2.5)
+                .animation(.easeOut(duration: 0.25), value: state.progress)
+        }
+        .frame(height: 2.5)
+        .opacity(state.isLoading ? 1 : 0)
+        .animation(.easeOut(duration: state.isLoading ? 0.1 : 0.4), value: state.isLoading)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -87,9 +179,11 @@ private struct WebViewContainer: UIViewRepresentable {
 @MainActor
 final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     let key: String
+    let state = WebState()
     private weak var model: AppModel?
     var onOffline: ((Bool) -> Void)?
     private var downloadURLs: [ObjectIdentifier: URL] = [:]
+    private var observations: [NSKeyValueObservation] = []
 
     init(key: String, model: AppModel) {
         self.key = key
@@ -113,7 +207,8 @@ final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownl
         navigationDelegate = self
         uiDelegate = self
         allowsBackForwardNavigationGestures = true
-        allowsLinkPreview = true
+        // A long press on a link would show a Safari preview of Regia's own page; an app doesn't.
+        allowsLinkPreview = false
         isOpaque = false
         backgroundColor = .systemBackground
         scrollView.backgroundColor = .systemBackground
@@ -123,6 +218,18 @@ final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownl
         #if DEBUG
         if #available(iOS 16.4, *) { isInspectable = true }
         #endif
+
+        observations = [
+            observe(\.canGoBack, options: [.initial, .new]) { web, _ in
+                MainActor.assumeIsolated { web.backChanged() }
+            },
+            observe(\.isLoading, options: [.new]) { web, _ in
+                MainActor.assumeIsolated { web.state.isLoading = web.isLoading }
+            },
+            observe(\.estimatedProgress, options: [.new]) { web, _ in
+                MainActor.assumeIsolated { web.state.progress = web.estimatedProgress }
+            },
+        ]
 
         let refresh = UIRefreshControl()
         refresh.addTarget(self, action: #selector(pulled(_:)), for: .valueChanged)
@@ -134,15 +241,22 @@ final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownl
     /// and moves what the site pins to the top of the screen down as well.
     private static let safeAreaScript = """
     (function () {
-      function fitViewport() {
-        var meta = document.querySelector('meta[name="viewport"]');
-        if (!meta) {
-          meta = document.createElement('meta');
+      // Every viewport tag the page has (the site writes its own, and the
+      // last one counts), so none is missing viewport-fit=cover.
+      function fitViewport(create) {
+        var metas = document.querySelectorAll('meta[name="viewport"]');
+        if (!metas.length && create) {
+          var meta = document.createElement('meta');
           meta.name = 'viewport';
           meta.content = 'width=device-width, initial-scale=1';
           (document.head || document.documentElement).appendChild(meta);
+          metas = [meta];
         }
-        if (meta.content.indexOf('viewport-fit') === -1) meta.content += ', viewport-fit=cover';
+        for (var i = 0; i < metas.length; i++) {
+          if (metas[i].content.indexOf('viewport-fit') === -1) metas[i].content += ', viewport-fit=cover';
+          // An app doesn't zoom in when a field is tapped (Safari does when its text is under 16 px).
+          if (metas[i].content.indexOf('maximum-scale') === -1) metas[i].content += ', maximum-scale=1';
+        }
       }
       var style = document.createElement('style');
       style.id = 'regia-app-safe-area';
@@ -150,16 +264,35 @@ final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownl
         'html { background: var(--background, Canvas); }',
         'body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }',
         '.site-header { padding-top: env(safe-area-inset-top); }',
-        '.club-topbar.sticky { top: env(safe-area-inset-top); }'
+        '.club-topbar.sticky { top: env(safe-area-inset-top); }',
+        /* Layers fixed to the whole screen (dialogs, the menu, full-screen views) stay clear of the clock and the tab bar. */
+        '.fixed.inset-0 { top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom); }',
+        '.fixed.inset-x-0.bottom-0:not([class*="safe-area"]) { bottom: env(safe-area-inset-bottom); }',
+        '.fixed.top-3 { top: calc(env(safe-area-inset-top) + 0.75rem); }',
+        /* Bars that stick to the bottom of the page (Spara, Skicka in) stay above the tab bar. */
+        '.sticky.bottom-0 { bottom: env(safe-area-inset-bottom); }',
+        '@media (max-width: 639.98px) {',
+        '  .fixed[class~="max-sm:bottom-4"] { bottom: calc(env(safe-area-inset-bottom) + 1rem); }',
+        '  .fixed[class~="max-sm:bottom-40"] { bottom: calc(env(safe-area-inset-bottom) + 10rem); }',
+        /* The app's back button takes the place of the Meny button while a page can go back. */
+        '  html.regia-back [class~="max-sm:absolute"][class~="max-sm:left-3"] { visibility: hidden; }',
+        /* A dialog that is a page's first element must not get the room the site makes there for the Meny button. */
+        '  .club-page > main > .fixed.inset-0:first-child { margin: 0 !important; max-width: none !important; min-height: 0 !important; }',
+        '}',
+        /* Like an app: no grey flash on tap, no callout or text selection on buttons. */
+        'html { -webkit-tap-highlight-color: transparent; }',
+        'a, button, [role="button"], img { -webkit-touch-callout: none; }',
+        'button, [role="button"], nav, label { -webkit-user-select: none; user-select: none; }'
       ].join('\\n');
-      function install() {
-        fitViewport();
+      function install(create) {
+        fitViewport(create === true);
         if (!document.getElementById(style.id)) (document.head || document.documentElement).appendChild(style);
       }
       install();
-      document.addEventListener('DOMContentLoaded', install);
-      // Client-side navigation may replace the head's viewport tag.
-      new MutationObserver(fitViewport).observe(document.documentElement, { childList: true, subtree: true });
+      document.addEventListener('DOMContentLoaded', function () { install(true); });
+      // The site's own tag arrives while the page is read, and client-side
+      // navigation may replace it.
+      new MutationObserver(function () { fitViewport(false); }).observe(document.documentElement, { childList: true, subtree: true });
     })();
     """
 
@@ -173,6 +306,8 @@ final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownl
       }
       send();
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', send);
+      // The site's own light/dark choice (<html data-theme>).
+      new MutationObserver(send).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
     })();
     """
 
@@ -183,6 +318,9 @@ final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownl
         let alpha = parts.count >= 4 ? parts[3] : 1
         guard alpha > 0 else { return }
         let colour = UIColor(red: parts[0] / 255, green: parts[1] / 255, blue: parts[2] / 255, alpha: 1)
+        // The clock, the tab bar and the buttons follow the page: light on a dark page, dark on a light one.
+        let luminance = 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+        model?.pageIsDark = luminance < 128
         underPageBackgroundColor = colour
         backgroundColor = colour
         scrollView.backgroundColor = colour
@@ -191,6 +329,27 @@ final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownl
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Shows or hides the back button, and tells the page so it can hide its Meny button.
+    private func backChanged() {
+        state.canGoBack = canGoBack
+        markBack()
+    }
+
+    private func markBack() {
+        evaluateJavaScript("document.documentElement.classList.toggle('regia-back', \(canGoBack))", completionHandler: nil)
+    }
+
+    /// The tab was tapped again while open: first to the top of the page,
+    /// then back to the tab's first page.
+    func reselect() {
+        let top = -scrollView.adjustedContentInset.top
+        if scrollView.contentOffset.y > top + 1 {
+            scrollView.setContentOffset(CGPoint(x: 0, y: top), animated: true)
+        } else if let first = backForwardList.backList.first {
+            go(to: first)
+        }
+    }
 
     @objc private func pulled(_ sender: UIRefreshControl) {
         reload()
@@ -239,8 +398,13 @@ final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownl
         return response.canShowMIMEType ? .allow : .download
     }
 
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        markBack()
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         onOffline?(false)
+        markBack()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
