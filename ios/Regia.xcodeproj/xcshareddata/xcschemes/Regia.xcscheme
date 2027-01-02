@@ -48,6 +48,13 @@
             ReferencedContainer = "container:Regia.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <EnvironmentVariables>
+         <EnvironmentVariable
+            key = "REGIA_BASE_URL"
+            value = "https://club-player-assessment-git-claude-project-thread-4nncx6-np-059f.vercel.app"
+            isEnabled = "NO">
+         </EnvironmentVariable>
+      </EnvironmentVariables>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"

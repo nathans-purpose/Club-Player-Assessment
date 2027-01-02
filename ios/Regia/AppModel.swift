@@ -38,6 +38,13 @@ final class AppModel {
     /// A page to open in a tab once that tab's web view exists (from a link in another tab).
     private(set) var pending: [String: URL] = [:]
 
+    /// The pages opened under "Mer", so tapping Mer again can go back to its list.
+    var morePath: [MenuEntry] = []
+
+    /// Whether the page shown is dark (the site has its own light/dark choice);
+    /// the clock and the tab bar follow it.
+    var pageIsDark: Bool?
+
     static let moreTab = "__more"
 
     var hasTabs: Bool { !tabs.isEmpty }
@@ -89,6 +96,15 @@ final class AppModel {
         }
     }
 
+    /// A tab was tapped while already open.
+    func reselect(_ tab: String) {
+        if tab == Self.moreTab {
+            morePath = []
+        } else {
+            WebViewStore.shared.existing(tab)?.reselect()
+        }
+    }
+
     func takePending(for tabPath: String) -> URL? {
         pending.removeValue(forKey: tabPath)
     }
@@ -99,6 +115,7 @@ final class AppModel {
         more = []
         selected = ""
         pending = [:]
+        morePath = []
         WebViewStore.shared.removeAll()
     }
 

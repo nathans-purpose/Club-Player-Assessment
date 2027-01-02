@@ -7,7 +7,13 @@ struct RootView: View {
         @Bindable var model = model
         Group {
             if model.hasTabs {
-                TabView(selection: $model.selected) {
+                TabView(selection: Binding(
+                    get: { model.selected },
+                    set: { tab in
+                        // Tapping the open tab again: to the top, then to its first page.
+                        if tab == model.selected { model.reselect(tab) } else { model.selected = tab }
+                    }
+                )) {
                     ForEach(model.tabs) { entry in
                         Tab(entry.label, systemImage: MenuSymbols.name(for: entry.item), value: entry.path) {
                             WebScreen(key: entry.path, start: AppConfig.url(path: entry.path))
@@ -19,12 +25,14 @@ struct RootView: View {
                     }
                 }
                 .minimizingTabBarOnScroll()
+                .sensoryFeedback(.selection, trigger: model.selected)
             } else {
                 // Sign-in and the pages before a club is chosen: no tab bar.
                 WebScreen(key: "start", start: AppConfig.url(path: AppConfig.startPath))
             }
         }
         .animation(.smooth, value: model.hasTabs)
+        .preferredColorScheme(model.pageIsDark.map { $0 ? .dark : .light })
     }
 }
 

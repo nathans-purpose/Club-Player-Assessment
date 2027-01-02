@@ -5,7 +5,8 @@ struct MoreView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        NavigationStack {
+        @Bindable var model = model
+        NavigationStack(path: $model.morePath) {
             List {
                 if !model.more.isEmpty {
                     Section {
