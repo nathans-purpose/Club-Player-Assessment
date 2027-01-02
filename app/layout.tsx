@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { UsageTracker } from "@/components/usage/usage-tracker";
+import { AppPageBridge } from "@/components/app-bridge";
 import type { Metadata } from "next";
 import { Archivo, Barlow, Geist_Mono, Sora } from "next/font/google";
 import { MENU_SCRIPT, THEME_SCRIPT } from "@/lib/boot-scripts";
@@ -66,6 +67,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Counts pages and time on them, without cookies (app/api/matning). */}
         <Suspense fallback={null}>
           <UsageTracker />
+          {/* Regia's iPhone app (ios/): which page is open. Does nothing in a browser. */}
+          <AppPageBridge />
         </Suspense>
         <footer className="site-footer mt-auto border-t border-border">
           <nav
