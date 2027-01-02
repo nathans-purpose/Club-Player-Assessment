@@ -41,6 +41,25 @@ xcodebuild -project Regia.xcodeproj -scheme Regia \
   -destination 'generic/platform=iOS Simulator' build
 ```
 
+## Visa en annan sajt än den riktiga (förhandsversion)
+
+Appen visar den riktiga sajten. Miljövariabeln `REGIA_BASE_URL` pekar den mot en annan
+adress, till exempel en förhandsversion från Vercel eller en lokal server. Bara Xcode och
+`simctl launch` kan sätta den, så en installerad app använder alltid den riktiga sajten.
+
+- I Xcode: Product → Scheme → Edit Scheme… → Run → Arguments. Bocka i `REGIA_BASE_URL`
+  (den pekar på PR 207:s förhandsversion och är avbockad från början).
+- Från Terminal:
+
+```sh
+SIMCTL_CHILD_REGIA_BASE_URL=https://din-forhandsversion.vercel.app \
+  xcrun simctl launch --terminate-running-process booted app.regiaclub.ios
+```
+
+Förhandsversioner på Vercel ligger bakom Vercels inloggning (Deployment Protection), och
+den kan appen inte ta sig förbi. Stäng av skyddet för förhandsversioner i Vercel, eller
+vänta tills PR:en är sammanfogad och använd den riktiga sajten.
+
 ## Nästa steg
 
 - Pushnotiser för Notiser och Meddelanden (kräver Apple Developer Program).

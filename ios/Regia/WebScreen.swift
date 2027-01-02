@@ -34,7 +34,10 @@ struct WebScreen: View {
 
     var body: some View {
         WebViewContainer(key: key, start: start, offline: $offline)
-            .ignoresSafeArea(edges: .top)
+            // The page colour reaches every edge; the page itself keeps its
+            // content clear of the clock, the home indicator and the tab bar
+            // with env(safe-area-inset-*) (see RegiaWebView.safeAreaScript).
+            .ignoresSafeArea()
             .background(Color(uiColor: .systemBackground))
             .overlay {
                 if offline {
@@ -99,11 +102,14 @@ final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownl
         config.allowsInlineMediaPlayback = true
         config.defaultWebpagePreferences.preferredContentMode = .mobile
         let controller = WKUserContentController()
+        controller.addUserScript(WKUserScript(source: Self.safeAreaScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.addUserScript(WKUserScript(source: Self.pageColourScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         config.userContentController = controller
 
         super.init(frame: .zero, configuration: config)
 
         controller.add(BridgeHandler(model: model), name: AppConfig.bridgeName)
+        controller.add(PageColourHandler(view: self), name: "regiaPageColour")
         navigationDelegate = self
         uiDelegate = self
         allowsBackForwardNavigationGestures = true
@@ -111,7 +117,9 @@ final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownl
         isOpaque = false
         backgroundColor = .systemBackground
         scrollView.backgroundColor = .systemBackground
-        scrollView.contentInsetAdjustmentBehavior = .automatic
+        // The page pads itself with env(safe-area-inset-*), so the scroll view
+        // must not add the same insets again.
+        scrollView.contentInsetAdjustmentBehavior = .never
         #if DEBUG
         if #available(iOS 16.4, *) { isInspectable = true }
         #endif
@@ -119,6 +127,66 @@ final class RegiaWebView: WKWebView, WKNavigationDelegate, WKUIDelegate, WKDownl
         let refresh = UIRefreshControl()
         refresh.addTarget(self, action: #selector(pulled(_:)), for: .valueChanged)
         scrollView.refreshControl = refresh
+    }
+
+    /// Lets the page draw under the clock and the home indicator
+    /// (viewport-fit=cover), keeps its content clear of them with padding,
+    /// and moves what the site pins to the top of the screen down as well.
+    private static let safeAreaScript = """
+    (function () {
+      function fitViewport() {
+        var meta = document.querySelector('meta[name="viewport"]');
+        if (!meta) {
+          meta = document.createElement('meta');
+          meta.name = 'viewport';
+          meta.content = 'width=device-width, initial-scale=1';
+          (document.head || document.documentElement).appendChild(meta);
+        }
+        if (meta.content.indexOf('viewport-fit') === -1) meta.content += ', viewport-fit=cover';
+      }
+      var style = document.createElement('style');
+      style.id = 'regia-app-safe-area';
+      style.textContent = [
+        'html { background: var(--background, Canvas); }',
+        'body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }',
+        '.site-header { padding-top: env(safe-area-inset-top); }',
+        '.club-topbar.sticky { top: env(safe-area-inset-top); }'
+      ].join('\\n');
+      function install() {
+        fitViewport();
+        if (!document.getElementById(style.id)) (document.head || document.documentElement).appendChild(style);
+      }
+      install();
+      document.addEventListener('DOMContentLoaded', install);
+      // Client-side navigation may replace the head's viewport tag.
+      new MutationObserver(fitViewport).observe(document.documentElement, { childList: true, subtree: true });
+    })();
+    """
+
+    /// Reports the page's background colour, so pulling past the top or
+    /// bottom of the page shows the same colour instead of a band.
+    private static let pageColourScript = """
+    (function () {
+      function send() {
+        var c = getComputedStyle(document.documentElement).backgroundColor;
+        try { window.webkit.messageHandlers.regiaPageColour.postMessage(c); } catch (e) {}
+      }
+      send();
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', send);
+    })();
+    """
+
+    func applyPageColour(_ css: String) {
+        let parts = css.components(separatedBy: CharacterSet(charactersIn: "0123456789.").inverted)
+            .filter { !$0.isEmpty }.compactMap(Double.init)
+        guard parts.count >= 3 else { return }
+        let alpha = parts.count >= 4 ? parts[3] : 1
+        guard alpha > 0 else { return }
+        let colour = UIColor(red: parts[0] / 255, green: parts[1] / 255, blue: parts[2] / 255, alpha: 1)
+        underPageBackgroundColor = colour
+        backgroundColor = colour
+        scrollView.backgroundColor = colour
+        superview?.backgroundColor = colour
     }
 
     @available(*, unavailable)
@@ -246,6 +314,20 @@ private final class BridgeHandler: NSObject, WKScriptMessageHandler {
         let body = message.body
         MainActor.assumeIsolated {
             model?.receive(body)
+        }
+    }
+}
+
+/// Receives the page's background colour (see RegiaWebView.pageColourScript).
+private final class PageColourHandler: NSObject, WKScriptMessageHandler {
+    private weak var view: RegiaWebView?
+
+    init(view: RegiaWebView) { self.view = view }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let css = message.body as? String else { return }
+        MainActor.assumeIsolated {
+            view?.applyPageColour(css)
         }
     }
 }

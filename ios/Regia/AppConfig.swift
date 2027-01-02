@@ -2,7 +2,19 @@ import Foundation
 
 enum AppConfig {
     /// The live site. Change here when Regia gets its own domain.
-    static let baseURL = URL(string: "https://club-player-assessment.vercel.app")!
+    static let liveURL = URL(string: "https://club-player-assessment.vercel.app")!
+
+    /// The site the app shows: the live site, unless the environment variable
+    /// REGIA_BASE_URL names another (a preview deployment, or a local server
+    /// during development). Only Xcode and `simctl launch` can set it, so an
+    /// installed app always uses the live site.
+    static let baseURL: URL = {
+        if let value = ProcessInfo.processInfo.environment["REGIA_BASE_URL"],
+           let url = URL(string: value), url.scheme?.hasPrefix("http") == true, url.host != nil {
+            return url
+        }
+        return liveURL
+    }()
 
     /// Where the app starts. Signed-in people are sent on to their club by the site.
     static let startPath = "/logga-in"
